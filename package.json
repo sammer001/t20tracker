@@ -16,7 +16,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:int": "vitest run tests/integration",
-    "db:test:setup": "supabase db reset && prisma db push --skip-generate"
+    "db:test:setup": "supabase db reset && dotenv -e .env.test -- prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script | dotenv -e .env.test -- prisma db execute --schema prisma/schema.prisma --stdin"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
@@ -42,6 +42,8 @@
     "@types/react": "^18.0.0",
     "@types/react-dom": "^18.0.0",
     "autoprefixer": "^10.4.0",
+    "dotenv": "^17.4.2",
+    "dotenv-cli": "^11.0.0",
     "eslint": "^8.0.0",
     "eslint-config-next": "^16.2.6",
     "postcss": "^8.4.0",
