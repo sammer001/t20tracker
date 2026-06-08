@@ -1,0 +1,544 @@
+"use client";
+
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
+import {
+  getClassAbilities,
+  ARCANE_FOCI,
+  ARCANE_LINEAGES,
+} from "../../lib/constants/classAbilities";
+import type {
+  Ability,
+  AbilityChoiceData,
+  ArcanePathChoiceData,
+} from "../../lib/constants/classAbilities";
+
+// ─── Componente principal ─────────────────────────────────────
+// Dois modos:
+//   • Painel (sem props)  → usado na ficha final, só os cards.
+//   • Wizard (com onConfirm) → etapa de criação, com cabeçalho e
+//     trava de avanço até todas as escolhas obrigatórias serem seladas.
+export function ClassAbilitiesManager({ onConfirm }: { onConfirm?: () => void } = {}) {
+  const character = useCharacterStore((s) => s.character);
+  const choices = useCharacterStore((s) => s.classAbilitiesChoices);
+  const currentClass = character?.classes[0]?.class;
+
+  // Leitura reativa: trocar de classe (novo character) redefine
+  // automaticamente as habilidades exibidas para a nova classe.
+  const abilities = getClassAbilities(currentClass?.name);
+
+  if (!currentClass) return null;
+
+  const cards =
+    abilities.length === 0 ? (
+      <div className="bg-canvas border border-dashed border-line rounded-xl p-6 text-center">
+        <p className="text-inkSoft text-sm font-sans italic">
+          Nenhuma habilidade de nível 1 cadastrada para {currentClass.name}.
+        </p>
+      </div>
+    ) : (
+      <div className="space-y-3">
+        {abilities.map((ability) => (
+          <AbilityCard key={ability.id} ability={ability} />
+        ))}
+      </div>
+    );
+
+  // Modo painel (ficha final): apenas os cards.
+  if (!onConfirm) return cards;
+
+  // Modo wizard: só habilidades COM escolha precisam ser finalizadas.
+  const pending = abilities.filter((a) => a.hasChoices && !choices[a.id]?.isFinalized);
+  const canContinue = pending.length === 0;
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink font-serif px-4 py-12">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center mb-6">
+          <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-2">
+            Criação · Etapa 2 de 6
+          </p>
+          <h2 className="text-3xl font-bold text-brand">Habilidades de Classe</h2>
+          <p className="text-inkSoft font-sans text-sm mt-1">
+            {character?.name} · {currentClass.name}
+          </p>
+        </div>
+
+        {cards}
+
+        <div className="space-y-2 mt-8">
+          <button
+            onClick={onConfirm}
+            disabled={!canContinue}
+            className="w-full py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark active:scale-[0.99]"
+          >
+            Continuar →
+          </button>
+          {!canContinue && (
+            <p className="text-center text-xs font-sans text-inkSoft">
+              Confirme {pending.length === 1 ? "a escolha" : "as escolhas"} de habilidade para continuar
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Card de habilidade ───────────────────────────────────────
+function AbilityCard({ ability }: { ability: Ability }) {
+  return (
+    <div className="bg-surface border border-line rounded-xl p-4 transition-colors hover:border-line">
+      {/* Cabeçalho: nome + badges */}
+      <div className="flex items-start justify-between gap-3 mb-2">
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+          <span className="text-brand text-sm leading-none mt-0.5">⚔</span>
+          <h4 className="text-base font-serif font-bold text-ink leading-tight">
+            {ability.name}
+          </h4>
+          {/* Passiva = sem custo de PM e sem escolha */}
+          {!ability.pmCost && !ability.hasChoices && (
+            <span className="text-[8px] font-sans uppercase tracking-wider bg-surface2 text-ok border border-line px-1.5 py-0.5 rounded">
+              Passiva
+            </span>
+          )}
+        </div>
+
+        {/* Badge de custo de PM */}
+        {ability.pmCost !== undefined && (
+          <span className="shrink-0 text-[10px] font-sans font-bold uppercase tracking-wider bg-blue-100 text-blue-700 border border-blue-300 px-2 py-1 rounded-lg whitespace-nowrap">
+            {ability.pmCost} PM
+          </span>
+        )}
+      </div>
+
+      {/* Descrição base */}
+      <p className="text-[12px] font-sans text-inkSoft leading-relaxed">
+        {ability.description}
+      </p>
+
+      {/* Sub-escolhas: editor animado (não finalizado) ↔ resumo selado */}
+      {ability.hasChoices && <AbilityChoiceSection ability={ability} />}
+    </div>
+  );
+}
+
+// ─── Alterna entre o editor (animado) e o resumo permanente ───
+function AbilityChoiceSection({ ability }: { ability: Ability }) {
+  const entry = useCharacterStore((s) => s.classAbilitiesChoices[ability.id]);
+  const isFinalized = entry?.isFinalized ?? false;
+
+  return (
+    <>
+      {/* AnimatePresence gerencia o unmount com animação de saída.
+          initial={false} evita animar na montagem inicial. */}
+      <AnimatePresence initial={false}>
+        {!isFinalized && (
+          <motion.div
+            key="editor"
+            // overflow controlado pelo Framer (não pelo style prop) para evitar
+            // conflito durante a saída: visível em repouso → o popover de Linhagem
+            // flutua para fora do card; hidden no colapso → a altura encolhe sem
+            // vazar o conteúdo.
+            animate={{ overflow: "visible" }}
+            exit={{ opacity: 0, height: 0, overflow: "hidden", transition: { duration: 0.3 } }}
+          >
+            {ability.choiceType === "arcane-path" && <ArcanePathChoice ability={ability} />}
+            {ability.choiceType === "skills" && <SkillsChoice ability={ability} />}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Estado permanente: resumo estático, limpo e sem interatividade */}
+      {isFinalized && entry && (
+        <FinalizedSummary ability={ability} data={entry.data} />
+      )}
+    </>
+  );
+}
+
+// ─── Caminho do Arcanista (path + sub-escolha de Foco/Linhagem) ─
+function ArcanePathChoice({ ability }: { ability: Ability }) {
+  const entry = useCharacterStore((s) => s.classAbilitiesChoices[ability.id]);
+  const setChoice = useCharacterStore((s) => s.setClassAbilityChoice);
+  const finalize = useCharacterStore((s) => s.finalizeAbilityChoice);
+
+  const data: ArcanePathChoiceData | null =
+    entry && typeof entry.data === "object" && !Array.isArray(entry.data)
+      ? (entry.data as ArcanePathChoiceData)
+      : null;
+
+  const path = data?.path ?? null;
+  const options = ability.choiceOptions ?? [];
+  const selectedOption = options.find((o) => o.value === path) ?? null;
+
+  // Trava do Confirmar: sub-escolha obrigatória conforme o caminho.
+  const canConfirm =
+    path === "mago" ||
+    (path === "bruxo" && !!data?.focus) ||
+    (path === "feiticeiro" && !!data?.lineage);
+
+  function choosePath(value: string) {
+    // Trocar de caminho zera a sub-escolha anterior (foco/linhagem).
+    setChoice(ability.id, { path: value as ArcanePathChoiceData["path"] });
+  }
+
+  return (
+    <div className="mt-3 pt-3 border-t border-line">
+      <p className="text-[9px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
+        Escolha seu caminho
+      </p>
+
+      {/* Radio dos três caminhos */}
+      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={ability.name}>
+        {options.map((opt) => {
+          const active = path === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => choosePath(opt.value)}
+              className={`rounded-lg border px-2 py-2 text-xs font-serif font-semibold transition-all duration-150 ${
+                active
+                  ? "bg-canvas border-brand text-brand shadow-[0_0_0_1px_#d4a85330]"
+                  : "bg-canvas border-line text-inkSoft hover:border-brand/50 hover:text-ink"
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Descrição do caminho selecionado */}
+      {selectedOption && (
+        <div className="mt-3 flex items-start gap-2 bg-surface2 border border-pmInk rounded-lg p-3">
+          <span className="text-pmInk text-xs mt-0.5">✦</span>
+          <p className="text-[11px] font-sans text-pmInk leading-relaxed">
+            {selectedOption.description}
+          </p>
+        </div>
+      )}
+
+      {/* Sub-escolha condicional por caminho */}
+      {path === "bruxo" && (
+        <FocusPicker
+          value={data?.focus ?? null}
+          onPick={(label) => setChoice(ability.id, { path: "bruxo", focus: label })}
+        />
+      )}
+      {path === "feiticeiro" && (
+        <LineagePicker
+          value={data?.lineage ?? null}
+          onPick={(label) => setChoice(ability.id, { path: "feiticeiro", lineage: label })}
+        />
+      )}
+      {path === "mago" && <MagoNotice />}
+
+      {!path && (
+        <p className="mt-2 text-[10px] font-sans italic text-inkSoft">
+          Selecione um caminho para definir a habilidade.
+        </p>
+      )}
+
+      {/* Confirmar só quando a sub-escolha obrigatória estiver completa */}
+      {canConfirm && <ConfirmButton onClick={() => finalize(ability.id)} />}
+    </div>
+  );
+}
+
+// ── Bruxo: Foco Mágico do pacto (obrigatório) ──
+function FocusPicker({
+  value,
+  onPick,
+}: {
+  value: string | null;
+  onPick: (label: string) => void;
+}) {
+  return (
+    <div className="mt-3">
+      <p className="text-[9px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-1.5">
+        Foco Mágico do Pacto <span className="text-inkSoft">· obrigatório</span>
+      </p>
+      <div className="grid grid-cols-4 gap-1.5">
+        {ARCANE_FOCI.map((f) => {
+          const active = value === f.label;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => onPick(f.label)}
+              aria-pressed={active}
+              className={`rounded-lg border px-2 py-2 text-[11px] font-serif font-semibold transition-all duration-150 ${
+                active
+                  ? "bg-surface2 border-pmInk text-pmInk shadow-[0_0_10px_rgba(139,95,212,0.25)]"
+                  : "bg-canvas border-line text-inkSoft hover:border-pmInk/50 hover:text-pmInk"
+              }`}
+            >
+              {f.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// Estilos do popover por linhagem — borda fina + sombra colorida,
+// simulando uma bioluminescência sutil sobre o fundo de vidro escuro.
+// Classes Tailwind estáticas (sem interpolação) para o JIT detectá-las.
+const LINEAGE_POPOVER: Record<string, { border: string; glow: string; title: string }> = {
+  draconica: { border: "border-amber-500",   glow: "shadow-amber-500/20",   title: "text-amber-700"   },
+  feerica:   { border: "border-emerald-500", glow: "shadow-emerald-500/20", title: "text-emerald-700" },
+  rubra:     { border: "border-red-500",      glow: "shadow-red-500/20",      title: "text-red-700"      },
+};
+
+// ── Feiticeiro: Linhagem Sobrenatural (popover premium no hover) ──
+function LineagePicker({
+  value,
+  onPick,
+}: {
+  value: string | null;
+  onPick: (label: string) => void;
+}) {
+  const [hovered, setHovered] = useState<string | null>(null);
+
+  return (
+    <div className="mt-3">
+      <p className="text-[9px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-1.5">
+        Linhagem Sobrenatural <span className="text-inkSoft">· obrigatório</span>
+      </p>
+
+      <div className="grid grid-cols-3 gap-2">
+        {ARCANE_LINEAGES.map((l) => {
+          const active = value === l.label;
+          const isHovered = hovered === l.id;
+          const pop = LINEAGE_POPOVER[l.id];
+
+          return (
+            // `relative` ancora o popover absoluto a este card específico.
+            <div key={l.id} className="relative">
+              <button
+                type="button"
+                onClick={() => onPick(l.label)}
+                onMouseEnter={() => setHovered(l.id)}
+                onMouseLeave={() => setHovered((h) => (h === l.id ? null : h))}
+                onFocus={() => setHovered(l.id)}
+                onBlur={() => setHovered((h) => (h === l.id ? null : h))}
+                aria-pressed={active}
+                className={`w-full rounded-lg border px-3 py-2.5 text-left transition-all duration-150 ${l.accent} ${
+                  active ? `ring-1 ${l.ring} brightness-125` : "opacity-80 hover:opacity-100"
+                }`}
+              >
+                <span className="block text-[12px] font-serif font-bold text-ink">
+                  {l.label}
+                </span>
+                <span className="block text-[9px] font-sans text-inkSoft mt-0.5">Linhagem</span>
+              </button>
+
+              {/* Popover descritivo — emerge das sombras (Framer Motion).
+                  absolute + z-50 → flutua por cima sem empurrar o layout. */}
+              <AnimatePresence>
+                {isHovered && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
+                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: 10, filter: "blur(4px)" }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
+                    className={`absolute z-50 top-full left-1/2 -translate-x-1/2 mt-2.5 w-72 pointer-events-none
+                                rounded-xl border ${pop.border} bg-surface
+                                shadow-xl ${pop.glow} p-3.5`}
+                  >
+                    {/* Seta de vidro apontando para o card */}
+                    <span
+                      aria-hidden
+                      className="absolute bottom-full left-1/2 -translate-x-1/2 border-[6px] border-transparent border-b-surface"
+                    />
+                    <p className={`text-[12px] font-serif font-bold mb-1 ${pop.title}`}>
+                      {l.label}
+                    </p>
+                    <p className="text-[11px] font-sans text-pmInk leading-relaxed">
+                      {l.description}
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── Mago: aviso elegante (sem sub-escolha) ──
+function MagoNotice() {
+  return (
+    <div className="mt-3 flex items-start gap-2.5 bg-gradient-to-br from-surface2 to-canvas border border-line rounded-lg p-3">
+      <span className="text-base leading-none mt-0.5">📖</span>
+      <p className="text-[11px] font-sans text-pmInk leading-relaxed">
+        O Mago inicia com um <span className="font-semibold text-pmInk">Grimório</span> em
+        seu inventário — um tomo encadernado em couro escuro com filigranas — e aprende{" "}
+        <span className="font-semibold text-pmInk">uma magia extra de 1º Círculo</span>.
+      </p>
+    </div>
+  );
+}
+
+// ─── Escolha do tipo "skills" (checkboxes: Especialista) ──────
+function SkillsChoice({ ability }: { ability: Ability }) {
+  const entry = useCharacterStore((s) => s.classAbilitiesChoices[ability.id]);
+  const setChoice = useCharacterStore((s) => s.setClassAbilityChoice);
+  const finalize = useCharacterStore((s) => s.finalizeAbilityChoice);
+  const trainedSkills = useAllTrainedSkills();
+
+  const choice = entry?.data;
+  const selected = Array.isArray(choice) ? choice : [];
+  const max = ability.maxSkillChoices ?? 2;
+  const isComplete = selected.length === max;
+
+  function toggle(skill: string) {
+    if (selected.includes(skill)) {
+      setChoice(ability.id, selected.filter((s) => s !== skill));
+      return;
+    }
+    if (selected.length >= max) return; // limite atingido
+    setChoice(ability.id, [...selected, skill]);
+  }
+
+  return (
+    <div className="mt-3 pt-3 border-t border-line">
+      <div className="flex items-center justify-between mb-2">
+        <p className="text-[9px] uppercase tracking-widest text-inkSoft font-sans font-semibold">
+          Perícias treinadas (escolha {max})
+        </p>
+        <span
+          className={`text-[10px] font-sans font-semibold ${
+            isComplete ? "text-ok" : "text-brand"
+          }`}
+        >
+          {selected.length} / {max}
+        </span>
+      </div>
+
+      {trainedSkills.length === 0 ? (
+        <p className="text-[10px] font-sans italic text-inkSoft">
+          Você ainda não treinou perícias nas etapas anteriores.
+        </p>
+      ) : (
+        <div className="grid grid-cols-2 gap-1.5">
+          {trainedSkills.map((skill) => {
+            const checked = selected.includes(skill);
+            const locked = !checked && selected.length >= max;
+            return (
+              <button
+                key={skill}
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                disabled={locked}
+                onClick={() => toggle(skill)}
+                className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-all duration-150 ${
+                  checked
+                    ? "bg-surface2 border-pmInk cursor-pointer"
+                    : locked
+                    ? "bg-canvas border-line opacity-40 cursor-not-allowed"
+                    : "bg-canvas border-line hover:border-brand/60 cursor-pointer"
+                }`}
+              >
+                <span
+                  className={`flex items-center justify-center w-3.5 h-3.5 rounded border text-[9px] shrink-0 ${
+                    checked
+                      ? "bg-pmInk border-pmInk text-surface"
+                      : "border-line text-transparent"
+                  }`}
+                >
+                  ✓
+                </span>
+                <span
+                  className={`text-[11px] font-serif truncate ${
+                    checked ? "text-pmInk" : locked ? "text-inkSoft" : "text-ink"
+                  }`}
+                >
+                  {skill}
+                </span>
+                {checked && (
+                  <span className="ml-auto text-[9px] font-sans font-bold text-pmInk shrink-0">
+                    +2
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Botão de trancamento — só quando atingiu o limite (ex.: 2/2) */}
+      {isComplete && (
+        <ConfirmButton onClick={() => finalize(ability.id)} />
+      )}
+    </div>
+  );
+}
+
+// ─── Botão de confirmação (sela a escolha) ────────────────────
+function ConfirmButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mt-3 w-full py-2 bg-brand text-surface text-[11px] font-sans font-bold uppercase tracking-widest rounded-lg hover:bg-brandDark active:scale-[0.99] transition-all duration-150"
+    >
+      Confirmar Escolha
+    </button>
+  );
+}
+
+// ─── Resumo estático e permanente (escolha selada) ────────────
+function FinalizedSummary({
+  ability,
+  data,
+}: {
+  ability: Ability;
+  data: AbilityChoiceData;
+}) {
+  let summary: string;
+  if (Array.isArray(data)) {
+    summary = formatList(data);
+  } else if (typeof data === "object" && data !== null) {
+    // Caminho do Arcanista: caminho + sub-escolha (Foco/Linhagem).
+    const pathLabel =
+      ability.choiceOptions?.find((o) => o.value === data.path)?.label ?? data.path;
+    const extra = data.focus
+      ? ` · Foco: ${data.focus}`
+      : data.lineage
+      ? ` · Linhagem: ${data.lineage}`
+      : "";
+    summary = `${pathLabel}${extra}`;
+  } else {
+    // choiceType "text" (genérico): rótulo da opção escolhida.
+    const opt = ability.choiceOptions?.find((o) => o.value === data);
+    summary = opt?.label ?? String(data);
+  }
+
+  return (
+    <div className="mt-3 pt-3 border-t border-line">
+      <p className="text-[12px] font-sans text-inkSoft flex items-start gap-2 leading-relaxed">
+        <span className="text-ok mt-0.5 shrink-0">✦</span>
+        <span>
+          <span className="font-semibold text-ok">{ability.name}:</span> {summary}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+// Junta a lista no estilo pt-BR: "A e B" / "A, B e C".
+function formatList(items: string[]): string {
+  if (items.length === 0) return "—";
+  if (items.length === 1) return items[0];
+  return `${items.slice(0, -1).join(", ")} e ${items[items.length - 1]}`;
+}

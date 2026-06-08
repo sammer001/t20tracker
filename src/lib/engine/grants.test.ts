@@ -1,0 +1,380 @@
+// ============================================================
+// TESTES — Motor de Grants (resolvedor puro + seletores de nível)
+// ============================================================
+//
+// Cobre os gaps marcados como **High** em .planning/codebase/CONCERNS.md:
+//   - stacking do mesmo tipo de grant (ex.: dois +1 DEX → +2)
+//   - resolução de choices (aplicação + pendência + colisão de perícia)
+//   - adiamento de condicionais (Parte B)
+//   - expansão recursiva de habilidades com guarda de ciclo (Parte A)
+
+import { describe, it, expect } from "vitest";
+import {
+  scalePerLevel,
+  tierOf,
+  resolveScaled,
+  lookupByLevel,
+  classMaxCircle,
+  classSpellsKnown,
+  maxCircle,
+  trainingBonus,
+  skillBonus,
+  maxPM,
+  totalLevel,
+  resolveGrants,
+  mergeResolved,
+  swapOption,
+  resolveChoiceGrants,
+  type ResolveContext,
+  type SpellProgression,
+} from "./grants";
+import type { Grant } from "../../types/grants";
+
+const ctx = (over: Partial<ResolveContext> = {}): ResolveContext => ({
+  level: 1,
+  ...over,
+});
+
+// ─── Funções escaláveis ─────────────────────────────────────────
+describe("scalePerLevel", () => {
+  it("aplica perLevel a partir do 2º nível (escala level-1)", () => {
+    // Anão "Duro como Pedra": +3 PV no 1º e +1 por nível seguinte.
+    expect(scalePerLevel(3, 1, 1)).toBe(3);
+    expect(scalePerLevel(3, 1, 5)).toBe(7);
+  });
+  it("nunca aplica perLevel negativo abaixo do nível 1", () => {
+    expect(scalePerLevel(3, 1, 0)).toBe(3);
+  });
+});
+
+describe("tierOf", () => {
+  it("mapeia os patamares T20 (1/5/11/17)", () => {
+    expect(tierOf(1)).toBe(1);
+    expect(tierOf(4)).toBe(1);
+    expect(tierOf(5)).toBe(2);
+    expect(tierOf(10)).toBe(2);
+    expect(tierOf(11)).toBe(3);
+    expect(tierOf(16)).toBe(3);
+    expect(tierOf(17)).toBe(4);
+    expect(tierOf(20)).toBe(4);
+  });
+});
+
+describe("resolveScaled", () => {
+  it("trata number como constante", () => {
+    expect(resolveScaled(5, 10)).toBe(5);
+  });
+  it("calcula base + porNivel×nível + porPatamar×patamar", () => {
+    // base 2 + 1/nível + 2/patamar, no nível 5 (patamar 2): 2 + 5 + 4 = 11
+    expect(resolveScaled({ base: 2, porNivel: 1, porPatamar: 2 }, 5)).toBe(11);
+  });
+  it("usa 0 para campos ausentes", () => {
+    expect(resolveScaled({ porNivel: 2 }, 3)).toBe(6);
+  });
+});
+
+describe("lookupByLevel", () => {
+  const map = { 1: 1, 5: 2, 9: 3 };
+  it("escolhe a maior chave <= nível (step function)", () => {
+    expect(lookupByLevel(map, 1)).toBe(1);
+    expect(lookupByLevel(map, 4)).toBe(1);
+    expect(lookupByLevel(map, 5)).toBe(2);
+    expect(lookupByLevel(map, 100)).toBe(3);
+  });
+  it("retorna 0 quando nenhum nível atinge a primeira chave", () => {
+    expect(lookupByLevel({ 5: 2 }, 1)).toBe(0);
+  });
+});
+
+describe("progressão de magias por classe", () => {
+  const prog: SpellProgression = {
+    atributoChave: "int",
+    conhecidasPorNivel: { 1: 3, 5: 6 },
+    circuloMaxPorNivel: { 1: 1, 5: 2, 17: 5 },
+  };
+  it("classMaxCircle lê a tabela e mantém faixa 0..5", () => {
+    expect(classMaxCircle(prog, 1)).toBe(1);
+    expect(classMaxCircle(prog, 17)).toBe(5);
+  });
+  it("classSpellsKnown lê a tabela de conhecidas", () => {
+    expect(classSpellsKnown(prog, 1)).toBe(3);
+    expect(classSpellsKnown(prog, 6)).toBe(6);
+  });
+});
+
+describe("maxCircle (seletor genérico por nível)", () => {
+  it("abre círculos em 1/5/9/13/17", () => {
+    expect(maxCircle(1)).toBe(1);
+    expect(maxCircle(5)).toBe(2);
+    expect(maxCircle(9)).toBe(3);
+    expect(maxCircle(13)).toBe(4);
+    expect(maxCircle(17)).toBe(5);
+    expect(maxCircle(20)).toBe(5); // teto
+  });
+});
+
+describe("trainingBonus / skillBonus", () => {
+  it("não-treinado é sempre 0", () => {
+    expect(trainingBonus(20, false)).toBe(0);
+  });
+  it("treinado escala 2 / 4 / 6 nos níveis 1 / 7 / 15", () => {
+    expect(trainingBonus(1, true)).toBe(2);
+    expect(trainingBonus(7, true)).toBe(4);
+    expect(trainingBonus(15, true)).toBe(6);
+  });
+  it("skillBonus = floor(nível/2) + mod + treino", () => {
+    // nível 7, mod +3, treinado(+4): 3 + 3 + 4 = 10
+    expect(skillBonus({ level: 7, attrMod: 3, trained: true })).toBe(10);
+    // nível 4, mod +1, não-treinado: 2 + 1 + 0 = 3
+    expect(skillBonus({ level: 4, attrMod: 1, trained: false })).toBe(3);
+  });
+});
+
+describe("maxPM", () => {
+  it("soma pmPorNível×nível por classe e adiciona o mod UMA vez", () => {
+    // Arcanista 6 PM/nível, nível 3 → 18; + mod INT (+4) = 22
+    expect(maxPM([{ pmPerLevel: 6, level: 3 }], 4)).toBe(22);
+  });
+  it("multiclasse soma cada classe, mod somado só no total", () => {
+    expect(maxPM([{ pmPerLevel: 6, level: 2 }, { pmPerLevel: 3, level: 2 }], 2)).toBe(20);
+  });
+  it("nunca retorna negativo (mod muito baixo)", () => {
+    expect(maxPM([{ pmPerLevel: 0, level: 1 }], -3)).toBe(0);
+  });
+});
+
+describe("totalLevel", () => {
+  it("soma os níveis das classes", () => {
+    expect(totalLevel([{ level: 3 }, { level: 2 }])).toBe(5);
+  });
+});
+
+// ─── resolveGrants: o núcleo ────────────────────────────────────
+describe("resolveGrants — atributos", () => {
+  it("EMPILHA o mesmo atributo (gap High: dois +1 DEX → +2)", () => {
+    const grants: Grant[] = [
+      { type: "attribute", attr: "dex", value: 1 },
+      { type: "attribute", attr: "dex", value: 1 },
+    ];
+    const r = resolveGrants(grants, ctx());
+    expect(r.attributes.dex).toBe(2);
+  });
+  it("soma valores negativos e positivos do mesmo atributo", () => {
+    const grants: Grant[] = [
+      { type: "attribute", attr: "str", value: 2 },
+      { type: "attribute", attr: "str", value: -1 },
+    ];
+    expect(resolveGrants(grants, ctx()).attributes.str).toBe(1);
+  });
+});
+
+describe("resolveGrants — perícias e proficiências", () => {
+  it("deduplica perícias repetidas (Set)", () => {
+    const grants: Grant[] = [
+      { type: "skill", skill: "Religião" },
+      { type: "skill", skill: "Religião" },
+      { type: "skill", skill: "Luta" },
+    ];
+    const r = resolveGrants(grants, ctx());
+    expect(r.skills.size).toBe(2);
+    expect(r.skills.has("Religião")).toBe(true);
+  });
+  it("coleta proficiências em Set", () => {
+    const r = resolveGrants(
+      [{ type: "proficiency", proficiencyId: "martial-weapons" }],
+      ctx()
+    );
+    expect(r.proficiencies.has("martial-weapons")).toBe(true);
+  });
+});
+
+describe("resolveGrants — PV/PM escaláveis", () => {
+  it("PV legado base/perLevel escala com o nível", () => {
+    const r = resolveGrants([{ type: "pv", base: 3, perLevel: 1 }], ctx({ level: 5 }));
+    expect(r.pvFromGrants).toBe(7); // 3 + 1×4
+  });
+  it("PM com perPatamar (ex.: Paladino do Bem: +2 PM/patamar)", () => {
+    const r = resolveGrants([{ type: "pm", perPatamar: 2 }], ctx({ level: 11 }));
+    expect(r.pmFromGrants).toBe(6); // patamar 3 × 2
+  });
+  it("value:Scaled tem precedência sobre base/perLevel no PV", () => {
+    const r = resolveGrants(
+      [{ type: "pv", base: 99, perLevel: 99, value: 10 }],
+      ctx({ level: 5 })
+    );
+    expect(r.pvFromGrants).toBe(10);
+  });
+});
+
+describe("resolveGrants — choice", () => {
+  it("aplica os grants já escolhidos via resolvedChoices", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "race:humano:flex",
+      pick: 1,
+      options: [
+        { type: "attribute", attr: "str", value: 1 },
+        { type: "attribute", attr: "dex", value: 1 },
+      ],
+    };
+    const r = resolveGrants([choice], ctx({
+      resolvedChoices: { "race:humano:flex": [{ type: "attribute", attr: "str", value: 1 }] },
+    }));
+    expect(r.attributes.str).toBe(1);
+    expect(r.pendingChoices).toHaveLength(0); // pick satisfeito
+  });
+
+  it("enfileira pendingChoice quando faltam escolhas", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "c1",
+      pick: 2,
+      options: [
+        { type: "skill", skill: "Luta" },
+        { type: "skill", skill: "Pontaria" },
+      ],
+    };
+    const r = resolveGrants([choice], ctx());
+    expect(r.pendingChoices).toHaveLength(1);
+    expect(r.pendingChoices[0].remaining).toBe(2);
+  });
+
+  it("remove perícias já treinadas das opções e registra collidingSkills", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "c1",
+      pick: 1,
+      options: [
+        { type: "skill", skill: "Luta" },
+        { type: "skill", skill: "Furtividade" },
+      ],
+    };
+    const r = resolveGrants([choice], ctx({ trainedSkills: new Set(["Luta"]) }));
+    const pc = r.pendingChoices[0];
+    expect(pc.options).toHaveLength(1);
+    expect(pc.collidingSkills).toContain("Luta");
+  });
+});
+
+describe("resolveGrants — attributeChoice (açúcar sintático)", () => {
+  it("desugar para choice: exclui atributos e gera pick=count", () => {
+    // Osteon: +2 em três atributos, exceto CON.
+    const r = resolveGrants(
+      [{ type: "attributeChoice", choiceId: "osteon", value: 2, count: 3, exclude: ["con"] }],
+      ctx()
+    );
+    const pc = r.pendingChoices[0];
+    expect(pc.pick).toBe(3);
+    expect(pc.options).toHaveLength(5); // 6 atributos - CON
+    // nenhuma opção deve mexer em CON
+    expect(pc.options.some((o) => o.type === "attribute" && o.attr === "con")).toBe(false);
+  });
+});
+
+describe("resolveGrants — conditional (Parte B: adiado)", () => {
+  it("NÃO avalia o condicional; apenas guarda em conditionals", () => {
+    const grants: Grant[] = [
+      { type: "conditional", when: "empunhando-escudo", grants: [{ type: "defense", value: 2 }] },
+    ];
+    const r = resolveGrants(grants, ctx());
+    expect(r.conditionals).toHaveLength(1);
+    expect(r.conditionals[0].when).toBe("empunhando-escudo");
+    expect(r.defenseBonus).toBe(0); // não somado ainda
+  });
+});
+
+describe("resolveGrants — ability (Parte A: expansão recursiva)", () => {
+  it("expande AbilityDef.grants do catálogo", () => {
+    const r = resolveGrants([{ type: "ability", abilityId: "fortao" }], ctx({
+      abilityDefs: { fortao: { grants: [{ type: "pv", base: 5 }] } },
+    }));
+    expect(r.abilities.has("fortao")).toBe(true);
+    expect(r.pvFromGrants).toBe(5);
+  });
+  it("guarda de ciclo: habilidade que referencia a si mesma não recursa infinito", () => {
+    const r = resolveGrants([{ type: "ability", abilityId: "loop" }], ctx({
+      abilityDefs: { loop: { grants: [{ type: "ability", abilityId: "loop" }] } },
+    }));
+    expect(r.abilities.has("loop")).toBe(true); // não estoura a pilha
+  });
+});
+
+describe("resolveGrants — movement mantém o maior valor", () => {
+  it("dois deslocamentos walk: fica o maior", () => {
+    const r = resolveGrants(
+      [
+        { type: "movement", mode: "walk", value: 9 },
+        { type: "movement", mode: "walk", value: 12 },
+      ],
+      ctx()
+    );
+    expect(r.movement.walk?.value).toBe(12);
+  });
+});
+
+describe("resolveGrants — spell e magia divina", () => {
+  it("magia divina marca hasDivineSpellcasting e entra em divineSpells", () => {
+    const r = resolveGrants(
+      [{ type: "spell", spellId: "curar-ferimentos", divine: true }],
+      ctx()
+    );
+    expect(r.divineSpells).toContain("curar-ferimentos");
+    expect(r.hasDivineSpellcasting).toBe(true);
+    expect(r.grantedSpells).toContain("curar-ferimentos");
+  });
+  it("acumula bonusKnown", () => {
+    const r = resolveGrants(
+      [{ type: "spell", bonusKnown: 1 }, { type: "spell", bonusKnown: 2 }],
+      ctx()
+    );
+    expect(r.bonusSpellsKnown).toBe(3);
+  });
+});
+
+// ─── mergeResolved ──────────────────────────────────────────────
+describe("mergeResolved", () => {
+  it("soma atributos de múltiplas fontes aditivamente", () => {
+    const a = resolveGrants([{ type: "attribute", attr: "str", value: 2 }], ctx());
+    const b = resolveGrants([{ type: "attribute", attr: "str", value: 1 }], ctx());
+    expect(mergeResolved([a, b]).attributes.str).toBe(3);
+  });
+  it("propaga hasDivineSpellcasting via OR", () => {
+    const a = resolveGrants([], ctx());
+    const b = resolveGrants([{ type: "spell", spellId: "x", divine: true }], ctx());
+    expect(mergeResolved([a, b]).hasDivineSpellcasting).toBe(true);
+  });
+  it("movement mantém o maior valor entre fontes", () => {
+    const a = resolveGrants([{ type: "movement", mode: "fly", value: 6 }], ctx());
+    const b = resolveGrants([{ type: "movement", mode: "fly", value: 12 }], ctx());
+    expect(mergeResolved([a, b]).movement.fly?.value).toBe(12);
+  });
+});
+
+// ─── swapOption / resolveChoiceGrants (Parte D) ─────────────────
+describe("swapOption", () => {
+  const swappable = { match: "skill" as const, to: { type: "ability", abilityId: "poder-geral" } as Grant };
+  it("retorna a própria opção quando swap=false", () => {
+    const chosen: Grant = { type: "skill", skill: "Luta" };
+    expect(swapOption(chosen, swappable, false)).toBe(chosen);
+  });
+  it("troca perícia por `to` quando swap=true e match casa", () => {
+    const chosen: Grant = { type: "skill", skill: "Luta" };
+    expect(swapOption(chosen, swappable, true)).toEqual({ type: "ability", abilityId: "poder-geral" });
+  });
+  it("não troca quando não há swappable", () => {
+    const chosen: Grant = { type: "skill", skill: "Luta" };
+    expect(swapOption(chosen, undefined, true)).toBe(chosen);
+  });
+});
+
+describe("resolveChoiceGrants", () => {
+  it("mapeia picks aplicando troca por pick", () => {
+    const choice = { swappable: { match: "skill" as const, to: { type: "ability", abilityId: "p" } as Grant } };
+    const out = resolveChoiceGrants(choice, [
+      { option: { type: "skill", skill: "Luta" }, swap: true },
+      { option: { type: "skill", skill: "Pontaria" }, swap: false },
+    ]);
+    expect(out[0]).toEqual({ type: "ability", abilityId: "p" });
+    expect(out[1]).toEqual({ type: "skill", skill: "Pontaria" });
+  });
+});

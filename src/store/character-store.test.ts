@@ -1,0 +1,175 @@
+// ============================================================
+// TESTES — Store (idempotência de reversão e invariantes de estado)
+// ============================================================
+//
+// Fecha o gap **High** "State Reversion Idempotency" do CONCERNS.md e cobre
+// as Fragile Areas de sincronização: nenhum efeito injetado pode deixar lixo
+// (item órfão / bônus acumulado) ao reverter ou ao re-selecionar.
+
+import { describe, it, expect, beforeEach } from "vitest";
+import { useCharacterStore } from "./character-store";
+import { CREATION_ITEMS } from "../lib/constants/items";
+import type { CreationItem } from "../lib/constants/items";
+import type { Character } from "../types/index";
+
+const S = () => useCharacterStore.getState();
+
+// Estado limpo antes de cada teste (clearCharacter zera todas as fatias).
+beforeEach(() => {
+  S().clearCharacter();
+});
+
+const fakeItem = (instanceId: string, name = "X"): CreationItem =>
+  ({ instanceId, name, category: "gear", weight: 0, price: "—" } as unknown as CreationItem);
+
+// ─── revertClassAbilities ───────────────────────────────────────
+describe("revertClassAbilities", () => {
+  it("desfaz sub-escolhas, bônus e itens arcanos sem deixar órfãos", () => {
+    useCharacterStore.setState({
+      classAbilitiesChoices: { "arcanista-caminho": { data: { path: "mago" }, isFinalized: true } } as never,
+      bonusSpellsLimit: 1,
+      resolvedChoices: { "arcanista-caminho": [{ type: "spell", bonusKnown: 1 }] } as never,
+      creationInventory: [fakeItem("arcana-grimorio", "Grimório"), fakeItem("user-espada", "Espada")],
+      equippedItems: { offHand: fakeItem("arcana-grimorio", "Grimório") } as never,
+    });
+
+    S().revertClassAbilities();
+
+    expect(S().classAbilitiesChoices).toEqual({});
+    expect(S().bonusSpellsLimit).toBe(0);
+    expect(S().resolvedChoices["arcanista-caminho"]).toBeUndefined();
+    // item do usuário preservado; arcano removido do inventário e do paper-doll
+    expect(S().creationInventory.map((i) => i.instanceId)).toEqual(["user-espada"]);
+    expect(S().equippedItems.offHand).toBeUndefined();
+  });
+
+  it("é IDEMPOTENTE: chamar duas vezes produz o mesmo estado", () => {
+    useCharacterStore.setState({
+      bonusSpellsLimit: 1,
+      creationInventory: [fakeItem("arcana-grimorio"), fakeItem("user-1")],
+    });
+    S().revertClassAbilities();
+    const afterFirst = JSON.stringify({
+      choices: S().classAbilitiesChoices,
+      limit: S().bonusSpellsLimit,
+      inv: S().creationInventory,
+      equip: S().equippedItems,
+    });
+    S().revertClassAbilities();
+    const afterSecond = JSON.stringify({
+      choices: S().classAbilitiesChoices,
+      limit: S().bonusSpellsLimit,
+      inv: S().creationInventory,
+      equip: S().equippedItems,
+    });
+    expect(afterSecond).toBe(afterFirst);
+  });
+});
+
+// ─── applyArcanePathEffects via finalize: idempotência do bônus ──
+describe("Caminho do Arcanista (Mago) — efeitos idempotentes", () => {
+  it("finalizar concede exatamente 1 Grimório e +1 magia", () => {
+    S().setClassAbilityChoice("arcanista-caminho", { path: "mago" } as never);
+    S().finalizeAbilityChoice("arcanista-caminho");
+
+    expect(S().bonusSpellsLimit).toBe(1);
+    expect(S().creationInventory.filter((i) => i.instanceId.startsWith("arcana-"))).toHaveLength(1);
+  });
+
+  it("re-aplicar o efeito NÃO acumula bônus (reconstrói, não soma)", () => {
+    S().setClassAbilityChoice("arcanista-caminho", { path: "mago" } as never);
+    S().finalizeAbilityChoice("arcanista-caminho");
+    expect(S().bonusSpellsLimit).toBe(1);
+
+    // Simula o caminho frágil: re-executa o efeito sem passar por revert
+    // (destranca a escolha e finaliza de novo). Antes do fix, bonusSpellsLimit
+    // viraria 2 e haveria Grimórios duplicados.
+    const choices = S().classAbilitiesChoices;
+    useCharacterStore.setState({
+      classAbilitiesChoices: {
+        ...choices,
+        "arcanista-caminho": { ...choices["arcanista-caminho"], isFinalized: false },
+      },
+    });
+    S().finalizeAbilityChoice("arcanista-caminho");
+
+    expect(S().bonusSpellsLimit).toBe(1); // não 2
+    expect(S().creationInventory.filter((i) => i.instanceId.startsWith("arcana-"))).toHaveLength(1);
+  });
+
+  it("ciclo finalize → revert → re-finalize mantém estado consistente", () => {
+    S().setClassAbilityChoice("arcanista-caminho", { path: "mago" } as never);
+    S().finalizeAbilityChoice("arcanista-caminho");
+    S().revertClassAbilities();
+    expect(S().bonusSpellsLimit).toBe(0);
+    expect(S().creationInventory.filter((i) => i.instanceId.startsWith("arcana-"))).toHaveLength(0);
+
+    S().setClassAbilityChoice("arcanista-caminho", { path: "mago" } as never);
+    S().finalizeAbilityChoice("arcanista-caminho");
+    expect(S().bonusSpellsLimit).toBe(1);
+    expect(S().creationInventory.filter((i) => i.instanceId.startsWith("arcana-"))).toHaveLength(1);
+  });
+});
+
+// ─── setStartingKit: substituição (não acúmulo) ─────────────────
+describe("setStartingKit", () => {
+  it("re-aplicar o kit substitui os itens kit-* em vez de acumular", () => {
+    const name = Object.keys(CREATION_ITEMS)[0];
+    S().setStartingKit([name, name]);
+    const first = S().creationInventory.filter((i) => i.instanceId.startsWith("kit-")).length;
+    expect(first).toBe(2);
+    S().setStartingKit([name, name]);
+    const second = S().creationInventory.filter((i) => i.instanceId.startsWith("kit-")).length;
+    expect(second).toBe(2); // não 4
+  });
+});
+
+// ─── setOrigin: limpeza dos itens da origem anterior ────────────
+describe("setOrigin", () => {
+  it("remove itens 'origin-*' anteriores e preserva itens do jogador", () => {
+    useCharacterStore.setState({
+      creationInventory: [fakeItem("origin-velho-1"), fakeItem("origin-velho-2"), fakeItem("user-1")],
+    });
+    S().setOrigin(null); // troca de origem → limpa os origin-* anteriores
+    const ids = S().creationInventory.map((i) => i.instanceId);
+    expect(ids).toEqual(["user-1"]);
+  });
+});
+
+// ─── Devoção: trocar de deus reinicia os poderes ────────────────
+describe("setDevotion", () => {
+  it("trocar de divindade zera chosenPowers", () => {
+    useCharacterStore.setState({ devotion: { godId: "x", chosenPowers: ["p1", "p2"] } as never });
+    S().setDevotion("y");
+    expect(S().devotion?.godId).toBe("y");
+    expect(S().devotion?.chosenPowers).toEqual([]);
+  });
+});
+
+// ─── Anti-duplicação de perícia: promoção INT → classe ──────────
+describe("toggle de perícias — invariante anti-duplicação", () => {
+  it("escolher como perícia de classe libera o slot de INT (sem aparecer 2×)", () => {
+    const cls = {
+      name: "Guerreiro",
+      fixedSkills: [],
+      classSkills: ["Luta", "Pontaria"],
+      flexibleSkillChoices: 2,
+    };
+    const character = {
+      id: "c", name: "T",
+      baseStr: 10, baseDex: 10, baseCon: 10, baseInt: 14, baseWis: 10, baseCha: 10,
+      level: 1,
+      race: { name: "Humano", intBonus: 0, restrictedAttrs: [], flexibleAttrCount: 0 },
+      classes: [{ class: cls, classLevel: 1 }],
+      inventory: [],
+    } as unknown as Character;
+
+    S().setCharacter(character);
+    S().toggleIntSkill("Luta"); // paga "Luta" com bônus de INT
+    expect(S().intTrainedSkills).toEqual(["Luta"]);
+
+    S().toggleClassSkill("Luta"); // promove para perícia de classe
+    expect(S().intTrainedSkills).toEqual([]); // slot de INT liberado
+    expect(S().classTrainedSkills).toEqual(["Luta"]);
+  });
+});

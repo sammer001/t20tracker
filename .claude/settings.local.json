@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx prisma *)",
+      "Bash(dir \"c:\\\\Users\\\\Administrator\\\\Documents\\\\New folder\")",
+      "Bash(npm ls *)",
+      "Bash(npx tsc *)",
+      "PowerShell($f = \"c:\\\\Users\\\\Administrator\\\\Documents\\\\New folder\\\\src\\\\types\\\\index.ts\"; \"Exists: $\\(Test-Path $f\\)\"; \"Length: $\\(\\(Get-Item $f\\).Length\\)\")",
+      "PowerShell(\"PING: \" + \\(Get-Date\\).ToString\\(\\))",
+      "PowerShell(Get-ChildItem -Path \"c:\\\\Users\\\\Administrator\\\\Documents\\\\New folder\\\\src\" -Recurse -File -Force | Where-Object { $_.FullName -notmatch 'node_modules|\\\\.next' } | Select-Object FullName | Format-Table -AutoSize)",
+      "PowerShell(npx tsc --noEmit -p \"c:\\\\Users\\\\Administrator\\\\Documents\\\\New folder\\\\tsconfig.json\" 2>&1)",
+      "Bash(node -e \"const f=require\\('fs'\\).readFileSync\\('src/lib/constants/classAbilities.ts','utf8'\\); const line=f.split\\('\\\\n'\\).find\\(l=>l.includes\\('.replace\\('\\)\\); console.log\\(JSON.stringify\\(line\\)\\); console.log\\([...line].filter\\(c=>c.charCodeAt\\(0\\)>127\\).map\\(c=>c.charCodeAt\\(0\\).toString\\(16\\)\\)\\);\")",
+      "PowerShell(npm install framer-motion --prefix \"c:\\\\Users\\\\Administrator\\\\Documents\\\\New folder\" 2>&1)",
+      "PowerShell(npm install framer-motion --legacy-peer-deps --prefix \"c:\\\\Users\\\\Administrator\\\\Documents\\\\New folder\" 2>&1)",
+      "Bash(node -e \"console.log\\('framer-motion:', require\\('./node_modules/framer-motion/package.json'\\).version\\)\")",
+      "Bash(node -e \"const l=require\\('lucide-react'\\); ['Swords','Shield','Shirt','Sword'].forEach\\(n=>console.log\\(n, typeof l[n]\\)\\)\")",
+      "PowerShell(npx tsx \"c:\\\\Users\\\\Administrator\\\\Documents\\\\New folder\\\\poc-check.ts\" 2>&1)",
+      "Bash(npx tsx *)",
+      "Bash(cd \"c:/Users/Administrator/.claude/projects/c--Users-Administrator-Documents-New-folder/memory\")",
+      "Bash(cat MEMORY.md)",
+      "Bash(node scripts/migrate-colors.mjs)",
+      "Bash(node scripts/migrate-colors.mjs --apply)",
+      "Bash(node scripts/migrate-categorical.mjs --apply)"
+    ]
+  }
+}

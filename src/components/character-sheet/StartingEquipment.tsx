@@ -1,0 +1,174 @@
+"use client";
+
+// ============================================================
+// PASSO — Equipamento inicial de nível 1 (Parte 2)
+// ============================================================
+// Dropdowns populados FILTRANDO o catálogo por categoria/proficiência. As
+// proficiências vêm do motor (derived.resolved.proficiencies), então a oferta
+// é EMERGENTE: o Arcanista (sem light-armor) simplesmente não vê armadura.
+// O catálogo geral fica BLOQUEADO na criação — o jogador recebe o kit aqui.
+
+import { useEffect, useMemo, useState } from "react";
+import { useCharacterStore } from "../../store/character-store";
+import { useDerivedCharacter } from "../../lib/engine/character";
+import {
+  FIXED_KIT_ITEMS,
+  KIT_SHIELD,
+  LIGHT_ARMOR_OPTIONS,
+  HEAVY_ARMOR_OPTIONS,
+  weaponsByCategory,
+} from "../../lib/data/startingKit";
+
+export function StartingEquipment({ onConfirm }: { onConfirm: () => void }) {
+  const derived = useDerivedCharacter();
+  const setStartingKit = useCharacterStore((s) => s.setStartingKit);
+  const profs = derived?.resolved.proficiencies;
+
+  const canMartial = !!profs?.has("martial-weapons");
+  const canLight = !!profs?.has("light-armor");
+  const canHeavy = !!profs?.has("heavy-armor");
+  const canShield = !!profs?.has("shields");
+
+  const simpleWeapons = useMemo(() => weaponsByCategory("simples"), []);
+  const martialWeapons = useMemo(() => weaponsByCategory("marcial"), []);
+  // Uma única peça de armadura (regra: 1 armadura). Brunea entra como opção
+  // extra quando proficiente em pesada — o modelo de grants mantém os
+  // conditionals separados; aqui a UI unifica no slot de armadura.
+  const armorOptions = useMemo(
+    () => [...(canLight ? LIGHT_ARMOR_OPTIONS : []), ...(canHeavy ? HEAVY_ARMOR_OPTIONS : [])],
+    [canLight, canHeavy]
+  );
+
+  const [simple, setSimple] = useState("");
+  const [martial, setMartial] = useState("");
+  const [armor, setArmor] = useState("");
+
+  // Defaults assim que as opções ficam disponíveis.
+  useEffect(() => {
+    if (!simple && simpleWeapons.length) setSimple(simpleWeapons[0]);
+  }, [simple, simpleWeapons]);
+  useEffect(() => {
+    if (canMartial && !martial && martialWeapons.length) setMartial(martialWeapons[0]);
+  }, [canMartial, martial, martialWeapons]);
+  useEffect(() => {
+    if (armorOptions.length && !armorOptions.includes(armor)) setArmor(armorOptions[0]);
+  }, [armorOptions, armor]);
+
+  // Recompõe o kit no inventário a cada mudança (idempotente via instanceId kit-*).
+  useEffect(() => {
+    const items = [...FIXED_KIT_ITEMS];
+    if (simple) items.push(simple);
+    if (canMartial && martial) items.push(martial);
+    if (armorOptions.length && armor) items.push(armor);
+    if (canShield) items.push(KIT_SHIELD);
+    setStartingKit(items);
+  }, [simple, martial, armor, canMartial, canShield, armorOptions.length, setStartingKit]);
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink font-serif flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-lg">
+        <div className="text-center mb-6">
+          <h1 className="text-2xl font-bold text-brand tracking-wide">Equipamento Inicial</h1>
+          <p className="text-inkSoft mt-1 font-sans text-sm">
+            Você recebe o kit de nível 1. O catálogo completo fica disponível depois da criação.
+          </p>
+        </div>
+
+        <div className="bg-surface border border-line rounded-xl p-6 space-y-5">
+          {/* Fixos */}
+          <div>
+            <Label>Itens fixos</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {FIXED_KIT_ITEMS.map((n) => (
+                <span
+                  key={n}
+                  className="text-[11px] font-sans bg-surface2 border border-line text-inkSoft rounded-full px-2.5 py-1"
+                >
+                  {n}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Arma simples — todos */}
+          <Dropdown label="Arma simples" value={simple} onChange={setSimple} options={simpleWeapons} />
+
+          {/* Arma marcial — só proficiente */}
+          {canMartial && (
+            <Dropdown label="Arma marcial" value={martial} onChange={setMartial} options={martialWeapons} />
+          )}
+
+          {/* Armadura — só se proficiente (Arcanista não vê) */}
+          {armorOptions.length > 0 ? (
+            <Dropdown label="Armadura" value={armor} onChange={setArmor} options={armorOptions} />
+          ) : (
+            <p className="text-[11px] font-sans text-inkSoft">
+              Sem proficiência em armadura — você começa sem armadura.
+            </p>
+          )}
+
+          {/* Escudo — concedido automaticamente */}
+          {canShield && (
+            <div>
+              <Label>Escudo</Label>
+              <div className="flex items-center gap-2 bg-surface2 border border-line rounded-lg px-3 py-2">
+                <span className="text-[11px] font-sans text-ink font-semibold">{KIT_SHIELD}</span>
+                <span className="text-[9px] font-sans uppercase tracking-wider text-pmInk bg-pmInk/10 border border-pmInk/30 rounded-full px-2 py-0.5">
+                  concedido
+                </span>
+              </div>
+            </div>
+          )}
+
+          <button
+            onClick={onConfirm}
+            className="w-full py-3 bg-brand text-surface font-bold rounded-lg font-serif tracking-wide transition-colors hover:bg-brandDark active:bg-brandDark"
+          >
+            Confirmar equipamento
+          </button>
+        </div>
+
+        <p className="text-center text-inkSoft text-[11px] font-sans mt-4">
+          Os itens escolhidos entram no inventário e contam na carga.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Label({ children }: { children: React.ReactNode }) {
+  return (
+    <label className="block text-xs uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
+      {children}
+    </label>
+  );
+}
+
+function Dropdown({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: string[];
+}) {
+  return (
+    <div>
+      <Label>{label}</Label>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full bg-canvas border border-line text-ink rounded-lg px-3 py-2.5 font-serif focus:border-brand focus:outline-none transition-colors cursor-pointer"
+      >
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}

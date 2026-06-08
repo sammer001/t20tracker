@@ -1,0 +1,341 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useCharacterStore } from "../../store/character-store";
+import {
+  SPELLS,
+  SCHOOL_COLORS,
+  ALL_SCHOOLS,
+  getSpellBudget,
+  spellSummary,
+} from "../../lib/constants/spells";
+import type { SpellDef, SpellSchool } from "../../lib/constants/spells";
+import { maxCircle } from "../../lib/engine/grants";
+import { SpellDetailPopover, SpellDetailHint } from "./SpellDetailPopover";
+
+interface SpellbookSelectionProps {
+  onConfirm: () => void;
+}
+
+export function SpellbookSelection({ onConfirm }: SpellbookSelectionProps) {
+  const character   = useCharacterStore((s) => s.character);
+  const knownSpells = useCharacterStore((s) => s.knownSpells);
+  const toggleSpell = useCharacterStore((s) => s.toggleSpell);
+  const bonusSpellsLimit = useCharacterStore((s) => s.bonusSpellsLimit);
+
+  const [circle, setCircle]               = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [activeSchools, setActiveSchools] = useState<SpellSchool[]>([]);
+
+  // ── Trava de Círculo por nível (derivada do seletor do engine) ──
+  const maxAllowedCircle = maxCircle(character?.level ?? 1);
+
+  const primaryClass = character?.classes[0]?.class;
+  // Limite total = base da classe + bônus de habilidades (ex.: Mago: +1).
+  const baseBudget   = getSpellBudget(primaryClass?.name ?? "");
+  const budget       = baseBudget + bonusSpellsLimit;
+  const knownCount   = knownSpells.length;
+  const isMaxed      = knownCount >= budget;
+  const isComplete   = knownCount === budget;
+
+  function toggleSchool(school: SpellSchool) {
+    setActiveSchools((prev) =>
+      prev.includes(school) ? prev.filter((s) => s !== school) : [...prev, school]
+    );
+  }
+
+  const visibleSpells = useMemo(
+    () =>
+      // Trava mandatória de círculo ANTES de qualquer filtro de UI:
+      // magias acima do círculo permitido no nível atual nunca aparecem.
+      SPELLS.filter((s) => s.circle <= maxAllowedCircle).filter((s) => {
+        if (s.circle !== circle) return false;
+        if (activeSchools.length > 0 && !activeSchools.includes(s.school)) return false;
+        return true;
+      }),
+    [circle, activeSchools, maxAllowedCircle]
+  );
+
+  if (!character || !primaryClass) return null;
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink font-serif px-4 py-12">
+      <div className="max-w-5xl mx-auto">
+
+        {/* ── Cabeçalho ──────────────────────────────────────── */}
+        <div className="text-center mb-6">
+          <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-2">
+            Criação · Grimório
+          </p>
+          <h2 className="text-3xl font-bold text-brand">Seleção de Magias</h2>
+          <p className="text-inkSoft font-sans text-sm mt-1">
+            {character.name} · {character.race.name} · {primaryClass.name}
+          </p>
+        </div>
+
+        {/* ── Contador fixo ─────────────────────────────────── */}
+        <div className="sticky top-4 z-10 mb-6">
+          <div className="bg-surface border border-line rounded-xl px-5 py-3 flex items-center justify-between shadow-lg">
+            <div className="flex items-center gap-3">
+              <span className="text-xs uppercase tracking-widest text-inkSoft font-sans font-semibold">
+                Magias Aprendidas
+              </span>
+              {isComplete && (
+                <span className="text-[10px] font-sans text-ok bg-surface2 border border-line rounded px-2 py-0.5">
+                  Grimório completo
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                className={`text-2xl font-bold font-serif ${
+                  isComplete ? "text-ok" : "text-brand"
+                }`}
+              >
+                {knownCount}
+              </span>
+              <span className="text-inkSoft font-sans font-semibold">/ {budget}</span>
+            </div>
+          </div>
+          <div className="h-1 bg-canvas rounded-full mt-1 overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${Math.min(100, budget > 0 ? (knownCount / budget) * 100 : 0)}%`,
+                backgroundColor: isComplete ? "#6abf69" : "#d4a853",
+              }}
+            />
+          </div>
+        </div>
+
+        {/* ── Filtros ────────────────────────────────────────── */}
+        <div className="mb-5 bg-canvas border border-line rounded-xl p-4 space-y-3">
+
+          {/* Círculo */}
+          <div className="flex items-center gap-4">
+            <span className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold w-14 shrink-0">
+              Círculo
+            </span>
+            <div className="flex items-center gap-1.5">
+              {([1, 2, 3, 4, 5] as const).map((c) => {
+                const locked = c > maxAllowedCircle;
+                return (
+                  <button
+                    key={c}
+                    onClick={() => { if (!locked) setCircle(c); }}
+                    disabled={locked}
+                    title={locked ? `Disponível em níveis superiores (atual: nível ${character.level})` : undefined}
+                    className={`w-8 h-8 rounded-lg text-sm font-serif font-bold transition-all duration-150 flex items-center justify-center ${
+                      locked
+                        ? "bg-canvas border border-line text-inkSoft cursor-not-allowed opacity-60"
+                        : circle === c
+                        ? "bg-brand text-surface shadow-[0_0_12px_rgba(213,33,34,0.4)]"
+                        : "bg-canvas border border-line text-inkSoft hover:border-brand/50 hover:text-ink"
+                    }`}
+                  >
+                    {locked ? "🔒" : c}
+                  </button>
+                );
+              })}
+              <span className="ml-2 text-[10px] font-sans text-inkSoft">
+                Nível {character.level} · até o {maxAllowedCircle}º Círculo
+              </span>
+            </div>
+          </div>
+
+          {/* Escola */}
+          <div className="flex items-start gap-4">
+            <span className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold w-14 shrink-0 pt-1.5">
+              Escola
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {ALL_SCHOOLS.map((school) => {
+                const isActive = activeSchools.includes(school);
+                const colors   = SCHOOL_COLORS[school];
+                return (
+                  <button
+                    key={school}
+                    onClick={() => toggleSchool(school)}
+                    className={`text-[10px] font-sans font-semibold px-2.5 py-1 rounded-full border transition-all duration-150 ${
+                      isActive
+                        ? colors.pill
+                        : "bg-canvas border-line text-inkSoft hover:border-line hover:text-inkSoft"
+                    }`}
+                  >
+                    {school}
+                  </button>
+                );
+              })}
+              {activeSchools.length > 0 && (
+                <button
+                  onClick={() => setActiveSchools([])}
+                  className="text-[10px] font-sans px-2.5 py-1 rounded-full border border-line text-inkSoft hover:text-pv hover:border-pv transition-colors"
+                >
+                  ✕ limpar
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* ── Info do orçamento ──────────────────────────────── */}
+        <div className="mb-4 bg-canvas border border-line rounded-xl px-4 py-2.5">
+          <p className="text-[10px] font-sans text-inkSoft leading-relaxed">
+            <span className="text-inkSoft font-semibold">{primaryClass.name}</span> pode
+            aprender{" "}
+            <span className="text-brand font-semibold">{budget}</span> magia
+            {budget !== 1 ? "s" : ""} iniciais
+            {bonusSpellsLimit > 0 && (
+              <span className="text-pmInk">
+                {" "}({baseBudget} base <span className="font-semibold">+{bonusSpellsLimit}</span> do Caminho do Mago)
+              </span>
+            )}
+            .
+            {isMaxed ? (
+              <span className="text-ok ml-1">
+                Limite atingido — clique em uma magia aprendida para removê-la.
+              </span>
+            ) : (
+              knownCount > 0 && (
+                <span className="text-inkSoft ml-1">
+                  Faltam{" "}
+                  <span className="text-brand">{budget - knownCount}</span> para
+                  completar o grimório.
+                </span>
+              )
+            )}
+          </p>
+        </div>
+
+        {/* Aviso: como ver o detalhe completo (texto adapta ao dispositivo). */}
+        <SpellDetailHint className="mb-3 px-1" />
+
+        {/* ── Grid de magias ─────────────────────────────────── */}
+        {visibleSpells.length === 0 ? (
+          <div className="flex items-center justify-center h-52 rounded-xl border border-dashed border-line bg-canvas mb-8">
+            <div className="text-center">
+              <p className="text-inkSoft text-4xl mb-2">✦</p>
+              <p className="text-inkSoft text-sm font-sans italic">
+                Nenhuma magia de {circle}º Círculo
+                {activeSchools.length > 0 ? " com esses filtros" : ""}.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
+            {visibleSpells.map((spell) => {
+              const isKnown  = knownSpells.includes(spell.id);
+              const isLocked = !isKnown && isMaxed;
+              return (
+                <SpellCard
+                  key={spell.id}
+                  spell={spell}
+                  isKnown={isKnown}
+                  isLocked={isLocked}
+                  onClick={() => {
+                    if (!isLocked) toggleSpell(spell.id);
+                  }}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        {/* ── Confirmar ──────────────────────────────────────── */}
+        <div className="space-y-2">
+          <button
+            onClick={onConfirm}
+            className="w-full py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all hover:bg-brandDark active:scale-[0.99]"
+          >
+            {isComplete ? "Confirmar Grimório →" : "Continuar sem magias →"}
+          </button>
+          {!isComplete && (
+            <p className="text-center text-xs font-sans text-inkSoft">
+              {knownCount === 0
+                ? `Selecione até ${budget} magia${budget !== 1 ? "s" : ""} para seu grimório`
+                : `Você pode aprender mais ${budget - knownCount} magia${budget - knownCount !== 1 ? "s" : ""}`}
+            </p>
+          )}
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+// ─── Card de magia ────────────────────────────────────────────
+
+function SpellCard({
+  spell,
+  isKnown,
+  isLocked,
+  onClick,
+}: {
+  spell: SpellDef;
+  isKnown: boolean;
+  isLocked: boolean;
+  onClick: () => void;
+}) {
+  const colors  = SCHOOL_COLORS[spell.school];
+  const cardCls = isKnown ? colors.selected : colors.card;
+
+  return (
+    // Wrapper = região de hover (desktop) + âncora do ⓘ/painel. Clique no botão
+    // SELECIONA; o ⓘ (irmão, no canto livre do rodapé) só abre o detalhe — sem
+    // colisão de toque. h-full mantém o ⓘ colado à base mesmo com cards desiguais.
+    <SpellDetailPopover spell={spell} className="h-full" triggerClassName="bottom-3 right-3">
+    <button
+      onClick={onClick}
+      disabled={isLocked}
+      className={`
+        group w-full h-full text-left rounded-xl border p-4
+        transition-all duration-200
+        ${isLocked ? "opacity-35 cursor-not-allowed" : "cursor-pointer hover:-translate-y-0.5 active:translate-y-0"}
+        ${cardCls}
+      `}
+    >
+      {/* Linha superior: escola + círculo */}
+      <div className="flex items-center justify-between mb-3">
+        <span
+          className={`text-[9px] font-sans font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${colors.badge}`}
+        >
+          {spell.school}
+        </span>
+        <div className="flex items-center gap-1.5">
+          {isKnown && (
+            <span className="text-ok text-xs leading-none font-bold">✓</span>
+          )}
+          <span className="text-[9px] font-sans text-inkSoft bg-canvas/70 border border-line px-1.5 py-0.5 rounded">
+            {spell.circle}º círc.
+          </span>
+        </div>
+      </div>
+
+      {/* Nome da magia */}
+      <p
+        className={`text-base font-serif font-bold mb-2 leading-tight transition-colors ${
+          isKnown ? "text-ink" : "text-ink group-hover:text-ink"
+        }`}
+      >
+        {spell.name}
+      </p>
+
+      {/* Descrição */}
+      <p className="text-[11px] font-sans text-inkSoft leading-relaxed line-clamp-3 mb-3">
+        {spellSummary(spell)}
+      </p>
+
+      {/* Metadados: execução + custo */}
+      <div className="flex items-center gap-4 pt-2.5 border-t border-line/50">
+        <span className="flex items-center gap-1 text-[10px] font-sans text-inkSoft">
+          <span className="text-inkSoft">⚡</span>
+          {spell.execution}
+        </span>
+        <span className="flex items-center gap-1 text-[10px] font-sans text-inkSoft">
+          <span className="text-inkSoft">◈</span>
+          {spell.cost} PM
+        </span>
+      </div>
+    </button>
+    </SpellDetailPopover>
+  );
+}

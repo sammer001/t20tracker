@@ -1,0 +1,326 @@
+"use client";
+// ============================================================
+// PAINEL ADMINISTRATIVO — CRUD sem código
+// Gerencia Raças, Classes e Itens via formulários dinâmicos.
+// Protegido por middleware de autenticação (role: admin).
+// ============================================================
+
+import React, { useState } from "react";
+import type { Race, Class, Item } from "../../types";
+
+type EntityType = "races" | "classes" | "items";
+
+// Campos dos formulários por entidade
+const FORM_FIELDS: Record<EntityType, { key: string; label: string; type: string }[]> = {
+  races: [
+    { key: "name",             label: "Nome",            type: "text"   },
+    { key: "description",      label: "Descrição",       type: "textarea"},
+    { key: "strBonus",         label: "Bônus Força",     type: "number" },
+    { key: "dexBonus",         label: "Bônus Destreza",  type: "number" },
+    { key: "conBonus",         label: "Bônus Constituição", type: "number"},
+    { key: "intBonus",         label: "Bônus Inteligência", type: "number"},
+    { key: "wisBonus",         label: "Bônus Sabedoria", type: "number" },
+    { key: "chaBonus",         label: "Bônus Carisma",   type: "number" },
+    { key: "supplementSource", label: "Suplemento",      type: "text"   },
+  ],
+  classes: [
+    { key: "name",             label: "Nome",            type: "text"   },
+    { key: "description",      label: "Descrição",       type: "textarea"},
+    { key: "hitDie",           label: "Dado de Vida",    type: "select" },
+    { key: "primaryAttribute", label: "Atributo Principal", type: "select"},
+    { key: "supplementSource", label: "Suplemento",      type: "text"   },
+  ],
+  items: [
+    { key: "name",             label: "Nome",            type: "text"   },
+    { key: "description",      label: "Descrição",       type: "textarea"},
+    { key: "itemType",         label: "Tipo",            type: "select" },
+    { key: "equipmentSlot",    label: "Slot de Equipamento", type: "select"},
+    { key: "strBonus",         label: "Bônus Força",     type: "number" },
+    { key: "dexBonus",         label: "Bônus Destreza",  type: "number" },
+    { key: "conBonus",         label: "Bônus Constituição", type: "number"},
+    { key: "acBonus",          label: "Bônus CA",        type: "number" },
+    { key: "attackBonus",      label: "Bônus Ataque",    type: "number" },
+    { key: "damageDice",       label: "Dado de Dano",    type: "text"   },
+    { key: "supplementSource", label: "Suplemento",      type: "text"   },
+  ],
+};
+
+const SELECT_OPTIONS: Record<string, { value: string; label: string }[]> = {
+  hitDie: [
+    { value: "d6",  label: "d6"  },
+    { value: "d8",  label: "d8"  },
+    { value: "d10", label: "d10" },
+    { value: "d12", label: "d12" },
+  ],
+  primaryAttribute: [
+    { value: "str", label: "Força"        },
+    { value: "dex", label: "Destreza"     },
+    { value: "con", label: "Constituição" },
+    { value: "int", label: "Inteligência" },
+    { value: "wis", label: "Sabedoria"    },
+    { value: "cha", label: "Carisma"      },
+  ],
+  itemType: [
+    { value: "weapon",     label: "Arma"       },
+    { value: "armor",      label: "Armadura"   },
+    { value: "accessory",  label: "Acessório"  },
+    { value: "consumable", label: "Consumível" },
+    { value: "misc",       label: "Misc"       },
+  ],
+  equipmentSlot: [
+    { value: "mainHand",  label: "Mão Principal"  },
+    { value: "offHand",   label: "Mão Secundária" },
+    { value: "armor",     label: "Armadura"       },
+    { value: "head",      label: "Cabeça"         },
+    { value: "neck",      label: "Pescoço"        },
+    { value: "ringLeft",  label: "Anel Esquerdo"  },
+    { value: "ringRight", label: "Anel Direito"   },
+    { value: "gloves",    label: "Luvas"          },
+    { value: "belt",      label: "Cinto"          },
+    { value: "boots",     label: "Botas"          },
+  ],
+};
+
+export function AdminPanel() {
+  const [activeTab, setActiveTab] = useState<EntityType>("races");
+  const [entities, setEntities] = useState<Record<EntityType, any[]>>({
+    races: [], classes: [], items: [],
+  });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formData, setFormData] = useState<Record<string, any>>({});
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
+
+  const ENTITY_LABELS: Record<EntityType, string> = {
+    races: "Raças", classes: "Classes", items: "Itens",
+  };
+
+  function openNew() {
+    setEditingId(null);
+    setFormData({});
+    setIsFormOpen(true);
+  }
+
+  function openEdit(entity: any) {
+    setEditingId(entity.id);
+    setFormData(entity);
+    setIsFormOpen(true);
+  }
+
+  async function handleSave() {
+    setIsSaving(true);
+    try {
+      const method = editingId ? "PUT" : "POST";
+      const url = editingId
+        ? `/api/${activeTab}/${editingId}`
+        : `/api/${activeTab}`;
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+
+      if (!res.ok) throw new Error("Erro ao salvar");
+
+      const saved = await res.json();
+      setEntities((prev) => ({
+        ...prev,
+        [activeTab]: editingId
+          ? prev[activeTab].map((e) => (e.id === editingId ? saved : e))
+          : [...prev[activeTab], saved],
+      }));
+
+      setIsFormOpen(false);
+      setFeedback({ type: "success", msg: "Salvo com sucesso!" });
+      setTimeout(() => setFeedback(null), 3000);
+    } catch {
+      setFeedback({ type: "error", msg: "Erro ao salvar. Tente novamente." });
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    if (!confirm("Confirmar exclusão?")) return;
+    await fetch(`/api/${activeTab}/${id}`, { method: "DELETE" });
+    setEntities((prev) => ({
+      ...prev,
+      [activeTab]: prev[activeTab].filter((e) => e.id !== id),
+    }));
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="max-w-5xl mx-auto">
+        <h1 className="text-2xl font-bold text-gray-900 mb-6">
+          Painel Admin — Tormenta20
+        </h1>
+
+        {/* Feedback */}
+        {feedback && (
+          <div
+            className={`mb-4 px-4 py-3 rounded text-sm ${
+              feedback.type === "success"
+                ? "bg-green-50 text-green-800 border border-green-200"
+                : "bg-red-50 text-red-800 border border-red-200"
+            }`}
+          >
+            {feedback.msg}
+          </div>
+        )}
+
+        {/* Tabs */}
+        <div className="flex gap-2 mb-6 border-b border-gray-200">
+          {(Object.keys(ENTITY_LABELS) as EntityType[]).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-4 py-2 text-sm font-medium rounded-t transition-colors ${
+                activeTab === tab
+                  ? "bg-white border border-b-white border-gray-200 text-brand -mb-px"
+                  : "text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              {ENTITY_LABELS[tab]}
+            </button>
+          ))}
+        </div>
+
+        {/* Tabela */}
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+            <h2 className="font-semibold text-gray-700">{ENTITY_LABELS[activeTab]}</h2>
+            <button
+              onClick={openNew}
+              className="px-3 py-1.5 bg-brand text-white text-sm rounded hover:bg-brandDark transition-colors"
+            >
+              + Novo
+            </button>
+          </div>
+          {entities[activeTab].length === 0 ? (
+            <div className="p-8 text-center text-gray-400 text-sm">
+              Nenhum item cadastrado. Clique em "+ Novo" para adicionar.
+            </div>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="text-left px-4 py-2 text-gray-500 font-medium">Nome</th>
+                  <th className="text-left px-4 py-2 text-gray-500 font-medium">Suplemento</th>
+                  <th className="px-4 py-2"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {entities[activeTab].map((entity) => (
+                  <tr key={entity.id} className="border-t border-gray-50 hover:bg-gray-50">
+                    <td className="px-4 py-3 font-medium text-gray-800">{entity.name}</td>
+                    <td className="px-4 py-3 text-gray-500">{entity.supplementSource}</td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => openEdit(entity)}
+                        className="text-brand hover:underline mr-3 text-xs"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        onClick={() => handleDelete(entity.id)}
+                        className="text-red-500 hover:underline text-xs"
+                      >
+                        Excluir
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {/* Formulário modal */}
+        {isFormOpen && (
+          <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between px-6 py-4 border-b">
+                <h3 className="font-semibold text-gray-800">
+                  {editingId ? "Editar" : "Novo"} {ENTITY_LABELS[activeTab].slice(0, -1)}
+                </h3>
+                <button
+                  onClick={() => setIsFormOpen(false)}
+                  className="text-gray-400 hover:text-gray-600 text-xl"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="px-6 py-4 space-y-4">
+                {FORM_FIELDS[activeTab].map((field) => (
+                  <div key={field.key}>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">
+                      {field.label}
+                    </label>
+                    {field.type === "textarea" ? (
+                      <textarea
+                        rows={3}
+                        className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                        value={formData[field.key] ?? ""}
+                        onChange={(e) =>
+                          setFormData((p) => ({ ...p, [field.key]: e.target.value }))
+                        }
+                      />
+                    ) : field.type === "select" ? (
+                      <select
+                        className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                        value={formData[field.key] ?? ""}
+                        onChange={(e) =>
+                          setFormData((p) => ({ ...p, [field.key]: e.target.value }))
+                        }
+                      >
+                        <option value="">Selecione...</option>
+                        {(SELECT_OPTIONS[field.key] ?? []).map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type={field.type}
+                        className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                        value={formData[field.key] ?? (field.type === "number" ? 0 : "")}
+                        onChange={(e) =>
+                          setFormData((p) => ({
+                            ...p,
+                            [field.key]:
+                              field.type === "number"
+                                ? parseInt(e.target.value) || 0
+                                : e.target.value,
+                          }))
+                        }
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="px-6 py-4 border-t flex justify-end gap-3">
+                <button
+                  onClick={() => setIsFormOpen(false)}
+                  className="px-4 py-2 text-sm text-gray-600 border border-gray-200 rounded hover:bg-gray-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="px-4 py-2 text-sm bg-brand text-white rounded hover:bg-brandDark disabled:opacity-50 transition-colors"
+                >
+                  {isSaving ? "Salvando..." : "Salvar"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

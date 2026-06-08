@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   TOKENS SEMÂNTICOS — fonte única de cor (espelhada no tailwind.config.js)
+   Valores em TRIPLETO RGB para suportar `bg-brand/40`, `border-line/60` etc.
+   via rgb(var(--token) / <alpha-value>).
+   Direção: base clara + carmesim de marca.
+   ============================================================ */
+:root {
+  /* Base clara */
+  --canvas:   241 239 236; /* #f1efec */
+  --surface:  251 250 248; /* #fbfaf8 */
+  --surface2: 244 242 239; /* #f4f2ef */
+  --ink:       33  27  29; /* #211b1d */
+  --inkSoft:  108  99 104; /* #6c6368 */
+  --line:     225 221 215; /* #e1ddd7 */
+
+  /* Marca */
+  --brand:     213  33  34; /* #d52122 */
+  --brandDark: 168  22  24; /* #a81618 */
+
+  /* Vitais */
+  --pv:    181  23  37; /* #b51725 */
+  --pm:     54 214 206; /* #36d6ce */
+  --pmInk:  14 107 102; /* #0e6b66 */
+
+  /* Sinalização */
+  --alert1: 242 146  29; /* #f2921d */
+  --alert2: 255  46  38; /* #ff2e26 */
+  --ok:      28  92  46; /* #1c5c2e */
+
+  /* Painel escuro embutido (faixa de vitais) */
+  --inset:     26  23  20; /* #1a1714 */
+  --insetLine: 56  49  46; /* #38312e */
+  --insetInk: 243 239 234; /* #f3efea */
+  --insetSoft:167 159 153; /* #a79f99 */
+  --pmDeep:    27 168 160; /* #1ba8a0 */
+}
+
+@layer base {
+  body {
+    background-color: rgb(var(--canvas));
+    color: rgb(var(--ink));
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* ============================================================
+   GLOW BIOLUMINESCENTE — barra de Mana (ciano) e PV (carmesim discreto).
+   O glow de repouso fica na própria classe; o pulso entra só via
+   `motion-safe:animate-mana-pulse` (Tailwind), então prefers-reduced-motion
+   degrada para um brilho estático — sem animação, mas ainda aceso.
+   ============================================================ */
+@layer utilities {
+  .mana-glow {
+    box-shadow:
+      0 0 12px 2px rgba(54, 214, 206, 0.55),
+      0 0 24px rgba(54, 214, 206, 0.25);
+  }
+  /* Sangue, não arcano: brilho carmesim bem mais discreto p/ a barra de PV. */
+  .pv-glow {
+    box-shadow: 0 0 6px rgba(181, 23, 37, 0.3);
+  }
+}

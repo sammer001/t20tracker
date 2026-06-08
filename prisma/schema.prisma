@@ -1,0 +1,210 @@
+// ============================================================
+// TORMENTA20 - Prisma Schema
+// Banco: Supabase (PostgreSQL)
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================
+// RAÇAS
+// Suporta bônus de atributos, habilidades especiais e expansões
+// ============================================================
+model Race {
+  id               String       @id @default(uuid())
+  name             String       @unique
+  description      String
+  // Bônus de atributos base da raça
+  strBonus         Int          @default(0) @map("str_bonus")
+  dexBonus         Int          @default(0) @map("dex_bonus")
+  conBonus         Int          @default(0) @map("con_bonus")
+  intBonus         Int          @default(0) @map("int_bonus")
+  wisBonus         Int          @default(0) @map("wis_bonus")
+  chaBonus         Int          @default(0) @map("cha_bonus")
+  // Habilidades especiais (voa, visão no escuro, etc.) como JSON expansível
+  specialAbilities   Json         @default("[]") @map("special_abilities")
+  // Bônus raciais flexíveis (ex: Humano escolhe 3 atributos quaisquer; Lefou não pode escolher CAR)
+  flexibleAttrCount  Int          @default(0)  @map("flexible_attr_count")
+  restrictedAttrs    String[]     @default([]) @map("restricted_attrs")
+  // Rastreabilidade de suplemento (Livro Básico, Bestiário, etc.)
+  supplementSource   String       @default("Livro Básico") @map("supplement_source")
+  isActive         Boolean      @default(true) @map("is_active")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+  characters       Character[]
+
+  @@map("races")
+}
+
+// ============================================================
+// CLASSES
+// Suporta multiclasse via relação N:N com personagens
+// levelFeatures: JSON com habilidades por nível (ex: {1: ["Ataque Especial"], 5: ["Investida"]})
+// ============================================================
+model Class {
+  id               String           @id @default(uuid())
+  name             String           @unique
+  description      String
+  hitDie           String           @map("hit_die") // "d8", "d10", "d12", etc.
+  // Atributo principal da classe (para cálculo de bônus de magia, etc.)
+  primaryAttribute String           @default("str") @map("primary_attribute")
+  // Proficiências como JSON (armas, armaduras, ferramentas)
+  proficiencies    Json             @default("{}") @map("proficiencies")
+  // Mapa nível → lista de habilidades ganhas
+  levelFeatures    Json             @default("{}") @map("level_features")
+  // PV e PM por nível (usados pelo hook useCharacterStats)
+  initialHp           Int              @default(8)  @map("initial_hp")
+  hpPerLevel          Int              @default(5)  @map("hp_per_level")
+  initialMana         Int              @default(0)  @map("initial_mana")
+  manaPerLevel        Int              @default(0)  @map("mana_per_level")
+  // Perícias — fixas (automáticas) e lista para escolha livre
+  fixedSkills         String[]         @default([]) @map("fixed_skills")
+  classSkills         String[]         @default([]) @map("class_skills")
+  flexibleSkillChoices Int             @default(2)  @map("flexible_skill_choices")
+  initialEquipment    String[]         @default([]) @map("initial_equipment")
+  supplementSource    String           @default("Livro Básico") @map("supplement_source")
+  isActive         Boolean          @default(true) @map("is_active")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+  characterClasses CharacterClass[]
+
+  @@map("classes")
+}
+
+// ============================================================
+// ITENS
+// Suporta todos os tipos: arma, armadura, acessório, consumível
+// Cada item pode modificar um ou mais atributos quando equipado
+// ============================================================
+model Item {
+  id               String               @id @default(uuid())
+  name             String
+  description      String               @default("")
+  itemType         String               @map("item_type") // "weapon" | "armor" | "accessory" | "consumable" | "misc"
+  equipmentSlot    String?              @map("equipment_slot") // "mainHand" | "offHand" | "armor" | "head" | "ring" | etc.
+  // Bônus de atributos concedidos quando equipado
+  strBonus         Int                  @default(0) @map("str_bonus")
+  dexBonus         Int                  @default(0) @map("dex_bonus")
+  conBonus         Int                  @default(0) @map("con_bonus")
+  intBonus         Int                  @default(0) @map("int_bonus")
+  wisBonus         Int                  @default(0) @map("wis_bonus")
+  chaBonus         Int                  @default(0) @map("cha_bonus")
+  // Bônus de combate
+  acBonus          Int                  @default(0) @map("ac_bonus")
+  attackBonus      Int                  @default(0) @map("attack_bonus")
+  damageDice       String?              @map("damage_dice") // "2d6", "1d8+3", etc.
+  // Propriedades extras (peso, valor em tibares, requisitos, efeitos especiais)
+  properties       Json                 @default("{}") @map("properties")
+  supplementSource String               @default("Livro Básico") @map("supplement_source")
+  isActive         Boolean              @default(true) @map("is_active")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+  characterItems   CharacterInventory[]
+
+  @@map("items")
+}
+
+// ============================================================
+// PANTEÃO — Deuses de Arton
+// Cada deus concede um poder divino e bônus opcionais ao devoto.
+// A relação com Character é opcional (classes divinas tornam obrigatório no frontend).
+// ============================================================
+model God {
+  id               String      @id @default(uuid())
+  name             String      @unique
+  description      String
+  domain           String      // "Guerra", "Magia", "Natureza", "Morte", etc.
+  // Bônus de atributos concedidos ao devoto
+  strBonus         Int         @default(0) @map("str_bonus")
+  dexBonus         Int         @default(0) @map("dex_bonus")
+  conBonus         Int         @default(0) @map("con_bonus")
+  intBonus         Int         @default(0) @map("int_bonus")
+  wisBonus         Int         @default(0) @map("wis_bonus")
+  chaBonus         Int         @default(0) @map("cha_bonus")
+  // Poder divino concedido (ex: "Cura Menor 1x/dia", "Proteção Divina")
+  divinePower      String?     @map("divine_power")
+  supplementSource String      @default("Livro Básico") @map("supplement_source")
+  isActive         Boolean     @default(true) @map("is_active")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+  characters       Character[]
+
+  @@map("gods")
+}
+
+// ============================================================
+// PERSONAGENS
+// Entidade central: possui raça, classes (multiclasse), inventário
+// Os atributos FINAIS são calculados no frontend via hook useCharacterStats
+// ============================================================
+model Character {
+  id        String             @id @default(uuid())
+  userId    String             @map("user_id")
+  raceId    String             @map("race_id")
+  godId     String?            @map("god_id")
+  name      String
+  level     Int                @default(1)
+  // Atributos BASE (antes de bônus de raça, classe e itens)
+  baseStr   Int                @default(10) @map("base_str")
+  baseDex   Int                @default(10) @map("base_dex")
+  baseCon   Int                @default(10) @map("base_con")
+  baseInt   Int                @default(10) @map("base_int")
+  baseWis   Int                @default(10) @map("base_wis")
+  baseCha   Int                @default(10) @map("base_cha")
+  // HP rastreado separado para permitir dano temporário
+  currentHp Int                @map("current_hp")
+  maxHp     Int                @map("max_hp")
+  avatarUrl String?            @map("avatar_url")
+  notes     Json               @default("{}") @map("notes")
+  isPublic  Boolean            @default(false) @map("is_public")
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+  race      Race               @relation(fields: [raceId], references: [id])
+  god       God?               @relation(fields: [godId], references: [id])
+  // Relação N:N com Classes (suporta multiclasse de T20)
+  classes   CharacterClass[]
+  // Inventário
+  inventory CharacterInventory[]
+
+  @@map("characters")
+}
+
+// ============================================================
+// MULTICLASSE — relação N:N entre Personagem e Classe
+// ============================================================
+model CharacterClass {
+  id          String    @id @default(uuid())
+  characterId String    @map("character_id")
+  classId     String    @map("class_id")
+  classLevel  Int       @default(1) @map("class_level")
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  class       Class     @relation(fields: [classId], references: [id])
+
+  @@unique([characterId, classId])
+  @@map("character_classes")
+}
+
+// ============================================================
+// INVENTÁRIO — itens do personagem com slot de equipamento
+// equipped_slot: onde o item está equipado ("mainHand", "armor", etc.)
+// null = apenas no inventário, não equipado
+// ============================================================
+model CharacterInventory {
+  id           String    @id @default(uuid())
+  characterId  String    @map("character_id")
+  itemId       String    @map("item_id")
+  quantity     Int       @default(1)
+  isEquipped   Boolean   @default(false) @map("is_equipped")
+  equippedSlot String?   @map("equipped_slot")
+  character    Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  item         Item      @relation(fields: [itemId], references: [id])
+
+  @@map("character_inventory")
+}

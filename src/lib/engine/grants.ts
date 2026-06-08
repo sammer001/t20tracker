@@ -1,0 +1,395 @@
+// ============================================================
+// MOTOR DE GRANTS — resolvedor puro + seletores cientes de nível
+// ============================================================
+//
+// Sem side effects: recebe Grant[] + nível + seleções de choice e
+// devolve o agregado derivado. Os mecanismos legados (proficiências,
+// bônus de magia, injeção de itens, sub-escolhas de classe) viram
+// dados de entrada aqui, em vez de lógica espalhada pela store.
+
+import type {
+  Grant,
+  Scaled,
+  AttrKey,
+  SkillKey,
+  SenseKind,
+  MovementMode,
+  WeaponCategory,
+  ResolvedChoices,
+  PendingChoice,
+} from "../../types/grants";
+
+const ALL_ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
+
+// ─── Resultado agregado da resolução ──────────────────────────
+export interface ResolvedGrants {
+  attributes: Partial<Record<AttrKey, number>>;       // deltas somados
+  skills: Set<SkillKey>;
+  proficiencies: Set<string>;
+  senses: { sense: SenseKind; range?: number }[];
+  movement: Partial<Record<MovementMode, { value: number; ignoreLoadPenalty: boolean }>>;
+  resistances: Record<string, number>;
+  // Bônus de Defesa "outros" (grants de poder/raça) — fora de armadura/escudo.
+  defenseBonus: number;
+  abilities: Set<string>;
+  items: { itemId: string; qty: number }[];
+  grantedSpells: string[];
+  bonusSpellsKnown: number;
+  // PV/PM vindos de grants (base + perLevel + perPatamar), já escalados pelo nível.
+  pvFromGrants: number;
+  pmFromGrants: number;
+  // Catálogo (Parte A): recategorização de armas e reduções de custo de PM.
+  weaponRecategorizations: { weapons: string[]; treatAs: WeaponCategory }[];
+  pmCostReductions: { scope: string; value: number }[];
+  // Magias divinas concedidas (Devoção): conjuradas com Sabedoria (ver devotion.ts).
+  divineSpells: string[];
+  hasDivineSpellcasting: boolean;
+  // Parte B: condicionais ainda NÃO avaliados — o pipeline os resolve depois de
+  // ter atributos finais/equipamento (CONDITIONS precisa do personagem derivado).
+  conditionals: { when: string; grants: Grant[] }[];
+  // Choices ainda sem seleção suficiente (para a UI cobrar do jogador).
+  pendingChoices: PendingChoice[];
+}
+
+export interface ResolveContext {
+  level: number;
+  resolvedChoices?: ResolvedChoices;
+  // Parte A: catálogo de habilidades para expansão recursiva de `ability` →
+  // AbilityDef.grants (efeitos passivos da própria habilidade).
+  abilityDefs?: Record<string, { grants?: Grant[] }>;
+  // Parte F: perícias já treinadas (classe + INT + origem + Versátil). Usado
+  // para filtrar opções de perícia em colisão ao enfileirar choices.
+  trainedSkills?: Set<string>;
+}
+
+function emptyResolved(): ResolvedGrants {
+  return {
+    attributes: {},
+    skills: new Set(),
+    proficiencies: new Set(),
+    senses: [],
+    movement: {},
+    resistances: {},
+    defenseBonus: 0,
+    abilities: new Set(),
+    items: [],
+    grantedSpells: [],
+    bonusSpellsKnown: 0,
+    pvFromGrants: 0,
+    pmFromGrants: 0,
+    weaponRecategorizations: [],
+    pmCostReductions: [],
+    divineSpells: [],
+    hasDivineSpellcasting: false,
+    conditionals: [],
+    pendingChoices: [],
+  };
+}
+
+// Escala um valor "base + perLevel × (nível − 1)" (regra dos grants perLevel).
+// ex.: Anão "+3 PV no 1º nível e +1 por nível" → scalePerLevel(3, 1, level).
+export function scalePerLevel(base: number, perLevel: number, level: number): number {
+  return base + perLevel * Math.max(0, level - 1);
+}
+
+// Patamar de poder em T20 a partir do nível:
+//   Iniciante (1–4) = 1 · Veterano (5–10) = 2 · Campeão (11–16) = 3 · Lenda (17–20) = 4.
+// Usado por grants 'pm' com perPatamar (ex.: Paladino do "Bem": +2 PM por patamar).
+export function tierOf(level: number): 1 | 2 | 3 | 4 {
+  if (level >= 17) return 4;
+  if (level >= 11) return 3;
+  if (level >= 5) return 2;
+  return 1;
+}
+
+// ─── Valor escalável (Parte C) ────────────────────────────────
+// number → constante. objeto → base + porNivel×nível + porPatamar×patamar.
+// Aplicável a pv/pm/defense/resistance e usosPorDia (AbilityDef). O pipeline
+// chama isto ao consolidar esses grants, com o nível já disponível.
+export function resolveScaled(v: Scaled, level: number): number {
+  if (typeof v === "number") return v;
+  return (v.base ?? 0) + (v.porNivel ?? 0) * level + (v.porPatamar ?? 0) * tierOf(level);
+}
+
+// ─── Progressão de magias por classe (Parte E) ────────────────
+// Lê um mapa nível→valor escolhendo a maior chave ≤ nível ("step function").
+// Substitui qualquer círculo/quantidade hardcoded.
+export function lookupByLevel(map: Record<number, number>, level: number): number {
+  let chosen = 0;
+  let bestLv = -1;
+  for (const k of Object.keys(map)) {
+    const lv = Number(k);
+    if (lv <= level && lv > bestLv) {
+      bestLv = lv;
+      chosen = map[lv];
+    }
+  }
+  return chosen;
+}
+
+export interface SpellProgression {
+  atributoChave: AttrKey;
+  conhecidasPorNivel: Record<number, number>;
+  circuloMaxPorNivel: Record<number, number>;
+}
+
+export function classMaxCircle(prog: SpellProgression, level: number): 0 | 1 | 2 | 3 | 4 | 5 {
+  return Math.min(5, Math.max(0, lookupByLevel(prog.circuloMaxPorNivel, level))) as 0 | 1 | 2 | 3 | 4 | 5;
+}
+export function classSpellsKnown(prog: SpellProgression, level: number): number {
+  return lookupByLevel(prog.conhecidasPorNivel, level);
+}
+
+// ─── Resolvedor recursivo ─────────────────────────────────────
+export function resolveGrants(
+  grants: Grant[],
+  ctx: ResolveContext
+): ResolvedGrants {
+  const out = emptyResolved();
+  const resolvedChoices = ctx.resolvedChoices ?? {};
+
+  // `visiting` previne recursão infinita na expansão ability → AbilityDef.grants
+  // (Parte A): uma habilidade não pode reentrar em si mesma na mesma cadeia.
+  function apply(g: Grant, visiting: Set<string>): void {
+    switch (g.type) {
+      case "attribute":
+        out.attributes[g.attr] = (out.attributes[g.attr] ?? 0) + g.value;
+        break;
+      case "skill":
+        out.skills.add(g.skill);
+        break;
+      case "proficiency":
+        out.proficiencies.add(g.proficiencyId);
+        break;
+      case "sense":
+        out.senses.push({ sense: g.sense, range: g.range });
+        break;
+      case "movement": {
+        // Mantém o maior valor por modo de deslocamento.
+        const prev = out.movement[g.mode];
+        if (!prev || g.value > prev.value) {
+          out.movement[g.mode] = {
+            value: g.value,
+            ignoreLoadPenalty: g.ignoreLoadPenalty ?? false,
+          };
+        }
+        break;
+      }
+      case "pv":
+        // value:Scaled (Parte C) tem precedência; senão a forma legada base/perLevel.
+        out.pvFromGrants +=
+          g.value !== undefined
+            ? resolveScaled(g.value, ctx.level)
+            : scalePerLevel(g.base ?? 0, g.perLevel ?? 0, ctx.level);
+        break;
+      case "pm":
+        out.pmFromGrants +=
+          g.value !== undefined
+            ? resolveScaled(g.value, ctx.level)
+            : scalePerLevel(g.base ?? 0, g.perLevel ?? 0, ctx.level) +
+              (g.perPatamar ?? 0) * tierOf(ctx.level);
+        break;
+      case "resistance":
+        out.resistances[g.damageType] =
+          (out.resistances[g.damageType] ?? 0) + resolveScaled(g.value, ctx.level);
+        break;
+      case "defense":
+        out.defenseBonus += resolveScaled(g.value, ctx.level);
+        break;
+      case "ability": {
+        out.abilities.add(g.abilityId);
+        // Parte A: expansão recursiva dos efeitos passivos da habilidade.
+        const def = ctx.abilityDefs?.[g.abilityId];
+        if (def?.grants && !visiting.has(g.abilityId)) {
+          const next = new Set(visiting);
+          next.add(g.abilityId);
+          for (const ig of def.grants) apply(ig, next);
+        }
+        break;
+      }
+      case "item":
+        out.items.push({ itemId: g.itemId, qty: g.qty ?? 1 });
+        break;
+      case "spell":
+        if (g.spellId) {
+          out.grantedSpells.push(g.spellId);
+          // Magia divina concedida → conjurada com Sabedoria (Devoção).
+          if (g.divine) {
+            out.divineSpells.push(g.spellId);
+            out.hasDivineSpellcasting = true;
+          }
+        }
+        out.bonusSpellsKnown += g.bonusKnown ?? 0;
+        break;
+      case "pmCostReduction":
+        out.pmCostReductions.push({ scope: g.scope, value: g.value });
+        break;
+      case "weaponCategory":
+        out.weaponRecategorizations.push({ weapons: g.weapons, treatAs: g.treatAs });
+        break;
+      case "attributeChoice": {
+        // Açúcar sintático: desugar para um 'choice' equivalente — "value em
+        // `count` atributos distintos, exceto `exclude`" — e reaproveitar toda
+        // a maquinaria de resolução/pendência dos choices comuns.
+        const options: Grant[] = ALL_ATTRS
+          .filter((a) => !(g.exclude ?? []).includes(a))
+          .map((attr) => ({ type: "attribute", attr, value: g.value }));
+        apply({ type: "choice", choiceId: g.choiceId, pick: g.count, options }, visiting);
+        break;
+      }
+      case "conditional":
+        // Parte B: não avalia agora — adia para o pipeline, que tem o
+        // personagem derivado (atributos finais + equipamento) para checar
+        // CONDITIONS[when]. Guarda intacto (homebrew só declara `when`).
+        out.conditionals.push({ when: g.when, grants: g.grants });
+        break;
+      case "choice": {
+        // Generaliza isFinalized: resolvedChoices guarda os grants já
+        // escolhidos (mapeados pela UI/adaptadores). Aplica-os; se ainda
+        // faltam escolhas, enfileira em pendingChoices para a UI cobrar.
+        const chosen = resolvedChoices[g.choiceId] ?? [];
+        for (const og of chosen) apply(og, visiting); // recursão: sub-grants escolhidos
+        if (chosen.length < g.pick) {
+          // Parte F: remove de `options` as perícias já treinadas (colisão) para
+          // não desperdiçar a escolha; registra-as em collidingSkills p/ a UI
+          // oferecer substituição (ver também swappable, Parte D).
+          const colliding: string[] = [];
+          const offered = g.options.filter((o) => {
+            if (o.type === "skill" && ctx.trainedSkills?.has(o.skill)) {
+              colliding.push(o.skill);
+              return false;
+            }
+            return true;
+          });
+          out.pendingChoices.push({
+            choiceId: g.choiceId,
+            pick: g.pick,
+            remaining: g.pick - chosen.length,
+            options: offered,
+            ...(g.swappable ? { swappable: g.swappable } : {}),
+            ...(colliding.length ? { collidingSkills: colliding } : {}),
+          });
+        }
+        break;
+      }
+      default: {
+        // Exaustividade (transversal): se uma nova variante de Grant for
+        // adicionada sem tratamento aqui, o TypeScript acusa neste ponto.
+        const _exhaustive: never = g;
+        void _exhaustive;
+      }
+    }
+  }
+
+  for (const g of grants) apply(g, new Set<string>());
+  return out;
+}
+
+// ─── Resolução da troca por opção (Parte D) ───────────────────
+// Dada a opção escolhida e o `swappable` do choice, devolve `to` quando a
+// opção casa com `match` e o jogador optou pela troca; senão a própria opção.
+export function swapOption(
+  chosen: Grant,
+  swappable: { match: "skill"; to: Grant } | undefined,
+  swap: boolean
+): Grant {
+  if (!swap || !swappable) return chosen;
+  if (swappable.match === "skill" && chosen.type === "skill") return swappable.to;
+  return chosen;
+}
+
+// Mapeia as seleções de um choice (com flag de troca por pick) para os grants
+// finais a gravar em resolvedChoices.
+export function resolveChoiceGrants(
+  choice: { swappable?: { match: "skill"; to: Grant } },
+  picks: { option: Grant; swap?: boolean }[]
+): Grant[] {
+  return picks.map((p) => swapOption(p.option, choice.swappable, p.swap ?? false));
+}
+
+// Funde vários ResolvedGrants (ex.: raça + origem + classe + itens)
+// numa única visão derivada do personagem.
+export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
+  const out = emptyResolved();
+  for (const p of parts) {
+    for (const [k, v] of Object.entries(p.attributes) as [AttrKey, number][]) {
+      out.attributes[k] = (out.attributes[k] ?? 0) + v;
+    }
+    p.skills.forEach((s) => out.skills.add(s));
+    p.proficiencies.forEach((s) => out.proficiencies.add(s));
+    out.senses.push(...p.senses);
+    for (const [mode, mv] of Object.entries(p.movement) as [MovementMode, { value: number; ignoreLoadPenalty: boolean }][]) {
+      const prev = out.movement[mode];
+      if (!prev || mv.value > prev.value) out.movement[mode] = mv;
+    }
+    for (const [dmg, val] of Object.entries(p.resistances)) {
+      out.resistances[dmg] = (out.resistances[dmg] ?? 0) + val;
+    }
+    out.defenseBonus += p.defenseBonus;
+    p.abilities.forEach((a) => out.abilities.add(a));
+    out.items.push(...p.items);
+    out.grantedSpells.push(...p.grantedSpells);
+    out.bonusSpellsKnown += p.bonusSpellsKnown;
+    out.pvFromGrants += p.pvFromGrants;
+    out.pmFromGrants += p.pmFromGrants;
+    out.weaponRecategorizations.push(...p.weaponRecategorizations);
+    out.pmCostReductions.push(...p.pmCostReductions);
+    out.divineSpells.push(...p.divineSpells);
+    out.hasDivineSpellcasting = out.hasDivineSpellcasting || p.hasDivineSpellcasting;
+    out.conditionals.push(...p.conditionals);
+    out.pendingChoices.push(...p.pendingChoices);
+  }
+  return out;
+}
+
+// ============================================================
+// SELETORES CIENTES DE NÍVEL
+// ============================================================
+
+// Círculo máximo de magia acessível por nível (T20):
+// 1º no nível 1, 2º no 5, 3º no 9, 4º no 13, 5º no 17.
+export function maxCircle(level: number): 1 | 2 | 3 | 4 | 5 {
+  const c = Math.min(5, Math.max(1, Math.floor((level - 1) / 4) + 1));
+  return c as 1 | 2 | 3 | 4 | 5;
+}
+
+// Bônus de treino de perícia em função do nível e do treinamento:
+//   não treinado = 0 · treinado = +2 · 7º nível = +4 · 15º nível = +6.
+export function trainingBonus(level: number, trained: boolean): 0 | 2 | 4 | 6 {
+  if (!trained) return 0;
+  if (level >= 15) return 6;
+  if (level >= 7) return 4;
+  return 2;
+}
+
+// Bônus total de perícia: floor(nível / 2) + mod(atributo-chave) + treino.
+export function skillBonus(args: {
+  level: number;
+  attrMod: number;
+  trained: boolean;
+}): number {
+  return (
+    Math.floor(args.level / 2) +
+    args.attrMod +
+    trainingBonus(args.level, args.trained)
+  );
+}
+
+// PM máximo: Σ (pmPorNível_da_classe × nívelNaClasse) + mod(pmAttribute).
+// Regra estrita: o modificador do atributo é somado UMA ÚNICA VEZ no total,
+// nunca por classe nem por nível.
+export function maxPM(
+  classes: { pmPerLevel: number; level: number }[],
+  pmAttrMod: number
+): number {
+  const fromClasses = classes.reduce(
+    (sum, c) => sum + c.pmPerLevel * c.level,
+    0
+  );
+  return Math.max(0, fromClasses + pmAttrMod);
+}
+
+// Nível total do personagem (soma das classes) — útil para proficiência/perícia.
+export function totalLevel(classes: { level: number }[]): number {
+  return classes.reduce((sum, c) => sum + c.level, 0);
+}
