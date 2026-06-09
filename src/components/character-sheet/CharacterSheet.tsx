@@ -13,6 +13,7 @@ import { ClassAbilitiesManager } from "./ClassAbilitiesManager";
 import { DevotionSelection } from "./DevotionSelection";
 import { SpellbookSelection } from "./SpellbookSelection";
 import { ProficiencyList } from "./ProficiencyList";
+import { SaveCharacterButton } from "./SaveCharacterButton";
 import { ATTRIBUTE_LABELS, T20_LEVEL_TABLE } from "../../types/index";
 import { isSpellcaster, SPELLS, SCHOOL_COLORS, getSpellBudget, spellSummary, type SpellDef } from "../../lib/constants/spells";
 import { SpellDetailPopover, SpellDetailHint } from "./SpellDetailPopover";
@@ -575,7 +576,10 @@ export function CharacterSheet({ races, classes }: CharacterSheetProps) {
               )}
             </p>
           </div>
-          <LevelBadge level={character.level} profBonus={stats.proficiencyBonus} />
+          <div className="flex items-center gap-4">
+            <SaveCharacterButton />
+            <LevelBadge level={character.level} profBonus={stats.proficiencyBonus} />
+          </div>
         </div>
       </header>
 
