@@ -14,9 +14,13 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     const supabase = createSupabaseBrowserClient();
+    const nextParam = new URLSearchParams(window.location.search).get("next");
+    const redirectTo = `${window.location.origin}/auth/callback${
+      nextParam ? `?next=${encodeURIComponent(nextParam)}` : ""
+    }`;
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      options: { emailRedirectTo: redirectTo },
     });
     setLoading(false);
     if (error) setError(error.message);

@@ -40,3 +40,9 @@ export async function listMyMesas() {
   if (error) throw error;
   return data ?? [];
 }
+
+export async function setMesaStatus(mesaId: string, status: "active" | "archived") {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.from("mesas").update({ status }).eq("id", mesaId);
+  if (error) throw error;
+}
