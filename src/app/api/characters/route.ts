@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 
 // Schema de validação para criação de personagem
@@ -56,7 +57,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { classId, ...data } = parsed.data;
+  // `name` and `raceId` are pulled out explicitly: with strictNullChecks off,
+  // Zod infers every output field as optional, but Prisma requires these scalars
+  // to be present. Listing them as required keys satisfies CharacterUncheckedCreateInput.
+  const { classId, name, raceId, ...data } = parsed.data;
 
   // HP inicial = dado de vida máximo + mod CON
   const classData = await prisma.class.findUnique({ where: { id: classId } });
@@ -68,16 +72,23 @@ export async function POST(request: NextRequest) {
   const conMod = Math.floor((data.baseCon - 10) / 2);
   const maxHp = hitDieMax + conMod;
 
-  const character = await prisma.character.create({
-    data: {
-      ...data,
-      userId: user.id,
-      currentHp: maxHp,
-      maxHp,
-      classes: {
-        create: { classId, classLevel: data.level },
-      },
+  // Annotate as the unchecked variant so the raceId scalar (and other FK
+  // scalars) are accepted; without it the spread defeats Prisma's XOR union
+  // discrimination and TS resolves to the checked branch where raceId is `never`.
+  const createData: Prisma.CharacterUncheckedCreateInput = {
+    ...data,
+    name,
+    raceId,
+    userId: user.id,
+    currentHp: maxHp,
+    maxHp,
+    classes: {
+      create: { classId, classLevel: data.level },
     },
+  };
+
+  const character = await prisma.character.create({
+    data: createData,
     include: CHARACTER_INCLUDE,
   });
 
