@@ -9,7 +9,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body className="bg-canvas text-ink antialiased">{children}</body>
+      <body className="bg-canvas text-ink antialiased">
+        <header className="flex items-center justify-between border-b border-surface px-4 py-2">
+          <a href="/" className="font-semibold">Tormenta20</a>
+          <a href="/mesas" className="rounded bg-brand px-3 py-1 text-sm">Mesas</a>
+        </header>
+        {children}
+      </body>
     </html>
   );
 }
