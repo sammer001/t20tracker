@@ -4,3 +4,4 @@
 .env.test
 .vs/
 *.tsbuildinfo
+.env*.local
