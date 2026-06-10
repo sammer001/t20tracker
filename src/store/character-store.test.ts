@@ -189,4 +189,15 @@ describe("revertClassAbilities — escolhas de escolas", () => {
     // Escolhas de OUTRAS fontes (raça) não são tocadas pelo revert de classe.
     expect(S().resolvedChoices["race:humano:flex"]).toBeDefined();
   });
+
+  it("limpa knownSpells (magias escolhidas sob as escolas antigas não sobrevivem)", () => {
+    useCharacterStore.setState({
+      knownSpells: ["explosao-chamas", "criar-ilusao"],
+      resolvedChoices: {
+        "bardo-escolas": [{ type: "spellAccess", traditions: ["arcana"], schools: ["Evocação"] }],
+      } as never,
+    });
+    S().revertClassAbilities();
+    expect(S().knownSpells).toEqual([]);
+  });
 });

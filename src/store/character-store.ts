@@ -517,6 +517,9 @@ export const useCharacterStore = create<CharacterState>()(
         // colaterais injetados, para "Voltar" não deixar lixo de estado.
         state.classAbilitiesChoices = {};
         state.bonusSpellsLimit = 0;
+        // Reverter habilidades invalida as regras de acesso que gatearam o
+        // grimório — as magias escolhidas sob as escolas antigas caem junto.
+        state.knownSpells = [];
         delete state.resolvedChoices["arcanista-caminho"];
         delete state.resolvedChoices["bardo-escolas"];
         delete state.resolvedChoices["druida-escolas"];
