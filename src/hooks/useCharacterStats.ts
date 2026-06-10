@@ -48,7 +48,7 @@ export function useCharacterStats(): T20CharacterStats | null {
     for (const key of ATTR_KEYS) {
       t20Base[key] = getModifier(baseScores[key]);
       // Bônus fixo da raça + +1 por cada escolha flexível neste atributo
-      const fixedBonus = (character.race as Record<string, unknown>)[`${key}Bonus`] as number ?? 0;
+      const fixedBonus = (character.race as unknown as Record<string, unknown>)[`${key}Bonus`] as number ?? 0;
       const flexBonus  = flexibleRacialBonuses.filter((a) => a === key).length;
       raceBonus[key]   = fixedBonus + flexBonus;
       t20Final[key]    = t20Base[key] + raceBonus[key];
