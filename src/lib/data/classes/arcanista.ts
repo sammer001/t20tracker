@@ -30,6 +30,8 @@ export const ARCANISTA: ClassDef = {
 
   grantsByLevel: {
     1: [
+      // Acesso à lista arcana inteira (espelha CLASS_SPELL_TRADITIONS).
+      { type: "spellAccess", traditions: ["arcana"] },
       // (Misticismo é treinada via fixedSkills → classDefGrants emite o grant.)
       // Caminho do Arcanista: escolha resolvida via resolvedChoices.
       // Resolver "mago" injeta { item: Grimório } + { spell: bonusKnown 1 }.

@@ -1,0 +1,48 @@
+// ============================================================
+// DRUIDA — conjurador arcano+divino restrito a escolas (espelho)
+// ============================================================
+
+import type { ClassDef } from "./types";
+import type { Grant } from "../../../types/grants";
+import { ALL_SCHOOLS } from "../../constants/spells";
+
+export const DRUIDA: ClassDef = {
+  id: "druida",
+  name: "Druida",
+  description:
+    "Guardião da natureza que canaliza as forças do mundo selvagem. Conjura magias arcanas e divinas de três escolas à sua escolha, usando Sabedoria.",
+
+  pvBase: 12,
+  pvPerLevel: 3,
+  pmPerLevel: 3,
+  pmAttribute: "wis",
+
+  trainedSkillsCount: 4,
+  skillList: [
+    "Adestramento", "Atletismo", "Iniciativa", "Misticismo",
+    "Percepção", "Religião", "Sobrevivência", "Vontade",
+  ],
+  fixedSkills: ["Sobrevivência", "Vontade"],
+
+  proficiencyIds: ["simple-weapons"],
+
+  grantsByLevel: {
+    1: [
+      {
+        type: "choice",
+        choiceId: "druida-escolas",
+        pick: 3,
+        options: ALL_SCHOOLS.map((school): Grant => ({
+          type: "spellAccess",
+          traditions: ["arcana", "divina"],
+          schools: [school],
+        })),
+      },
+    ],
+    // Fora do escopo desta fatia: Forma Selvagem e demais habilidades.
+  },
+
+  isCaster: true,
+  isDivineCaster: true,
+  supplementSource: "Livro Básico",
+};

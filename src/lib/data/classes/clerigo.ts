@@ -31,6 +31,8 @@ export const CLERIGO: ClassDef = {
 
   grantsByLevel: {
     1: [
+      // Acesso à lista divina inteira (espelha CLASS_SPELL_TRADITIONS).
+      { type: "spellAccess", traditions: ["divina"] },
       // Habilidades iniciais (texto licenciado fica nas constantes de Ability).
       { type: "ability", abilityId: "clerigo-magias-divinas" },
       { type: "ability", abilityId: "clerigo-poderes-concedidos" }, // ver Devoção
