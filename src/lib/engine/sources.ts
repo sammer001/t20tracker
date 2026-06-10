@@ -14,7 +14,8 @@ import type { Grant, AttrKey } from "../../types/grants";
 import type { Race, Class, Item } from "../../types/index";
 import type { OriginDef } from "../constants/origins";
 import type { ArcanePath } from "../constants/classAbilities";
-import { getClassAbilities } from "../constants/classAbilities";
+import { getClassAbilities, CLASS_SPELL_TRADITIONS, classSlug } from "../constants/classAbilities";
+import { ALL_SCHOOLS } from "../constants/spells";
 
 const ALL_ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
 
@@ -74,9 +75,26 @@ export function classGrants(cls: Class): Grant[] {
           abilityId: `${ability.id}:${opt.value}`,
         })),
       });
+    } else if (ability.choiceType === "spell-schools") {
+      grants.push({
+        type: "choice",
+        choiceId: ability.id, // "bardo-escolas" / "druida-escolas"
+        pick: ability.schoolPick ?? 3,
+        options: ALL_SCHOOLS.map((school) => ({
+          type: "spellAccess",
+          traditions: ability.spellTraditions ?? ["arcana"],
+          schools: [school],
+        })),
+      });
     } else {
       grants.push({ type: "ability", abilityId: ability.id });
     }
+  }
+
+  // Acesso direto à lista de uma tradição (Clérigo/Arcanista).
+  const directTraditions = CLASS_SPELL_TRADITIONS[classSlug(cls.name)];
+  if (directTraditions) {
+    grants.push({ type: "spellAccess", traditions: directTraditions });
   }
 
   return grants;

@@ -518,6 +518,8 @@ export const useCharacterStore = create<CharacterState>()(
         state.classAbilitiesChoices = {};
         state.bonusSpellsLimit = 0;
         delete state.resolvedChoices["arcanista-caminho"];
+        delete state.resolvedChoices["bardo-escolas"];
+        delete state.resolvedChoices["druida-escolas"];
 
         // Remove os itens arcanos injetados (mesmo prefixo da injeção).
         state.creationInventory = state.creationInventory.filter(

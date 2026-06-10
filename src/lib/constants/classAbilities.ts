@@ -9,8 +9,9 @@
 // classe, normalizado para um slug sem acentos.
 
 import type { EquipSlot } from "./items";
+import type { SpellTradition } from "../../types/grants";
 
-export type AbilityChoiceType = "text" | "skills" | "arcane-path";
+export type AbilityChoiceType = "text" | "skills" | "arcane-path" | "spell-schools";
 
 export type ArcanePath = "bruxo" | "mago" | "feiticeiro";
 
@@ -55,6 +56,9 @@ export interface Ability {
   choiceOptions?: AbilityChoiceOption[];
   // Para choiceType "skills": quantas perícias treinadas escolher.
   maxSkillChoices?: number;
+  // Para choiceType "spell-schools": tradições concedidas e nº de escolas.
+  spellTraditions?: SpellTradition[];
+  schoolPick?: number;
 }
 
 // ─── Mapa: slug da classe → habilidades iniciais ──────────────
@@ -84,11 +88,33 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
       pmCost:2,
     },
   ],
-  bardo: [],
+  bardo: [
+    {
+      id: "bardo-escolas",
+      name: "Magias",
+      description:
+        "Escolha três escolas de magia. Uma vez feita, essa escolha não pode ser mudada. Você pode lançar magias arcanas de 1º círculo que pertençam a essas escolas. À medida que sobe de nível, pode lançar magias de círculos maiores.",
+      hasChoices: true,
+      choiceType: "spell-schools",
+      schoolPick: 3,
+      spellTraditions: ["arcana"],
+    },
+  ],
   bucaneiro: [],
   cacador: [],
   cavaleiro: [],
-  druida:[],
+  druida: [
+    {
+      id: "druida-escolas",
+      name: "Magias",
+      description:
+        "Escolha três escolas de magia. Uma vez feita, essa escolha não pode ser mudada. Você pode lançar magias arcanas e divinas de 1º círculo que pertençam a essas escolas. À medida que sobe de nível, pode lançar magias de círculos maiores.",
+      hasChoices: true,
+      choiceType: "spell-schools",
+      schoolPick: 3,
+      spellTraditions: ["arcana", "divina"],
+    },
+  ],
   inventor:[],
   lutador:[],
   nobre:[],
@@ -143,6 +169,14 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
       ],
     },
   ],
+};
+
+// ─── Acesso direto a tradição (sem escolha de escolas) ─────────
+// Conjuradores cujo acesso é a lista INTEIRA de uma tradição.
+// (Bardo/Druida NÃO entram: o acesso deles flui pelo choice de escolas.)
+export const CLASS_SPELL_TRADITIONS: Record<string, SpellTradition[]> = {
+  clerigo: ["divina"],
+  arcanista: ["arcana"],
 };
 
 // ─── Sub-escolhas do Caminho do Arcanista (opções mockadas) ───

@@ -173,3 +173,20 @@ describe("toggle de perícias — invariante anti-duplicação", () => {
     expect(S().classTrainedSkills).toEqual(["Luta"]);
   });
 });
+
+describe("revertClassAbilities — escolhas de escolas", () => {
+  it("limpa resolvedChoices de bardo-escolas e druida-escolas", () => {
+    useCharacterStore.setState({
+      resolvedChoices: {
+        "bardo-escolas": [{ type: "spellAccess", traditions: ["arcana"], schools: ["Evocação"] }],
+        "druida-escolas": [{ type: "spellAccess", traditions: ["arcana", "divina"], schools: ["Ilusão"] }],
+        "race:humano:flex": [{ type: "attribute", attr: "str", value: 1 }],
+      } as never,
+    });
+    S().revertClassAbilities();
+    expect(S().resolvedChoices["bardo-escolas"]).toBeUndefined();
+    expect(S().resolvedChoices["druida-escolas"]).toBeUndefined();
+    // Escolhas de OUTRAS fontes (raça) não são tocadas pelo revert de classe.
+    expect(S().resolvedChoices["race:humano:flex"]).toBeDefined();
+  });
+});
