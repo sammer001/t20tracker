@@ -15,6 +15,7 @@ import type {
   SenseKind,
   MovementMode,
   WeaponCategory,
+  SpellTradition,
   ResolvedChoices,
   PendingChoice,
 } from "../../types/grants";
@@ -41,6 +42,8 @@ export interface ResolvedGrants {
   // Catálogo (Parte A): recategorização de armas e reduções de custo de PM.
   weaponRecategorizations: { weapons: string[]; treatAs: WeaponCategory }[];
   pmCostReductions: { scope: string; value: number }[];
+  // Regras de acesso a listas de magia (tradição × escolas) — ver engine/spellAccess.ts.
+  spellAccessRules: { traditions: SpellTradition[]; schools?: string[] }[];
   // Magias divinas concedidas (Devoção): conjuradas com Sabedoria (ver devotion.ts).
   divineSpells: string[];
   hasDivineSpellcasting: boolean;
@@ -79,6 +82,7 @@ function emptyResolved(): ResolvedGrants {
     pmFromGrants: 0,
     weaponRecategorizations: [],
     pmCostReductions: [],
+    spellAccessRules: [],
     divineSpells: [],
     hasDivineSpellcasting: false,
     conditionals: [],
@@ -224,6 +228,9 @@ export function resolveGrants(
       case "pmCostReduction":
         out.pmCostReductions.push({ scope: g.scope, value: g.value });
         break;
+      case "spellAccess":
+        out.spellAccessRules.push({ traditions: g.traditions, schools: g.schools });
+        break;
       case "weaponCategory":
         out.weaponRecategorizations.push({ weapons: g.weapons, treatAs: g.treatAs });
         break;
@@ -334,6 +341,7 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     out.pmFromGrants += p.pmFromGrants;
     out.weaponRecategorizations.push(...p.weaponRecategorizations);
     out.pmCostReductions.push(...p.pmCostReductions);
+    out.spellAccessRules.push(...p.spellAccessRules);
     out.divineSpells.push(...p.divineSpells);
     out.hasDivineSpellcasting = out.hasDivineSpellcasting || p.hasDivineSpellcasting;
     out.conditionals.push(...p.conditionals);

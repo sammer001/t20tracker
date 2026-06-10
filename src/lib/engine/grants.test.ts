@@ -378,3 +378,48 @@ describe("resolveChoiceGrants", () => {
     expect(out[1]).toEqual({ type: "skill", skill: "Pontaria" });
   });
 });
+
+describe("spellAccess (acesso a listas de magia)", () => {
+  it("coleta regras diretas de spellAccess", () => {
+    const r = resolveGrants(
+      [{ type: "spellAccess", traditions: ["divina"] }],
+      ctx()
+    );
+    expect(r.spellAccessRules).toEqual([{ traditions: ["divina"], schools: undefined }]);
+  });
+
+  it("coleta regras vindas de um choice resolvido (escolas do Bardo)", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "bardo-escolas",
+      pick: 3,
+      options: [
+        { type: "spellAccess", traditions: ["arcana"], schools: ["Abjuração"] },
+        { type: "spellAccess", traditions: ["arcana"], schools: ["Evocação"] },
+        { type: "spellAccess", traditions: ["arcana"], schools: ["Ilusão"] },
+        { type: "spellAccess", traditions: ["arcana"], schools: ["Necromancia"] },
+      ],
+    };
+    const r = resolveGrants([choice], ctx({
+      resolvedChoices: {
+        "bardo-escolas": [
+          { type: "spellAccess", traditions: ["arcana"], schools: ["Evocação"] },
+          { type: "spellAccess", traditions: ["arcana"], schools: ["Ilusão"] },
+          { type: "spellAccess", traditions: ["arcana"], schools: ["Necromancia"] },
+        ],
+      },
+    }));
+    expect(r.spellAccessRules).toHaveLength(3);
+    expect(r.spellAccessRules.map((x) => x.schools?.[0])).toEqual(
+      ["Evocação", "Ilusão", "Necromancia"]
+    );
+    expect(r.pendingChoices).toHaveLength(0); // 3 de 3 escolhidas
+  });
+
+  it("mergeResolved concatena spellAccessRules de várias fontes", () => {
+    const a = resolveGrants([{ type: "spellAccess", traditions: ["arcana"] }], ctx());
+    const b = resolveGrants([{ type: "spellAccess", traditions: ["divina"], schools: ["Evocação"] }], ctx());
+    const m = mergeResolved([a, b]);
+    expect(m.spellAccessRules).toHaveLength(2);
+  });
+});
