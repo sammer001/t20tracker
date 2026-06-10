@@ -136,6 +136,9 @@ export interface SpellDef {
   name: string;
   circle: Circulo;          // agora inclui 0 (truques)
   school: SpellSchool;
+  // Tradição da magia no Livro Básico. "ambas" = consta nas duas listas.
+  // Lado do conjurador usa SpellTradition (types/grants) — "ambas" casa com qualquer.
+  tradition: "arcana" | "divina" | "ambas";
   // Duas descrições (Parte 1): a resumida vai SEMPRE no card; a completa abre
   // sob demanda (hover/tap/teclado). `description` permanece como FALLBACK
   // não-regressivo das entradas já populadas (= descricaoCompleta legada).
@@ -156,6 +159,8 @@ export interface SpellDef {
   enhancements?: Aprimoramento[];
   components?: Componente[];
 }
+
+export type SpellTraditionTag = SpellDef["tradition"];
 
 // Atributo-chave da magia para a CD (10 + ½nível + atributo): magia `divina`
 // força Sabedoria independentemente da classe; senão usa a chave da classe.
@@ -193,6 +198,7 @@ export const SPELLS: SpellDef[] = [
     name: "Armadura Arcana",
     circle: 1,
     school: "Abjuração",
+    tradition: "arcana",
     type: "arcana",
     descricaoResumida:"Aumenta sua Defesa.",
     descricaoCompleta:"Esta magia cria uma pelicula protetora invisivel, mas tangivel, fornecendo +5 na defesa. Esse bônus é cumulativo com outras magias, mas não com bonus fornecido por armaduras.",
@@ -212,6 +218,7 @@ export const SPELLS: SpellDef[] = [
     name: "Alarme",
     circle: 1,
     school: "Abjuração",
+    tradition: "arcana", // REVISAR(livro): tradição a confirmar
     type: "arcana",
     descricaoResumida:"Avisa quando alguém invadir uma área protegida.",
     descricaoCompleta:"Você cria uma barreira invisivel que detecta qualquer criatura que tocar ou entrar na área protegida. Ao lançar a magia, você pode escolher quais criaturas podem entrar na área sem ativar seus efeitos. Alarme pode emitir um aviso telepático ou sonoro, decidido quando a magia é lançada. Um aviso telepático alerta apenas você, inclusive acordando-o se estiver dormindo, mas apenas se estiver a até 1km da área protegida. Um aviso sonoro alerta todas as criaturas em alcance longo.",
@@ -231,6 +238,7 @@ export const SPELLS: SpellDef[] = [
     name: "Resistência a Energia",
     circle: 1,
     school: "Abjuração",
+    tradition: "ambas", // REVISAR(livro): tradição a confirmar
     type: "arcana",
     descricaoResumida:
       "Fornece resistência contra um tipo de dano a sua escolha.",
@@ -255,6 +263,7 @@ export const SPELLS: SpellDef[] = [
     name: "Tranca Arcana",
     circle: 1,
     school: "Abjuração",
+    tradition: "arcana",
     type: "arcana",
     descricaoResumida:"Tranca um item que possa ser aberto ou fechado.",
     descricaoCompleta:"Esta magia tranca uma porta ou outro item que possa ser aberto ou fechado (como baú, caixa, etc), aumentando a CD de testes de Força ou Ladinagem para abri-lo em +10. Você pode abrir livremente sua própria tranca sem problemas.",
@@ -285,6 +294,7 @@ export const SPELLS: SpellDef[] = [
     name: "Aviso",
     circle: 1,
     school: "Adivinhação",
+    tradition: "divina", // REVISAR(livro): tradição a confirmar
     type: "arcana",
     descricaoResumida:"Envia um alerta telepático para uma criatura.",
     descricaoCompleta:"",
@@ -296,6 +306,7 @@ export const SPELLS: SpellDef[] = [
     name: "Compreensão",
     circle: 1,
     school: "Adivinhação",
+    tradition: "ambas", // REVISAR(livro): tradição a confirmar
     type: "arcana",
     descricaoResumida:
       "Você entende qualquer coisa escrita ou falada e pode ouvir pensamentos.",
@@ -307,6 +318,7 @@ export const SPELLS: SpellDef[] = [
     name: "Concentração de Combate",
     circle: 1,
     school: "Adivinhação",
+    tradition: "divina", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       "Ao atacar, você pode rolar dois dados e ficar com o melhor.",
     execution: "1 minuto",
@@ -317,6 +329,7 @@ export const SPELLS: SpellDef[] = [
     name: "Visão Mística",
     circle: 1,
     school: "Adivinhação",
+    tradition: "ambas", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       "Você pode ver auras mágicas.",
     execution: "1 minuto",
@@ -329,6 +342,7 @@ export const SPELLS: SpellDef[] = [
     name: "Conjurar Monstro",
     circle: 1,
     school: "Convocação",
+    tradition: "arcana",
     descricaoResumida:
       "Convoc um monstro sob seu comando.",
     execution: "1 rodada",
@@ -339,6 +353,7 @@ export const SPELLS: SpellDef[] = [
     name: "Área Escorregadia",
     circle: 1,
     school: "Convocação",
+    tradition: "arcana",
     descricaoResumida:
       "Criaturas na área podem cair ou objeto afetado pode ser derrubado.",
     execution: "1 rodada",
@@ -349,6 +364,7 @@ export const SPELLS: SpellDef[] = [
     name: "Névoa",
     circle: 1,
     school: "Convocação",
+    tradition: "arcana", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       "Cria uma névoa que oferece camuflagem.",
     execution: "1 rodada",
@@ -359,6 +375,7 @@ export const SPELLS: SpellDef[] = [
     name: "Teia",
     circle: 1,
     school: "Convocação",
+    tradition: "arcana",
     descricaoResumida:
       "Criaturas na área ficam enredadas.",
     execution: "1 rodada",
@@ -370,6 +387,7 @@ export const SPELLS: SpellDef[] = [
     name: "Sono",
     circle: 1,
     school: "Encantamento",
+    tradition: "arcana",
     descricaoResumida:
       "Alvo fica fatigado ou cai em um sono profundo.",
     execution: "Ação padrão",
@@ -380,6 +398,7 @@ export const SPELLS: SpellDef[] = [
     name: "Adaga Mental",
     circle: 1,
     school: "Encantamento",
+    tradition: "arcana",
     descricaoResumida:
       "Alvo sofre dano mental e pode ficar pasmo.",
     execution: "Ação padrão",
@@ -390,6 +409,7 @@ export const SPELLS: SpellDef[] = [
     name: "Enfeitiçar",
     circle: 1,
     school: "Encantamento",
+    tradition: "arcana",
     descricaoResumida:
       "Alvo se torna prestativo e pode realizar um pedido seu.",
     execution: "Ação padrão",
@@ -400,6 +420,7 @@ export const SPELLS: SpellDef[] = [
     name: "Hipnotismo",
     circle: 1,
     school: "Encantamento",
+    tradition: "arcana", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       "Alvos ficam fascinados.",
     execution: "Ação padrão",
@@ -412,6 +433,7 @@ export const SPELLS: SpellDef[] = [
     name: "Explosão de Chamas",
     circle: 1,
     school: "Evocação",
+    tradition: "arcana",
     descricaoResumida:
       "Cone causa dano de fogo.",
     execution: "Ação padrão",
@@ -422,6 +444,7 @@ export const SPELLS: SpellDef[] = [
     name: "Luz",
     circle: 1,
     school: "Evocação",
+    tradition: "ambas",
     descricaoResumida:
       "Objeto ilumina como uma tocha.",
     execution: "Ação padrão",
@@ -432,6 +455,7 @@ export const SPELLS: SpellDef[] = [
     name: "Seta Infalível de Talude",
     circle: 1,
     school: "Evocação",
+    tradition: "arcana",
     descricaoResumida:
       "Dispara setas de energia que acertam automaticamente.",
     execution: "Ação padrão",
@@ -442,6 +466,7 @@ export const SPELLS: SpellDef[] = [
     name: "Toque Chocante",
     circle: 1,
     school: "Evocação",
+    tradition: "arcana",
     descricaoResumida:
       "Toque causa dano de eletricidade.",
     execution: "Ação padrão",
@@ -454,6 +479,7 @@ export const SPELLS: SpellDef[] = [
     name: "Criar Ilusão",
     circle: 1,
     school: "Ilusão",
+    tradition: "arcana",
     descricaoResumida:
       "Cria uma ilusão visual ou sonora.",
     execution: "Ação padrão",
@@ -464,6 +490,7 @@ export const SPELLS: SpellDef[] = [
       name: "Disfarce Ilusório",
       circle: 1,
       school: "Ilusão",
+      tradition: "arcana",
       descricaoResumida: "Muda a aparência de uma ou mais criaturas.",
       execution: "Ação padrão",
       cost: 1,
@@ -473,6 +500,7 @@ export const SPELLS: SpellDef[] = [
       name: "Imagem Espelhada",
       circle: 1,
       school: "Ilusão",
+      tradition: "arcana",
       descricaoResumida: " Cria duplicatas para confundir os inimigos, oferecendo bônus na Defesa.",
       execution: "Ação padrão",
       cost: 1,
@@ -482,6 +510,7 @@ export const SPELLS: SpellDef[] = [
       name: "Leque Cromático",
       circle: 1,
       school: "Ilusão",
+      tradition: "arcana",
       descricaoResumida: "Criaturas na área ficam ofuscadas ou atordoadas.",
       execution: "Ação padrão",
       cost: 1,
@@ -493,6 +522,7 @@ export const SPELLS: SpellDef[] = [
     name: "Amedrontar",
     circle: 1,
     school: "Necromancia",
+    tradition: "arcana", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       "O alvo fica abalado ou apavorado.",
     execution: "Ação padrão",
@@ -503,6 +533,7 @@ export const SPELLS: SpellDef[] = [
     name: "Escuridão",
     circle: 1,
     school: "Necromancia",
+    tradition: "ambas", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       "Objeto emana uma área de escuridão.",
     execution: "Ação padrão",
@@ -513,6 +544,7 @@ export const SPELLS: SpellDef[] = [
     name:"Raio do Enfraquecimento",
     circle: 1,
     school: "Necromancia",
+    tradition: "arcana",
     descricaoResumida: "O alvo fica fatigado ou vulnerável.",
     execution: "Ação padrão",
     cost: 1,
@@ -523,6 +555,7 @@ export const SPELLS: SpellDef[] = [
     name:"Vitalidade Fantasma",
     circle: 1,
     school: "Necromancia",
+    tradition: "arcana", // REVISAR(livro): tradição a confirmar
     descricaoResumida: "Você recebe pontos de vida temporários.",
     execution: "Ação padrão",
     cost: 1,
@@ -534,6 +567,7 @@ export const SPELLS: SpellDef[] = [
     name: "Arma Mágica",
     circle: 1,
     school: "Transmutação",
+    tradition: "ambas", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       " Arma recebe bônus ou poderes mágicos.",
     execution: "Ação padrão",
@@ -544,6 +578,7 @@ export const SPELLS: SpellDef[] = [
     name: "Primor Atlético",
     circle: 1,
     school: "Transmutação",
+    tradition: "ambas", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       "Alvo recebe bônus no deslocamento e em testes de Atletismo.",
     execution: "Ação padrão",
@@ -554,6 +589,7 @@ export const SPELLS: SpellDef[] = [
     name: "Queda Suave",
     circle: 1,
     school: "Transmutação",
+    tradition: "arcana",
     descricaoResumida:
       "Alvo cai lentamente.",
     execution: "Ação padrão",
@@ -564,6 +600,7 @@ export const SPELLS: SpellDef[] = [
     name: "Transmutar Objetos",
     circle: 1,
     school: "Transmutação",
+    tradition: "arcana",
     descricaoResumida:
       "Pode consertar ou fabricar um objeto temporário.",
     execution: "Ação padrão",
@@ -576,6 +613,7 @@ export const SPELLS: SpellDef[] = [
     name: "Resistência a Elementos",
     circle: 2,
     school: "Abjuração",
+    tradition: "ambas", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       "O alvo ganha resistência 10 contra um tipo de dano elemental escolhido (fogo, frio, elétrico, ácido ou sônico) por 10 minutos.",
     execution: "Ação padrão",
@@ -586,6 +624,7 @@ export const SPELLS: SpellDef[] = [
     name: "Teia",
     circle: 2,
     school: "Convocação",
+    tradition: "arcana",
     descricaoResumida:
       "Preenche uma área de 6m de raio com teias mágicas. Criaturas na área ficam imobilizadas (Fortitude CD escapa com ação padrão).",
     execution: "Ação padrão",
@@ -596,6 +635,7 @@ export const SPELLS: SpellDef[] = [
     name: "Sugestão",
     circle: 2,
     school: "Encantamento",
+    tradition: "arcana",
     descricaoResumida:
       "Você dá uma sugestão razoável a uma criatura que pode ouvi-lo. Ela obedece por 1 hora (Vontade CD nega).",
     execution: "Ação padrão",
@@ -606,6 +646,7 @@ export const SPELLS: SpellDef[] = [
     name: "Invisibilidade",
     circle: 2,
     school: "Ilusão",
+    tradition: "arcana",
     descricaoResumida:
       "O alvo tocado torna-se invisível por 1 minuto ou até realizar um ataque. Concede +20 em Furtividade enquanto ativo.",
     execution: "Ação padrão",
@@ -616,6 +657,7 @@ export const SPELLS: SpellDef[] = [
     name: "Silêncio",
     circle: 2,
     school: "Ilusão",
+    tradition: "ambas", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       "Uma esfera de 6m de raio em ponto à escolha bloqueia qualquer som por 1 minuto. Criaturas dentro não podem conjurar magias verbais.",
     execution: "Ação padrão",
@@ -626,6 +668,7 @@ export const SPELLS: SpellDef[] = [
     name: "Drenagem de Energia",
     circle: 2,
     school: "Necromancia",
+    tradition: "arcana",
     descricaoResumida:
       "Toque que causa 1 nível negativo à criatura por 1 hora (Fortitude CD nega). Enquanto ativo, você ganha +1 em ataques e perícias.",
     execution: "Ação padrão",
@@ -636,6 +679,7 @@ export const SPELLS: SpellDef[] = [
     name: "Levitar",
     circle: 2,
     school: "Transmutação",
+    tradition: "arcana",
     descricaoResumida:
       "Uma criatura ou objeto de até 300kg sobe ou desce verticalmente até 6m por rodada pelo conjurador, por 1 minuto por nível.",
     execution: "Ação padrão",
@@ -648,6 +692,7 @@ export const SPELLS: SpellDef[] = [
     name: "Bola de Fogo",
     circle: 3,
     school: "Evocação",
+    tradition: "arcana",
     descricaoResumida:
       "Uma esfera ígnea explode em ponto escolhido, causando 5d6 de dano de fogo em 6m de raio. Reflexos CD reduz à metade.",
     execution: "Ação padrão",
@@ -658,6 +703,7 @@ export const SPELLS: SpellDef[] = [
     name: "Relâmpago",
     circle: 3,
     school: "Evocação",
+    tradition: "arcana",
     descricaoResumida:
       "Um raio de 18m de comprimento e 1,5m de largura causa 5d6 de dano elétrico a todos em sua trajetória. Reflexos CD reduz à metade.",
     execution: "Ação padrão",
@@ -668,6 +714,7 @@ export const SPELLS: SpellDef[] = [
     name: "Animação de Mortos",
     circle: 3,
     school: "Necromancia",
+    tradition: "ambas", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       "Reanima até dois cadáveres em alcance médio como zumbis ou esqueletos que obedecem suas ordens por 1 dia por nível.",
     execution: "Ação padrão",
@@ -678,6 +725,7 @@ export const SPELLS: SpellDef[] = [
     name: "Voo",
     circle: 3,
     school: "Transmutação",
+    tradition: "arcana",
     descricaoResumida:
       "Uma criatura tocada ganha deslocamento de voo de 12m (manobralidade boa) por 1 minuto por nível.",
     execution: "Ação padrão",
@@ -690,6 +738,7 @@ export const SPELLS: SpellDef[] = [
     name: "Muro de Fogo",
     circle: 4,
     school: "Evocação",
+    tradition: "arcana", // REVISAR(livro): tradição a confirmar
     descricaoResumida:
       "Cria um muro de chamas de até 6m de comprimento e 4m de altura. Criaturas que atravessam sofrem 4d8+caster de dano de fogo.",
     execution: "Ação padrão",
@@ -700,6 +749,7 @@ export const SPELLS: SpellDef[] = [
     name: "Fantasma Devorador",
     circle: 4,
     school: "Necromancia",
+    tradition: "arcana",
     descricaoResumida:
       "Invoca um fantasma que persegue e ataca um alvo por 1 hora. O fantasma causa 1d8 de dano por rodada e só pode ser ferido por magia.",
     execution: "Ação padrão",
@@ -712,6 +762,7 @@ export const SPELLS: SpellDef[] = [
     name: "Chuva de Meteoros",
     circle: 5,
     school: "Evocação",
+    tradition: "arcana",
     descricaoResumida:
       "Quatro meteoritos caem em pontos à sua escolha em alcance longo. Cada um causa 6d6 de dano de fogo e contusão em 3m de raio.",
     execution: "Ação padrão",
@@ -722,6 +773,7 @@ export const SPELLS: SpellDef[] = [
     name: "Parar o Tempo",
     circle: 5,
     school: "Transmutação",
+    tradition: "arcana",
     descricaoResumida:
       "Você congela o fluxo do tempo por 1d4+1 rodadas exclusivamente para você. Outras criaturas ficam paralisadas durante esse período.",
     execution: "Ação padrão",
