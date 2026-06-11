@@ -9,6 +9,7 @@ describe("tema claro/escuro — util puro", () => {
     expect(resolveTheme(null)).toBe("light");
     expect(resolveTheme("")).toBe("light");
     expect(resolveTheme("banana")).toBe("light");
+    expect(resolveTheme("light")).toBe("light");
     expect(resolveTheme("dark")).toBe("dark");
   });
   it("toggle alterna os dois temas", () => {
