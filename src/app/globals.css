@@ -64,3 +64,22 @@
     box-shadow: 0 0 6px rgba(181, 23, 37, 0.3);
   }
 }
+
+/* ============================================================
+   TEMA ESCURO — [data-theme="dark"] no <html> flipa os tokens.
+   Princípio: família `inset` promovida a página. Marca e vitais
+   (brand/pv/pm) NÃO mudam; pmInk/ok clareiam por legibilidade.
+   A própria família inset fica intacta (faixa de vitais idêntica
+   nos dois temas) — por isso o hero da landing a usa.
+   ============================================================ */
+[data-theme="dark"] {
+  --canvas:    20  17  16; /* #141110 */
+  --surface:   31  26  24; /* #1f1a18 */
+  --surface2:  38  32  25; /* #262019 */
+  --ink:      243 239 234; /* #f3efea */
+  --inkSoft:  167 159 153; /* #a79f99 */
+  --line:      56  49  46; /* #38312e */
+
+  --pmInk:     95 224 216; /* #5fe0d8 — versão clara p/ texto sobre escuro */
+  --ok:       111 207 143; /* #6fcf8f — verde legível sobre escuro */
+}
