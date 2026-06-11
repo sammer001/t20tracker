@@ -1,27 +1,34 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { SiteNav } from "@/components/site/SiteNav";
 
 export const metadata: Metadata = {
   title: "T20 Tracker",
   description: "Fichas, mesas e regras de Tormenta20 — vivas, no navegador.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Sessão lida server-side; o SiteNav (client) só recebe o e-mail.
+  let userEmail: string | null = null;
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    userEmail = user?.email ?? null;
+  } catch {
+    userEmail = null; // Supabase indisponível → nav deslogada (degradação graciosa)
+  }
+
   return (
     <html lang="pt-BR">
       <body className="bg-canvas text-ink antialiased">
-        {/* Tema antes do paint: lê localStorage e marca o <html>. Inline e
-            síncrono de propósito — elimina o flash claro→escuro. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
               "try{if(localStorage.getItem('t20-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}",
           }}
         />
-        <header className="flex items-center justify-between border-b border-surface px-4 py-2">
-          <a href="/" className="font-semibold">Tormenta20</a>
-          <a href="/mesas" className="rounded bg-brand px-3 py-1 text-sm">Mesas</a>
-        </header>
+        <SiteNav userEmail={userEmail} />
         {children}
       </body>
     </html>
