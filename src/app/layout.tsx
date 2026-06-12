@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SiteNav } from "@/components/site/SiteNav";
@@ -22,7 +23,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="pt-BR">
       <body className="bg-canvas text-ink antialiased">
-        <script
+        <Script
+          id="theme-bootstrap"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html:
               "try{if(localStorage.getItem('t20-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}",
