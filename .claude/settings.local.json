@@ -26,7 +26,11 @@
       "Bash(git check-ignore *)",
       "Bash(git add *)",
       "Bash(Get-ChildItem \"C:\\\\Users\\\\Administrator\\\\Documents\\\\New folder\" -Directory)",
-      "Bash(cd \"/c/Users/Administrator/Documents/New folder\" && grep -n \"security definer\\\\|returns boolean\" supabase/migrations/20260608221254_mesas_policies.sql | head -10)"
+      "Bash(cd \"/c/Users/Administrator/Documents/New folder\" && grep -n \"security definer\\\\|returns boolean\" supabase/migrations/20260608221254_mesas_policies.sql | head -10)",
+      "Bash(git fetch *)",
+      "Bash(git checkout *)",
+      "Bash(mkdir -p /home/user/t20tracker/src/lib/data/powers)",
+      "Bash(mkdir -p /home/user/t20tracker/src/lib/utils)"
     ]
   }
 }
