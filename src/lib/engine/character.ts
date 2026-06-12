@@ -14,6 +14,8 @@
 import { useMemo } from "react";
 import type { Attributes, Race, Class, Item } from "../../types/index";
 import type { Grant, AttrKey, ResolvedChoices, PendingChoice } from "../../types/grants";
+import type { Power } from "../../types/powers";
+import { GENERAL_POWERS } from "../data/powers/general";
 import type { DevotionState } from "../../types/devotion";
 import { getModifier } from "../utils/character-calculator";
 import { SKILLS, RESISTANCE_SKILLS, skillTakesArmorPenalty } from "../constants/skills";
@@ -100,6 +102,8 @@ export interface DeriveInput {
   // Parte E: progressão de magias da classe (círculo máx + conhecidas por nível).
   // Ausente → cai no maxCircle genérico por nível.
   spellProgression?: SpellProgression;
+  // Catálogo de poderes injetado externamente (Tarefa 3): expandido em abilityDefs.
+  powerCatalog?: Power[];
 }
 
 export interface DerivedCharacter {
@@ -148,11 +152,15 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // (1→2) base em modificadores T20, depois soma dos grants 'attribute'.
   // abilityDefs → expansão recursiva de `ability` (Parte A); trainedSkills →
   // filtragem de colisão de perícia em choices (Parte F).
+  const powerAbilityDefs = Object.fromEntries(
+    (input.powerCatalog ?? []).map((p) => [p.id, { grants: p.grants }])
+  );
   const resolveCtx = {
     level: input.level,
     resolvedChoices: input.resolvedChoices,
-    abilityDefs: ABILITY_DEFS,
+    abilityDefs: { ...ABILITY_DEFS, ...powerAbilityDefs },
     trainedSkills: input.trainedSkills,
+    powerCatalog: input.powerCatalog,
   };
   const resolved = resolveGrants(input.grants, resolveCtx);
 
@@ -409,6 +417,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
       size: sizeOfRace(character.race.name),
       // Parte E: progressão de magias do catálogo da classe (se houver).
       spellProgression: primaryClass ? getClassDef(primaryClass.name)?.magias : undefined,
+      powerCatalog: GENERAL_POWERS,
     });
   }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, allTrained]);
 }
