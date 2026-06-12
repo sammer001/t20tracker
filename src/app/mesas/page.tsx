@@ -185,10 +185,10 @@ export default function MesasPage() {
 
       {/* Conteúdo */}
       <div className="mx-auto max-w-6xl px-6 py-8">
-        <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
 
           {/* ── Painel esquerdo: formulários ───────────────── */}
-          <div className="rounded-2xl border border-line bg-surface shadow-sm">
+          <div className="w-full shrink-0 rounded-2xl border border-line bg-surface shadow-sm lg:w-96">
             {/* Abas */}
             <div className="flex border-b border-line">
               {(["criar", "entrar"] as const).map((tab) => (
@@ -312,7 +312,7 @@ export default function MesasPage() {
           </div>
 
           {/* ── Painel direito: mesas ativas ──────────────── */}
-          <div className="flex flex-col gap-6">
+          <div className="min-w-0 flex-1 flex flex-col gap-6">
             <div>
               <h2 className="text-lg font-semibold text-ink">Mesas Ativas</h2>
               <p className="mt-0.5 text-sm text-inkSoft">
