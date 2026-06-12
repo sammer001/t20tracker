@@ -110,7 +110,7 @@ function AbilityCard({ ability }: { ability: Ability }) {
 
         {/* Badge de custo de PM */}
         {ability.pmCost !== undefined && (
-          <span className="shrink-0 text-[10px] font-sans font-bold uppercase tracking-wider bg-blue-100 text-blue-700 border border-blue-300 px-2 py-1 rounded-lg whitespace-nowrap">
+          <span className="shrink-0 text-[10px] font-sans font-bold uppercase tracking-wider bg-pm/15 text-pmInk border border-pmInk/40 px-2 py-1 rounded-lg whitespace-nowrap">
             {ability.pmCost} PM
           </span>
         )}

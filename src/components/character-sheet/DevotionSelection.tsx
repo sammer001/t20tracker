@@ -388,8 +388,8 @@ function EnergyChoice({
   onEdit: () => void;
 }) {
   const OPTIONS: { id: ChosenEnergy; label: string; glyph: string; cls: string }[] = [
-    { id: "positiva", label: "Energia Positiva", glyph: "☀", cls: "border-amber-500 bg-amber-100 text-amber-700" },
-    { id: "negativa", label: "Energia Negativa", glyph: "☾", cls: "border-purple-500 bg-purple-100 text-purple-700" },
+    { id: "positiva", label: "Energia Positiva", glyph: "☀", cls: "border-alert1 bg-alert1/10 text-alert1" },
+    { id: "negativa", label: "Energia Negativa", glyph: "☾", cls: "border-pmInk bg-pm/10 text-pmInk" },
   ];
 
   return (
