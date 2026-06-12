@@ -14,15 +14,16 @@ interface OriginSelectionProps {
 export function OriginSelection({ onConfirm }: OriginSelectionProps) {
   const character       = useCharacterStore((s) => s.character);
   const origin          = useCharacterStore((s) => s.origin);
-  const originBenefits  = useCharacterStore((s) => s.originBenefits);
+  const resolvedChoices = useCharacterStore((s) => s.resolvedChoices);
   const setOrigin       = useCharacterStore((s) => s.setOrigin);
   const toggleOriginBenefit = useCharacterStore((s) => s.toggleOriginBenefit);
 
   // Trava anti-duplicação: união de fixas + perícias de classe + bônus de INT.
   const allTrainedSkills = useAllTrainedSkills();
 
+  const selectedGrants = origin ? (resolvedChoices[`${origin}:beneficios`] ?? []) : [];
   const selectedOrigin = origin ? ORIGIN_BY_ID[origin] : null;
-  const benefitCount   = originBenefits.length;
+  const benefitCount   = selectedGrants.length;
   const isComplete     = !!origin && benefitCount === MAX_BENEFITS;
 
   return (
@@ -168,7 +169,14 @@ export function OriginSelection({ onConfirm }: OriginSelectionProps) {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {selectedOrigin.benefitOptions.map((benefit) => {
-                    const isSelected = originBenefits.includes(benefit.id);
+                    const isSelected =
+                      benefit.type === "skill"
+                        ? selectedGrants.some(
+                            (g) => g.type === "skill" && (g as { type: "skill"; skill: string }).skill === benefit.name
+                          )
+                        : selectedGrants.some(
+                            (g) => g.type === "ability" && (g as { type: "ability"; abilityId: string }).abilityId === benefit.id
+                          );
                     // Trava de segurança: perícia da origem que o personagem
                     // JÁ treinou (classe, fixa ou bônus de INT) não pode ser
                     // escolhida de novo — seria perícia duplicada.
