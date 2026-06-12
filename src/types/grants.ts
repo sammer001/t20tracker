@@ -24,6 +24,10 @@ export type MovementMode = "walk" | "fly" | "swim";
 // Categoria marcial de uma arma (para recategorização — ver weaponCategory).
 export type WeaponCategory = "simples" | "marcial";
 
+// Tradição de conjuração (lado do CONJURADOR). O lado da MAGIA usa
+// "arcana" | "divina" | "ambas" (ver SpellDef.tradition em constants/spells).
+export type SpellTradition = "arcana" | "divina";
+
 // ─── Valor escalável (Parte C) ────────────────────────────────
 // Generaliza os perLevel/perPatamar espalhados. `number` continua valendo
 // (constante) — então number ⊂ Scaled, e todo dado antigo `value: number`
@@ -62,6 +66,11 @@ export type Grant =
   // divine: magia divina concedida (Devoção) — usa Sabedoria como atributo-chave
   // de conjuração, independentemente da classe (ver lib/engine/devotion.ts).
   | { type: "spell"; spellId?: string; bonusKnown?: number; divine?: boolean }
+  // Acesso a uma LISTA de magias (≠ 'spell', que concede magia específica/slots).
+  // schools ausente = todas as escolas. Vários spellAccess se SOMAM (união).
+  // A escolha "3 escolas" do Bardo/Druida é um nó 'choice' cujas options são
+  // spellAccess de uma escola cada — a trava vem do isFinalized existente.
+  | { type: "spellAccess"; traditions: SpellTradition[]; schools?: string[] }
   // ── Tipos do catálogo completo (Parte A) ──────────────────────
   // Redução de custo de PM num escopo (ex.: magias de certa escola/arma).
   | { type: "pmCostReduction"; scope: string; value: number }
