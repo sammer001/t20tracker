@@ -31,6 +31,16 @@ export type WeaponCategory = "simples" | "marcial";
 //   Patamar = tierOf(nível): Iniciante/Veterano/Campeão/Lenda em 1/5/11/17.
 export type Scaled = number | { base?: number; porNivel?: number; porPatamar?: number };
 
+// ─── Query dinâmica de choices ────────────────────────────────
+// Permite que um nó 'choice' busque suas opções em tempo de resolução
+// a partir de um catálogo (ex.: todos os poderes de categoria 'combat').
+// Evita dependência circular: usa strings genéricas em vez de importar
+// PowerCategory de types/powers.ts.
+export interface ChoiceQuery {
+  entity: "power";       // extensível futuramente: 'item' | 'spell'
+  category?: string[];   // ex.: ['combat', 'destiny']
+}
+
 // ─── União discriminada de Grant ──────────────────────────────
 export type Grant =
   | { type: "attribute"; attr: AttrKey; value: number }
@@ -70,7 +80,9 @@ export type Grant =
   // ("+2 em três atributos exceto CON") e Origem (2 benefícios entre perícias/poderes).
   // swappable (Parte D): uma opção escolhida que case com `match` (ex.: perícia)
   // pode ser trocada por `to` (ex.: um poder geral) — sem inflar a lista de opções.
-  | { type: "choice"; choiceId: string; pick: number; options: Grant[]; swappable?: { match: "skill"; to: Grant } };
+  // query (Poderes/Origens): quando presente, o resolver busca opções dinamicamente
+  // em vez de usar a lista estática `options` (que pode ser [] neste caso).
+  | { type: "choice"; choiceId: string; pick: number; options: Grant[]; swappable?: { match: "skill"; to: Grant }; query?: ChoiceQuery };
 
 export type GrantType = Grant["type"];
 

@@ -3,6 +3,8 @@
 // Fonte: Tormenta20 Jogo do Ano, Capítulo 2 — Origens
 // ============================================================
 
+import type { Grant } from "../../types/grants";
+
 export type BenefitType = "skill" | "power";
 
 export interface OriginBenefit {
@@ -18,6 +20,9 @@ export interface OriginDef {
   description: string;
   grantedItems: string[];
   benefitOptions: OriginBenefit[];
+  // Grants extras além dos benefitOptions padrão.
+  // Use para choices com query dinâmica (ex.: escolher um Poder de Combate).
+  grants?: Grant[];
 }
 
 export const ORIGINS: OriginDef[] = [
@@ -154,6 +159,15 @@ export const ORIGINS: OriginDef[] = [
         type: "power",
         description:
           "Poder Geral: escolha uma arma. Você recebe +2 em rolagens de dano com ela e não sofre penalidade por usá-la sem treinamento.",
+      },
+    ],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "gladiador-poder-combate",
+        pick: 1,
+        options: [],
+        query: { entity: "power", category: ["combat"] },
       },
     ],
   },

@@ -103,6 +103,8 @@ export function originGrants(origin: OriginDef): Grant[] {
     grants.push({ type: "item", itemId: itemName });
   }
 
+  if (origin.grants) grants.push(...origin.grants);
+
   return grants;
 }
 
