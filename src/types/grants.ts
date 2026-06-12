@@ -24,16 +24,22 @@ export type MovementMode = "walk" | "fly" | "swim";
 // Categoria marcial de uma arma (para recategorização — ver weaponCategory).
 export type WeaponCategory = "simples" | "marcial";
 
-// Tradição de conjuração (lado do CONJURADOR). O lado da MAGIA usa
-// "arcana" | "divina" | "ambas" (ver SpellDef.tradition em constants/spells).
-export type SpellTradition = "arcana" | "divina";
-
 // ─── Valor escalável (Parte C) ────────────────────────────────
 // Generaliza os perLevel/perPatamar espalhados. `number` continua valendo
 // (constante) — então number ⊂ Scaled, e todo dado antigo `value: number`
 // permanece válido sem migração. Objeto: base + porNivel×nível + porPatamar×patamar.
 //   Patamar = tierOf(nível): Iniciante/Veterano/Campeão/Lenda em 1/5/11/17.
 export type Scaled = number | { base?: number; porNivel?: number; porPatamar?: number };
+
+// ─── Query dinâmica de choices ────────────────────────────────
+// Permite que um nó 'choice' busque suas opções em tempo de resolução
+// a partir de um catálogo (ex.: todos os poderes de categoria 'combat').
+// Evita dependência circular: usa strings genéricas em vez de importar
+// PowerCategory de types/powers.ts.
+export interface ChoiceQuery {
+  entity: "power";       // extensível futuramente: 'item' | 'spell'
+  category?: string[];   // ex.: ['combat', 'destiny']
+}
 
 // ─── União discriminada de Grant ──────────────────────────────
 export type Grant =
@@ -56,11 +62,6 @@ export type Grant =
   // divine: magia divina concedida (Devoção) — usa Sabedoria como atributo-chave
   // de conjuração, independentemente da classe (ver lib/engine/devotion.ts).
   | { type: "spell"; spellId?: string; bonusKnown?: number; divine?: boolean }
-  // Acesso a uma LISTA de magias (≠ 'spell', que concede magia específica/slots).
-  // schools ausente = todas as escolas. Vários spellAccess se SOMAM (união).
-  // A escolha "3 escolas" do Bardo/Druida é um nó 'choice' cujas options são
-  // spellAccess de uma escola cada — a trava vem do isFinalized existente.
-  | { type: "spellAccess"; traditions: SpellTradition[]; schools?: string[] }
   // ── Tipos do catálogo completo (Parte A) ──────────────────────
   // Redução de custo de PM num escopo (ex.: magias de certa escola/arma).
   | { type: "pmCostReduction"; scope: string; value: number }
@@ -79,7 +80,9 @@ export type Grant =
   // ("+2 em três atributos exceto CON") e Origem (2 benefícios entre perícias/poderes).
   // swappable (Parte D): uma opção escolhida que case com `match` (ex.: perícia)
   // pode ser trocada por `to` (ex.: um poder geral) — sem inflar a lista de opções.
-  | { type: "choice"; choiceId: string; pick: number; options: Grant[]; swappable?: { match: "skill"; to: Grant } };
+  // query (Poderes/Origens): quando presente, o resolver busca opções dinamicamente
+  // em vez de usar a lista estática `options` (que pode ser [] neste caso).
+  | { type: "choice"; choiceId: string; pick: number; options: Grant[]; swappable?: { match: "skill"; to: Grant }; query?: ChoiceQuery };
 
 export type GrantType = Grant["type"];
 
@@ -107,4 +110,7 @@ export interface PendingChoice {
   // (classe + INT + origem + Versátil). A UI usa isto para oferecer substituição
   // em vez de desperdiçar a escolha treinando a mesma perícia duas vezes.
   collidingSkills?: string[];
+  // Presença indica pool dinâmica de poderes: a UI deve buscar opções via query
+  // em vez de usar a lista estática `options`.
+  query?: ChoiceQuery;
 }
