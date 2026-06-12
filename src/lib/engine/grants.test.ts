@@ -379,6 +379,72 @@ describe("resolveChoiceGrants", () => {
   });
 });
 
+describe("resolveGrants — choice com query dinâmica", () => {
+  const mockPowers = [
+    { id: "esquiva", name: "Esquiva", category: "combat", prerequisites: [], description: "", grants: [{ type: "defense" as const, value: 2 }] },
+    { id: "magia-discreta", name: "Magia Discreta", category: "magic", prerequisites: [], description: "", grants: [] },
+  ];
+
+  it("popula options a partir do powerCatalog filtrado por category", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "origem:combate",
+      pick: 1,
+      options: [],
+      query: { entity: "power", category: ["combat"] },
+    };
+    const r = resolveGrants([choice], ctx({ powerCatalog: mockPowers }));
+    const pc = r.pendingChoices[0];
+    expect(pc.options).toHaveLength(1);
+    expect(pc.options[0]).toEqual({ type: "ability", abilityId: "esquiva" });
+    expect(pc.query).toEqual({ entity: "power", category: ["combat"] });
+  });
+
+  it("query é aditiva: combina options estáticos com query-resolved", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "origem:misto",
+      pick: 2,
+      options: [{ type: "skill", skill: "Luta" }],
+      query: { entity: "power", category: ["combat"] },
+    };
+    const r = resolveGrants([choice], ctx({ powerCatalog: mockPowers }));
+    const pc = r.pendingChoices[0];
+    // 1 static + 1 combat power = 2 options
+    expect(pc.options).toHaveLength(2);
+    expect(pc.options.some(o => o.type === "skill" && o.skill === "Luta")).toBe(true);
+    expect(pc.options.some(o => o.type === "ability" && o.abilityId === "esquiva")).toBe(true);
+  });
+
+  it("sem powerCatalog, query é ignorada (usa só options estáticos)", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "origem:semcatalog",
+      pick: 1,
+      options: [{ type: "skill", skill: "Luta" }],
+      query: { entity: "power", category: ["combat"] },
+    };
+    const r = resolveGrants([choice], ctx());
+    const pc = r.pendingChoices[0];
+    expect(pc.options).toHaveLength(1);
+  });
+
+  it("choice com query resolvido não enfileira pendingChoice", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "origem:combate",
+      pick: 1,
+      options: [],
+      query: { entity: "power", category: ["combat"] },
+    };
+    const r = resolveGrants([choice], ctx({
+      powerCatalog: mockPowers,
+      resolvedChoices: { "origem:combate": [{ type: "ability", abilityId: "esquiva" }] },
+    }));
+    expect(r.pendingChoices).toHaveLength(0);
+  });
+});
+
 describe("spellAccess (acesso a listas de magia)", () => {
   it("coleta regras diretas de spellAccess", () => {
     const r = resolveGrants(

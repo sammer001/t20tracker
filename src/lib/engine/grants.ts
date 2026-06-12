@@ -19,6 +19,7 @@ import type {
   ResolvedChoices,
   PendingChoice,
 } from "../../types/grants";
+import type { Power } from "../../types/powers";
 
 const ALL_ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
 
@@ -63,6 +64,7 @@ export interface ResolveContext {
   // Parte F: perícias já treinadas (classe + INT + origem + Versátil). Usado
   // para filtrar opções de perícia em colisão ao enfileirar choices.
   trainedSkills?: Set<string>;
+  powerCatalog?: Power[];   // ← novo
 }
 
 function emptyResolved(): ResolvedGrants {
@@ -244,6 +246,13 @@ export function resolveGrants(
         apply({ type: "choice", choiceId: g.choiceId, pick: g.count, options }, visiting);
         break;
       }
+      case "skillChoice": {
+        // Açúcar: desugar para 'choice' e reaproveitar TODA a maquinaria
+        // (pendência, colisão de perícia já treinada, resolvedChoices).
+        const options: Grant[] = g.options.map((skill) => ({ type: "skill", skill }));
+          apply({ type: "choice", choiceId: g.choiceId, pick: g.pick, options }, visiting);
+          break;
+        }
       case "conditional":
         // Parte B: não avalia agora — adia para o pipeline, que tem o
         // personagem derivado (atributos finais + equipamento) para checar
@@ -257,17 +266,25 @@ export function resolveGrants(
         const chosen = resolvedChoices[g.choiceId] ?? [];
         for (const og of chosen) apply(og, visiting); // recursão: sub-grants escolhidos
         if (chosen.length < g.pick) {
-          // Parte F: remove de `options` as perícias já treinadas (colisão) para
-          // não desperdiçar a escolha; registra-as em collidingSkills p/ a UI
-          // oferecer substituição (ver também swappable, Parte D).
+          // Resolve query dinamicamente (aditiva sobre g.options)
+          let queryOptions: Grant[] = [];
+          if (g.query && ctx.powerCatalog) {
+            queryOptions = ctx.powerCatalog
+              .filter((p) => !g.query!.category || g.query!.category.includes(p.category))
+              .map((p) => ({ type: "ability" as const, abilityId: p.id }));
+          }
+          const allOptions = [...g.options, ...queryOptions];
+
+          // Parte F: remove colisões de perícias já treinadas
           const colliding: string[] = [];
-          const offered = g.options.filter((o) => {
+          const offered = allOptions.filter((o) => {
             if (o.type === "skill" && ctx.trainedSkills?.has(o.skill)) {
               colliding.push(o.skill);
               return false;
             }
             return true;
           });
+
           out.pendingChoices.push({
             choiceId: g.choiceId,
             pick: g.pick,
@@ -275,6 +292,7 @@ export function resolveGrants(
             options: offered,
             ...(g.swappable ? { swappable: g.swappable } : {}),
             ...(colliding.length ? { collidingSkills: colliding } : {}),
+            ...(g.query ? { query: g.query } : {}),
           });
         }
         break;
