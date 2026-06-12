@@ -76,7 +76,6 @@ interface CharacterState {
 
   // Origem do personagem
   origin: string | null;
-  originBenefits: string[];
   setOrigin: (id: string | null) => void;
   toggleOriginBenefit: (benefitId: string) => void;
   clearOrigin: () => void;
@@ -124,6 +123,12 @@ interface CharacterState {
   recoverObligation: () => void;
 }
 
+function grantKey(g: Grant): string {
+  if (g.type === "skill") return `skill:${(g as { type: "skill"; skill: string }).skill}`;
+  if (g.type === "ability") return `ability:${(g as { type: "ability"; abilityId: string }).abilityId}`;
+  return JSON.stringify(g);
+}
+
 export const useCharacterStore = create<CharacterState>()(
   immer((set) => ({
     character: null,
@@ -135,7 +140,6 @@ export const useCharacterStore = create<CharacterState>()(
     creationInventory: [],
     equippedItems: {},
     origin: null,
-    originBenefits: [],
     knownSpells: [],
     classAbilitiesChoices: {},
     bonusSpellsLimit: 0,
@@ -154,7 +158,6 @@ export const useCharacterStore = create<CharacterState>()(
         state.creationInventory = [];
         state.equippedItems = {};
         state.origin = null;
-        state.originBenefits = [];
         state.knownSpells = [];
         // Trocar de classe invalida todas as sub-escolhas de habilidades
         // e qualquer efeito colateral derivado delas (ex.: bônus do Mago).
@@ -237,7 +240,6 @@ export const useCharacterStore = create<CharacterState>()(
         state.creationInventory = [];
         state.equippedItems = {};
         state.origin = null;
-        state.originBenefits = [];
         state.knownSpells = [];
         // Trocar de classe invalida todas as sub-escolhas de habilidades
         // e qualquer efeito colateral derivado delas (ex.: bônus do Mago).
@@ -430,8 +432,11 @@ export const useCharacterStore = create<CharacterState>()(
           (item) => !item.instanceId.startsWith("origin-")
         );
 
+        // Clear previous origin's benefit choices
+        if (state.origin) {
+          delete state.resolvedChoices[`${state.origin}:beneficios`];
+        }
         state.origin = id;
-        state.originBenefits = [];
 
         // Inject new origin's physical items directly into creationInventory
         if (id) {
@@ -449,20 +454,37 @@ export const useCharacterStore = create<CharacterState>()(
 
     toggleOriginBenefit: (benefitId) =>
       set((state) => {
-        const current = state.originBenefits;
-        const isSelected = current.includes(benefitId);
+        if (!state.origin) return;
+        const originDef = ORIGIN_BY_ID[state.origin];
+        if (!originDef) return;
+
+        const benefit = originDef.benefitOptions.find((b) => b.id === benefitId);
+        if (!benefit) return;
+
+        const grant: Grant =
+          benefit.type === "skill"
+            ? { type: "skill", skill: benefit.name }
+            : { type: "ability", abilityId: benefit.id };
+
+        const choiceId = `${state.origin}:beneficios`;
+        const current = state.resolvedChoices[choiceId] ?? [];
+        const key = grantKey(grant);
+        const isSelected = current.some((g) => grantKey(g) === key);
+
         if (isSelected) {
-          state.originBenefits = current.filter((b) => b !== benefitId);
+          state.resolvedChoices[choiceId] = current.filter((g) => grantKey(g) !== key);
         } else {
           if (current.length >= 2) return;
-          state.originBenefits = [...current, benefitId];
+          state.resolvedChoices[choiceId] = [...current, grant];
         }
       }),
 
     clearOrigin: () =>
       set((state) => {
+        if (state.origin) {
+          delete state.resolvedChoices[`${state.origin}:beneficios`];
+        }
         state.origin = null;
-        state.originBenefits = [];
       }),
 
     toggleSpell: (spellId) =>
