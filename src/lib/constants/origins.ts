@@ -3,6 +3,8 @@
 // Fonte: Tormenta20 Jogo do Ano, Capítulo 2 — Origens
 // ============================================================
 
+import type { Grant } from "../../types/grants";
+
 export type BenefitType = "skill" | "power";
 
 export interface OriginBenefit {
@@ -18,6 +20,7 @@ export interface OriginDef {
   description: string;
   grantedItems: string[];
   benefitOptions: OriginBenefit[];
+  grants?: Grant[];
 }
 
 export const ORIGINS: OriginDef[] = [
@@ -54,6 +57,19 @@ export const ORIGINS: OriginDef[] = [
           "Poder Geral: uma vez por dia, ao rezar por 1 minuto, você recupera 1d6 PM sem custo.",
       },
     ],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "acolito:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Religião" },
+          { type: "skill", skill: "Intuição" },
+          { type: "skill", skill: "Misticismo" },
+          { type: "ability", abilityId: "acolito-devoto" },
+        ],
+      },
+    ],
   },
   {
     id: "aristocrata",
@@ -86,6 +102,19 @@ export const ORIGINS: OriginDef[] = [
         type: "power",
         description:
           "Poder Geral: NPCs comuns obedecem suas ordens simples sem questionar; ordens perigosas requerem teste.",
+      },
+    ],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "aristocrata:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Diplomacia" },
+          { type: "skill", skill: "Nobreza" },
+          { type: "skill", skill: "Enganação" },
+          { type: "ability", abilityId: "aristo-autoridade" },
+        ],
       },
     ],
   },
@@ -122,6 +151,19 @@ export const ORIGINS: OriginDef[] = [
           "Poder Geral: uma vez por dia, ignore os efeitos de uma condição menor (Lento, Enjoado, etc.) por 1 hora.",
       },
     ],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "camponês:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Atletismo" },
+          { type: "skill", skill: "Ofício" },
+          { type: "skill", skill: "Sobrevivência" },
+          { type: "ability", abilityId: "camponês-resistencia" },
+        ],
+      },
+    ],
   },
   {
     id: "gladiador",
@@ -154,6 +196,19 @@ export const ORIGINS: OriginDef[] = [
         type: "power",
         description:
           "Poder Geral: escolha uma arma. Você recebe +2 em rolagens de dano com ela e não sofre penalidade por usá-la sem treinamento.",
+      },
+    ],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "gladiador:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Luta" },
+          { type: "skill", skill: "Atletismo" },
+          { type: "skill", skill: "Intimidação" },
+          { type: "ability", abilityId: "gladiador-estilo" },
+        ],
       },
     ],
   },
@@ -190,6 +245,19 @@ export const ORIGINS: OriginDef[] = [
           "Poder Geral: uma vez por cena, use ação bônus para se mover até sua velocidade sem provocar ataques de oportunidade.",
       },
     ],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "criminoso:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Furtividade" },
+          { type: "skill", skill: "Ladinagem" },
+          { type: "skill", skill: "Enganação" },
+          { type: "ability", abilityId: "crim-fuga" },
+        ],
+      },
+    ],
   },
   {
     id: "eremita",
@@ -224,6 +292,19 @@ export const ORIGINS: OriginDef[] = [
           "Poder Geral: uma vez por cena, medite por 1 minuto em silêncio para recuperar 1d6 PM.",
       },
     ],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "eremita:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Misticismo" },
+          { type: "skill", skill: "Religião" },
+          { type: "skill", skill: "Vontade" },
+          { type: "ability", abilityId: "eremita-revelacao" },
+        ],
+      },
+    ],
   },
   {
     id: "heroi-povo",
@@ -256,6 +337,19 @@ export const ORIGINS: OriginDef[] = [
         type: "power",
         description:
           "Poder Geral: você é imune a efeitos de Medo. Aliados a até 9m de você recebem +2 em testes contra Medo.",
+      },
+    ],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "heroi-povo:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Sobrevivência" },
+          { type: "skill", skill: "Fortitude" },
+          { type: "skill", skill: "Percepção" },
+          { type: "ability", abilityId: "heroi-bravura" },
+        ],
       },
     ],
   },
