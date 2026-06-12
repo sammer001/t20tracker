@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Tormenta20x";
+  src: url("/fonts/Tormenta20x.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ============================================================
    TOKENS SEMÂNTICOS — fonte única de cor (espelhada no tailwind.config.js)
    Valores em TRIPLETO RGB para suportar `bg-brand/40`, `border-line/60` etc.
