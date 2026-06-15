@@ -20,6 +20,7 @@ import type {
   PendingChoice,
 } from "../../types/grants";
 import type { Power } from "../../types/powers";
+import { resolveEntityQuery } from "./queryResolver";
 
 const ALL_ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
 
@@ -65,6 +66,8 @@ export interface ResolveContext {
   // para filtrar opções de perícia em colisão ao enfileirar choices.
   trainedSkills?: Set<string>;
   powerCatalog?: Power[];   // ← novo
+  // Catálogo de itens para resolver query { entity: "item" } em choices.
+  itemCatalog?: Record<string, import("../constants/items").CreationItemDef>;
 }
 
 function emptyResolved(): ResolvedGrants {
@@ -268,11 +271,11 @@ export function resolveGrants(
         if (chosen.length < g.pick) {
           // Resolve query dinamicamente (aditiva sobre g.options)
           let queryOptions: Grant[] = [];
-          if (g.query && g.query.entity === "power" && ctx.powerCatalog) {
-            const pq = g.query;
-            queryOptions = ctx.powerCatalog
-              .filter((p) => !pq.category || pq.category.includes(p.category))
-              .map((p) => ({ type: "ability" as const, abilityId: p.id }));
+          if (g.query) {
+            queryOptions = resolveEntityQuery(g.query, {
+              items: ctx.itemCatalog ?? {},
+              powers: ctx.powerCatalog,
+            });
           }
           const allOptions = [...g.options, ...queryOptions];
 

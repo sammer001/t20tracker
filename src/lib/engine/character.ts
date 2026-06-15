@@ -20,6 +20,7 @@ import type { DevotionState } from "../../types/devotion";
 import { getModifier } from "../utils/character-calculator";
 import { SKILLS, RESISTANCE_SKILLS, skillTakesArmorPenalty } from "../constants/skills";
 import type { ArmorCategory } from "../constants/items";
+import { CREATION_ITEMS } from "../constants/items";
 import { type Size, SIZE_MODIFIER, sizeOfRace } from "../constants/sizes";
 import { ORIGIN_BY_ID } from "../constants/origins";
 import { getRaceGrants } from "../constants/raceGrants";
@@ -161,6 +162,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     abilityDefs: { ...ABILITY_DEFS, ...powerAbilityDefs },
     trainedSkills: input.trainedSkills,
     powerCatalog: input.powerCatalog,
+    itemCatalog: CREATION_ITEMS,
   };
   const resolved = resolveGrants(input.grants, resolveCtx);
 

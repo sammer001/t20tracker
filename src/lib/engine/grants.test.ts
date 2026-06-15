@@ -381,8 +381,8 @@ describe("resolveChoiceGrants", () => {
 
 describe("resolveGrants — choice com query dinâmica", () => {
   const mockPowers = [
-    { id: "esquiva", name: "Esquiva", category: "combat", prerequisites: [], description: "", grants: [{ type: "defense" as const, value: 2 }] },
-    { id: "magia-discreta", name: "Magia Discreta", category: "magic", prerequisites: [], description: "", grants: [] },
+    { id: "esquiva", name: "Esquiva", category: "combat" as const, prerequisites: [], description: "", grants: [{ type: "defense" as const, value: 2 }] },
+    { id: "magia-discreta", name: "Magia Discreta", category: "magic" as const, prerequisites: [], description: "", grants: [] },
   ];
 
   it("popula options a partir do powerCatalog filtrado por category", () => {
@@ -487,5 +487,22 @@ describe("spellAccess (acesso a listas de magia)", () => {
     const b = resolveGrants([{ type: "spellAccess", traditions: ["divina"], schools: ["Evocação"] }], ctx());
     const m = mergeResolved([a, b]);
     expect(m.spellAccessRules).toHaveLength(2);
+  });
+});
+
+describe("choice com query de item", () => {
+  it("resolve opções de item via itemCatalog para pendingChoices", () => {
+    const itemCatalog = {
+      "Espada Longa": { name: "Espada Longa", category: "weapon" as const, weaponCategory: "marcial" as const, weight: 1, price: "50 TO", equipSlot: "mainHand" as const, description: "" },
+      "Adaga":        { name: "Adaga", category: "weapon" as const, weaponCategory: "simples" as const, weight: 0.5, price: "5 TO", equipSlot: "mainHand" as const, description: "" },
+    };
+    const grants: Grant[] = [{
+      type: "choice", choiceId: "soldado:arma", pick: 1, options: [],
+      query: { entity: "item", category: ["weapon"], weaponCategory: "marcial" },
+    }];
+    const out = resolveGrants(grants, ctx({ itemCatalog }));
+    const pending = out.pendingChoices.find((p) => p.choiceId === "soldado:arma");
+    expect(pending).toBeDefined();
+    expect(pending!.options.map((o) => (o as { itemId: string }).itemId)).toEqual(["Espada Longa"]);
   });
 });
