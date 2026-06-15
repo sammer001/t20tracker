@@ -268,9 +268,10 @@ export function resolveGrants(
         if (chosen.length < g.pick) {
           // Resolve query dinamicamente (aditiva sobre g.options)
           let queryOptions: Grant[] = [];
-          if (g.query && ctx.powerCatalog) {
+          if (g.query && g.query.entity === "power" && ctx.powerCatalog) {
+            const pq = g.query;
             queryOptions = ctx.powerCatalog
-              .filter((p) => !g.query!.category || g.query!.category.includes(p.category))
+              .filter((p) => !pq.category || pq.category.includes(p.category))
               .map((p) => ({ type: "ability" as const, abilityId: p.id }));
           }
           const allOptions = [...g.options, ...queryOptions];

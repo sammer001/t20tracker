@@ -35,15 +35,17 @@ export type SpellTradition = "arcana" | "divina";
 //   Patamar = tierOf(nível): Iniciante/Veterano/Campeão/Lenda em 1/5/11/17.
 export type Scaled = number | { base?: number; porNivel?: number; porPatamar?: number };
 
-// ─── Query dinâmica de choices ────────────────────────────────
-// Permite que um nó 'choice' busque suas opções em tempo de resolução
-// a partir de um catálogo (ex.: todos os poderes de categoria 'combat').
-// Evita dependência circular: usa strings genéricas em vez de importar
-// PowerCategory de types/powers.ts.
-export interface ChoiceQuery {
-  entity: "power";       // extensível futuramente: 'item' | 'spell'
-  category?: string[];   // ex.: ['combat', 'destiny']
-}
+// Query dinâmica de choices: o nó 'choice' busca opções em tempo de resolução
+// contra um catálogo. `category` é string[] (NÃO ItemCategory[]) de propósito —
+// types/grants.ts não pode importar de constants/items.ts (import circular: items
+// já importa Grant daqui). A validação contra ItemCategory vive no queryResolver.
+export type EntityQuery =
+  | { entity: "power"; category?: string[] }
+  | { entity: "item";  category?: string[]; weaponCategory?: "simples" | "marcial"; maxPrice?: number; tags?: string[] }
+  | { entity: "spell"; circle?: number; school?: string[] };
+
+// Alias de compatibilidade: o campo existente `query?: ChoiceQuery` segue compilando.
+export type ChoiceQuery = EntityQuery;
 
 // ─── União discriminada de Grant ──────────────────────────────
 export type Grant =
@@ -91,7 +93,12 @@ export type Grant =
   // pode ser trocada por `to` (ex.: um poder geral) — sem inflar a lista de opções.
   // query (Poderes/Origens): quando presente, o resolver busca opções dinamicamente
   // em vez de usar a lista estática `options` (que pode ser [] neste caso).
-  | { type: "choice"; choiceId: string; pick: number; options: Grant[]; swappable?: { match: "skill"; to: Grant }; query?: ChoiceQuery };
+  | { type: "choice"; choiceId: string; pick: number; options: Grant[]; swappable?: { match: "skill"; to: Grant }; query?: ChoiceQuery }
+  // Açúcar sobre 'choice' para escolha de PERÍCIAS: options é uma lista de nomes
+  // de perícia (string[]). O resolver "desugar" para um 'choice' mapeando cada
+  // nome para { type: 'skill', skill } — ver case "skillChoice" em engine/grants.ts.
+  // Usado por classes (ex.: Caçador "Luta ou Pontaria", Nobre "Diplomacia ou Intimidação").
+  | { type: "skillChoice"; choiceId: string; pick: number; options: string[] };
 
 export type GrantType = Grant["type"];
 
