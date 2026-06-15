@@ -172,7 +172,8 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const finalAttributes = {} as Attributes;
   for (const a of ATTRS) {
     baseAttributes[a] = getModifier(input.baseScores[a]);
-    finalAttributes[a] = baseAttributes[a] + (resolved.attributes[a] ?? 0);
+    finalAttributes[a] = baseAttributes[a] + (resolved.attributes[a] ?? 0)
+      + collapseTyped(resolved.typedBonuses.attribute[a] ?? {});
   }
   // (3) Em T20 o atributo final É o modificador.
   const modifiers: Attributes = { ...finalAttributes };

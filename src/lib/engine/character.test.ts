@@ -195,6 +195,26 @@ describe("bônus tipado consumido na ficha (Fase 4)", () => {
   });
 });
 
+// ─── Bônus de atributo tipado consumido na ficha ────────────────
+describe("bônus de atributo tipado consumido na ficha", () => {
+  it("attribute com bonusType soma no atributo final (e mesmo tipo não acumula)", () => {
+    const sem = deriveCharacter(input({}));
+    const com = deriveCharacter(input({
+      grants: [{ type: "attribute", attr: "str", value: 2, bonusType: "item" }],
+    }));
+    expect(com.finalAttributes.str - sem.finalAttributes.str).toBe(2);
+    expect(com.modifiers.str - sem.modifiers.str).toBe(2);
+    // dois mesmo bonusType → vale o maior
+    const max = deriveCharacter(input({
+      grants: [
+        { type: "attribute", attr: "str", value: 2, bonusType: "item" },
+        { type: "attribute", attr: "str", value: 1, bonusType: "item" },
+      ],
+    }));
+    expect(max.finalAttributes.str - sem.finalAttributes.str).toBe(2); // não 3
+  });
+});
+
 // ─── Integração de ponta a ponta (PoC do projeto) ───────────────
 describe("derivePoC (Anão + Acólito + Caminho do Mago)", () => {
   it("deriva sem erro e produz stats coerentes", () => {
