@@ -17,6 +17,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
 import { CATEGORY_LABEL, EQUIP_SLOT_LABEL, TIER_META, formatCritProfile } from "../../lib/constants/items";
+import { CompanionSlots } from "../inventory/CompanionSlots";
 import type {
   CreationItem,
   EquipSlot,
@@ -267,6 +268,11 @@ export function EquipmentSheet() {
           />
         </div>
 
+      </div>
+
+      {/* ── Aliados & Veículos ─────────────────────────────── */}
+      <div className="mt-6">
+        <CompanionSlots />
       </div>
 
       <DragOverlay dropAnimation={null}>
