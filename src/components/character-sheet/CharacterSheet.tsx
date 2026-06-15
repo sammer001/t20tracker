@@ -14,6 +14,7 @@ import { DevotionSelection } from "./DevotionSelection";
 import { SpellbookSelection } from "./SpellbookSelection";
 import { ProficiencyList } from "./ProficiencyList";
 import { SaveCharacterButton } from "./SaveCharacterButton";
+import { PendingChoicesDrawer } from "./PendingChoicesDrawer";
 import { ATTRIBUTE_LABELS, T20_LEVEL_TABLE } from "../../types/index";
 import { isSpellcaster, SPELLS, SCHOOL_COLORS, getSpellBudget, spellSummary, type SpellDef } from "../../lib/constants/spells";
 import { SpellDetailPopover, SpellDetailHint } from "./SpellDetailPopover";
@@ -395,6 +396,8 @@ export function CharacterSheet({ races, classes }: CharacterSheetProps) {
           </motion.div>
         </AnimatePresence>
 
+        <PendingChoicesDrawer />
+
         <ConfirmDialog
           open={confirmBackOpen}
           onCancel={() => setConfirmBackOpen(false)}
@@ -705,6 +708,7 @@ export function CharacterSheet({ races, classes }: CharacterSheetProps) {
           </motion.div>
         </AnimatePresence>
       </main>
+      <PendingChoicesDrawer />
     </div>
   );
 }
