@@ -8,7 +8,7 @@
 // persistência guarda só inputs+escolhas (o item é re-derivado).
 
 import { CREATION_ITEMS } from "../constants/items";
-import type { CreationItem, CreationItemDef } from "../constants/items";
+import type { CreationItem, CreationItemDef, EquipSlot } from "../constants/items";
 import type { ResolvedGrants } from "./grants";
 
 // Defs de itens concedidos que NÃO estão no catálogo base (Caminho do Arcanista).
@@ -58,6 +58,25 @@ export function grantedCreationItems(resolved: ResolvedGrants): CreationItem[] {
     }
   }
   return out;
+}
+
+const SLOT_CATEGORIES = new Set(["companion", "mount", "vehicle"]);
+
+// Separa os itens DERIVADOS de grants: companion/mount/vehicle vão para o slot
+// dedicado (nunca para o pool/mochila → não contam carga); o resto, para o pool.
+export function splitGrantedItems(
+  resolved: ResolvedGrants
+): { pool: CreationItem[]; slots: Partial<Record<EquipSlot, CreationItem>> } {
+  const pool: CreationItem[] = [];
+  const slots: Partial<Record<EquipSlot, CreationItem>> = {};
+  for (const item of grantedCreationItems(resolved)) {
+    if (SLOT_CATEGORIES.has(item.category)) {
+      slots[item.category as EquipSlot] = item; // último vence (1 por slot)
+    } else {
+      pool.push(item);
+    }
+  }
+  return { pool, slots };
 }
 
 // Inventário EFETIVO = itens concedidos (derivados) + pool do jogador.

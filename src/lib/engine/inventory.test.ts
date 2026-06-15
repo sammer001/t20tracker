@@ -3,7 +3,7 @@
 // ============================================================
 
 import { describe, it, expect } from "vitest";
-import { resolveGrantItemDef, grantedCreationItems, effectiveInventory } from "./inventory";
+import { resolveGrantItemDef, grantedCreationItems, effectiveInventory, splitGrantedItems } from "./inventory";
 import { CREATION_ITEMS } from "../constants/items";
 import type { ResolvedGrants } from "./grants";
 import type { CreationItem } from "../constants/items";
@@ -61,5 +61,18 @@ describe("effectiveInventory", () => {
     const out = effectiveInventory(resolvedWith([{ itemId: "arcana-grimorio", qty: 1 }]), dup);
     expect(out).toHaveLength(1); // a duplicata do pool é descartada
     expect(out[0].granted).toBe(true);
+  });
+});
+
+describe("splitGrantedItems", () => {
+  it("roteia companion/mount/vehicle para slots e o resto para o pool", () => {
+    const resolved = { items: [
+      { itemId: "Cão de Caça", qty: 1 },
+      { itemId: "arcana-grimorio", qty: 1 },
+    ] } as unknown as import("./grants").ResolvedGrants;
+    const { pool, slots } = splitGrantedItems(resolved);
+    expect(slots.companion?.name).toBe("Cão de Caça");
+    expect(pool.some((i) => i.name === "Grimório")).toBe(true);
+    expect(pool.some((i) => i.category === "companion")).toBe(false);
   });
 });
