@@ -403,6 +403,14 @@ export const useCharacterStore = create<CharacterState>()(
         // a principal estiver empunhada a 2 mãos (arma pesada OU versátil em 2H).
         if ((slot === "offHand" || slot === "shield") && state.mainHandGrip === "2H") return;
 
+        // Se o slot já tinha um mount/vehicle com cargo, derrama-o na mochila
+        // antes de substituir (evita órfão em vehicleStorage).
+        const prev = state.equippedItems[slot];
+        if (prev && state.vehicleStorage[prev.instanceId]) {
+          state.creationInventory.push(...state.vehicleStorage[prev.instanceId]);
+          delete state.vehicleStorage[prev.instanceId];
+        }
+
         state.equippedItems[slot] = item;
 
         if (slot === "mainHand") {

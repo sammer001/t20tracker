@@ -189,6 +189,19 @@ describe("vehicleStorage (cargo por instância)", () => {
     expect(S().creationInventory.some((i) => i.instanceId === "u-1")).toBe(true);
     expect(S().vehicleStorage["v-1"]).toBeUndefined();
   });
+
+  it("equipItem que substitui um veículo derrama o cargo do antigo na mochila", () => {
+    const cart = { instanceId: "v-1", name: "Carroça", category: "vehicle", weight: 0, price: "—", equipSlot: "vehicle", cargoCapacity: 50, description: "" } as unknown as CreationItem;
+    const boat = { instanceId: "v-2", name: "Bote", category: "vehicle", weight: 0, price: "—", equipSlot: "vehicle", cargoCapacity: 6, description: "" } as unknown as CreationItem;
+    const box  = { instanceId: "u-1", name: "Caixa", category: "gear", weight: 1, price: "—", equipSlot: "none", description: "" } as unknown as CreationItem;
+    S().setCreationInventory([box]);
+    S().equipItem(cart, "vehicle");
+    S().moveToVehicle("u-1", "v-1");
+    // troca a carroça pelo bote no MESMO slot, sem desequipar antes
+    S().equipItem(boat, "vehicle");
+    expect(S().creationInventory.some((i) => i.instanceId === "u-1")).toBe(true); // cargo voltou
+    expect(S().vehicleStorage["v-1"]).toBeUndefined(); // entrada órfã removida
+  });
 });
 
 describe("revertClassAbilities — escolhas de escolas", () => {
