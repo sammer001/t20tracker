@@ -40,6 +40,7 @@ import {
   skillBonus,
   classMaxCircle,
   classSpellsKnown,
+  collapseTyped,
   type SpellProgression,
 } from "./grants";
 import type { ResolvedGrants } from "./grants";
@@ -230,7 +231,9 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   }
   // Resolve os grants condicionais ativos pelo MESMO motor (nível/escolhas/abilities).
   const condResolved = resolveGrants(activeConditionalGrants, resolveCtx);
-  const effectiveDefenseBonus = resolved.defenseBonus + condResolved.defenseBonus;
+  const effectiveDefenseBonus =
+    resolved.defenseBonus + condResolved.defenseBonus +
+    collapseTyped(resolved.typedBonuses.defense) + collapseTyped(condResolved.typedBonuses.defense);
   const effectiveResistances: Record<string, number> = { ...resolved.resistances };
   for (const [dmg, val] of Object.entries(condResolved.resistances)) {
     effectiveResistances[dmg] = (effectiveResistances[dmg] ?? 0) + val;
@@ -262,6 +265,10 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     if (skillTakesArmorPenalty(sk) && !isResistance) mod -= strDexPenalty;
     // Reflexos (resistência) só é penalizado quando não-proficiente.
     if (sk.name === "Reflexos" && !armorProficient) mod -= armorPenalty;
+    // Fase 4: bônus numéricos de perícia — flat (untyped, somam) + tipados (max por tipo).
+    // Nota: consumimos apenas `resolved` (não `condResolved`) para bônus de perícia;
+    // skillBonus condicional não é usado por nenhum grant atual (trabalho futuro).
+    mod += (resolved.skillBonusFlat[sk.name] ?? 0) + collapseTyped(resolved.typedBonuses.skill[sk.name] ?? {});
     skillModifiers[sk.name] = mod;
   }
 

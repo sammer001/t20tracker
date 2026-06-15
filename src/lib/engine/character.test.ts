@@ -160,6 +160,41 @@ describe("carga — itens especiais fora da carga pessoal", () => {
   });
 });
 
+// ─── Bônus tipado consumido na ficha (Fase 4) ───────────────────
+describe("bônus tipado consumido na ficha (Fase 4)", () => {
+  it("skillBonus (typed) soma na perícia — diferença exata", () => {
+    const sem = deriveCharacter(input({}));
+    const com = deriveCharacter(input({
+      grants: [{ type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" }],
+    }));
+    expect(com.skillModifiers["Percepção"] - sem.skillModifiers["Percepção"]).toBe(2);
+  });
+  it("skillBonus SEM bonusType (flat) também soma na perícia", () => {
+    const sem = deriveCharacter(input({}));
+    const com = deriveCharacter(input({
+      grants: [{ type: "skillBonus", skill: "Furtividade", value: 1 }],
+    }));
+    expect(com.skillModifiers["Furtividade"] - sem.skillModifiers["Furtividade"]).toBe(1);
+  });
+  it("dois skillBonus de mesmo bonusType na mesma perícia → vale o maior (não somam)", () => {
+    const com = deriveCharacter(input({
+      grants: [
+        { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" },
+        { type: "skillBonus", skill: "Percepção", value: 1, bonusType: "parceiro" },
+      ],
+    }));
+    const sem = deriveCharacter(input({}));
+    expect(com.skillModifiers["Percepção"] - sem.skillModifiers["Percepção"]).toBe(2); // max, não 3
+  });
+  it("defense com bonusType soma na Defesa final", () => {
+    const sem = deriveCharacter(input({}));
+    const com = deriveCharacter(input({
+      grants: [{ type: "defense", value: 2, bonusType: "armadura-natural" }],
+    }));
+    expect(com.defense - sem.defense).toBe(2);
+  });
+});
+
 // ─── Integração de ponta a ponta (PoC do projeto) ───────────────
 describe("derivePoC (Anão + Acólito + Caminho do Mago)", () => {
   it("deriva sem erro e produz stats coerentes", () => {
