@@ -174,6 +174,23 @@ describe("toggle de perícias — invariante anti-duplicação", () => {
   });
 });
 
+// ─── vehicleStorage: cargo por instância ────────────────────────
+describe("vehicleStorage (cargo por instância)", () => {
+  it("move item da mochila p/ cargo da instância e derrama de volta no unequip", () => {
+    const box = { instanceId: "u-1", name: "Caixa", category: "gear", weight: 1, price: "—", equipSlot: "none", description: "" } as unknown as CreationItem;
+    const cart = { instanceId: "v-1", name: "Carroça", category: "vehicle", weight: 0, price: "—", equipSlot: "vehicle", cargoCapacity: 50, description: "" } as unknown as CreationItem;
+    S().setCreationInventory([box]);
+    S().equipItem(cart, "vehicle");
+    S().moveToVehicle("u-1", "v-1");
+    expect(S().vehicleStorage["v-1"].some((i) => i.instanceId === "u-1")).toBe(true);
+    expect(S().creationInventory.some((i) => i.instanceId === "u-1")).toBe(false);
+    // desequipar a carroça derrama o cargo de volta para a mochila
+    S().unequipItem("vehicle");
+    expect(S().creationInventory.some((i) => i.instanceId === "u-1")).toBe(true);
+    expect(S().vehicleStorage["v-1"]).toBeUndefined();
+  });
+});
+
 describe("revertClassAbilities — escolhas de escolas", () => {
   it("limpa resolvedChoices de bardo-escolas e druida-escolas", () => {
     useCharacterStore.setState({

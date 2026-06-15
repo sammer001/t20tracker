@@ -40,6 +40,11 @@ interface CharacterState {
   // Itens equipados na ficha (slot → item)
   equippedItems: Partial<Record<EquipSlot, CreationItem>>;
 
+  // Cargo por instância de mount/vehicle equipado: instanceId → itens carregados.
+  vehicleStorage: Record<string, CreationItem[]>;
+  moveToVehicle: (itemInstanceId: string, vehicleInstanceId: string) => void;
+  removeFromVehicle: (itemInstanceId: string, vehicleInstanceId: string) => void;
+
   // Ações
   setCharacter: (character: Character) => void;
   updateLevel: (level: number) => void;
@@ -139,6 +144,7 @@ export const useCharacterStore = create<CharacterState>()(
     intTrainedSkills: [],
     creationInventory: [],
     equippedItems: {},
+    vehicleStorage: {},
     origin: null,
     knownSpells: [],
     classAbilitiesChoices: {},
@@ -157,6 +163,7 @@ export const useCharacterStore = create<CharacterState>()(
         state.intTrainedSkills = [];
         state.creationInventory = [];
         state.equippedItems = {};
+        state.vehicleStorage = {};
         state.origin = null;
         state.knownSpells = [];
         // Trocar de classe invalida todas as sub-escolhas de habilidades
@@ -239,6 +246,7 @@ export const useCharacterStore = create<CharacterState>()(
         state.intTrainedSkills = [];
         state.creationInventory = [];
         state.equippedItems = {};
+        state.vehicleStorage = {};
         state.origin = null;
         state.knownSpells = [];
         // Trocar de classe invalida todas as sub-escolhas de habilidades
@@ -410,8 +418,32 @@ export const useCharacterStore = create<CharacterState>()(
         }
       }),
 
+    moveToVehicle: (itemInstanceId, vehicleInstanceId) =>
+      set((state) => {
+        const idx = state.creationInventory.findIndex((i) => i.instanceId === itemInstanceId);
+        if (idx === -1) return;
+        const [item] = state.creationInventory.splice(idx, 1);
+        if (!state.vehicleStorage[vehicleInstanceId]) state.vehicleStorage[vehicleInstanceId] = [];
+        state.vehicleStorage[vehicleInstanceId].push(item);
+      }),
+
+    removeFromVehicle: (itemInstanceId, vehicleInstanceId) =>
+      set((state) => {
+        const list = state.vehicleStorage[vehicleInstanceId];
+        if (!list) return;
+        const idx = list.findIndex((i) => i.instanceId === itemInstanceId);
+        if (idx === -1) return;
+        const [item] = list.splice(idx, 1);
+        state.creationInventory.push(item);
+      }),
+
     unequipItem: (slot) =>
       set((state) => {
+        const removed = state.equippedItems[slot];
+        if (removed && state.vehicleStorage[removed.instanceId]) {
+          state.creationInventory.push(...state.vehicleStorage[removed.instanceId]);
+          delete state.vehicleStorage[removed.instanceId];
+        }
         delete state.equippedItems[slot];
         if (slot === "mainHand") state.mainHandGrip = "1H";
       }),
