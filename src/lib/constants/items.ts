@@ -97,7 +97,7 @@ export interface CreationItem extends CreationItemDef {
 }
 
 // Indexado pelo nome exato usado em Class.initialEquipment
-export const CREATION_ITEMS: Record<string, CreationItemDef> = {
+const BASE_ITEMS: Record<string, CreationItemDef> = {
   // ── Armas ─────────────────────────────────────────────────
 
   "Adaga": {
@@ -265,6 +265,9 @@ export const CREATION_ITEMS: Record<string, CreationItemDef> = {
     description: "Kit de ganchos, gazuas e espelhos para arrombamento e armadilhas.",
   },
 };
+
+import { COMPANIONS } from "./companions";
+export const CREATION_ITEMS: Record<string, CreationItemDef> = { ...BASE_ITEMS, ...COMPANIONS };
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {
   weapon:    "Arma",
