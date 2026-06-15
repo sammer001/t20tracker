@@ -335,7 +335,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Capanga",
     description:
       "Agilidade e esperteza são importantes no mundo do crime, mas não são tudo; às vezes é preciso esmurrar alguém. Por ser grande, forte ou mal-encarado, você acabou trabalhando como músculos para algum bandido, ou integrando um bando, quadrilha ou guilda de ladrões. Talvez você não fosse muito bom em bater carteiras nas ruas do Reino da Intriga, mas sabia erguer alguém pelo tornozelo e sacudir até as moedas caírem. Hoje, como aventureiro, você provavelmente deixou essa época para trás — pelo menos até que alguém precise ser “convencido” a colaborar.",
-    // TODO: "Uma arma simples corpo a corpo" é abstrato — depende de catálogo de armas.
+    // TODO: "Uma arma simples corpo a corpo" é abstrato — depende de catálogo de armas. — precisa de flag 'corpo a corpo'/melee no modelo de item (hoje só simples/marcial).
     grantedItems: ["Tatuagem ou adereço de gangue aprimorado (+2 em Intimidação)", "Uma arma simples corpo a corpo"],
     benefitOptions: [
       { id: "capanga-luta", name: "Luta", type: "skill", description: "" },
@@ -510,7 +510,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Escravo",
     description:
       "Você passou grande parte da vida como propriedade de outra pessoa, forçado a realizar trabalhos árduos sob constante ameaça. Essa vida de sofrimento forjou músculos resistentes e uma incrível tenacidade, mas também incutiu em você um ódio profundo por grilhões e tirania. Agora livre, seja por fuga ou benevolência, você valoriza a liberdade acima de qualquer outra coisa.",
-    // TODO: "Uma arma simples aprimorada" é abstrato — depende de catálogo de armas.
+    // TODO: "Uma arma simples aprimorada" é abstrato — depende de catálogo de armas. — precisa de qualidade 'aprimorada' no modelo de item.
     grantedItems: ["Uma arma simples aprimorada"],
     benefitOptions: [
       { id: "escravo-atletismo", name: "Atletismo", type: "skill", description: "" },
@@ -618,7 +618,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Forasteiro",
     description:
       "Você não é natural destas terras. Veio de muito longe: de outro reino, outro continente ou, quem sabe, de outra dimensão ou mundo! Seus costumes e cultura são bastante exóticos para a maioria das pessoas, gerando curiosidade ou desconfiança. Da mesma forma, as coisas simples deste lugar podem parecer completamente estranhas para você.",
-    // TODO: "Uma arma exótica" é abstrato — depende de catálogo de armas.
+    // TODO: "Uma arma exótica" é abstrato — depende de catálogo de armas. — 'exótica' não é weaponCategory (só simples/marcial); precisa de categoria/tag exótica.
     grantedItems: ["Traje Típico", "Uma arma exótica"],
     benefitOptions: [
       { id: "forasteiro-conhecimento", name: "Conhecimento", type: "skill", description: "" },
@@ -653,7 +653,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Gladiador",
     description:
       "A arena foi seu lar. Para sobreviver, você precisou lutar para o entretenimento das massas, derramando sangue na areia em combates brutais. Diferente dos soldados, você aprendeu a lutar não por honra ou tática, mas para fazer um bom espetáculo. Quer você fosse um escravo lutando por liberdade, ou um profissional em busca de fama e ouro, suas feridas contam a história de inúmeros combates.",
-    // TODO: a arma (marcial/exótica) é abstrata — depende de catálogo de armas.
+    // TODO: a arma (marcial/exótica) é abstrata — depende de catálogo de armas. — parte marcial é expressável; 'exótica' precisa de categoria/tag nova.
     grantedItems: ["Peitoral de bronze ou armadura de gladiador", "Uma arma marcial ou exótica"],
     benefitOptions: [
       { id: "gladiador-atuacao", name: "Atuação", type: "skill", description: "" },
@@ -690,7 +690,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Guarda",
     description:
       "Você patrulhou ruas, defendeu as muralhas de uma fortaleza ou serviu como vigia. Sua vida era cheia de regras, rotinas e vigilância constante. Você aprendeu a identificar ameaças na multidão, prender baderneiros e impor a lei. Alguns abandonam o ofício após perceber a corrupção de seus superiores; outros partem para caçar criminosos foragidos e fazer justiça com as próprias mãos.",
-    grantedItems: ["Uma arma marcial", "Armadura de couro batido, gibão de peles ou brunea"],
+    grantedItems: ["Armadura de couro batido, gibão de peles ou brunea"],
     benefitOptions: [
       { id: "guarda-intimidacao", name: "Intimidação", type: "skill", description: "" },
       { id: "guarda-investigacao", name: "Investigação", type: "skill", description: "" },
@@ -719,6 +719,13 @@ export const ORIGINS: OriginDef[] = [
           { type: "ability", abilityId: "guarda-investigador" },
         ],
         query: { entity: "power", category: ["combat"] },
+      },
+      {
+        type: "choice",
+        choiceId: "guarda:arma-marcial",
+        pick: 1,
+        options: [],
+        query: { entity: "item", category: ["weapon"], weaponCategory: "marcial" },
       },
     ],
   },

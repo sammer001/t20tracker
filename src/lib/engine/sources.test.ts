@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { classGrants } from "./sources";
+import { classGrants, originGrants } from "./sources";
+import { ORIGIN_BY_ID } from "../constants/origins";
 import type { Class } from "../../types/index";
 
 // Classe mínima estrutural (mesmo padrão de factories do projeto).
@@ -57,5 +58,19 @@ describe("classGrants — spellAccess", () => {
   it("classe não-conjuradora não emite spellAccess", () => {
     const grants = classGrants(mockClass("Guerreiro"));
     expect(grants.some((g) => g.type === "spellAccess")).toBe(false);
+  });
+});
+
+describe("Guarda — arma marcial via item query", () => {
+  it("emite um choice de item marcial (guarda:arma-marcial) e NÃO o item string inerte", () => {
+    const grants = originGrants(ORIGIN_BY_ID["guarda"]);
+    const armaChoice = grants.find(
+      (g) => g.type === "choice" && g.choiceId === "guarda:arma-marcial"
+    ) as Extract<import("../../types/grants").Grant, { type: "choice" }> | undefined;
+    expect(armaChoice).toBeDefined();
+    expect(armaChoice!.query).toEqual({ entity: "item", category: ["weapon"], weaponCategory: "marcial" });
+    // a string abstrata "Uma arma marcial" não deve mais virar grant de item
+    const itemGrantIds = grants.filter((g) => g.type === "item").map((g) => (g as { itemId: string }).itemId);
+    expect(itemGrantIds).not.toContain("Uma arma marcial");
   });
 });
