@@ -13,6 +13,7 @@
 import type { Grant, AttrKey } from "../../types/grants";
 import type { Race, Class, Item } from "../../types/index";
 import type { OriginDef } from "../constants/origins";
+import type { CreationItemDef } from "../constants/items";
 import type { ArcanePath } from "../constants/classAbilities";
 import { getClassAbilities, CLASS_SPELL_TRADITIONS, classSlug } from "../constants/classAbilities";
 import { ALL_SCHOOLS } from "../constants/spells";
@@ -161,6 +162,13 @@ export function arcanePathGrants(path: ArcanePath, focus?: string): Grant[] {
     return [{ type: "item", itemId: `arcana-foco:${focus}` }];
   }
   return [];
+}
+
+// ─── Item de Criação (companion/arma/montaria/etc.) ──────────
+// Grants portados por um item da CAMADA DE CRIAÇÃO enquanto equipado/no slot.
+// Reusa o mesmo contrato Grant das demais fontes.
+export function creationItemGrants(def: CreationItemDef): Grant[] {
+  return def.grants ?? [];
 }
 
 // ─── Helper: proficiências soltas → grants ────────────────────

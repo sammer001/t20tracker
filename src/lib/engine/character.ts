@@ -19,7 +19,7 @@ import { GENERAL_POWERS } from "../data/powers/general";
 import type { DevotionState } from "../../types/devotion";
 import { getModifier } from "../utils/character-calculator";
 import { SKILLS, RESISTANCE_SKILLS, skillTakesArmorPenalty } from "../constants/skills";
-import type { ArmorCategory } from "../constants/items";
+import type { ArmorCategory, CreationItemDef } from "../constants/items";
 import { CREATION_ITEMS } from "../constants/items";
 import { type Size, SIZE_MODIFIER, sizeOfRace } from "../constants/sizes";
 import { ORIGIN_BY_ID } from "../constants/origins";
@@ -31,6 +31,7 @@ import {
   itemGrants,
   arcanePathGrants,
   proficiencyGrants,
+  creationItemGrants,
 } from "./sources";
 import { ANAO_GRANTS } from "../constants/raceGrants";
 import {
@@ -337,6 +338,7 @@ export function collectGrants(args: {
   primaryClass?: Class;
   originId?: string | null;
   equippedItems?: Item[];
+  equippedCreationItems?: CreationItemDef[];
   // Devoção é uma fonte como as outras: entra na mesma fila de grants.
   devotion?: DevotionState | null;
   hasHolySymbol?: boolean;
@@ -353,6 +355,7 @@ export function collectGrants(args: {
     if (origin) grants.push(...originGrants(origin));
   }
   for (const it of args.equippedItems ?? []) grants.push(...itemGrants(it));
+  for (const def of args.equippedCreationItems ?? []) grants.push(...creationItemGrants(def));
 
   // Devoção: poderes concedidos só valem com símbolo sagrado (a regra de
   // gating vive em devotionGrants); +2 PM/patamar do "Bem" independe dele.
@@ -390,6 +393,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
       primaryClass,
       originId: origin,
       equippedItems: equippedDomain,
+      equippedCreationItems: Object.values(equippedItems).filter(Boolean) as CreationItemDef[],
       devotion,
       hasHolySymbol: holySymbol,
     });

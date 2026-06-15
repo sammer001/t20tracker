@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { classGrants, originGrants } from "./sources";
+import { classGrants, originGrants, creationItemGrants } from "./sources";
 import { ORIGIN_BY_ID } from "../constants/origins";
 import type { Class } from "../../types/index";
 
@@ -58,6 +58,18 @@ describe("classGrants — spellAccess", () => {
   it("classe não-conjuradora não emite spellAccess", () => {
     const grants = classGrants(mockClass("Guerreiro"));
     expect(grants.some((g) => g.type === "spellAccess")).toBe(false);
+  });
+});
+
+describe("creationItemGrants", () => {
+  it("emite os grants do item de criação (ou [] se ausente)", () => {
+    const def = {
+      name: "Cão", category: "companion", weight: 0, price: "—",
+      equipSlot: "companion", description: "",
+      grants: [{ type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" }],
+    } as unknown as import("../constants/items").CreationItemDef;
+    expect(creationItemGrants(def)).toHaveLength(1);
+    expect(creationItemGrants({ name: "X" } as unknown as import("../constants/items").CreationItemDef)).toEqual([]);
   });
 });
 
