@@ -61,6 +61,9 @@ const SLOT_ACCEPT: Record<Exclude<EquipSlot, "none">, SlotAccept> = {
   colar:        { kinds: ["necklace"] },
   anel1:        { kinds: ["ring"] },
   anel2:        { kinds: ["ring"] },
+  companion:    { equipSlot: "companion" },
+  mount:        { equipSlot: "mount" },
+  vehicle:      { equipSlot: "vehicle" },
 };
 
 // ─── Regra de compatibilidade de slot (lê SLOT_ACCEPT) ────────

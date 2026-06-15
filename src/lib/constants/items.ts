@@ -4,7 +4,9 @@
 // Fonte: Tormenta20 Jogo do Ano, Capítulo 5 — Equipamento
 // ============================================================
 
-export type ItemCategory = "weapon" | "armor" | "shield" | "gear";
+import type { Grant } from "../../types/grants";
+
+export type ItemCategory = "weapon" | "armor" | "shield" | "gear" | "companion" | "mount" | "vehicle";
 export type WeaponGrip = "1H" | "2H";
 
 // Slots de equipamento válidos para o sistema de ficha
@@ -19,6 +21,9 @@ export type EquipSlot =
   | "anel1"         // Anel I
   | "anel2"         // Anel II
   | "feet"          // Pés
+  | "companion"     // Companheiro animal
+  | "mount"         // Montaria
+  | "vehicle"       // Veículo
   | "none";         // Não equipável — fica apenas na mochila
 
 export const EQUIP_SLOT_LABEL: Record<EquipSlot, string> = {
@@ -32,6 +37,9 @@ export const EQUIP_SLOT_LABEL: Record<EquipSlot, string> = {
   anel1:        "Anel I",
   anel2:        "Anel II",
   feet:         "Pés",
+  companion:    "Companheiro",
+  mount:        "Montaria",
+  vehicle:      "Veículo",
   none:         "Mochila",
 };
 
@@ -73,6 +81,12 @@ export interface CreationItemDef {
   tier?: ItemTier;
   // Tipo fino p/ slots tipados (anel ↔ ring, colar ↔ necklace).
   kind?: ItemKind;
+  // Tags livres para query (ex.: ["animal_basico", "montaria_basica"]).
+  tags?: string[];
+  // Espaços de carga que um mount/vehicle transporta (Fase 3).
+  cargoCapacity?: number;
+  // Bônus portados pelo item enquanto equipado/no slot (Fase 4).
+  grants?: Grant[];
 }
 
 export interface CreationItem extends CreationItemDef {
@@ -253,10 +267,13 @@ export const CREATION_ITEMS: Record<string, CreationItemDef> = {
 };
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {
-  weapon: "Arma",
-  armor:  "Armadura",
-  shield: "Escudo",
-  gear:   "Equipamento",
+  weapon:    "Arma",
+  armor:     "Armadura",
+  shield:    "Escudo",
+  gear:      "Equipamento",
+  companion: "Companheiro",
+  mount:     "Montaria",
+  vehicle:   "Veículo",
 };
 
 // ─── Perfil de crítico ────────────────────────────────────
