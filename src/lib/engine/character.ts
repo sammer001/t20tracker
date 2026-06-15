@@ -93,7 +93,7 @@ export interface DeriveInput {
   grants: Grant[];                        // de todas as fontes
   resolvedChoices: ResolvedChoices;
   trainedSkills: Set<string>;
-  inventory: { spaces?: number }[];       // mochila + equipados
+  inventory: { spaces?: number; category?: string }[];   // mochila + equipados
   tibares: number;                        // 1000 Tibares = 1 espaço
   hasMochila: boolean;                    // Mochila de Aventureiro → +2 carga
   // Armadura/escudo equipados (mecânica T20). null/ausente = nenhum.
@@ -185,7 +185,10 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const maxLoadBase = 10 + 2 * modifiers.str + (input.hasMochila ? 2 : 0);
   const maxLoad = Math.floor(maxLoadBase * sizeData.loadFactor);
   const maxLoadCeiling = 2 * maxLoad;
-  const spacesUsed = input.inventory.reduce((sum, it) => sum + itemSpaces(it), 0);
+  const CARRIED_OUTSIDE = new Set(["companion", "mount", "vehicle"]);
+  const spacesUsed = input.inventory
+    .filter((it) => !CARRIED_OUTSIDE.has(it.category ?? ""))
+    .reduce((sum, it) => sum + itemSpaces(it), 0);
   const currentLoad = spacesUsed + Math.floor(input.tibares / 1000);
   const overloaded = currentLoad > maxLoad;
   // Penalidade de sobrecarga — coexiste com a de armadura (somadas UMA vez).

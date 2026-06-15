@@ -147,6 +147,19 @@ describe("PM máximo", () => {
   });
 });
 
+// ─── Carga — itens especiais fora da carga pessoal ─────────────
+describe("carga — itens especiais fora da carga pessoal", () => {
+  it("companion/mount/vehicle não contam na carga", () => {
+    const d = deriveCharacter(input({
+      inventory: [
+        { spaces: 1, category: "gear" },
+        { spaces: 1, category: "companion" },
+      ],
+    }));
+    expect(d.currentLoad).toBe(1); // só o 'gear'
+  });
+});
+
 // ─── Integração de ponta a ponta (PoC do projeto) ───────────────
 describe("derivePoC (Anão + Acólito + Caminho do Mago)", () => {
   it("deriva sem erro e produz stats coerentes", () => {
