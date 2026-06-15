@@ -25,6 +25,7 @@ import {
   mergeResolved,
   swapOption,
   resolveChoiceGrants,
+  collapseTyped,
   type ResolveContext,
   type SpellProgression,
 } from "./grants";
@@ -504,5 +505,49 @@ describe("choice com query de item", () => {
     const pending = out.pendingChoices.find((p) => p.choiceId === "soldado:arma");
     expect(pending).toBeDefined();
     expect(pending!.options.map((o) => (o as { itemId: string }).itemId)).toEqual(["Espada Longa"]);
+  });
+});
+
+describe("stacking por bonusType (Fase 4)", () => {
+  it("collapseTyped soma os máximos por tipo", () => {
+    expect(collapseTyped({ parceiro: 2, magia: 1 })).toBe(3);
+    expect(collapseTyped({})).toBe(0);
+  });
+  it("mesmo bonusType de perícia → vale o maior", () => {
+    const out = resolveGrants([
+      { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" },
+      { type: "skillBonus", skill: "Percepção", value: 1, bonusType: "parceiro" },
+    ], ctx());
+    expect(collapseTyped(out.typedBonuses.skill["Percepção"] ?? {})).toBe(2);
+  });
+  it("tipos distintos de perícia → somam", () => {
+    const out = resolveGrants([
+      { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" },
+      { type: "skillBonus", skill: "Percepção", value: 1, bonusType: "magia" },
+    ], ctx());
+    expect(collapseTyped(out.typedBonuses.skill["Percepção"] ?? {})).toBe(3);
+  });
+  it("skillBonus SEM bonusType soma em skillBonusFlat (e não entra em typed)", () => {
+    const out = resolveGrants([
+      { type: "skillBonus", skill: "Furtividade", value: 2 },
+      { type: "skillBonus", skill: "Furtividade", value: 1 },
+    ], ctx());
+    expect(out.skillBonusFlat["Furtividade"]).toBe(3);
+    expect(out.typedBonuses.skill["Furtividade"]).toBeUndefined();
+  });
+  it("defense com bonusType → typedBonuses.defense; sem bonusType → defenseBonus (não-regressão)", () => {
+    const typed = resolveGrants([{ type: "defense", value: 2, bonusType: "armadura-natural" }], ctx());
+    expect(typed.defenseBonus).toBe(0);
+    expect(collapseTyped(typed.typedBonuses.defense)).toBe(2);
+    const untyped = resolveGrants([{ type: "defense", value: 2 }], ctx());
+    expect(untyped.defenseBonus).toBe(2);
+    expect(collapseTyped(untyped.typedBonuses.defense)).toBe(0);
+  });
+  it("mergeResolved: mesmo bonusType entre fontes → max; untyped flat → soma", () => {
+    const a = resolveGrants([{ type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" }, { type: "skillBonus", skill: "Reflexos", value: 1 }], ctx());
+    const b = resolveGrants([{ type: "skillBonus", skill: "Percepção", value: 3, bonusType: "parceiro" }, { type: "skillBonus", skill: "Reflexos", value: 1 }], ctx());
+    const m = mergeResolved([a, b]);
+    expect(collapseTyped(m.typedBonuses.skill["Percepção"] ?? {})).toBe(3); // max
+    expect(m.skillBonusFlat["Reflexos"]).toBe(2); // soma
   });
 });

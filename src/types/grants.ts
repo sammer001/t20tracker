@@ -49,11 +49,11 @@ export type ChoiceQuery = EntityQuery;
 
 // ─── União discriminada de Grant ──────────────────────────────
 export type Grant =
-  | { type: "attribute"; attr: AttrKey; value: number }
+  | { type: "attribute"; attr: AttrKey; value: number; bonusType?: string }
   | { type: "skill"; skill: SkillKey }
   | { type: "proficiency"; proficiencyId: string }
   | { type: "sense"; sense: SenseKind; range?: number }
-  | { type: "movement"; mode: MovementMode; value: number; ignoreLoadPenalty?: boolean }
+  | { type: "movement"; mode: MovementMode; value: number; ignoreLoadPenalty?: boolean; bonusType?: string }
   // base/perLevel = forma legada ("+base no 1º, +perLevel por nível seguinte",
   // escala level−1). value:Scaled = forma generalizada (Parte C). ex.: Anão "Duro como Pedra".
   | { type: "pv"; base?: number; perLevel?: number; value?: Scaled }
@@ -62,7 +62,7 @@ export type Grant =
   | { type: "pm"; base?: number; perLevel?: number; perPatamar?: number; value?: Scaled }
   | { type: "resistance"; damageType: string; value: Scaled }
   // Bônus de Defesa vindo de poder/raça/classe (Esquiva, Carapaça do Lefou…).
-  | { type: "defense"; value: Scaled }
+  | { type: "defense"; value: Scaled; bonusType?: string }
   | { type: "ability"; abilityId: string }            // habilidade/poder concedido
   | { type: "item"; itemId: string; qty?: number }    // ex.: Grimório do Mago, Foco do Bruxo
   // divine: magia divina concedida (Devoção) — usa Sabedoria como atributo-chave
@@ -98,7 +98,10 @@ export type Grant =
   // de perícia (string[]). O resolver "desugar" para um 'choice' mapeando cada
   // nome para { type: 'skill', skill } — ver case "skillChoice" em engine/grants.ts.
   // Usado por classes (ex.: Caçador "Luta ou Pontaria", Nobre "Diplomacia ou Intimidação").
-  | { type: "skillChoice"; choiceId: string; pick: number; options: string[] };
+  | { type: "skillChoice"; choiceId: string; pick: number; options: string[] }
+  // Bônus NUMÉRICO de perícia (≠ 'skill', que só TREINA). value escalável.
+  // bonusType: mesmo tipo NÃO acumula (vale o maior); ausente/tipos distintos somam.
+  | { type: "skillBonus"; skill: SkillKey; value: Scaled; bonusType?: string };
 
 export type GrantType = Grant["type"];
 

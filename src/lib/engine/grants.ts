@@ -54,6 +54,16 @@ export interface ResolvedGrants {
   conditionals: { when: string; grants: Grant[] }[];
   // Choices ainda sem seleção suficiente (para a UI cobrar do jogador).
   pendingChoices: PendingChoice[];
+  // Fase 4 — bônus de perícia SEM bonusType (somam livremente).
+  skillBonusFlat: Record<string, number>;
+  // Fase 4 — bônus tipados: mesmo bonusType não acumula (guardamos o MAIOR);
+  // colapsados no pipeline. Untyped NÃO entra aqui (vai nos campos somados).
+  typedBonuses: {
+    skill: Record<string, Record<string, number>>;      // skillName → bonusType → max
+    defense: Record<string, number>;                     // bonusType → max
+    movement: Partial<Record<MovementMode, Record<string, number>>>;
+    attribute: Partial<Record<AttrKey, Record<string, number>>>;
+  };
 }
 
 export interface ResolveContext {
@@ -92,6 +102,8 @@ function emptyResolved(): ResolvedGrants {
     hasDivineSpellcasting: false,
     conditionals: [],
     pendingChoices: [],
+    skillBonusFlat: {},
+    typedBonuses: { skill: {}, defense: {}, movement: {}, attribute: {} },
   };
 }
 
@@ -118,6 +130,20 @@ export function tierOf(level: number): 1 | 2 | 3 | 4 {
 export function resolveScaled(v: Scaled, level: number): number {
   if (typeof v === "number") return v;
   return (v.base ?? 0) + (v.porNivel ?? 0) * level + (v.porPatamar ?? 0) * tierOf(level);
+}
+
+// ─── Helpers de stacking tipado (Fase 4) ─────────────────────
+// Colapsa um bucket bonusType→valor: cada tipo já guarda seu máximo, então
+// somar os valores dá "stack entre tipos, max dentro do tipo".
+export function collapseTyped(bucket: Record<string, number>): number {
+  let total = 0;
+  for (const v of Object.values(bucket)) total += v;
+  return total;
+}
+
+// Mantém o MAIOR valor por bonusType num bucket.
+function putTyped(bucket: Record<string, number>, bonusType: string, value: number): void {
+  bucket[bonusType] = Math.max(bucket[bonusType] !== undefined ? bucket[bonusType] : -Infinity, value);
 }
 
 // ─── Progressão de magias por classe (Parte E) ────────────────
@@ -162,7 +188,13 @@ export function resolveGrants(
   function apply(g: Grant, visiting: Set<string>): void {
     switch (g.type) {
       case "attribute":
-        out.attributes[g.attr] = (out.attributes[g.attr] ?? 0) + g.value;
+        if (g.bonusType) {
+          let bucket = out.typedBonuses.attribute[g.attr];
+          if (!bucket) { bucket = {}; out.typedBonuses.attribute[g.attr] = bucket; }
+          putTyped(bucket, g.bonusType, g.value);
+        } else {
+          out.attributes[g.attr] = (out.attributes[g.attr] ?? 0) + g.value;
+        }
         break;
       case "skill":
         out.skills.add(g.skill);
@@ -174,7 +206,13 @@ export function resolveGrants(
         out.senses.push({ sense: g.sense, range: g.range });
         break;
       case "movement": {
-        // Mantém o maior valor por modo de deslocamento.
+        if (g.bonusType) {
+          let bucket = out.typedBonuses.movement[g.mode];
+          if (!bucket) { bucket = {}; out.typedBonuses.movement[g.mode] = bucket; }
+          putTyped(bucket, g.bonusType, g.value);
+          break;
+        }
+        // Mantém o maior valor por modo de deslocamento (untyped).
         const prev = out.movement[g.mode];
         if (!prev || g.value > prev.value) {
           out.movement[g.mode] = {
@@ -203,7 +241,8 @@ export function resolveGrants(
           (out.resistances[g.damageType] ?? 0) + resolveScaled(g.value, ctx.level);
         break;
       case "defense":
-        out.defenseBonus += resolveScaled(g.value, ctx.level);
+        if (g.bonusType) putTyped(out.typedBonuses.defense, g.bonusType, resolveScaled(g.value, ctx.level));
+        else out.defenseBonus += resolveScaled(g.value, ctx.level);
         break;
       case "ability": {
         out.abilities.add(g.abilityId);
@@ -256,6 +295,17 @@ export function resolveGrants(
           apply({ type: "choice", choiceId: g.choiceId, pick: g.pick, options }, visiting);
           break;
         }
+      case "skillBonus": {
+        const v = resolveScaled(g.value, ctx.level);
+        if (g.bonusType) {
+          let bucket = out.typedBonuses.skill[g.skill];
+          if (!bucket) { bucket = {}; out.typedBonuses.skill[g.skill] = bucket; }
+          putTyped(bucket, g.bonusType, v);
+        } else {
+          out.skillBonusFlat[g.skill] = (out.skillBonusFlat[g.skill] !== undefined ? out.skillBonusFlat[g.skill] : 0) + v;
+        }
+        break;
+      }
       case "conditional":
         // Parte B: não avalia agora — adia para o pipeline, que tem o
         // personagem derivado (atributos finais + equipamento) para checar
@@ -368,6 +418,25 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     out.hasDivineSpellcasting = out.hasDivineSpellcasting || p.hasDivineSpellcasting;
     out.conditionals.push(...p.conditionals);
     out.pendingChoices.push(...p.pendingChoices);
+    for (const [sk, v] of Object.entries(p.skillBonusFlat)) {
+      out.skillBonusFlat[sk] = (out.skillBonusFlat[sk] !== undefined ? out.skillBonusFlat[sk] : 0) + v;
+    }
+    for (const [sk, b] of Object.entries(p.typedBonuses.skill)) {
+      let dst = out.typedBonuses.skill[sk];
+      if (!dst) { dst = {}; out.typedBonuses.skill[sk] = dst; }
+      for (const [bt, v] of Object.entries(b)) putTyped(dst, bt, v);
+    }
+    for (const [bt, v] of Object.entries(p.typedBonuses.defense)) putTyped(out.typedBonuses.defense, bt, v);
+    for (const [mode, b] of Object.entries(p.typedBonuses.movement) as [MovementMode, Record<string, number>][]) {
+      let dst = out.typedBonuses.movement[mode];
+      if (!dst) { dst = {}; out.typedBonuses.movement[mode] = dst; }
+      for (const [bt, v] of Object.entries(b)) putTyped(dst, bt, v);
+    }
+    for (const [attr, b] of Object.entries(p.typedBonuses.attribute) as [AttrKey, Record<string, number>][]) {
+      let dst = out.typedBonuses.attribute[attr];
+      if (!dst) { dst = {}; out.typedBonuses.attribute[attr] = dst; }
+      for (const [bt, v] of Object.entries(b)) putTyped(dst, bt, v);
+    }
   }
   return out;
 }
