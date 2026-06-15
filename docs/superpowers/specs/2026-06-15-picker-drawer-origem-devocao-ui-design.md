@@ -50,10 +50,17 @@ Conclusão de arquitetura: o picker é **puramente UI nova** sobre contratos já
 ## Componentes
 
 ### `SelectionStepLayout` (novo, compartilhado)
-Casca de passo de tela cheia. Responsabilidade única: moldura consistente.
-- Props: `stageLabel?`, `title`, `characterSummary?`, `counter` (slot do contador sticky),
-  `list` (slot esquerdo), `detail` (slot direito), `confirm` (`{ label, disabled, onConfirm, helper? }`).
-- Layout: header centralizado → barra sticky do contador → grid `[lista │ detalhe]` → botão confirmar.
+Casca de passo de tela cheia. Responsabilidade única: moldura consistente **sem rolagem de página**.
+- Props: `stageLabel?`, `title`, `characterSummary?`, `counter` (conteúdo do contador, vai na barra
+  fixa de baixo), `list` (slot esquerdo), `detail` (slot direito),
+  `confirm` (`{ label, disabled, onConfirm, helper? }`).
+- Layout (viewport-bounded — resolve a dor "scrollar até o fim pra Confirmar"):
+  - Altura travada ao viewport (`min-height: 100dvh`, coluna flex). A **página não cresce**.
+  - Header compacto no topo.
+  - Miolo `grid [lista │ detalhe]` com `flex: 1; min-height: 0`; **cada coluna rola internamente**
+    (`overflow-y: auto`) — não a página.
+  - **Barra de ação fixa no rodapé** (sempre visível, sem rolar): contador + botão Confirmar + helper.
+    No mobile, vira `position: sticky` no fim do fluxo / `bottom` fixo dentro do container.
 - Usado por: Origem, Devoção. Sem lógica de domínio.
 
 ### `ChoiceList` (novo, compartilhado)
@@ -134,9 +141,15 @@ O picker genérico **não** pode renderizar escolhas que já têm tela dedicada 
 
 Refatorados para consumir `SelectionStepLayout` + `ChoiceList` + `OptionCard`, mantendo a
 lógica de domínio atual (contadores, travas anti-duplicação, gating). Ganhos visíveis:
-1. **Busca** na lista (mata a rolagem em ~30 origens).
-2. Painel de detalhe **sticky** (mata o vai-e-volta master-detail).
+1. **Busca** na lista (mata a rolagem em ~35 origens).
+2. **Barra de ação fixa** no rodapé — Confirmar/contador sempre visíveis, **sem rolar a página**
+   (a dor "scrollar até o fim pra seguir"). Colunas rolam internamente; a página não cresce.
 3. `OptionCard` com estado + razão (mata o "por que está apagado?").
+
+Cardinalidade (justifica lista buscável, não carrossel): **~35 origens** (carrossel regride
+findability/a11y e o card-vitrine não acomoda a escolha dos 2 benefícios) e **2-4 deuses**
+elegíveis após `selectableGods` (cabem todos de uma vez — carrossel não agrega). Ambas usam
+`ChoiceList`; deuses simplesmente não transbordam.
 
 - `OriginSelection`: lista de origens → `ChoiceList`; benefícios → `OptionCard`. A trava
   "já treinada" (via `useAllTrainedSkills`) mapeia para `state: alreadyOwned` + motivo.
