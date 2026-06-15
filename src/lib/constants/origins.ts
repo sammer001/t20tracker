@@ -101,11 +101,8 @@ export const ORIGINS: OriginDef[] = [
         type: "choice",
         choiceId: "amigo-dos-animais:item-inicial",
         pick: 1,
-        options: [
-          { type: "item", itemId: "Cão de Guarda" },
-          { type: "item", itemId: "Cavalo" },
-          { type: "item", itemId: "Trobo" },
-        ],
+        options: [],
+        query: { entity: "item", category: ["companion", "mount"], tags: ["animal_basico"] },
       },
     ],
   },
@@ -582,8 +579,8 @@ export const ORIGINS: OriginDef[] = [
     description:
       "Você acordava antes de o sol nascer para cuidar das plantações, criar animais e garantir que a propriedade rendesse o sustento da família. A labuta diária deixou suas mãos calejadas, seu corpo forte e incutiu um conhecimento muito prático de como lidar com os frutos da terra. Pode ter deixado o campo por causa de uma colheita arruinada, invasão de monstros ou simplesmente para buscar aventuras.",
     grantedItems: [
+      // TODO: "ferramenta de trabalho aprimorada" é abstrato — precisa de qualidade 'aprimorada' no modelo de item.
       "Uma ferramenta de trabalho aprimorada (+2 em Ofício associado)",
-      "Animal de carga (cavalo, pônei ou trobo)",
     ],
     benefitOptions: [
       { id: "fazendeiro-adestramento", name: "Adestramento", type: "skill", description: "" },
@@ -610,6 +607,13 @@ export const ORIGINS: OriginDef[] = [
           { type: "ability", abilityId: "fazendeiro-agua-no-feijao" },
           { type: "ability", abilityId: "fazendeiro-vitalidade" },
         ],
+      },
+      {
+        type: "choice",
+        choiceId: "fazendeiro:animal",
+        pick: 1,
+        options: [],
+        query: { entity: "item", category: ["mount"], tags: ["montaria_basica"] },
       },
     ],
   },
