@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:int": "vitest run tests/integration",
+    "check": "tsc --noEmit && vitest run",
     "db:test:setup": "supabase db reset && dotenv -e .env.test -- prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script | dotenv -e .env.test -- prisma db execute --schema prisma/schema.prisma --stdin"
   },
   "dependencies": {
