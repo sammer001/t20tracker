@@ -1,0 +1,54 @@
+// ============================================================
+// RESOLVEDOR DE QUERY DE ENTIDADE — converte EntityQuery → Grant[]
+// ============================================================
+// Puro. Recebe os catálogos por parâmetro (sem import circular com grants.ts).
+
+import type { EntityQuery, Grant } from "../../types/grants";
+import type { CreationItemDef } from "../constants/items";
+import type { Power } from "../../types/powers";
+
+// ExtendedItemDef aceita todos os campos de CreationItemDef mais campos
+// opcionais que serão adicionados em tarefas futuras (tags, companion, etc.).
+// Isso evita modificar items.ts antes da Task 2.1 e mantém o resolver
+// compilável com catálogos que usam category/equipSlot estendidos.
+type ExtendedItemDef = Omit<CreationItemDef, "category" | "equipSlot"> & {
+  category: string;
+  equipSlot: string;
+  tags?: string[];
+};
+
+export interface QueryCatalogs {
+  items: Record<string, ExtendedItemDef>;
+  powers?: Power[];
+}
+
+// "50 TO" → 50; "1.500 TO" → 1500; "—"/vazio/não-numérico → 0 (sempre passa em maxPrice).
+export function parsePriceTO(price: string): number {
+  const digits = price.replace(/\./g, "").match(/\d+/);
+  return digits ? Number(digits[0]) : 0;
+}
+
+export function resolveEntityQuery(query: EntityQuery, catalogs: QueryCatalogs): Grant[] {
+  switch (query.entity) {
+    case "item": {
+      const out: Grant[] = [];
+      for (const [itemId, def] of Object.entries(catalogs.items)) {
+        if (query.category && !query.category.includes(def.category)) continue;
+        if (query.weaponCategory && def.weaponCategory !== query.weaponCategory) continue;
+        if (query.maxPrice !== undefined && parsePriceTO(def.price) > query.maxPrice) continue;
+        if (query.tags && !query.tags.every((t) => def.tags?.includes(t))) continue;
+        out.push({ type: "item", itemId });
+      }
+      return out;
+    }
+    case "power": {
+      const powers = catalogs.powers ?? [];
+      return powers
+        .filter((p) => !query.category || query.category.includes(p.category))
+        .map((p) => ({ type: "ability", abilityId: p.id }));
+    }
+    case "spell":
+      // Reservado: nenhum consumidor ainda. Implementar quando houver.
+      return [];
+  }
+}
