@@ -18,6 +18,10 @@ import {
 import { GRANTED_POWER_BY_ID } from "../../lib/data/grantedPowers";
 import { BEM_DEVOTION_ID, PANTEAO_DEVOTION_ID } from "../../types/devotion";
 import type { ChosenEnergy, Divindade } from "../../types/devotion";
+import { SelectionStepLayout } from "./SelectionStepLayout";
+import { ChoiceList, type ChoiceListItem } from "../ui/ChoiceList";
+import { OptionCard } from "../ui/OptionCard";
+import type { OptionVM } from "../../lib/ui/pickerOptions";
 
 interface DevotionSelectionProps {
   onConfirm: () => void;
@@ -70,184 +74,141 @@ export function DevotionSelection({ onConfirm }: DevotionSelectionProps) {
   // Devoção é obrigatória só para conjuradores divinos; senão pode pular.
   const canProceed = isDivine ? isComplete : !devotion || isComplete;
 
-  return (
-    <div className="min-h-screen bg-canvas text-ink font-serif px-4 py-12">
-      <div className="max-w-5xl mx-auto">
-        {/* ── Cabeçalho ── */}
-        <div className="text-center mb-6">
-          <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-2">
-            Criação · Devoção
-          </p>
-          <h2 className="text-3xl font-bold text-brand">Escolha sua Devoção</h2>
-          {character && (
-            <p className="text-inkSoft font-sans text-sm mt-1">
-              {character.name} · {character.race.name} ·{" "}
-              {character.classes[0]?.class.name}
-            </p>
-          )}
-          <div className="mt-2">
-            {isDivine ? (
-              <span className="text-[10px] font-sans font-semibold text-pv bg-surface2 border border-pv rounded px-2 py-0.5">
-                Obrigatória para {character?.classes[0]?.class.name}
-              </span>
-            ) : (
-              <span className="text-[10px] font-sans text-inkSoft border border-line rounded px-2 py-0.5">
-                Opcional — você pode seguir sem um deus
-              </span>
-            )}
-          </div>
-        </div>
+  const godItems: ChoiceListItem[] = gods.map((g) => ({
+    id: g.id,
+    title: g.nome,
+    subtitle: g.dominio,
+  }));
 
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 mb-8">
-          {/* ── Lista de deuses ── */}
-          <div>
-            <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-3">
-              Deuses Disponíveis
-            </p>
-            <div className="space-y-2">
-              {gods.map((god) => (
-                <GodCard
-                  key={god.id}
-                  god={god}
-                  selected={devotion?.godId === god.id}
-                  onClick={() => setDevotion(god.id)}
-                />
-              ))}
+  function powerVm(pid: string): OptionVM | null {
+    const power = GRANTED_POWER_BY_ID[pid];
+    if (!power) return null;
+    const isSelected = chosenPowers.includes(pid);
+    const atLimit = !isSelected && chosenPowers.length >= powerLimit;
+    return {
+      id: pid,
+      title: power.nome,
+      description: power.description?.trim().startsWith("//")
+        ? "Efeito aplicado via Grants — descrição do livro pendente."
+        : power.description || undefined,
+      typeTag: { label: "Poder", tone: "power" },
+      state: isSelected ? "selected" : atLimit ? "lockedLimit" : "available",
+      reason: atLimit ? `limite ${powerLimit}/${powerLimit} atingido` : undefined,
+    };
+  }
 
-              {gods.length === 0 && (
-                <p className="text-[11px] font-sans text-inkSoft italic border border-dashed border-line rounded-lg p-3">
-                  Nenhum deus específico disponível para esta combinação de raça
-                  e classe.
-                </p>
-              )}
-
-              {/* Devoções amplas — só para Paladino (B4). */}
-              {isPaladino && (
-                <div className="pt-2 space-y-2">
-                  <p className="text-[9px] uppercase tracking-widest text-inkSoft font-sans">
-                    Devoção Ampla
-                  </p>
-                  <BroadCard
-                    label="O Bem"
-                    hint="+2 PM por patamar · sem poderes concedidos"
-                    selected={broadId === BEM_DEVOTION_ID}
-                    onClick={() => setDevotion(BEM_DEVOTION_ID)}
-                  />
-                  <BroadCard
-                    label="Panteão"
-                    hint="Devoção a todos os deuses · restrições menores"
-                    selected={broadId === PANTEAO_DEVOTION_ID}
-                    onClick={() => setDevotion(PANTEAO_DEVOTION_ID)}
-                  />
-                </div>
-              )}
-            </div>
-
-            {devotion && (
-              <button
-                onClick={() => clearDevotion()}
-                className="mt-3 w-full text-[10px] font-sans text-inkSoft hover:text-pv border border-line hover:border-pv rounded-lg py-1.5 transition-colors"
-              >
-                Limpar devoção
-              </button>
-            )}
-          </div>
-
-          {/* ── Painel de detalhes ── */}
-          {broadId ? (
-            <BroadDetail broadId={broadId} />
-          ) : selectedGod ? (
-            <div className="space-y-5">
-              <GodDetail god={selectedGod} />
-
-              {/* Canalização (positiva/negativa) — quando "escolha". */}
-              {energyNeeded && (
-                <EnergyChoice
-                  energy={devotion?.energyChoice}
-                  sealed={energySealed}
-                  onPick={(e) => setEnergyChoice(e)}
-                  onSeal={() => setEnergySealed(true)}
-                  onEdit={() => setEnergySealed(false)}
-                />
-              )}
-
-              {/* Símbolo sagrado: gating dos poderes concedidos. */}
-              {powerLimit > 0 && (
-                <HolySymbolBanner present={hasSymbol} />
-              )}
-
-              {/* Poderes concedidos. */}
-              {powerLimit > 0 && (
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold">
-                      Poderes Concedidos
-                    </p>
-                    <span
-                      className={`text-xs font-sans ${
-                        powersDone ? "text-ok" : "text-inkSoft"
-                      }`}
-                    >
-                      {chosenPowers.length} de {powerLimit}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {selectedGod.poderesConcedidos.map((pid) => {
-                      const power = GRANTED_POWER_BY_ID[pid];
-                      if (!power) return null;
-                      const isSelected = chosenPowers.includes(pid);
-                      const isLocked =
-                        !isSelected && chosenPowers.length >= powerLimit;
-                      return (
-                        <PowerCard
-                          key={pid}
-                          name={power.nome}
-                          description={power.description}
-                          selected={isSelected}
-                          locked={isLocked}
-                          inactive={!hasSymbol}
-                          onClick={() => chooseGrantedPower(pid)}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center justify-center rounded-xl border border-dashed border-line bg-canvas min-h-[320px]">
-              <div className="text-center px-6">
-                <p className="text-inkSoft font-serif text-4xl mb-3">✦</p>
-                <p className="text-inkSoft font-sans text-sm italic">
-                  Selecione um deus para ver dogmas, obrigações e poderes
-                  concedidos
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ── Confirmação ── */}
-        <div className="space-y-2">
-          <button
-            onClick={onConfirm}
-            disabled={!canProceed}
-            className="w-full py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark active:scale-[0.99]"
-          >
-            {!devotion && !isDivine ? "Seguir sem Devoção →" : "Confirmar Devoção →"}
-          </button>
-          {!canProceed && (
-            <p className="text-center text-xs font-sans text-inkSoft">
-              {!selectedGod
-                ? "Escolha um deus para continuar"
-                : !energyDone
-                ? "Confirme a canalização de energia"
-                : `Escolha mais ${powerLimit - chosenPowers.length} poder(es) concedido(s)`}
-            </p>
-          )}
-        </div>
+  const counter =
+    powerLimit > 0 ? (
+      <div className="flex items-center gap-2">
+        <span className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold">Poderes</span>
+        <span className={`text-xl font-bold font-serif ${powersDone ? "text-ok" : "text-brand"}`}>{chosenPowers.length}</span>
+        <span className="text-inkSoft font-sans text-sm">/ {powerLimit}</span>
       </div>
-    </div>
+    ) : undefined;
+
+  return (
+    <SelectionStepLayout
+      stageLabel="Criação · Devoção"
+      title="Escolha sua Devoção"
+      characterSummary={
+        character ? `${character.name} · ${character.race.name} · ${character.classes[0]?.class.name}` : undefined
+      }
+      counter={counter}
+      confirm={{
+        label: !devotion && !isDivine ? "Seguir sem Devoção →" : "Confirmar Devoção →",
+        disabled: !canProceed,
+        onConfirm,
+        helper: !selectedGod
+          ? "Escolha um deus para continuar"
+          : !energyDone
+          ? "Confirme a canalização de energia"
+          : `Escolha mais ${powerLimit - chosenPowers.length} poder(es) concedido(s)`,
+      }}
+      list={
+        <div className="flex flex-col min-h-0 h-full">
+          <div className="mb-2 shrink-0">
+            {isDivine ? (
+              <span className="text-[10px] font-sans font-semibold text-pv bg-surface2 border border-pv rounded px-2 py-0.5">Obrigatória</span>
+            ) : (
+              <span className="text-[10px] font-sans text-inkSoft border border-line rounded px-2 py-0.5">Opcional</span>
+            )}
+          </div>
+          <div className="flex-1 min-h-0">
+            {gods.length > 0 ? (
+              <ChoiceList
+                items={godItems}
+                selectedId={devotion?.godId}
+                onSelect={(id) => setDevotion(id)}
+                searchPlaceholder="buscar deus…"
+                emptyHint="Nenhum deus encontrado."
+              />
+            ) : (
+              <p className="text-[11px] font-sans text-inkSoft italic border border-dashed border-line rounded-lg p-3">
+                Nenhum deus específico disponível para esta combinação de raça e classe.
+              </p>
+            )}
+          </div>
+
+          {isPaladino && (
+            <div className="pt-2 space-y-2 shrink-0">
+              <p className="text-[9px] uppercase tracking-widest text-inkSoft font-sans">Devoção Ampla</p>
+              <BroadCard label="O Bem" hint="+2 PM por patamar · sem poderes concedidos" selected={broadId === BEM_DEVOTION_ID} onClick={() => setDevotion(BEM_DEVOTION_ID)} />
+              <BroadCard label="Panteão" hint="Devoção a todos os deuses · restrições menores" selected={broadId === PANTEAO_DEVOTION_ID} onClick={() => setDevotion(PANTEAO_DEVOTION_ID)} />
+            </div>
+          )}
+
+          {devotion && (
+            <button
+              onClick={() => clearDevotion()}
+              className="mt-3 w-full text-[10px] font-sans text-inkSoft hover:text-pv border border-line hover:border-pv rounded-lg py-1.5 transition-colors shrink-0"
+            >
+              Limpar devoção
+            </button>
+          )}
+        </div>
+      }
+      detail={
+        broadId ? (
+          <BroadDetail broadId={broadId} />
+        ) : selectedGod ? (
+          <div className="space-y-5">
+            <GodDetail god={selectedGod} />
+            {energyNeeded && (
+              <EnergyChoice
+                energy={devotion?.energyChoice}
+                sealed={energySealed}
+                onPick={(e) => setEnergyChoice(e)}
+                onSeal={() => setEnergySealed(true)}
+                onEdit={() => setEnergySealed(false)}
+              />
+            )}
+            {powerLimit > 0 && <HolySymbolBanner present={hasSymbol} />}
+            {powerLimit > 0 && (
+              <div>
+                <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-3">
+                  Poderes Concedidos
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {selectedGod.poderesConcedidos.map((pid) => {
+                    const vm = powerVm(pid);
+                    return vm ? <OptionCard key={pid} vm={vm} onClick={() => chooseGrantedPower(pid)} /> : null;
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center justify-center rounded-xl border border-dashed border-line bg-canvas min-h-[320px]">
+            <div className="text-center px-6">
+              <p className="text-inkSoft font-serif text-4xl mb-3">✦</p>
+              <p className="text-inkSoft font-sans text-sm italic">
+                Selecione um deus para ver dogmas, obrigações e poderes concedidos
+              </p>
+            </div>
+          </div>
+        )
+      }
+    />
   );
 }
 
