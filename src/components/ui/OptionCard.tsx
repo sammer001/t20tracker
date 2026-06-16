@@ -34,11 +34,18 @@ export function OptionCard({ vm, onClick }: { vm: OptionVM; onClick?: () => void
         <span className={`text-sm font-serif font-semibold ${selected ? "text-pmInk" : disabled ? "text-inkSoft" : "text-ink"}`}>
           {vm.title}
         </span>
-        {vm.typeTag && (
-          <span className={`text-[8px] font-sans uppercase tracking-wider px-1.5 py-0.5 rounded border ml-auto ${TONE_CLS[vm.typeTag.tone]}`}>
-            {vm.typeTag.label}
-          </span>
-        )}
+        <div className="ml-auto flex items-center gap-1.5 shrink-0">
+          {selected && vm.inactive && (
+            <span className="text-[8px] font-sans uppercase tracking-wider text-inkSoft border border-line rounded px-1.5 py-0.5">
+              inativo
+            </span>
+          )}
+          {vm.typeTag && (
+            <span className={`text-[8px] font-sans uppercase tracking-wider px-1.5 py-0.5 rounded border ${TONE_CLS[vm.typeTag.tone]}`}>
+              {vm.typeTag.label}
+            </span>
+          )}
+        </div>
       </div>
       {vm.description && (
         <p className={`text-[10px] font-sans leading-snug mt-1 ${selected ? "text-pmInk" : "text-inkSoft"}`}>

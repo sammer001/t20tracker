@@ -17,33 +17,62 @@ import type { Aprimoramento } from "../constants/spells";
 
 export interface AbilityDef {
   id: string;
-  nome: string;
-  tipo: "passiva" | "ativa" | "reacao";
-  custoPm?: number;          // se ativa/reação
-  execucao?: string;         // ação, movimento, reação…
-  usosPorDia?: Scaled;       // escalável por nível/patamar (Parte C)
+  name: string;
+  type: "passive" | "active" | "reaction";
+  pmCost?: number;          // se ativa/reação
+  execution?: string;         // ação, movimento, reação…
+  dailyUsages?: Scaled;       // escalável por nível/patamar (Parte C)
   grants?: Grant[];          // efeitos passivos — EXPANDIDOS recursivamente
-  aprimoramentos?: Aprimoramento[];
-  descricao: string;         // TODO: conteúdo do livro
+  upgrades?: Aprimoramento[];
+  description: string;         // TODO: conteúdo do livro
 }
 
 // Registro por id. Entradas abaixo são ESTRUTURAIS (ilustram o schema +
 // exercitam a expansão recursiva); o conteúdo textual entra depois.
 export const ABILITY_DEFS: Record<string, AbilityDef> = {
-  // Passiva com grants internos: Defesa escalável por patamar + condicional.
-  "couraca-natural": {
-    id: "couraca-natural",
-    nome: "Couraça Natural",
-    tipo: "passiva",
+  //Dahllan (missing "Amiga das Plantas, vou adicionar em raceGrants.ts")
+  "armadura-alihanna": {
+    id: "armadura-alihanna",
+    name: "Armadura de Alihanna",
+    type: "active",
+    pmCost:1,
     grants: [
-      { type: "defense", value: { porPatamar: 1 } }, // +1 Defesa por patamar (Scaled)
-      // +1 Defesa adicional SÓ empunhando escudo (conditional, Parte B).
-      { type: "conditional", when: "empunhando-escudo", grants: [{ type: "defense", value: 1 }] },
+      { type: "defense", value:2 },
     ],
-    descricao: "TODO: conteúdo do livro.",
+    description: "TODO: conteúdo do livro.",
+  },
+  "empatia-selvagem":{
+    id:"empatia-selvagem",
+    name:"Empatia Selvagem",
+    type:"passive",
+    grants:[],
+    description:"//TODO"
   },
 
-  // Passiva que concede perícia + sentido (prova recursão de skill/sense).
+//Elfo (todas as abilities raciais aqui.)
+  "graca-glorienn":{
+    id:"graca-glorienn",
+    name:"Graça de Glórienn",
+    type:"passive",
+    description:"//TODO",
+  },
+
+  "sangue-magico":{
+    id:"sangue-magico",
+    name:"Sangue Mágico",
+    type:"passive",
+    grants:[],
+    description:"//TODO"
+  },
+
+  "sentidos-elficos":{
+    id:"sentidos-elficos",
+    name:"Sentidos Élficos",
+    type:"passive",
+    grants:[],
+    description:"//TODO"
+  },
+
   "instinto-selvagem": {
     id: "instinto-selvagem",
     nome: "Instinto Selvagem",

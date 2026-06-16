@@ -19,15 +19,23 @@ export function SelectionDrawer({
   const reduce = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
 
+  // onClose via ref: o effect de teclado NÃO pode depender da identidade da
+  // função (o pai a recria a cada render). Senão o effect re-rodaria a cada
+  // tecla e o panelRef.focus() roubaria o foco do input de busca interno.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", onKey);
     panelRef.current?.focus();
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   return (
     <AnimatePresence>

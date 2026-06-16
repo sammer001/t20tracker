@@ -263,7 +263,6 @@ export const ORIGINS: OriginDef[] = [
         description: "",
       },
     ],
-    // "Um poder da Tormenta" é resolvido dinamicamente via query (category tormenta).
     grants: [
       {
         type: "choice",
@@ -275,6 +274,12 @@ export const ORIGINS: OriginDef[] = [
           { type: "ability", abilityId: "assistente-de-laboratorio-esse-cheiro" },
           { type: "ability", abilityId: "assistente-de-laboratorio-veneficio" },
         ],
+      },
+      {
+        type: "choice",
+        choiceId: "assistente-de-laboratorio:poder-tormenta",
+        pick: 1,
+        options: [],
         query: { entity: "power", category: ["tormenta"] },
       },
     ],
@@ -345,7 +350,6 @@ export const ORIGINS: OriginDef[] = [
       },
       { id: "capanga-poder-de-combate", name: "Um poder de combate", type: "power", description: "" },
     ],
-    // "Um poder de combate" é resolvido dinamicamente via query (category combat).
     grants: [
       {
         type: "choice",
@@ -356,6 +360,12 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Intimidação" },
           { type: "ability", abilityId: "capanga-confissao" },
         ],
+      },
+      {
+        type: "choice",
+        choiceId: "capanga:poder-combate",
+        pick: 1,
+        options: [],
         query: { entity: "power", category: ["combat"] },
       },
     ],
@@ -709,7 +719,6 @@ export const ORIGINS: OriginDef[] = [
       { id: "guarda-investigador", name: "Investigador", type: "power", description: "" },
       { id: "guarda-poder-de-combate", name: "Um poder de combate", type: "power", description: "" },
     ],
-    // "Um poder de combate" é resolvido dinamicamente via query (category combat).
     grants: [
       {
         type: "choice",
@@ -722,6 +731,12 @@ export const ORIGINS: OriginDef[] = [
           { type: "ability", abilityId: "guarda-detetive" },
           { type: "ability", abilityId: "guarda-investigador" },
         ],
+      },
+      {
+        type: "choice",
+        choiceId: "guarda:poder-combate",
+        pick: 1,
+        options: [],
         query: { entity: "power", category: ["combat"] },
       },
       {

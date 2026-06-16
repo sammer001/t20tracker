@@ -94,6 +94,7 @@ export function DevotionSelection({ onConfirm }: DevotionSelectionProps) {
       typeTag: { label: "Poder", tone: "power" },
       state: isSelected ? "selected" : atLimit ? "lockedLimit" : "available",
       reason: atLimit ? `limite ${powerLimit}/${powerLimit} atingido` : undefined,
+      inactive: isSelected && !hasSymbol,
     };
   }
 
@@ -209,35 +210,6 @@ export function DevotionSelection({ onConfirm }: DevotionSelectionProps) {
         )
       }
     />
-  );
-}
-
-// ─── Card de deus (cor por domínio) ───────────────────────────
-function GodCard({
-  god,
-  selected,
-  onClick,
-}: {
-  god: Divindade;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  const c = DOMAIN_COLORS[god.domainTheme];
-  return (
-    <button
-      onClick={onClick}
-      className={`w-full text-left rounded-xl border px-4 py-3 transition-all duration-150 ${
-        selected ? c.selected : c.card
-      }`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className={`text-sm font-serif font-semibold ${selected ? c.accent : "text-ink"}`}>
-          {god.nome}
-        </span>
-        {selected && <span className={`text-sm leading-none ${c.accent}`}>✓</span>}
-      </div>
-      <p className="text-[10px] font-sans text-inkSoft mt-0.5">{god.dominio}</p>
-    </button>
   );
 }
 
@@ -446,55 +418,6 @@ function HolySymbolBanner({ present }: { present: boolean }) {
         )}
       </p>
     </div>
-  );
-}
-
-// ─── Card de poder concedido ──────────────────────────────────
-function PowerCard({
-  name,
-  description,
-  selected,
-  locked,
-  inactive,
-  onClick,
-}: {
-  name: string;
-  description: string;
-  selected: boolean;
-  locked: boolean;
-  inactive: boolean;
-  onClick: () => void;
-}) {
-  const isTodo = description.trim().startsWith("//");
-  return (
-    <button
-      onClick={onClick}
-      disabled={locked}
-      className={`w-full text-left rounded-xl border px-4 py-3.5 transition-all duration-150 ${
-        selected
-          ? "bg-surface2 border-pmInk shadow-[0_0_0_1px_#6b5fd430] cursor-pointer"
-          : locked
-          ? "bg-canvas border-line opacity-40 cursor-not-allowed"
-          : "bg-canvas border-line hover:border-brand cursor-pointer"
-      }`}
-    >
-      <div className="flex items-center gap-2 mb-0.5">
-        <span className={`text-sm leading-none shrink-0 ${selected ? "text-pmInk" : "text-inkSoft"}`}>
-          {selected ? "✓" : "○"}
-        </span>
-        <p className={`text-sm font-serif font-semibold ${selected ? "text-pmInk" : "text-ink"}`}>
-          {name}
-        </p>
-        {selected && inactive && (
-          <span className="text-[9px] font-sans font-semibold text-inkSoft whitespace-nowrap">
-            (inativo)
-          </span>
-        )}
-      </div>
-      <p className="text-[10px] font-sans leading-snug text-inkSoft">
-        {isTodo ? "Efeito mecânico aplicado via Grants — descrição do livro pendente." : description}
-      </p>
-    </button>
   );
 }
 

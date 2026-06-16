@@ -12,6 +12,7 @@ export interface OptionVM {
   state: OptionState;
   reason?: string;
   grant?: Grant;
+  inactive?: boolean; // selecionado mas mecanicamente inativo (ex: poder sem símbolo sagrado)
 }
 
 function grantKey(g: Grant): string {
