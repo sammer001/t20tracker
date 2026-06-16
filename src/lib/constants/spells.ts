@@ -192,6 +192,21 @@ export function spellHasMore(s: SpellDesc): boolean {
 
 export const SPELLS: SpellDef[] = [
 
+  // ── STUB (Dahllan · Amiga das Plantas) — PREENCHER do livro ──
+  // Campos REVISAR são chute válido só p/ compilar; confira tudo no livro.
+  {
+    id: "controlar-plantas",
+    name: "Controlar Plantas",
+    circle: 2,                // REVISAR(livro)
+    school: "Transmutação",   // REVISAR(livro)
+    tradition: "divina",      // REVISAR(livro)
+    type: "divina",           // força atributo-chave = Sabedoria (CD com SAB)
+    descricaoResumida: "TODO: preencher do livro.",
+    descricaoCompleta: "TODO: preencher do livro.",
+    execution: "Ação Padrão", // REVISAR(livro)
+    cost: 2,                  // REVISAR(livro)
+  },
+
   // ── 1º Círculo — Abjuração ────────────────────────────────
   {
     id: "armadura-arcana",

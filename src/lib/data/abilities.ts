@@ -31,15 +31,25 @@ export interface AbilityDef {
 // exercitam a expansão recursiva); o conteúdo textual entra depois.
 export const ABILITY_DEFS: Record<string, AbilityDef> = {
   //Dahllan (missing "Amiga das Plantas, vou adicionar em raceGrants.ts")
+  "amiga-das-plantas": {
+    id: "amiga-das-plantas",
+    name: "Amiga das Plantas",
+    type: "active",
+    grants: [
+      // divine:true → conjurada com Sabedoria. Requer `controlar-plantas` em spells.ts.
+      { type: "spell", spellId: "controlar-plantas", divine: true, bonusKnown: 1 },
+    ],
+    description: "Você pode lançar Controlar Plantas (atributo-chave Sabedoria).",
+  },
+
   "armadura-alihanna": {
     id: "armadura-alihanna",
     name: "Armadura de Alihanna",
     type: "active",
-    pmCost:1,
-    grants: [
-      { type: "defense", value:2 },
-    ],
-    description: "TODO: conteúdo do livro.",
+    pmCost: 1,
+    // Ativa: o +2 Defesa só vale quando ativada (paga 1 PM) — NÃO é grant passivo.
+    grants: [],
+    description: "Ação que custa 1 PM: você recebe +2 na Defesa até o fim da cena (ver livro).",
   },
   "empatia-selvagem":{
     id:"empatia-selvagem",
@@ -50,6 +60,7 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
   },
 
 //Elfo (todas as abilities raciais aqui.)
+
   "graca-glorienn":{
     id:"graca-glorienn",
     name:"Graça de Glórienn",
@@ -73,26 +84,81 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
     description:"//TODO"
   },
 
+// Goblin:
+
+  "engenhoso":{ //na build atual não concede nada mecanicamente falando, é meramente RP.
+    id:"engenhoso",
+    name: "Engenhoso",
+    type: "passive",
+    grants:[],
+    description:"PLACEHOLDER",
+  },
+
+  "espelunqueiro":{
+    id: "espelunqueiro",
+    name: "Espelunqueiro",
+    type: "passive",
+    grants:[],
+    description:"//TODO"
+  },
+
+  "rato-ruas":{
+    id: "rato-ruas",
+    name: "Rato das Ruas",
+    type: "passive",
+    grants:[],
+    description:"//TODO"
+  },
+
+// Lefou
+  "cria-tormenta":{
+    id:"cria-tormenta",
+    name:"Cria da Tormenta",
+    type:"passive",
+    grants:[],
+    description:"PLACEHOLDER",
+  },
+
+  "deformidade":{
+    id:"deformidade",
+    name:"Deformidade",
+    type:"passive",
+    grants:[],
+    description:""
+  },
+
+  // ── Stubs por preencher: descomente e complete UMA raça por vez ──
+  // (slot vazio {} é erro de tipo; só vire AbilityDef quando for preencher)
+  // Minotauro — TODO: couro-rigido, faro, medo-altura
+  // Qareen — TODO: desejos, resistencia-elemental, tatuagem-mistica
+  // Golem — TODO: chassi, criatura-artificial, proposito-criacao, fonte-elemental
+  // Hynne — TODO: arremessador, pequeno-rechonchudo, sorte-salvadora
+  // Kliren — TODO: hibrido, engenhosidade, ossos-frageis, vanguardista
+  // Medusa — TODO: cria-megalokk, natureza-venenosa, olhar-atordoante
+  // Osteon — TODO: armadura-ossea, memoria-postuma, natureza-esqueletica, preco-nao-vida
+  // Sereia/Tritão — TODO
+
+
   "instinto-selvagem": {
     id: "instinto-selvagem",
-    nome: "Instinto Selvagem",
-    tipo: "passiva",
+    name: "Instinto Selvagem",
+    type: "passive",
     grants: [
       { type: "skill", skill: "Sobrevivência" },
       { type: "sense", sense: "lowlight" },
     ],
-    descricao: "TODO: conteúdo do livro.",
+    description: "TODO: conteúdo do livro.",
   },
 
   // Ativa: custo de PM + usos/dia escaláveis, sem grants passivos.
   "furia-de-batalha": {
     id: "furia-de-batalha",
-    nome: "Fúria de Batalha",
-    tipo: "ativa",
-    custoPm: 2,
-    execucao: "Ação livre",
-    usosPorDia: { base: 1, porPatamar: 1 },
-    descricao: "TODO: conteúdo do livro.",
+    name: "Fúria de Batalha",
+    type: "active",
+    pmCost: 2,
+    execution: "Ação livre",
+    dailyUsages: { base: 1, porPatamar: 1 },
+    description: "TODO: conteúdo do livro.",
   },
 };
 
