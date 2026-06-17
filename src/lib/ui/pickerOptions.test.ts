@@ -60,4 +60,14 @@ describe("buildPickerOptions", () => {
     expect(vm.description).toBe("Mover-se em silêncio.");
     expect(vm.typeTag?.label).toBe("Perícia · Des");
   });
+
+  it("descrição placeholder (// ...) do catálogo não vai pra UI", () => {
+    const cat: QueryCatalogs = {
+      items: {},
+      powers: [{ id: "sortudo", name: "Sortudo", description: "// TODO: preencher", category: "destiny", prerequisites: [], grants: [] }],
+    };
+    const [vm] = buildPickerOptions(choice({ options: [{ type: "ability", abilityId: "sortudo" }] }), cat, []);
+    expect(vm.title).toBe("Sortudo");
+    expect(vm.description).toBeUndefined();
+  });
 });

@@ -119,7 +119,7 @@ export function OriginSelection({ onConfirm }: OriginSelectionProps) {
 
             <div>
               <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-3">
-                Escolha {MAX_BENEFITS} Benefícios
+                Benefícios
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {benefitVms.map((vm) => (
@@ -129,7 +129,7 @@ export function OriginSelection({ onConfirm }: OriginSelectionProps) {
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-center rounded-xl border border-dashed border-line bg-canvas min-h-[320px]">
+          <div className="flex items-center justify-center rounded-xl bg-surface/40 min-h-[320px]">
             <div className="text-center px-6">
               <p className="text-inkSoft font-serif text-4xl mb-3">◈</p>
               <p className="text-inkSoft font-sans text-sm italic">

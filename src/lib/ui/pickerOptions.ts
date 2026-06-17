@@ -23,6 +23,11 @@ function grantKey(g: Grant): string {
   return g.type;
 }
 
+// Descrições placeholder do catálogo (começam com "//") não vão pra UI.
+function cleanDesc(d: string | undefined): string | undefined {
+  return d && !d.trimStart().startsWith("//") ? d : undefined;
+}
+
 function grantView(
   g: Grant,
   catalogs: QueryCatalogs
@@ -34,12 +39,12 @@ function grantView(
     }
     case "ability": {
       const p = catalogs.powers?.find((pw) => pw.id === g.abilityId);
-      return { id: g.abilityId, title: p?.name ?? g.abilityId, description: p?.description, typeTag: { label: "Poder", tone: "power" } };
+      return { id: g.abilityId, title: p?.name ?? g.abilityId, description: cleanDesc(p?.description), typeTag: { label: "Poder", tone: "power" } };
     }
     case "skill": {
       const def = catalogs.skills?.[g.skill];
       const label = def ? `Perícia · ${ATTR_ABBR[def.attr]}` : "Perícia";
-      return { id: g.skill, title: g.skill, description: def?.description, typeTag: { label, tone: "skill" } };
+      return { id: g.skill, title: g.skill, description: cleanDesc(def?.description), typeTag: { label, tone: "skill" } };
     }
     default:
       return { id: grantKey(g), title: grantKey(g) };
