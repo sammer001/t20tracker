@@ -15,7 +15,7 @@ import { useMemo } from "react";
 import type { Attributes, Race, Class, Item } from "../../types/index";
 import type { Grant, AttrKey, ResolvedChoices, PendingChoice } from "../../types/grants";
 import type { Power } from "../../types/powers";
-import { GENERAL_POWERS } from "../data/powers/general";
+import { ALL_POWERS } from "../data/powers";
 import type { DevotionState } from "../../types/devotion";
 import { getModifier } from "../utils/character-calculator";
 import { SKILLS, RESISTANCE_SKILLS, skillTakesArmorPenalty } from "../constants/skills";
@@ -434,7 +434,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
       size: sizeOfRace(character.race.name),
       // Parte E: progressão de magias do catálogo da classe (se houver).
       spellProgression: primaryClass ? getClassDef(primaryClass.name)?.magias : undefined,
-      powerCatalog: GENERAL_POWERS,
+      powerCatalog: ALL_POWERS,
     });
   }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, allTrained]);
 }

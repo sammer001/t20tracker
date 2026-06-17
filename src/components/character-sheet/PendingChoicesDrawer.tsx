@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
 import { CREATION_ITEMS } from "../../lib/constants/items";
-import { GENERAL_POWERS } from "../../lib/data/powers/general";
+import { ALL_POWERS } from "../../lib/data/powers";
+import { SKILL_BY_NAME } from "../../lib/constants/skills";
 import type { QueryCatalogs } from "../../lib/engine/queryResolver";
 import { shouldPickerHandle } from "../../lib/engine/claimedChoices";
 import { buildPickerOptions } from "../../lib/ui/pickerOptions";
@@ -13,7 +14,7 @@ import { SelectionDrawer } from "../ui/SelectionDrawer";
 import { OptionCard } from "../ui/OptionCard";
 import type { Grant } from "../../types/grants";
 
-const CATALOGS: QueryCatalogs = { items: CREATION_ITEMS as never, powers: GENERAL_POWERS };
+const CATALOGS: QueryCatalogs = { items: CREATION_ITEMS as never, powers: ALL_POWERS, skills: SKILL_BY_NAME };
 
 export function PendingChoicesDrawer() {
   const derived = useDerivedCharacter();
