@@ -21,17 +21,19 @@ export function SelectionStepLayout({
 }) {
   return (
     <div className="h-screen bg-canvas text-ink font-serif flex flex-col overflow-hidden">
-      <div className="text-center pt-8 pb-4 px-4 shrink-0">
+      <div className="w-full max-w-5xl mx-auto px-4 pt-8 pb-4 shrink-0">
         {stageLabel && (
           <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-1">{stageLabel}</p>
         )}
-        <h2 className="text-3xl font-bold text-brand">{title}</h2>
+        <h2 className="text-3xl font-bold text-brand font-serif">{title}</h2>
         {characterSummary && <p className="text-inkSoft font-sans text-sm mt-1">{characterSummary}</p>}
       </div>
 
       <div className="flex-1 min-h-0 w-full max-w-5xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
         <div className="min-h-0 overflow-hidden flex flex-col">{list}</div>
-        <div className="min-h-0 overflow-y-auto pb-4">{detail}</div>
+        <div className="min-h-0 overflow-y-auto pb-4">
+          <div className="bg-surface/40 rounded-xl p-1">{detail}</div>
+        </div>
       </div>
 
       <div className="shrink-0 border-t border-line bg-surface">

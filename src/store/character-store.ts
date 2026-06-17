@@ -20,11 +20,22 @@ import type { Grant } from "../types/grants";
 import type { DevotionState, ChosenEnergy } from "../types/devotion";
 import { getDivindade } from "../lib/data/divindades";
 import { makeDevotionContext, resolveGrantedPowerCount } from "../lib/engine/devotion";
+import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
 
 interface CharacterState {
   character: Character | null;
   isDirty: boolean;
   isSaving: boolean;
+
+  // Rascunho de criação (antes de materializar o Character ao confirmar a Classe)
+  draftName: string;
+  draftRaceId: string | null;
+  draftClassId: string | null;
+  setDraftName: (name: string) => void;
+  setDraftRace: (raceId: string | null) => void;
+  setDraftClass: (classId: string | null) => void;
+  materializeCharacter: (race: RaceOption, cls: ClassOption) => void;
+  resetToDraft: () => void;
 
   // Bônus raciais flexíveis (Humano escolhe 3 livres; Lefou 3 exceto CAR)
   flexibleRacialBonuses: AttributeKey[];
@@ -135,10 +146,13 @@ function grantKey(g: Grant): string {
 }
 
 export const useCharacterStore = create<CharacterState>()(
-  immer((set) => ({
+  immer((set, get) => ({
     character: null,
     isDirty: false,
     isSaving: false,
+    draftName: "",
+    draftRaceId: null,
+    draftClassId: null,
     flexibleRacialBonuses: [],
     classTrainedSkills: [],
     intTrainedSkills: [],
@@ -153,6 +167,25 @@ export const useCharacterStore = create<CharacterState>()(
     mainHandGrip: "1H",
     devotion: null,
     currentPm: null,
+
+    setDraftName: (name) => set((s) => { s.draftName = name; }),
+    setDraftRace: (raceId) => set((s) => { s.draftRaceId = raceId; }),
+    setDraftClass: (classId) => set((s) => { s.draftClassId = classId; }),
+
+    materializeCharacter: (race, cls) =>
+      set((s) => { s.character = buildCharacter(s.draftName, race, cls); }),
+
+    resetToDraft: () => {
+      const g = get();
+      g.clearDevotion();
+      g.clearFlexibleBonuses();
+      g.clearTrainedSkills();
+      g.revertClassAbilities();
+      g.clearSpells();
+      g.setOrigin(null);
+      g.clearCreationInventory();
+      set((s) => { s.character = null; });
+    },
 
     setCharacter: (character) =>
       set((state) => {

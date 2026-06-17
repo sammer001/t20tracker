@@ -45,23 +45,24 @@ export function ChoiceList({
               type="button"
               aria-pressed={isSel}
               onClick={() => onSelect(it.id)}
-              className={`w-full text-left rounded-xl border px-4 py-3 transition-all duration-150 ${
+              className={`w-full text-left rounded-lg px-3 py-2.5 transition-colors duration-150 ${
                 isSel
-                  ? "bg-canvas border-brand shadow-[0_0_0_1px_#d4a85330]"
-                  : "bg-canvas border-line hover:border-brand/50 hover:bg-surface"
+                  ? "bg-surface border-l-2 border-brand text-brand"
+                  : "bg-transparent border-l-2 border-transparent text-ink hover:bg-surface"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className={`text-sm font-serif font-semibold ${isSel ? "text-brand" : "text-ink"}`}>
+                <span className={`text-sm font-sans font-semibold ${isSel ? "text-brand" : "text-ink"}`}>
                   {it.title}
                 </span>
-                {isSel && <span className="text-brand text-sm leading-none">✓</span>}
+                {it.badge ? (
+                  <span className="text-[9px] font-sans uppercase tracking-wider text-inkSoft border border-line rounded px-1.5 py-0.5 shrink-0">
+                    {it.badge}
+                  </span>
+                ) : isSel ? (
+                  <span className="text-brand text-sm leading-none">✓</span>
+                ) : null}
               </div>
-              {it.subtitle && (
-                <p className="text-[10px] font-sans text-inkSoft mt-0.5 leading-snug line-clamp-2">
-                  {it.subtitle}
-                </p>
-              )}
             </button>
           );
         })}

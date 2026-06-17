@@ -13,10 +13,10 @@ export function OptionCard({ vm, onClick }: { vm: OptionVM; onClick?: () => void
   const selected = vm.state === "selected";
 
   const containerCls = selected
-    ? "bg-surface2 border-pmInk shadow-[0_0_0_1px_#6b5fd430] cursor-pointer"
+    ? "bg-surface border-l-2 border-pmInk cursor-pointer"
     : disabled
-    ? "bg-canvas border-line opacity-60 cursor-not-allowed"
-    : "bg-canvas border-line hover:border-brand hover:bg-surface cursor-pointer";
+    ? "bg-transparent border-l-2 border-transparent opacity-50 cursor-not-allowed"
+    : "bg-transparent border-l-2 border-transparent hover:bg-surface cursor-pointer";
 
   return (
     <button
@@ -25,13 +25,13 @@ export function OptionCard({ vm, onClick }: { vm: OptionVM; onClick?: () => void
       aria-disabled={disabled}
       disabled={disabled}
       onClick={() => !disabled && onClick?.()}
-      className={`w-full text-left rounded-xl border px-4 py-3 transition-all duration-150 ${containerCls}`}
+      className={`w-full text-left rounded-lg px-4 py-3 transition-colors duration-150 ${containerCls}`}
     >
       <div className="flex items-center gap-2 flex-wrap">
         <span className={`text-sm leading-none shrink-0 ${selected ? "text-pmInk" : "text-inkSoft"}`}>
           {selected ? "✓" : disabled ? "⊘" : "○"}
         </span>
-        <span className={`text-sm font-serif font-semibold ${selected ? "text-pmInk" : disabled ? "text-inkSoft" : "text-ink"}`}>
+        <span className={`text-sm font-sans font-semibold ${selected ? "text-pmInk" : disabled ? "text-inkSoft" : "text-ink"}`}>
           {vm.title}
         </span>
         <div className="ml-auto flex items-center gap-1.5 shrink-0">
