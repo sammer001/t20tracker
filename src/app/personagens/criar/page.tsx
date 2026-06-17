@@ -57,6 +57,12 @@ export default async function CriarPersonagemPage() {
     classes = FALLBACK_CLASSES;
   }
 
+  // Reject synthetic/corrupted entries — any row whose name looks like
+  // "{type}-{uuid}" is not a real T20 race/class and must not reach the UI.
+  const uuidPattern = /^[a-z]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  races = races.filter((r) => !uuidPattern.test(r.name));
+  classes = classes.filter((c) => !uuidPattern.test(c.name));
+
   if (races.length === 0) races = FALLBACK_RACES;
   if (classes.length === 0) classes = FALLBACK_CLASSES;
 
