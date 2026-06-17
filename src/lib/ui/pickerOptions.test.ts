@@ -50,4 +50,14 @@ describe("buildPickerOptions", () => {
     expect(adv.state).toBe("alreadyOwned");
     expect(adv.reason).toBe("já treinada");
   });
+
+  it("perícia resolve descrição e atributo do catálogo de skills", () => {
+    const withSkills: QueryCatalogs = {
+      items: {},
+      skills: { Furtividade: { name: "Furtividade", attr: "dex", untrained: true, description: "Mover-se em silêncio." } },
+    };
+    const [vm] = buildPickerOptions(choice({ options: [{ type: "skill", skill: "Furtividade" }] }), withSkills, []);
+    expect(vm.description).toBe("Mover-se em silêncio.");
+    expect(vm.typeTag?.label).toBe("Perícia · Des");
+  });
 });

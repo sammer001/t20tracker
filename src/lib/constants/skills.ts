@@ -9,6 +9,9 @@ export interface SkillDef {
   attr: AttributeKey;
   // Pode ser usada sem treinamento?
   untrained: boolean;
+  // Descrição curta da perícia — fonte única (puxada pelos pickers). Opcional:
+  // preenchida incrementalmente; ausente = card sem descrição.
+  description?: string;
 }
 
 export const SKILLS: SkillDef[] = [

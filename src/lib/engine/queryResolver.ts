@@ -6,6 +6,7 @@
 import type { EntityQuery, Grant } from "../../types/grants";
 import type { CreationItemDef } from "../constants/items";
 import type { Power } from "../../types/powers";
+import type { SkillDef } from "../constants/skills";
 
 // ExtendedItemDef aceita todos os campos de CreationItemDef mais campos
 // opcionais que serão adicionados em tarefas futuras (tags, companion, etc.).
@@ -20,6 +21,7 @@ type ExtendedItemDef = Omit<CreationItemDef, "category" | "equipSlot"> & {
 export interface QueryCatalogs {
   items: Record<string, ExtendedItemDef>;
   powers?: Power[];
+  skills?: Record<string, SkillDef>;
 }
 
 // "50 TO" → 50; "1.500 TO" → 1500; "—"/vazio/não-numérico → 0 (sempre passa em maxPrice).

@@ -1,6 +1,7 @@
 // src/lib/ui/pickerOptions.ts
 import type { Grant, PendingChoice } from "../../types/grants";
 import { resolveEntityQuery, type QueryCatalogs } from "../engine/queryResolver";
+import { ATTR_ABBR } from "../constants/skills";
 
 export type OptionState = "selected" | "available" | "lockedLimit" | "alreadyOwned";
 
@@ -35,8 +36,11 @@ function grantView(
       const p = catalogs.powers?.find((pw) => pw.id === g.abilityId);
       return { id: g.abilityId, title: p?.name ?? g.abilityId, description: p?.description, typeTag: { label: "Poder", tone: "power" } };
     }
-    case "skill":
-      return { id: g.skill, title: g.skill, typeTag: { label: "Perícia", tone: "skill" } };
+    case "skill": {
+      const def = catalogs.skills?.[g.skill];
+      const label = def ? `Perícia · ${ATTR_ABBR[def.attr]}` : "Perícia";
+      return { id: g.skill, title: g.skill, description: def?.description, typeTag: { label, tone: "skill" } };
+    }
     default:
       return { id: grantKey(g), title: grantKey(g) };
   }
