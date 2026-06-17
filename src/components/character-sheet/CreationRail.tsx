@@ -35,7 +35,7 @@ export function CreationRail({
                   ? "bg-canvas text-brand font-semibold"
                   : e.status === "done"
                   ? "text-ink hover:bg-canvas cursor-pointer"
-                  : "text-inkSoft/50 cursor-not-allowed"
+                  : "text-inkSoft cursor-not-allowed"
               }`}
             >
               <span aria-hidden className="text-xs w-4 text-center shrink-0">

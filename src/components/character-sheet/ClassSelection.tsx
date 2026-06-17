@@ -37,7 +37,11 @@ export function ClassSelection({
         label: "Confirmar Classe →",
         disabled: !selected || !draftRaceId,
         onConfirm: handleConfirm,
-        helper: selected ? undefined : "Selecione uma classe para continuar",
+        helper: !draftRaceId
+          ? "Volte e escolha uma raça primeiro"
+          : selected
+          ? undefined
+          : "Selecione uma classe para continuar",
       }}
       list={
         <ChoiceList
