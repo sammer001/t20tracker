@@ -46,13 +46,13 @@ export const ORIGINS: OriginDef[] = [
       { id: "acolito-religiao", name: "Religião", type: "skill", description: "" },
       { id: "acolito-vontade", name: "Vontade", type: "skill", description: "" },
       {
-        id: "acolito-membro-da-igreja",
+        id: "membro-da-igreja",
         name: "Membro da Igreja",
         type: "power",
         description:
           "Você consegue hospedagem e informação em qualquer templo de sua divindade, para você e seus aliados.",
       },
-      { id: "acolito-vontade-de-ferro", name: "Vontade de Ferro", type: "power", description: "" },
+      { id: "vontade-de-ferro", name: "Vontade de Ferro", type: "power", description: "" },
     ],
     grants: [
       {
@@ -63,8 +63,8 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Cura" },
           { type: "skill", skill: "Religião" },
           { type: "skill", skill: "Vontade" },
-          { type: "ability", abilityId: "acolito-membro-da-igreja" },
-          { type: "ability", abilityId: "acolito-vontade-de-ferro" },
+          { type: "ability", abilityId: "membro-da-igreja" },
+          { type: "ability", abilityId: "vontade-de-ferro" },
         ],
       },
     ],
@@ -79,7 +79,7 @@ export const ORIGINS: OriginDef[] = [
       { id: "amigo-dos-animais-adestramento", name: "Adestramento", type: "skill", description: "" },
       { id: "amigo-dos-animais-cavalgar", name: "Cavalgar", type: "skill", description: "" },
       {
-        id: "amigo-dos-animais-amigo-especial",
+        id: "amigo-especial",
         name: "Amigo Especial",
         type: "power",
         description:
@@ -94,7 +94,7 @@ export const ORIGINS: OriginDef[] = [
         options: [
           { type: "skill", skill: "Adestramento" },
           { type: "skill", skill: "Cavalgar" },
-          { type: "ability", abilityId: "amigo-dos-animais-amigo-especial" },
+          { type: "ability", abilityId: "amigo-especial" },
         ],
       },
       {
@@ -114,7 +114,7 @@ export const ORIGINS: OriginDef[] = [
     grantedItems: ["Um ou mais itens (somando até T$ 100), que podem ser uma pista misteriosa da sua vida antiga"],
     benefitOptions: [
       {
-        id: "amnesico-lembrancas-graduais",
+        id: "lembrancas-graduais",
         name: "Lembranças Graduais",
         type: "power",
         description:
@@ -126,7 +126,7 @@ export const ORIGINS: OriginDef[] = [
         type: "choice",
         choiceId: "amnesico:beneficios",
         pick: 1,
-        options: [{ type: "ability", abilityId: "amnesico-lembrancas-graduais" }],
+        options: [{ type: "ability", abilityId: "lembrancas-graduais" }],
       },
     ],
   },
@@ -140,9 +140,9 @@ export const ORIGINS: OriginDef[] = [
       { id: "aristocrata-diplomacia", name: "Diplomacia", type: "skill", description: "" },
       { id: "aristocrata-enganacao", name: "Enganação", type: "skill", description: "" },
       { id: "aristocrata-nobreza", name: "Nobreza", type: "skill", description: "" },
-      { id: "aristocrata-comandar", name: "Comandar", type: "power", description: "" },
+      { id: "comandar", name: "Comandar", type: "power", description: "" },
       {
-        id: "aristocrata-sangue-azul",
+        id: "sangue-azul",
         name: "Sangue Azul",
         type: "power",
         description:
@@ -158,8 +158,8 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Diplomacia" },
           { type: "skill", skill: "Enganação" },
           { type: "skill", skill: "Nobreza" },
-          { type: "ability", abilityId: "aristocrata-comandar" },
-          { type: "ability", abilityId: "aristocrata-sangue-azul" },
+          { type: "ability", abilityId: "comandar" },
+          { type: "ability", abilityId: "sangue-azul" },
         ],
       },
     ],
@@ -174,12 +174,12 @@ export const ORIGINS: OriginDef[] = [
       { id: "artesao-oficio", name: "Ofício", type: "skill", description: "" },
       { id: "artesao-vontade", name: "Vontade", type: "skill", description: "" },
       {
-        id: "artesao-frutos-do-trabalho",
+        id: "frutos-do-trabalho",
         name: "Frutos do Trabalho",
         type: "power",
         description: "Quando passa em um teste de Ofício para Sustento, você recebe o dobro do dinheiro.",
       },
-      { id: "artesao-sortudo", name: "Sortudo", type: "power", description: "" },
+      { id: "sortudo", name: "Sortudo", type: "power", description: "" },
     ],
     grants: [
       {
@@ -189,8 +189,8 @@ export const ORIGINS: OriginDef[] = [
         options: [
           { type: "skill", skill: "Ofício" },
           { type: "skill", skill: "Vontade" },
-          { type: "ability", abilityId: "artesao-frutos-do-trabalho" },
-          { type: "ability", abilityId: "artesao-sortudo" },
+          { type: "ability", abilityId: "frutos-do-trabalho" },
+          { type: "ability", abilityId: "sortudo" },
         ],
       },
     ],
@@ -204,15 +204,15 @@ export const ORIGINS: OriginDef[] = [
     benefitOptions: [
       { id: "artista-atuacao", name: "Atuação", type: "skill", description: "" },
       { id: "artista-enganacao", name: "Enganação", type: "skill", description: "" },
-      { id: "artista-atraente", name: "Atraente", type: "power", description: "" },
+      { id: "atraente", name: "Atraente", type: "power", description: "" },
       {
-        id: "artista-dom-artistico",
+        id: "dom-artistico",
         name: "Dom Artístico",
         type: "power",
         description: "Quando usa a perícia Atuação para fazer uma apresentação e passa no teste, você ganha o dobro de tibares.",
       },
-      { id: "artista-sortudo", name: "Sortudo", type: "power", description: "" },
-      { id: "artista-torcida", name: "Torcida", type: "power", description: "" },
+      { id: "sortudo", name: "Sortudo", type: "power", description: "" },
+      { id: "torcida", name: "Torcida", type: "power", description: "" },
     ],
     grants: [
       {
@@ -222,10 +222,10 @@ export const ORIGINS: OriginDef[] = [
         options: [
           { type: "skill", skill: "Atuação" },
           { type: "skill", skill: "Enganação" },
-          { type: "ability", abilityId: "artista-atraente" },
-          { type: "ability", abilityId: "artista-dom-artistico" },
-          { type: "ability", abilityId: "artista-sortudo" },
-          { type: "ability", abilityId: "artista-torcida" },
+          { type: "ability", abilityId: "atraente" },
+          { type: "ability", abilityId: "dom-artistico" },
+          { type: "ability", abilityId: "sortudo" },
+          { type: "ability", abilityId: "torcida" },
         ],
       },
       {
@@ -249,13 +249,13 @@ export const ORIGINS: OriginDef[] = [
       { id: "assistente-de-laboratorio-oficio", name: "Ofício", type: "skill", description: "" },
       { id: "assistente-de-laboratorio-misticismo", name: "Misticismo", type: "skill", description: "" },
       {
-        id: "assistente-de-laboratorio-esse-cheiro",
+        id: "esse-cheiro",
         name: "Esse Cheiro...",
         type: "power",
         description:
           "Você recebe +2 em Fortitude e passa automaticamente em testes de Ofício (alquimia) para identificar itens alquímicos.",
       },
-      { id: "assistente-de-laboratorio-veneficio", name: "Venefício", type: "power", description: "" },
+      { id: "veneficio", name: "Venefício", type: "power", description: "" },
       {
         id: "assistente-de-laboratorio-poder-da-tormenta",
         name: "Um poder da Tormenta",
@@ -271,8 +271,8 @@ export const ORIGINS: OriginDef[] = [
         options: [
           { type: "skill", skill: "Ofício" },
           { type: "skill", skill: "Misticismo" },
-          { type: "ability", abilityId: "assistente-de-laboratorio-esse-cheiro" },
-          { type: "ability", abilityId: "assistente-de-laboratorio-veneficio" },
+          { type: "ability", abilityId: "esse-cheiro" },
+          { type: "ability", abilityId: "veneficio" },
         ],
       },
       {
@@ -295,13 +295,13 @@ export const ORIGINS: OriginDef[] = [
       { id: "batedor-percepcao", name: "Percepção", type: "skill", description: "" },
       { id: "batedor-sobrevivencia", name: "Sobrevivência", type: "skill", description: "" },
       {
-        id: "batedor-a-prova-de-tudo",
+        id: "a-prova-de-tudo",
         name: "À Prova de Tudo",
         type: "power",
         description: "Você não sofre penalidade em deslocamento e Sobrevivência por clima ruim e por terreno difícil natural.",
       },
-      { id: "batedor-estilo-de-disparo", name: "Estilo de Disparo", type: "power", description: "" },
-      { id: "batedor-sentidos-agucados", name: "Sentidos Aguçados", type: "power", description: "" },
+      { id: "estilo-de-disparo", name: "Estilo de Disparo", type: "power", description: "" },
+      { id: "sentidos-agucados", name: "Sentidos Aguçados", type: "power", description: "" },
     ],
     grants: [
       {
@@ -312,9 +312,9 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Furtividade" },
           { type: "skill", skill: "Percepção" },
           { type: "skill", skill: "Sobrevivência" },
-          { type: "ability", abilityId: "batedor-a-prova-de-tudo" },
-          { type: "ability", abilityId: "batedor-estilo-de-disparo" },
-          { type: "ability", abilityId: "batedor-sentidos-agucados" },
+          { type: "ability", abilityId: "a-prova-de-tudo" },
+          { type: "ability", abilityId: "estilo-de-disparo" },
+          { type: "ability", abilityId: "sentidos-agucados" },
         ],
       },
       {
@@ -343,7 +343,7 @@ export const ORIGINS: OriginDef[] = [
       { id: "capanga-luta", name: "Luta", type: "skill", description: "" },
       { id: "capanga-intimidacao", name: "Intimidação", type: "skill", description: "" },
       {
-        id: "capanga-confissao",
+        id: "confissao",
         name: "Confissão",
         type: "power",
         description: "Você pode usar Intimidação para obter informação sem custo (veja Investigação).",
@@ -358,7 +358,7 @@ export const ORIGINS: OriginDef[] = [
         options: [
           { type: "skill", skill: "Luta" },
           { type: "skill", skill: "Intimidação" },
-          { type: "ability", abilityId: "capanga-confissao" },
+          { type: "ability", abilityId: "confissao" },
         ],
       },
       {
@@ -380,10 +380,10 @@ export const ORIGINS: OriginDef[] = [
       { id: "circense-acrobacia", name: "Acrobacia", type: "skill", description: "" },
       { id: "circense-atuacao", name: "Atuação", type: "skill", description: "" },
       { id: "circense-reflexos", name: "Reflexos", type: "skill", description: "" },
-      { id: "circense-acrobatico", name: "Acrobático", type: "power", description: "" },
-      { id: "circense-torcida", name: "Torcida", type: "power", description: "" },
+      { id: "acrobatico", name: "Acrobático", type: "power", description: "" },
+      { id: "torcida", name: "Torcida", type: "power", description: "" },
       {
-        id: "circense-truque-de-magica",
+        id: "truque-de-magica",
         name: "Truque de Mágica",
         type: "power",
         description:
@@ -399,9 +399,9 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Acrobacia" },
           { type: "skill", skill: "Atuação" },
           { type: "skill", skill: "Reflexos" },
-          { type: "ability", abilityId: "circense-acrobatico" },
-          { type: "ability", abilityId: "circense-torcida" },
-          { type: "ability", abilityId: "circense-truque-de-magica" },
+          { type: "ability", abilityId: "acrobatico" },
+          { type: "ability", abilityId: "torcida" },
+          { type: "ability", abilityId: "truque-de-magica" },
         ],
       },
     ],
@@ -416,15 +416,15 @@ export const ORIGINS: OriginDef[] = [
       { id: "criminoso-enganacao", name: "Enganação", type: "skill", description: "" },
       { id: "criminoso-furtividade", name: "Furtividade", type: "skill", description: "" },
       { id: "criminoso-ladinagem", name: "Ladinagem", type: "skill", description: "" },
-      { id: "criminoso-combate-defensivo", name: "Combate Defensivo", type: "power", description: "" },
+      { id: "combate-defensivo", name: "Combate Defensivo", type: "power", description: "" },
       {
-        id: "criminoso-punguista",
+        id: "punguista",
         name: "Punguista",
         type: "power",
         description:
           "Você recebe +2 em Ladinagem e pode usar esta perícia para roubar objetos que estejam sendo segurados ou vestidos por outras pessoas.",
       },
-      { id: "criminoso-veneficio", name: "Venefício", type: "power", description: "" },
+      { id: "veneficio", name: "Venefício", type: "power", description: "" },
     ],
     grants: [
       {
@@ -435,9 +435,9 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Enganação" },
           { type: "skill", skill: "Furtividade" },
           { type: "skill", skill: "Ladinagem" },
-          { type: "ability", abilityId: "criminoso-combate-defensivo" },
-          { type: "ability", abilityId: "criminoso-punguista" },
-          { type: "ability", abilityId: "criminoso-veneficio" },
+          { type: "ability", abilityId: "combate-defensivo" },
+          { type: "ability", abilityId: "punguista" },
+          { type: "ability", abilityId: "veneficio" },
         ],
       },
     ],
@@ -452,14 +452,14 @@ export const ORIGINS: OriginDef[] = [
       { id: "curandeiro-cura", name: "Cura", type: "skill", description: "" },
       { id: "curandeiro-sobrevivencia", name: "Sobrevivência", type: "skill", description: "" },
       { id: "curandeiro-vontade", name: "Vontade", type: "skill", description: "" },
-      { id: "curandeiro-medicina", name: "Medicina", type: "power", description: "" },
+      { id: "medicina", name: "Medicina", type: "power", description: "" },
       {
-        id: "curandeiro-medico-de-campo",
+        id: "medico-de-campo",
         name: "Médico de Campo",
         type: "power",
         description: "Você não sofre penalidade em testes de Cura por não usar um kit de medicamentos.",
       },
-      { id: "curandeiro-vontade-de-ferro", name: "Vontade de Ferro", type: "power", description: "" },
+      { id: "vontade-de-ferro", name: "Vontade de Ferro", type: "power", description: "" },
     ],
     grants: [
       {
@@ -470,9 +470,9 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Cura" },
           { type: "skill", skill: "Sobrevivência" },
           { type: "skill", skill: "Vontade" },
-          { type: "ability", abilityId: "curandeiro-medicina" },
-          { type: "ability", abilityId: "curandeiro-medico-de-campo" },
-          { type: "ability", abilityId: "curandeiro-vontade-de-ferro" },
+          { type: "ability", abilityId: "medicina" },
+          { type: "ability", abilityId: "medico-de-campo" },
+          { type: "ability", abilityId: "vontade-de-ferro" },
         ],
       },
     ],
@@ -488,13 +488,13 @@ export const ORIGINS: OriginDef[] = [
       { id: "eremita-religiao", name: "Religião", type: "skill", description: "" },
       { id: "eremita-sobrevivencia", name: "Sobrevivência", type: "skill", description: "" },
       {
-        id: "eremita-busca-interior",
+        id: "busca-interior",
         name: "Busca Interior",
         type: "power",
         description: "Você pode gastar 1 PM para somar sua Sabedoria em um teste de qualquer perícia.",
       },
-      { id: "eremita-lobo-solitario", name: "Lobo Solitário", type: "power", description: "" },
-      { id: "eremita-vontade-de-ferro", name: "Vontade de Ferro", type: "power", description: "" },
+      { id: "lobo-solitario", name: "Lobo Solitário", type: "power", description: "" },
+      { id: "vontade-de-ferro", name: "Vontade de Ferro", type: "power", description: "" },
     ],
     grants: [
       {
@@ -505,9 +505,9 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Misticismo" },
           { type: "skill", skill: "Religião" },
           { type: "skill", skill: "Sobrevivência" },
-          { type: "ability", abilityId: "eremita-busca-interior" },
-          { type: "ability", abilityId: "eremita-lobo-solitario" },
-          { type: "ability", abilityId: "eremita-vontade-de-ferro" },
+          { type: "ability", abilityId: "busca-interior" },
+          { type: "ability", abilityId: "lobo-solitario" },
+          { type: "ability", abilityId: "vontade-de-ferro" },
         ],
       },
     ],
@@ -524,13 +524,13 @@ export const ORIGINS: OriginDef[] = [
       { id: "escravo-fortitude", name: "Fortitude", type: "skill", description: "" },
       { id: "escravo-furtividade", name: "Furtividade", type: "skill", description: "" },
       {
-        id: "escravo-desejo-de-liberdade",
+        id: "desejo-de-liberdade",
         name: "Desejo de Liberdade",
         type: "power",
         description:
           "Você recebe +5 em testes para escapar de agarrões ou amarras. Além disso, recebe +2 em testes de Vontade contra efeitos de encantamento.",
       },
-      { id: "escravo-vitalidade", name: "Vitalidade", type: "power", description: "" },
+      { id: "vitalidade", name: "Vitalidade", type: "power", description: "" },
     ],
     grants: [
       {
@@ -541,8 +541,8 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Atletismo" },
           { type: "skill", skill: "Fortitude" },
           { type: "skill", skill: "Furtividade" },
-          { type: "ability", abilityId: "escravo-desejo-de-liberdade" },
-          { type: "ability", abilityId: "escravo-vitalidade" },
+          { type: "ability", abilityId: "desejo-de-liberdade" },
+          { type: "ability", abilityId: "vitalidade" },
         ],
       },
     ],
@@ -557,15 +557,15 @@ export const ORIGINS: OriginDef[] = [
       { id: "estudioso-conhecimento", name: "Conhecimento", type: "skill", description: "" },
       { id: "estudioso-guerra", name: "Guerra", type: "skill", description: "" },
       { id: "estudioso-misticismo", name: "Misticismo", type: "skill", description: "" },
-      { id: "estudioso-aparencia-inofensiva", name: "Aparência Inofensiva", type: "power", description: "" },
+      { id: "aparencia-inofensiva", name: "Aparência Inofensiva", type: "power", description: "" },
       {
-        id: "estudioso-palpite-fundamentado",
+        id: "palpite-fundamentado",
         name: "Palpite Fundamentado",
         type: "power",
         description:
           "Você pode gastar 1 PM para fazer um teste de perícia baseada em Inteligência ou Sabedoria na qual não seja treinado usando o seu bônus de Inteligência.",
       },
-      { id: "estudioso-vontade-de-ferro", name: "Vontade de Ferro", type: "power", description: "" },
+      { id: "vontade-de-ferro", name: "Vontade de Ferro", type: "power", description: "" },
     ],
     grants: [
       {
@@ -576,9 +576,9 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Conhecimento" },
           { type: "skill", skill: "Guerra" },
           { type: "skill", skill: "Misticismo" },
-          { type: "ability", abilityId: "estudioso-aparencia-inofensiva" },
-          { type: "ability", abilityId: "estudioso-palpite-fundamentado" },
-          { type: "ability", abilityId: "estudioso-vontade-de-ferro" },
+          { type: "ability", abilityId: "aparencia-inofensiva" },
+          { type: "ability", abilityId: "palpite-fundamentado" },
+          { type: "ability", abilityId: "vontade-de-ferro" },
         ],
       },
     ],
@@ -597,13 +597,13 @@ export const ORIGINS: OriginDef[] = [
       { id: "fazendeiro-atletismo", name: "Atletismo", type: "skill", description: "" },
       { id: "fazendeiro-oficio", name: "Ofício (Fazendeiro)", type: "skill", description: "" },
       {
-        id: "fazendeiro-agua-no-feijao",
+        id: "agua-no-feijao",
         name: "Água no Feijão",
         type: "power",
         description:
           "Uma vez por dia, você pode cozinhar uma refeição durante um descanso. Você e todos os aliados que comerem recuperam 1d6 PV adicionais.",
       },
-      { id: "fazendeiro-vitalidade", name: "Vitalidade", type: "power", description: "" },
+      { id: "vitalidade", name: "Vitalidade", type: "power", description: "" },
     ],
     grants: [
       {
@@ -614,8 +614,8 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Adestramento" },
           { type: "skill", skill: "Atletismo" },
           { type: "skill", skill: "Ofício" },
-          { type: "ability", abilityId: "fazendeiro-agua-no-feijao" },
-          { type: "ability", abilityId: "fazendeiro-vitalidade" },
+          { type: "ability", abilityId: "agua-no-feijao" },
+          { type: "ability", abilityId: "vitalidade" },
         ],
       },
       {
@@ -639,13 +639,13 @@ export const ORIGINS: OriginDef[] = [
       { id: "forasteiro-diplomacia", name: "Diplomacia", type: "skill", description: "" },
       { id: "forasteiro-sobrevivencia", name: "Sobrevivência", type: "skill", description: "" },
       {
-        id: "forasteiro-cultura-exotica",
+        id: "cultura-exotica",
         name: "Cultura Exótica",
         type: "power",
         description:
           "Você pode gastar 1 PM para declarar que conhece um costume local ou tem um conhecimento peculiar que ajuda em uma situação, recebendo +2 em um teste social ou de perícia relacionado a culturas.",
       },
-      { id: "forasteiro-lobo-solitario", name: "Lobo Solitário", type: "power", description: "" },
+      { id: "lobo-solitario", name: "Lobo Solitário", type: "power", description: "" },
     ],
     grants: [
       {
@@ -656,8 +656,8 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Conhecimento" },
           { type: "skill", skill: "Diplomacia" },
           { type: "skill", skill: "Sobrevivência" },
-          { type: "ability", abilityId: "forasteiro-cultura-exotica" },
-          { type: "ability", abilityId: "forasteiro-lobo-solitario" },
+          { type: "ability", abilityId: "cultura-exotica" },
+          { type: "ability", abilityId: "lobo-solitario" },
         ],
       },
     ],
@@ -673,15 +673,15 @@ export const ORIGINS: OriginDef[] = [
       { id: "gladiador-atuacao", name: "Atuação", type: "skill", description: "" },
       { id: "gladiador-intimidacao", name: "Intimidação", type: "skill", description: "" },
       { id: "gladiador-luta", name: "Luta", type: "skill", description: "" },
-      { id: "gladiador-atraente", name: "Atraente", type: "power", description: "" },
+      { id: "atraente", name: "Atraente", type: "power", description: "" },
       {
-        id: "gladiador-pao-e-circo",
+        id: "pao-e-circo",
         name: "Pão e Circo",
         type: "power",
         description:
           "Sua fama na arena lhe concede vantagens. Quando em vilas ou cidades, você pode usar Atuação para sustento e estalagem com grande facilidade.",
       },
-      { id: "gladiador-torcida", name: "Torcida", type: "power", description: "" },
+      { id: "torcida", name: "Torcida", type: "power", description: "" },
     ],
     grants: [
       {
@@ -692,9 +692,9 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Atuação" },
           { type: "skill", skill: "Intimidação" },
           { type: "skill", skill: "Luta" },
-          { type: "ability", abilityId: "gladiador-atraente" },
-          { type: "ability", abilityId: "gladiador-pao-e-circo" },
-          { type: "ability", abilityId: "gladiador-torcida" },
+          { type: "ability", abilityId: "atraente" },
+          { type: "ability", abilityId: "pao-e-circo" },
+          { type: "ability", abilityId: "torcida" },
         ],
       },
     ],
@@ -710,13 +710,13 @@ export const ORIGINS: OriginDef[] = [
       { id: "guarda-investigacao", name: "Investigação", type: "skill", description: "" },
       { id: "guarda-percepcao", name: "Percepção", type: "skill", description: "" },
       {
-        id: "guarda-detetive",
+        id: "detetive",
         name: "Detetive",
         type: "power",
         description:
           "Você recebe +2 em Investigação e pode usar esta perícia em conjunto com Sabedoria ou Inteligência (o que for maior).",
       },
-      { id: "guarda-investigador", name: "Investigador", type: "power", description: "" },
+      { id: "investigador", name: "Investigador", type: "power", description: "" },
       { id: "guarda-poder-de-combate", name: "Um poder de combate", type: "power", description: "" },
     ],
     grants: [
@@ -728,8 +728,8 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Intimidação" },
           { type: "skill", skill: "Investigação" },
           { type: "skill", skill: "Percepção" },
-          { type: "ability", abilityId: "guarda-detetive" },
-          { type: "ability", abilityId: "guarda-investigador" },
+          { type: "ability", abilityId: "detetive" },
+          { type: "ability", abilityId: "investigador" },
         ],
       },
       {
@@ -759,7 +759,7 @@ export const ORIGINS: OriginDef[] = [
       { id: "heroi-fortitude", name: "Fortitude", type: "skill", description: "Treinamento em Fortitude — resistência física a venenos, doenças e privações." },
       { id: "heroi-percepcao", name: "Percepção", type: "skill", description: "Treinamento em Percepção — atenção ao ambiente e detecção de ameaças." },
       {
-        id: "heroi-bravura",
+        id: "bravura",
         name: "Bravura",
         type: "power",
         description: "Poder Geral: você é imune a efeitos de Medo. Aliados a até 9m de você recebem +2 em testes contra Medo.",
@@ -774,7 +774,7 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Sobrevivência" },
           { type: "skill", skill: "Fortitude" },
           { type: "skill", skill: "Percepção" },
-          { type: "ability", abilityId: "heroi-bravura" },
+          { type: "ability", abilityId: "bravura" },
         ],
       },
     ],
