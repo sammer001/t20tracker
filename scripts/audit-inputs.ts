@@ -15,7 +15,7 @@ import type { DevotionState } from "../src/types/devotion";
 import { deriveCharacter, type DeriveInput, type ArmorPiece } from "../src/lib/engine/character";
 import { getClassDef, getClassGrants } from "../src/lib/data/classes";
 import { getRaceDefGrants } from "../src/lib/data/races";
-import { ORIGINS, ORIGIN_BY_ID } from "../src/lib/constants/origins";
+import { ORIGINS, ORIGIN_BY_ID, type OriginDef } from "../src/lib/constants/origins";
 import { originGrants, arcanePathGrants } from "../src/lib/engine/sources";
 import { devotionGrants } from "../src/lib/engine/devotion";
 import { CREATION_ITEMS } from "../src/lib/constants/items";
@@ -23,6 +23,16 @@ import { SKILLS, RESISTANCE_SKILLS, INITIATIVE_SKILL } from "../src/lib/constant
 import { sizeOfRace } from "../src/lib/constants/sizes";
 import { grantedCreationItems } from "../src/lib/engine/inventory";
 import { CLASS_DEFS } from "../src/lib/data/classes";
+
+// Fonte única: opções do choice :beneficios de uma origem + id de uma opção
+// (perícia → nome, poder → abilityId) — substitui o antigo benefitOptions.
+function beneficiosOptions(o: OriginDef): Grant[] {
+  const c = o.grants?.find((g) => g.type === "choice" && g.choiceId === `${o.id}:beneficios`);
+  return c && c.type === "choice" ? c.options : [];
+}
+function optionId(g: Grant): string {
+  return g.type === "skill" ? g.skill : g.type === "ability" ? g.abilityId : "";
+}
 
 // ─── Modelo de INPUT persistível (o que o cutover vai guardar) ──
 interface CharacterInput {
@@ -73,12 +83,10 @@ function buildDeriveInput(input: CharacterInput): DeriveInput {
   if (input.originId && input.originBenefits.length) {
     const o = ORIGIN_BY_ID[input.originId];
     if (o) {
-      resolvedChoices[`origin:${o.id}`] = input.originBenefits.map((bid) => {
-        const b = o.benefitOptions.find((x) => x.id === bid)!;
-        return b.type === "skill"
-          ? ({ type: "skill", skill: b.name } as Grant)
-          : ({ type: "ability", abilityId: b.id } as Grant);
-      });
+      const opts = beneficiosOptions(o);
+      resolvedChoices[`${o.id}:beneficios`] = input.originBenefits
+        .map((bid) => opts.find((g) => optionId(g) === bid))
+        .filter((g): g is Grant => !!g);
     }
   }
 
@@ -226,9 +234,10 @@ function auditChecklist(input: CharacterInput) {
   const classDef = getClassDef(input.classes[0].name);
   const alreadyTrained = new Set([...(classDef?.fixedSkills ?? []), ...input.classTrainedSkills, ...input.intTrainedSkills]);
   const origin = input.originId ? ORIGIN_BY_ID[input.originId] : null;
+  const originOpts = origin ? beneficiosOptions(origin) : [];
   const dupSkill = input.originBenefits
-    .map((b) => origin?.benefitOptions.find((x) => x.id === b))
-    .some((b) => b?.type === "skill" && alreadyTrained.has(b.name));
+    .map((b) => originOpts.find((g) => optionId(g) === b))
+    .some((g) => g?.type === "skill" && alreadyTrained.has(g.skill));
   check(`${p} origem não duplica perícia da classe`, !dupSkill);
   check(`${p} resolvedChoices presente`, typeof input.resolvedChoices === "object");
   const slug = input.classes[0].name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -320,7 +329,7 @@ function auditDataCompleteness() {
   check(`toda armadura/escudo tem defenseBonus + armorPenalty`, armorBad.length === 0,
     armorBad.map((a) => a.name).join(", ") || "ok");
 
-  const originBad = ORIGINS.filter((o) => o.benefitOptions.length < 2);
+  const originBad = ORIGINS.filter((o) => beneficiosOptions(o).length < 2);
   check(`toda origem tem ≥ 2 benefícios`, originBad.length === 0, originBad.map((o) => o.name).join(", ") || "ok");
 
   const classBad = Object.values(CLASS_DEFS).filter((c) => typeof c.pmPerLevel !== "number");

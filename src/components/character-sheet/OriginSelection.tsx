@@ -2,14 +2,18 @@
 
 import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
 import { ORIGINS, ORIGIN_BY_ID } from "../../lib/constants/origins";
-import { SKILL_BY_NAME, ATTR_ABBR } from "../../lib/constants/skills";
+import { SKILL_BY_NAME } from "../../lib/constants/skills";
+import { CREATION_ITEMS } from "../../lib/constants/items";
+import { ALL_POWERS } from "../../lib/data/powers";
 import { SelectionStepLayout } from "./SelectionStepLayout";
 import { ChoiceList, type ChoiceListItem } from "../ui/ChoiceList";
 import { OptionCard } from "../ui/OptionCard";
-import type { OptionVM } from "../../lib/ui/pickerOptions";
-import type { OriginBenefit } from "../../lib/constants/origins";
+import { buildPickerOptions, type OptionVM } from "../../lib/ui/pickerOptions";
+import type { QueryCatalogs } from "../../lib/engine/queryResolver";
+import type { Grant, PendingChoice } from "../../types/grants";
 
 const MAX_BENEFITS = 2;
+const CATALOGS: QueryCatalogs = { items: CREATION_ITEMS as never, powers: ALL_POWERS, skills: SKILL_BY_NAME };
 
 interface OriginSelectionProps {
   onConfirm: () => void;
@@ -29,34 +33,36 @@ export function OriginSelection({ onConfirm }: OriginSelectionProps) {
   const benefitCount = selectedGrants.length;
   const isComplete = !!origin && benefitCount === MAX_BENEFITS;
 
-  const items: ChoiceListItem[] = ORIGINS.map((o) => ({
-    id: o.id,
-    title: o.name,
-    subtitle: o.description ? `${o.description.split(".")[0]}.` : undefined,
-  }));
+  const items: ChoiceListItem[] = ORIGINS.map((o) => ({ id: o.id, title: o.name }));
 
-  function benefitVm(benefit: OriginBenefit): OptionVM {
-    const isSelected =
-      benefit.type === "skill"
-        ? selectedGrants.some((g) => g.type === "skill" && (g as { type: "skill"; skill: string }).skill === benefit.name)
-        : selectedGrants.some((g) => g.type === "ability" && (g as { type: "ability"; abilityId: string }).abilityId === benefit.id);
-    const alreadyTrained = benefit.type === "skill" && allTrainedSkills.includes(benefit.name);
-    const atLimit = !isSelected && !alreadyTrained && benefitCount >= MAX_BENEFITS;
-    const skillDef = benefit.type === "skill" ? SKILL_BY_NAME[benefit.name] : null;
-    const tag =
-      benefit.type === "skill"
-        ? { label: `Perícia${skillDef ? ` · ${ATTR_ABBR[skillDef.attr]}` : ""}`, tone: "skill" as const }
-        : { label: "Poder", tone: "power" as const };
+  // grant escolhido → id (perícia: nome; poder: abilityId) — casa com OptionVM.id.
+  const selectedIds = selectedGrants.map((g) =>
+    g.type === "ability" ? g.abilityId : g.type === "skill" ? g.skill : ""
+  );
 
-    return {
-      id: benefit.id,
-      title: benefit.name,
-      description: benefit.description || undefined,
-      typeTag: tag,
-      state: isSelected ? "selected" : alreadyTrained ? "alreadyOwned" : atLimit ? "lockedLimit" : "available",
-      reason: alreadyTrained ? "já treinada" : atLimit ? `limite ${MAX_BENEFITS}/${MAX_BENEFITS} atingido` : undefined,
-    };
-  }
+  // O choice :beneficios da origem é a fonte única das opções de benefício.
+  const beneficios = selectedOrigin?.grants?.find(
+    (g): g is Extract<Grant, { type: "choice" }> =>
+      g.type === "choice" && g.choiceId === `${origin}:beneficios`
+  );
+
+  const benefitVms: OptionVM[] = beneficios
+    ? buildPickerOptions(
+        {
+          choiceId: beneficios.choiceId,
+          pick: beneficios.pick,
+          remaining: beneficios.pick - benefitCount,
+          options: beneficios.options.filter(
+            (o) => !(o.type === "skill" && allTrainedSkills.includes(o.skill))
+          ),
+          collidingSkills: beneficios.options
+            .filter((o) => o.type === "skill" && allTrainedSkills.includes(o.skill))
+            .map((o) => (o as Extract<Grant, { type: "skill" }>).skill),
+        } as PendingChoice,
+        CATALOGS,
+        selectedIds
+      )
+    : [];
 
   const counter = (
     <div className="flex items-center gap-2">
@@ -70,7 +76,7 @@ export function OriginSelection({ onConfirm }: OriginSelectionProps) {
 
   return (
     <SelectionStepLayout
-      stageLabel="Criação · Etapa 5 de 6"
+      stageLabel="Criação · Origem"
       title="Escolha sua Origem"
       characterSummary={
         character ? `${character.name} · ${character.race.name} · ${character.classes[0]?.class.name}` : undefined
@@ -116,8 +122,8 @@ export function OriginSelection({ onConfirm }: OriginSelectionProps) {
                 Escolha {MAX_BENEFITS} Benefícios
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {selectedOrigin.benefitOptions.map((benefit) => (
-                  <OptionCard key={benefit.id} vm={benefitVm(benefit)} onClick={() => toggleOriginBenefit(benefit.id)} />
+                {benefitVms.map((vm) => (
+                  <OptionCard key={vm.id} vm={vm} onClick={() => toggleOriginBenefit(vm.id)} />
                 ))}
               </div>
             </div>

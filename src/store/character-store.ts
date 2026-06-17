@@ -529,17 +529,17 @@ export const useCharacterStore = create<CharacterState>()(
       set((state) => {
         if (!state.origin) return;
         const originDef = ORIGIN_BY_ID[state.origin];
-        if (!originDef) return;
-
-        const benefit = originDef.benefitOptions.find((b) => b.id === benefitId);
-        if (!benefit) return;
-
-        const grant: Grant =
-          benefit.type === "skill"
-            ? { type: "skill", skill: benefit.name }
-            : { type: "ability", abilityId: benefit.id };
-
         const choiceId = `${state.origin}:beneficios`;
+        // Fonte única: o grant vem das options do choice :beneficios (não mais
+        // de benefitOptions). benefitId === grantKey da opção (perícia→nome, poder→id).
+        const choice = originDef?.grants?.find(
+          (g) => g.type === "choice" && g.choiceId === choiceId
+        );
+        if (!choice || choice.type !== "choice") return;
+
+        const grant = choice.options.find((o) => grantKey(o) === benefitId);
+        if (!grant) return;
+
         const current = state.resolvedChoices[choiceId] ?? [];
         const key = grantKey(grant);
         const isSelected = current.some((g) => grantKey(g) === key);
@@ -547,7 +547,7 @@ export const useCharacterStore = create<CharacterState>()(
         if (isSelected) {
           state.resolvedChoices[choiceId] = current.filter((g) => grantKey(g) !== key);
         } else {
-          if (current.length >= 2) return;
+          if (current.length >= choice.pick) return;
           state.resolvedChoices[choiceId] = [...current, grant];
         }
       }),

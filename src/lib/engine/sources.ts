@@ -103,33 +103,13 @@ export function classGrants(cls: Class): Grant[] {
 
 // ─── Origem ───────────────────────────────────────────────────
 // Os 2 benefícios viram um 'choice' (perícia → 'skill', poder → 'ability');
-// os itens concedidos viram grants 'item'.
-// Prefere origin.grants quando presente; fallback para benefitOptions.
+// os itens concedidos viram grants 'item'. origin.grants é a fonte única.
 export function originGrants(origin: OriginDef): Grant[] {
-  const grants: Grant[] = [];
-
-  if (origin.grants && origin.grants.length > 0) {
-    // Use the declarative grants (choiceId: "${id}:beneficios" pattern)
-    grants.push(...origin.grants);
-  } else {
-    // Fallback: build choice from benefitOptions (legacy path for origins without grants)
-    grants.push({
-      type: "choice",
-      choiceId: `origin:${origin.id}`,
-      pick: 2,
-      options: origin.benefitOptions.map((b) =>
-        b.type === "skill"
-          ? ({ type: "skill", skill: b.name } as Grant)
-          : ({ type: "ability", abilityId: b.id } as Grant)
-      ),
-    });
-  }
-
-  // Always emit item grants regardless of which path was taken above
+  // origin.grants é a fonte única; itens concedidos sempre emitidos.
+  const grants: Grant[] = [...(origin.grants ?? [])];
   for (const itemName of origin.grantedItems) {
     grants.push({ type: "item", itemId: itemName });
   }
-
   return grants;
 }
 
