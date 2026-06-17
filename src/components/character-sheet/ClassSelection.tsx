@@ -35,7 +35,7 @@ export function ClassSelection({
       title="Escolha sua Classe"
       confirm={{
         label: "Confirmar Classe →",
-        disabled: !selected,
+        disabled: !selected || !draftRaceId,
         onConfirm: handleConfirm,
         helper: selected ? undefined : "Selecione uma classe para continuar",
       }}
