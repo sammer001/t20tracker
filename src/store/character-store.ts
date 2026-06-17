@@ -145,6 +145,16 @@ function grantKey(g: Grant): string {
   return JSON.stringify(g);
 }
 
+// Id "cru" de uma opção, idêntico ao OptionVM.id do picker (perícia→nome,
+// poder→abilityId, item→itemId) — usado p/ casar o clique do usuário, ≠ do
+// grantKey prefixado (que é só p/ dedup interno de resolvedChoices).
+function optionId(g: Grant): string {
+  if (g.type === "skill") return g.skill;
+  if (g.type === "ability") return g.abilityId;
+  if (g.type === "item") return g.itemId;
+  return g.type;
+}
+
 export const useCharacterStore = create<CharacterState>()(
   immer((set, get) => ({
     character: null,
@@ -537,7 +547,8 @@ export const useCharacterStore = create<CharacterState>()(
         );
         if (!choice || choice.type !== "choice") return;
 
-        const grant = choice.options.find((o) => grantKey(o) === benefitId);
+        // benefitId === OptionVM.id (cru) — casa por optionId, não pelo grantKey prefixado.
+        const grant = choice.options.find((o) => optionId(o) === benefitId);
         if (!grant) return;
 
         const current = state.resolvedChoices[choiceId] ?? [];
