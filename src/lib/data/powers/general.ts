@@ -70,6 +70,26 @@ export const GENERAL_POWERS: Power[] = [
       { type: "ability", abilityId: "magia-discreta" },
     ],
   },
+
+  // ── Poderes Gerais usados por Origens (ids canônicos) ──────
+  // grants: [] preserva o comportamento atual (hoje são só flags); mecânica
+  // e descrição entram depois, neste único lugar.
+  { id: "sortudo", name: "Sortudo", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "vontade-de-ferro", name: "Vontade de Ferro", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "torcida", name: "Torcida", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "atraente", name: "Atraente", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "acrobatico", name: "Acrobático", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "vitalidade", name: "Vitalidade", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "lobo-solitario", name: "Lobo Solitário", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "sentidos-agucados", name: "Sentidos Aguçados", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "medicina", name: "Medicina", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "comandar", name: "Comandar", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "investigador", name: "Investigador", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "aparencia-inofensiva", name: "Aparência Inofensiva", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "destiny", prerequisites: [], grants: [] },
+  { id: "bravura", name: "Bravura", description: "Você é imune a efeitos de Medo. Aliados a até 9m de você recebem +2 em testes contra Medo.", category: "destiny", prerequisites: [], grants: [] },
+  { id: "combate-defensivo", name: "Combate Defensivo", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "combat", prerequisites: [], grants: [] },
+  { id: "estilo-de-disparo", name: "Estilo de Disparo", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "combat", prerequisites: [], grants: [] },
+  { id: "veneficio", name: "Venefício", description: "// TODO: preencher do livro (conteúdo licenciado).", category: "combat", prerequisites: [], grants: [] },
 ];
 
 export const GENERAL_POWER_BY_ID: Record<string, Power> = Object.fromEntries(
