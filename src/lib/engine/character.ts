@@ -24,14 +24,10 @@ import { CREATION_ITEMS } from "../constants/items";
 import { type Size, SIZE_MODIFIER, sizeOfRace } from "../constants/sizes";
 import { ORIGIN_BY_ID } from "../constants/origins";
 import { getRaceGrants, resolveRaceGrants } from "../constants/raceGrants";
-import {
-  classGrants,
-  originGrants,
-  itemGrants,
-  arcanePathGrants,
-  proficiencyGrants,
-  creationItemGrants,
-} from "./sources";
+import type { OriginDef } from "../constants/origins";
+import type { ArcanePath } from "../constants/classAbilities";
+import { getClassAbilities, CLASS_SPELL_TRADITIONS, classSlug } from "../constants/classAbilities";
+import { ALL_SCHOOLS } from "../constants/spells";
 import { ANAO_GRANTS } from "../constants/raceGrants";
 import {
   resolveGrants,
@@ -57,6 +53,99 @@ import {
   DIVINE_KEY_ATTR,
 } from "./devotion";
 import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
+
+// ============================================================
+// ADAPTADORES DE FONTES → Grant[] (inlined from sources.ts)
+// ============================================================
+
+// ─── Classe ───────────────────────────────────────────────────
+export function classGrants(cls: Class): Grant[] {
+  const grants: Grant[] = [];
+
+  for (const profId of cls.proficiencies) {
+    grants.push({ type: "proficiency", proficiencyId: profId });
+  }
+
+  for (const ability of getClassAbilities(cls.name)) {
+    if (ability.choiceType === "arcane-path") {
+      grants.push({
+        type: "choice",
+        choiceId: ability.id,
+        pick: 1,
+        options: (ability.choiceOptions ?? []).map((opt) => ({
+          type: "ability",
+          abilityId: `${ability.id}:${opt.value}`,
+        })),
+      });
+    } else if (ability.choiceType === "spell-schools") {
+      grants.push({
+        type: "choice",
+        choiceId: ability.id,
+        pick: ability.schoolPick ?? 3,
+        options: ALL_SCHOOLS.map((school) => ({
+          type: "spellAccess",
+          traditions: ability.spellTraditions ?? ["arcana"],
+          schools: [school],
+        })),
+      });
+    } else {
+      grants.push({ type: "ability", abilityId: ability.id });
+    }
+  }
+
+  const directTraditions = CLASS_SPELL_TRADITIONS[classSlug(cls.name)];
+  if (directTraditions) {
+    grants.push({ type: "spellAccess", traditions: directTraditions });
+  }
+
+  return grants;
+}
+
+// ─── Origem ───────────────────────────────────────────────────
+export function originGrants(origin: OriginDef): Grant[] {
+  const grants: Grant[] = [...(origin.grants ?? [])];
+  for (const itemName of origin.grantedItems) {
+    grants.push({ type: "item", itemId: itemName });
+  }
+  return grants;
+}
+
+// ─── Item ─────────────────────────────────────────────────────
+export function itemGrants(item: Item): Grant[] {
+  const grants: Grant[] = [];
+  const bonuses: [AttrKey, number][] = [
+    ["str", item.strBonus], ["dex", item.dexBonus], ["con", item.conBonus],
+    ["int", item.intBonus], ["wis", item.wisBonus], ["cha", item.chaBonus],
+  ];
+  for (const [attr, value] of bonuses) {
+    if (value !== 0) grants.push({ type: "attribute", attr, value });
+  }
+  return grants;
+}
+
+// ─── Caminho do Arcanista ─────────────────────────────────────
+export function arcanePathGrants(path: ArcanePath, focus?: string): Grant[] {
+  if (path === "mago") {
+    return [
+      { type: "item", itemId: "arcana-grimorio" },
+      { type: "spell", bonusKnown: 1 },
+    ];
+  }
+  if (path === "bruxo" && focus) {
+    return [{ type: "item", itemId: `arcana-foco:${focus}` }];
+  }
+  return [];
+}
+
+// ─── Item de Criação ──────────────────────────────────────────
+export function creationItemGrants(def: CreationItemDef): Grant[] {
+  return def.grants ?? [];
+}
+
+// ─── Helper: proficiências soltas → grants ────────────────────
+export function proficiencyGrants(ids: string[]): Grant[] {
+  return ids.map((proficiencyId) => ({ type: "proficiency", proficiencyId }));
+}
 
 const ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
 

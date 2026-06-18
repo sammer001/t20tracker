@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { classGrants, originGrants, creationItemGrants } from "./sources";
+import { classGrants, originGrants, creationItemGrants } from "./character";
 import { ORIGIN_BY_ID } from "../constants/origins";
 import type { Class } from "../../types/index";
 

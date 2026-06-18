@@ -9,7 +9,7 @@
 
 import { describe, it, expect } from "vitest";
 import type { Class } from "../../../types/index";
-import { classGrants } from "../../engine/sources";
+import { classGrants } from "../../engine/character";
 import { resolveGrants } from "../../engine/grants";
 import { getClassGrants, CLASS_DEFS } from "./index";
 
