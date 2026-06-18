@@ -11,48 +11,12 @@
 //   sub-escolhas (classAbilitiesChoices)  → nós 'choice'
 
 import type { Grant, AttrKey } from "../../types/grants";
-import type { Race, Class, Item } from "../../types/index";
+import type { Class, Item } from "../../types/index";
 import type { OriginDef } from "../constants/origins";
 import type { CreationItemDef } from "../constants/items";
 import type { ArcanePath } from "../constants/classAbilities";
 import { getClassAbilities, CLASS_SPELL_TRADITIONS, classSlug } from "../constants/classAbilities";
 import { ALL_SCHOOLS } from "../constants/spells";
-
-const ALL_ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
-
-// ─── Raça ─────────────────────────────────────────────────────
-// Bônus fixos viram grants 'attribute'; o bônus flexível (Humano,
-// Lefou, Osteon "exceto CON") vira um nó 'choice' recursivo.
-export function raceGrants(race: Race): Grant[] {
-  const grants: Grant[] = [];
-
-  const fixed: Record<AttrKey, number> = {
-    str: race.strBonus, dex: race.dexBonus, con: race.conBonus,
-    int: race.intBonus, wis: race.wisBonus, cha: race.chaBonus,
-  };
-  for (const attr of ALL_ATTRS) {
-    if (fixed[attr] !== 0) grants.push({ type: "attribute", attr, value: fixed[attr] });
-  }
-
-  if (race.flexibleAttrCount > 0) {
-    const options: Grant[] = ALL_ATTRS
-      .filter((a) => !race.restrictedAttrs.includes(a))
-      .map((attr) => ({ type: "attribute", attr, value: 1 }));
-    grants.push({
-      type: "choice",
-      choiceId: `race:${race.id}:flex`,
-      pick: race.flexibleAttrCount,
-      options,
-    });
-  }
-
-  // Habilidades raciais como poderes concedidos (por nome, como ID).
-  for (const ab of race.specialAbilities ?? []) {
-    grants.push({ type: "ability", abilityId: ab.name });
-  }
-
-  return grants;
-}
 
 // ─── Classe ───────────────────────────────────────────────────
 // Proficiências (antes Class.proficiencies) + habilidades de nível 1.

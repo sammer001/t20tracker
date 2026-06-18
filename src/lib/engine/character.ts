@@ -23,9 +23,8 @@ import type { ArmorCategory, CreationItemDef } from "../constants/items";
 import { CREATION_ITEMS } from "../constants/items";
 import { type Size, SIZE_MODIFIER, sizeOfRace } from "../constants/sizes";
 import { ORIGIN_BY_ID } from "../constants/origins";
-import { getRaceGrants } from "../constants/raceGrants";
+import { getRaceGrants, resolveRaceGrants } from "../constants/raceGrants";
 import {
-  raceGrants,
   classGrants,
   originGrants,
   itemGrants,
@@ -348,7 +347,7 @@ export function collectGrants(args: {
 
   if (args.race) {
     // PoC: Anão usa o contrato rico migrado; demais caem no adaptador genérico.
-    grants.push(...(getRaceGrants(args.race.name) ?? raceGrants(args.race)));
+    grants.push(...resolveRaceGrants(args.race));
   }
   if (args.primaryClass) grants.push(...classGrants(args.primaryClass));
   if (args.originId) {
