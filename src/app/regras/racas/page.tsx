@@ -1,8 +1,30 @@
+import { prisma } from '@/lib/prisma';
 import { Carousel } from "@/components/site/Carousel";
-import { allRaceCards } from "@/lib/site/catalogCards";
+import { raceCard } from "@/lib/site/catalogCards";
 
-export default function RacasPage() {
-  const cards = allRaceCards();
+export default async function RacasPage() {
+  const races = await prisma.race.findMany({
+    where: { isActive: true },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      strBonus: true,
+      dexBonus: true,
+      conBonus: true,
+      intBonus: true,
+      wisBonus: true,
+      chaBonus: true,
+      flexibleAttrCount: true,
+      restrictedAttrs: true,
+      supplementSource: true,
+    },
+    orderBy: { name: 'asc' },
+  });
+
+  const uuidPattern = /^[a-z]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const cards = races.filter((r) => !uuidPattern.test(r.name)).map(raceCard);
+
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-4 py-10">
       <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">Regras · Raças de Arton</p>

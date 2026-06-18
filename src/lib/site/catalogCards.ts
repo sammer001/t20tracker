@@ -1,12 +1,9 @@
 // ============================================================
 // CATALOG CARDS — mapeia catálogos → props de card (páginas de Regras)
 // ============================================================
-// Puro e testável: nenhum JSX aqui. Raças vêm de FALLBACK_RACES
-// (catálogo local, espelho do seed); classes do CLASS_DEFS (fonte viva
-// pós-cutover).
+// Puro e testável: nenhum JSX aqui.
 
 import type { RaceOption } from "../../components/character-sheet/CharacterSheet";
-import { FALLBACK_RACES } from "../data/fallbackCatalog";
 import { CLASS_DEFS, type ClassDef } from "../data/classes";
 
 const ATTR_LABEL: Record<string, string> = {
@@ -16,12 +13,11 @@ const ATTR_LABEL: Record<string, string> = {
 export interface CatalogCard {
   name: string;
   description: string;
-  chips: string[];   // raça: bônus de atributo
-  stats: string[];   // classe: PV/PM
-  skills: string[];  // classe: perícias disponíveis
+  chips: string[];
+  stats: string[];
+  skills: string[];
 }
 
-// "−" tipográfico para negativos (consistente com a ficha).
 function signed(n: number): string {
   return n > 0 ? `+${n}` : `−${Math.abs(n)}`;
 }
@@ -61,10 +57,6 @@ export function classCard(def: ClassDef): CatalogCard {
     ],
     skills: def.skillList ?? def.fixedSkills,
   };
-}
-
-export function allRaceCards(): CatalogCard[] {
-  return FALLBACK_RACES.map(raceCard);
 }
 
 export function allClassCards(): CatalogCard[] {
