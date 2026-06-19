@@ -508,6 +508,62 @@ describe("choice com query de item", () => {
   });
 });
 
+describe("grantBundle", () => {
+  it("expande grants internos quando bundle está em resolvedChoices", () => {
+    const result = resolveGrants(
+      [
+        {
+          type: "choice",
+          choiceId: "test:linhagem",
+          pick: 1,
+          options: [],
+        },
+      ],
+      ctx({
+        resolvedChoices: {
+          "test:linhagem": [
+            {
+              type: "grantBundle",
+              label: "Aggelus",
+              grants: [
+                { type: "attribute", attr: "int", value: 2 },
+                { type: "attribute", attr: "cha", value: 1 },
+              ],
+            },
+          ],
+        },
+      })
+    );
+    expect(result.attributes.int).toBe(2);
+    expect(result.attributes.cha).toBe(1);
+  });
+
+  it("bundle aninhado não gera pendingChoice quando escolha satisfeita", () => {
+    const result = resolveGrants(
+      [
+        {
+          type: "choice",
+          choiceId: "test:linhagem",
+          pick: 1,
+          options: [],
+        },
+      ],
+      ctx({
+        resolvedChoices: {
+          "test:linhagem": [
+            {
+              type: "grantBundle",
+              label: "Aggelus",
+              grants: [{ type: "attribute", attr: "int", value: 2 }],
+            },
+          ],
+        },
+      })
+    );
+    expect(result.pendingChoices).toHaveLength(0);
+  });
+});
+
 describe("stacking por bonusType (Fase 4)", () => {
   it("collapseTyped soma os máximos por tipo", () => {
     expect(collapseTyped({ parceiro: 2, magia: 1 })).toBe(3);

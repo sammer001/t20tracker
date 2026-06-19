@@ -351,6 +351,9 @@ export function resolveGrants(
         }
         break;
       }
+      case "grantBundle":
+        for (const ig of g.grants) apply(ig, visiting);
+        break;
       default: {
         // Exaustividade (transversal): se uma nova variante de Grant for
         // adicionada sem tratamento aqui, o TypeScript acusa neste ponto.
