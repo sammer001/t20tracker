@@ -1,9 +1,10 @@
 import { prisma } from '@/lib/prisma';
 import { Carousel } from "@/components/site/Carousel";
 import { raceCard } from "@/lib/site/catalogCards";
+import type { RaceOption } from "@/lib/character/buildCharacter";
 
 export default async function RacasPage() {
-  const races = await prisma.race.findMany({
+  const raceData = await prisma.race.findMany({
     where: { isActive: true },
     select: {
       id: true,
@@ -18,9 +19,14 @@ export default async function RacasPage() {
       flexibleAttrCount: true,
       restrictedAttrs: true,
       supplementSource: true,
+      creatureType: true,
+      size: true,
     },
     orderBy: { name: 'asc' },
   });
+
+  // Cast Prisma enum strings to proper union types
+  const races = raceData as RaceOption[];
 
   const uuidPattern = /^[a-z]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const cards = races.filter((r) => !uuidPattern.test(r.name)).map(raceCard);

@@ -1,8 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { CharacterSheetLoader } from '@/components/character-sheet/CharacterSheetLoader';
+import type { RaceOption, ClassOption } from '@/lib/character/buildCharacter';
 
 export default async function CriarPersonagemPage() {
-  const [races, classes] = await Promise.all([
+  const [raceData, classData] = await Promise.all([
     prisma.race.findMany({
       where: { isActive: true },
       select: {
@@ -18,6 +19,8 @@ export default async function CriarPersonagemPage() {
         flexibleAttrCount: true,
         restrictedAttrs: true,
         supplementSource: true,
+        creatureType: true,
+        size: true,
       },
       orderBy: { name: 'asc' },
     }),
@@ -42,6 +45,10 @@ export default async function CriarPersonagemPage() {
       orderBy: { name: 'asc' },
     }),
   ]);
+
+  // Cast Prisma enum strings to proper union types
+  const races = raceData as RaceOption[];
+  const classes = classData as ClassOption[];
 
   const uuidPattern = /^[a-z]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const filteredRaces = races.filter((r) => !uuidPattern.test(r.name));
