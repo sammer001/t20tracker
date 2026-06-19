@@ -14,6 +14,8 @@ export const ANAO: RaceDef = {
   name: "Anão",
   description:
     "Povo robusto e teimoso das montanhas, mestres da forja e da pedra. Resistentes como a rocha e leais até a morte ao seu clã.",
+  creatureType: "Humanoide",
+  size: "Médio",
   grants: ANAO_GRANTS,
   supplementSource: "Livro Básico",
 };

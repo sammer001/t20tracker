@@ -13,6 +13,8 @@ export const HUMANO: RaceDef = {
   name: "Humano",
   description:
     "Versáteis e ambiciosos, os humanos são o povo mais numeroso e adaptável de Arton. Prosperam em qualquer caminho que escolham trilhar.",
+  creatureType: "Humanoide",
+  size: "Médio",
   grants: [
     // Versátil: +1 em três atributos distintos, à escolha do jogador.
     { type: "attributeChoice", choiceId: "race:humano:boost", value: 1, count: 3 },
