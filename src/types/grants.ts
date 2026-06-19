@@ -101,7 +101,11 @@ export type Grant =
   | { type: "skillChoice"; choiceId: string; pick: number; options: string[] }
   // Bônus NUMÉRICO de perícia (≠ 'skill', que só TREINA). value escalável.
   // bonusType: mesmo tipo NÃO acumula (vale o maior); ausente/tipos distintos somam.
-  | { type: "skillBonus"; skill: SkillKey; value: Scaled; bonusType?: string };
+  | { type: "skillBonus"; skill: SkillKey; value: Scaled; bonusType?: string }
+  // Bundle de grants: um conjunto atômico de grants que pode ser selecionado
+  // como opção de um nó 'choice'. O label é preservado para exibição na UI
+  // ("você escolheu: Aggelus"). O engine expande via case "grantBundle".
+  | { type: "grantBundle"; label: string; grants: Grant[] };
 
 export type GrantType = Grant["type"];
 
