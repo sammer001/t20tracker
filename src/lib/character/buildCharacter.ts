@@ -1,6 +1,6 @@
 import { isSpellcaster } from "../constants/spells";
 import { getClassProficiencyIds } from "../constants/proficiencies";
-import type { AttributeKey, Character } from "../../types/index";
+import type { AttributeKey, Character, CreatureType, SizeCategory } from "../../types/index";
 
 export interface RaceOption {
   id: string;
@@ -15,6 +15,8 @@ export interface RaceOption {
   flexibleAttrCount: number;
   restrictedAttrs: string[];
   supplementSource: string;
+  creatureType?: CreatureType;
+  size?: SizeCategory;
 }
 
 export interface ClassOption {
@@ -54,6 +56,8 @@ export function buildCharacter(name: string, race: RaceOption, cls: ClassOption)
       flexibleAttrCount: race.flexibleAttrCount,
       restrictedAttrs: race.restrictedAttrs as AttributeKey[],
       supplementSource: race.supplementSource,
+      creatureType: race.creatureType ?? "Humanoide",
+      size: race.size ?? "Médio",
     },
     classes: [
       {
