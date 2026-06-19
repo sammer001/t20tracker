@@ -23,12 +23,11 @@ import type { ArmorCategory, CreationItemDef } from "../constants/items";
 import { CREATION_ITEMS } from "../constants/items";
 import { type Size, SIZE_MODIFIER, sizeOfRace } from "../constants/sizes";
 import { ORIGIN_BY_ID } from "../constants/origins";
-import { getRaceGrants, resolveRaceGrants } from "../constants/raceGrants";
+import { resolveRaceGrants, ANAO_GRANTS } from "../constants/raceGrants";
 import type { OriginDef } from "../constants/origins";
 import type { ArcanePath } from "../constants/classAbilities";
 import { getClassAbilities, CLASS_SPELL_TRADITIONS, classSlug } from "../constants/classAbilities";
 import { ALL_SCHOOLS } from "../constants/spells";
-import { ANAO_GRANTS } from "../constants/raceGrants";
 import {
   resolveGrants,
   maxPM,
