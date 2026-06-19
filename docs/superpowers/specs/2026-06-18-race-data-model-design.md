@@ -75,7 +75,11 @@ Uma linha adicionada ao union `Grant`:
 
 **Semântica:** quando um `grantBundle` é selecionado como opção de um nó `choice`, o engine aplica todos os seus `grants` internos. Recursive-safe — `grants: Grant[]` já é o tipo base do sistema.
 
-**ResolvedChoices:** a tipagem existente `Record<string, Grant[]>` continua válida. Para um bundle escolhido, `resolvedChoices["race:suraggel:linhagem"]` armazena os grants expandidos do bundle selecionado.
+**ResolvedChoices:** a tipagem existente `Record<string, Grant[]>` continua válida. Para um bundle escolhido, `resolvedChoices["race:suraggel:linhagem"]` armazena o `grantBundle` **intacto** (não expandido):
+```json
+{ "race:suraggel:linhagem": [{ "type": "grantBundle", "label": "Aggelus", "grants": [...] }] }
+```
+O label é preservado para exibição na UI ("você escolheu: Aggelus"). O engine expande via `case "grantBundle"` ao aplicar — mesmo caminho de código do caso geral.
 
 ---
 
