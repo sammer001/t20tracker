@@ -246,6 +246,42 @@ describe("atributo-chave de conjuração", () => {
     }));
     expect(d.castingCd.arcana).toBe(14);
   });
+
+  it("override de fonte vence o default de classe (Bruxo sobre classe arcana)", () => {
+    const d = deriveCharacter(input({
+      spellProgression: { atributoChave: "int", conhecidasPorNivel: {}, circuloMaxPorNivel: {} },
+      classSpellTradition: "arcana",
+      grants: [{ type: "castingAttrOverride", scope: "arcana", attr: "cha" }],
+    }));
+    expect(d.castingKeyAttr.arcana).toBe("cha"); // override, não o "int" da classe
+  });
+
+  it("scope 'all' sobrescreve arcana e divina", () => {
+    const d = deriveCharacter(input({
+      grants: [{ type: "castingAttrOverride", scope: "all", attr: "wis" }],
+    }));
+    expect(d.castingKeyAttr.arcana).toBe("wis");
+    expect(d.castingKeyAttr.divina).toBe("wis");
+  });
+
+  it("override vindo de conditional ativo é honrado", () => {
+    // "sem-armadura" é intrínseco e verdadeiro sem armadura (input padrão: equippedArmor null)
+    const d = deriveCharacter(input({
+      grants: [{ type: "conditional", when: "sem-armadura", grants: [
+        { type: "castingAttrOverride", scope: "arcana", attr: "cha" },
+      ] }],
+    }));
+    expect(d.castingKeyAttr.arcana).toBe("cha");
+  });
+
+  it("aliases divineKeyAttr/divineCd espelham a tradição divina", () => {
+    const d = deriveCharacter(input({
+      grants: [{ type: "castingAttrOverride", scope: "divina", attr: "cha" }],
+    }));
+    expect(d.divineKeyAttr).toBe(d.castingKeyAttr.divina);
+    expect(d.divineCd).toBe(d.castingCd.divina);
+    expect(d.divineKeyAttr).toBe("cha");
+  });
 });
 
 // ─── Integração de ponta a ponta (PoC do projeto) ───────────────
