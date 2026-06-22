@@ -103,6 +103,9 @@ export type Grant =
   // Bônus NUMÉRICO de perícia (≠ 'skill', que só TREINA). value escalável.
   // bonusType: mesmo tipo NÃO acumula (vale o maior); ausente/tipos distintos somam.
   | { type: "skillBonus"; skill: SkillKey; value: Scaled; bonusType?: string }
+  // Sobrescreve o atributo-chave de uma tradição (ou ambas) para o personagem.
+  // Emitido por caminho de classe (Arcanista→Bruxo: arcana/Cha) ou raça/poder.
+  | { type: "castingAttrOverride"; scope: "arcana" | "divina" | "all"; attr: AttrKey }
   // Bundle de grants: um conjunto atômico de grants que pode ser selecionado
   // como opção de um nó 'choice'. O label é preservado para exibição na UI
   // ("você escolheu: Aggelus"). O engine expande via case "grantBundle".

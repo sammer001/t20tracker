@@ -564,6 +564,16 @@ describe("grantBundle", () => {
   });
 });
 
+describe("castingAttrOverride", () => {
+  it("coleta overrides de tradição", () => {
+    const r = resolveGrants(
+      [{ type: "castingAttrOverride", scope: "arcana", attr: "cha" }],
+      ctx({})
+    );
+    expect(r.castingAttrOverrides).toEqual([{ scope: "arcana", attr: "cha" }]);
+  });
+});
+
 describe("castingAttr (override por magia)", () => {
   it("registra o atributo-chave da magia em spellCastingAttr", () => {
     const r = resolveGrants(

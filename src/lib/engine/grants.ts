@@ -40,6 +40,8 @@ export interface ResolvedGrants {
   bonusSpellsKnown: number;
   // Override de atributo-chave por magia: spellId → atributo. Vence override de tradição.
   spellCastingAttr: Record<string, AttrKey>;
+  // Overrides de chave por tradição (a precedência é resolvida no pipeline).
+  castingAttrOverrides: { scope: "arcana" | "divina" | "all"; attr: AttrKey }[];
   // PV/PM vindos de grants (base + perLevel + perPatamar), já escalados pelo nível.
   pvFromGrants: number;
   pmFromGrants: number;
@@ -96,6 +98,7 @@ function emptyResolved(): ResolvedGrants {
     grantedSpells: [],
     bonusSpellsKnown: 0,
     spellCastingAttr: {},
+    castingAttrOverrides: [],
     pvFromGrants: 0,
     pmFromGrants: 0,
     weaponRecategorizations: [],
@@ -355,6 +358,9 @@ export function resolveGrants(
         }
         break;
       }
+      case "castingAttrOverride":
+        out.castingAttrOverrides.push({ scope: g.scope, attr: g.attr });
+        break;
       case "grantBundle":
         for (const ig of g.grants) apply(ig, visiting);
         break;
@@ -417,6 +423,7 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     out.grantedSpells.push(...p.grantedSpells);
     out.bonusSpellsKnown += p.bonusSpellsKnown;
     Object.assign(out.spellCastingAttr, p.spellCastingAttr);
+    out.castingAttrOverrides.push(...p.castingAttrOverrides);
     out.pvFromGrants += p.pvFromGrants;
     out.pmFromGrants += p.pmFromGrants;
     out.weaponRecategorizations.push(...p.weaponRecategorizations);
