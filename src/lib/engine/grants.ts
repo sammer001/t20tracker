@@ -38,6 +38,8 @@ export interface ResolvedGrants {
   items: { itemId: string; qty: number }[];
   grantedSpells: string[];
   bonusSpellsKnown: number;
+  // Override de atributo-chave por magia: spellId → atributo. Vence override de tradição.
+  spellCastingAttr: Record<string, AttrKey>;
   // PV/PM vindos de grants (base + perLevel + perPatamar), já escalados pelo nível.
   pvFromGrants: number;
   pmFromGrants: number;
@@ -93,6 +95,7 @@ function emptyResolved(): ResolvedGrants {
     items: [],
     grantedSpells: [],
     bonusSpellsKnown: 0,
+    spellCastingAttr: {},
     pvFromGrants: 0,
     pmFromGrants: 0,
     weaponRecategorizations: [],
@@ -266,6 +269,7 @@ export function resolveGrants(
             out.divineSpells.push(g.spellId);
             out.hasDivineSpellcasting = true;
           }
+          if (g.castingAttr) out.spellCastingAttr[g.spellId] = g.castingAttr;
         }
         out.bonusSpellsKnown += g.bonusKnown ?? 0;
         break;
@@ -412,6 +416,7 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     out.items.push(...p.items);
     out.grantedSpells.push(...p.grantedSpells);
     out.bonusSpellsKnown += p.bonusSpellsKnown;
+    Object.assign(out.spellCastingAttr, p.spellCastingAttr);
     out.pvFromGrants += p.pvFromGrants;
     out.pmFromGrants += p.pmFromGrants;
     out.weaponRecategorizations.push(...p.weaponRecategorizations);

@@ -65,9 +65,10 @@ export type Grant =
   | { type: "defense"; value: Scaled; bonusType?: string }
   | { type: "ability"; abilityId: string }            // habilidade/poder concedido
   | { type: "item"; itemId: string; qty?: number }    // ex.: Grimório do Mago, Foco do Bruxo
-  // divine: magia divina concedida (Devoção) — usa Sabedoria como atributo-chave
-  // de conjuração, independentemente da classe (ver lib/engine/devotion.ts).
-  | { type: "spell"; spellId?: string; bonusKnown?: number; divine?: boolean }
+  // divine: magia divina concedida (Devoção) — tradição divina (gating de símbolo
+  // sagrado). castingAttr: sobrescreve o atributo-chave SÓ desta magia (ex.: Suraggel
+  // Luz com Carisma), independente da tradição. Ausente → chave da tradição.
+  | { type: "spell"; spellId?: string; bonusKnown?: number; divine?: boolean; castingAttr?: AttrKey }
   // Acesso a uma LISTA de magias (≠ 'spell', que concede magia específica/slots).
   // schools ausente = todas as escolas. Vários spellAccess se SOMAM (união).
   // A escolha "3 escolas" do Bardo/Druida é um nó 'choice' cujas options são

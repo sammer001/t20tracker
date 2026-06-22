@@ -564,6 +564,18 @@ describe("grantBundle", () => {
   });
 });
 
+describe("castingAttr (override por magia)", () => {
+  it("registra o atributo-chave da magia em spellCastingAttr", () => {
+    const r = resolveGrants(
+      [{ type: "spell", spellId: "luz", divine: true, castingAttr: "cha" }],
+      ctx({})
+    );
+    expect(r.spellCastingAttr["luz"]).toBe("cha");
+    expect(r.grantedSpells).toContain("luz");
+    expect(r.divineSpells).toContain("luz"); // divine continua roteando a tradição
+  });
+});
+
 describe("stacking por bonusType (Fase 4)", () => {
   it("collapseTyped soma os máximos por tipo", () => {
     expect(collapseTyped({ parceiro: 2, magia: 1 })).toBe(3);
