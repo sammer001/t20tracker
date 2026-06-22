@@ -526,13 +526,11 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
         id:"luz-sagrada:aggelus",
         name:"Luz Sagrada",
         type:"passive",
-        // ATENÇÃO: o atributo-chave (Carisma) NÃO é modelado por magia. `divine:true`
-        // forçaria Sabedoria (ver devotion.ts) — por isso fica sem divine. A magia é
-        // concedida, mas a conjuração com Carisma depende de suporte futuro.
+        // Conjura Luz como magia divina com atributo-chave Carisma (castingAttr).
         grants:[
           { type:"skillBonus", skill:"Diplomacia", value:2 },
           { type:"skillBonus", skill:"Intuição", value:2 },
-          { type:"spell", spellId:"luz" },
+          { type:"spell", spellId:"luz", divine:true, castingAttr:"cha" },
         ],
         description:"Você recebe +2 em Diplomacia e Intuição. Além disso, pode lançar Luz (como uma magia divina; atributo-chave Carisma). Caso aprenda novamente esta magia, o custo para lançá-la diminui em -1 PM."
       },
@@ -540,12 +538,11 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
         id:"sombras-profanas:sulfure",
         name:"Sombras Profanas",
         type:"passive",
-        // ATENÇÃO: atributo-chave Inteligência NÃO é modelado por magia (mesmo caso
-        // de luz-sagrada). Magia concedida sem divine; conjuração com INT é TODO.
+        // Conjura Escuridão como magia divina com atributo-chave Inteligência (castingAttr).
         grants:[
           { type:"skillBonus", skill:"Enganação", value:2 },
           { type:"skillBonus", skill:"Furtividade", value:2 },
-          { type:"spell", spellId:"escuridao" },
+          { type:"spell", spellId:"escuridao", divine:true, castingAttr:"int" },
         ],
         description:" Você recebe +2 em Enganação e Furtividade. Além disso, pode lançar a magia Escuridão (como uma magia divina, atributo-chave Inteligência). Caso aprenda novamente esta magia, o custo para lançá-la diminui em -1 PM."
       },

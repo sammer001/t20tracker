@@ -124,16 +124,20 @@ export function itemGrants(item: Item): Grant[] {
 
 // ─── Caminho do Arcanista ─────────────────────────────────────
 export function arcanePathGrants(path: ArcanePath, focus?: string): Grant[] {
+  const grants: Grant[] = [];
   if (path === "mago") {
-    return [
+    grants.push(
       { type: "item", itemId: "arcana-grimorio" },
       { type: "spell", bonusKnown: 1 },
-    ];
+      { type: "castingAttrOverride", scope: "arcana", attr: "int" },
+    );
+  } else if (path === "bruxo") {
+    if (focus) grants.push({ type: "item", itemId: `arcana-foco:${focus}` });
+    grants.push({ type: "castingAttrOverride", scope: "arcana", attr: "cha" });
+  } else if (path === "feiticeiro") {
+    grants.push({ type: "castingAttrOverride", scope: "arcana", attr: "cha" });
   }
-  if (path === "bruxo" && focus) {
-    return [{ type: "item", itemId: `arcana-foco:${focus}` }];
-  }
-  return [];
+  return grants;
 }
 
 // ─── Item de Criação ──────────────────────────────────────────

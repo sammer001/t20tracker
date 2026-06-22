@@ -9,7 +9,7 @@
 //      situacional → exposto sem somar) e soma de resistências entre fontes.
 
 import { describe, it, expect } from "vitest";
-import { deriveCharacter, derivePoC, type DeriveInput, type ArmorPiece } from "./character";
+import { deriveCharacter, derivePoC, arcanePathGrants, type DeriveInput, type ArmorPiece } from "./character";
 import type { Grant } from "../../types/grants";
 
 function input(over: Partial<DeriveInput> = {}): DeriveInput {
@@ -293,5 +293,19 @@ describe("derivePoC (Anão + Acólito + Caminho do Mago)", () => {
     expect(typeof d.cd("int")).toBe("number");
     // Mago (resolvedChoices) concede uma magia extra conhecida
     expect(d.resolved.bonusSpellsKnown).toBeGreaterThanOrEqual(1);
+  });
+});
+
+// ─── Caminho do Arcanista — override de chave ────────────────────
+describe("caminho do Arcanista — override de chave", () => {
+  it("Bruxo emite castingAttrOverride arcana/Cha", () => {
+    expect(arcanePathGrants("bruxo")).toContainEqual({
+      type: "castingAttrOverride", scope: "arcana", attr: "cha",
+    });
+  });
+  it("Mago emite castingAttrOverride arcana/Int", () => {
+    expect(arcanePathGrants("mago")).toContainEqual({
+      type: "castingAttrOverride", scope: "arcana", attr: "int",
+    });
   });
 });
