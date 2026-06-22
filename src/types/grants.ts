@@ -42,7 +42,7 @@ export type Scaled = number | { base?: number; porNivel?: number; porPatamar?: n
 export type EntityQuery =
   | { entity: "power"; category?: string[] }
   | { entity: "item";  category?: string[]; weaponCategory?: "simples" | "marcial"; maxPrice?: number; tags?: string[] }
-  | { entity: "spell"; circle?: number; school?: string[] };
+  | { entity: "spell"; circle?: number; school?: string[]; tradition?: SpellTradition };
 
 // Alias de compatibilidade: o campo existente `query?: ChoiceQuery` segue compilando.
 export type ChoiceQuery = EntityQuery;

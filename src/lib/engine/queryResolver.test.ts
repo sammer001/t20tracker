@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { resolveEntityQuery, parsePriceTO } from "./queryResolver";
 import type { QueryCatalogs } from "./queryResolver";
+import { SPELLS } from "../constants/spells";
 
 // NOTE: The fixture uses category:"companion" and equipSlot:"companion" which
 // are not in ItemCategory / EquipSlot from items.ts (that's Task 2.1).
@@ -44,5 +45,19 @@ describe("resolveEntityQuery (item)", () => {
   });
   it("sem filtros retorna todos como grants 'item'", () => {
     expect(resolveEntityQuery({ entity: "item" }, cat)).toHaveLength(4);
+  });
+});
+
+describe("query de spell", () => {
+  it("filtra por círculo e tradição (inclui 'ambas')", () => {
+    const out = resolveEntityQuery(
+      { entity: "spell", circle: 1, tradition: "arcana" },
+      { items: {}, spells: SPELLS }
+    );
+    expect(out.length).toBeGreaterThan(0);
+    expect(out.every((g) => g.type === "spell")).toBe(true);
+    const ids = out.map((g) => (g as { spellId: string }).spellId);
+    const divinaPura = SPELLS.find((s) => s.tradition === "divina" && s.circle === 1);
+    if (divinaPura) expect(ids).not.toContain(divinaPura.id);
   });
 });

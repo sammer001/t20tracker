@@ -20,6 +20,7 @@ import type {
   PendingChoice,
 } from "../../types/grants";
 import type { Power } from "../../types/powers";
+import type { SpellDef } from "../constants/spells";
 import { resolveEntityQuery } from "./queryResolver";
 
 const ALL_ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
@@ -82,6 +83,7 @@ export interface ResolveContext {
   powerCatalog?: Power[];   // ← novo
   // Catálogo de itens para resolver query { entity: "item" } em choices.
   itemCatalog?: Record<string, import("../constants/items").CreationItemDef>;
+  spells?: SpellDef[];
 }
 
 function emptyResolved(): ResolvedGrants {
@@ -332,6 +334,7 @@ export function resolveGrants(
             queryOptions = resolveEntityQuery(g.query, {
               items: ctx.itemCatalog ?? {},
               powers: ctx.powerCatalog,
+              spells: ctx.spells,
             });
           }
           const allOptions = [...g.options, ...queryOptions];

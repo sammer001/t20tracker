@@ -7,6 +7,7 @@ import type { EntityQuery, Grant } from "../../types/grants";
 import type { CreationItemDef } from "../constants/items";
 import type { Power } from "../../types/powers";
 import type { SkillDef } from "../constants/skills";
+import type { SpellDef } from "../constants/spells";
 
 // ExtendedItemDef aceita todos os campos de CreationItemDef mais campos
 // opcionais que serão adicionados em tarefas futuras (tags, companion, etc.).
@@ -22,6 +23,7 @@ export interface QueryCatalogs {
   items: Record<string, ExtendedItemDef>;
   powers?: Power[];
   skills?: Record<string, SkillDef>;
+  spells?: SpellDef[];
 }
 
 // "50 TO" → 50; "1.500 TO" → 1500; "—"/vazio/não-numérico → 0 (sempre passa em maxPrice).
@@ -49,8 +51,13 @@ export function resolveEntityQuery(query: EntityQuery, catalogs: QueryCatalogs):
         .filter((p) => !query.category || query.category.includes(p.category))
         .map((p) => ({ type: "ability", abilityId: p.id }));
     }
-    case "spell":
-      // Reservado: nenhum consumidor ainda. Implementar quando houver.
-      return [];
+    case "spell": {
+      const spells = catalogs.spells ?? [];
+      return spells
+        .filter((s) => query.circle === undefined || s.circle === query.circle)
+        .filter((s) => !query.school || query.school.includes(s.school))
+        .filter((s) => !query.tradition || s.tradition === query.tradition || s.tradition === "ambas")
+        .map((s) => ({ type: "spell", spellId: s.id }));
+    }
   }
 }
