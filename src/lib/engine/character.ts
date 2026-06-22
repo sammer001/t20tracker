@@ -13,7 +13,7 @@
 
 import { useMemo } from "react";
 import type { Attributes, Race, Class, Item } from "../../types/index";
-import type { Grant, AttrKey, ResolvedChoices, PendingChoice } from "../../types/grants";
+import type { Grant, AttrKey, ResolvedChoices, PendingChoice, SpellTradition } from "../../types/grants";
 import type { Power } from "../../types/powers";
 import { ALL_POWERS } from "../data/powers";
 import type { DevotionState } from "../../types/devotion";
@@ -27,7 +27,7 @@ import { resolveRaceGrants, ANAO_GRANTS } from "../constants/raceGrants";
 import type { OriginDef } from "../constants/origins";
 import type { ArcanePath } from "../constants/classAbilities";
 import { getClassAbilities, CLASS_SPELL_TRADITIONS, classSlug } from "../constants/classAbilities";
-import { ALL_SCHOOLS } from "../constants/spells";
+import { ALL_SCHOOLS, SPELLS } from "../constants/spells";
 import {
   resolveGrants,
   maxPM,
@@ -166,6 +166,22 @@ function sumUniqueAttrMods(attrs: AttrKey[], modifiers: Attributes): number {
   return total;
 }
 
+// Resolve a chave de conjuração por tradição.
+// Precedência: override de fonte > default de classe > default de tradição.
+function resolveCastingKey(
+  resolved: ResolvedGrants,
+  classKey: AttrKey | undefined,
+  classTradition: SpellTradition | undefined
+): { arcana: AttrKey; divina: AttrKey } {
+  const key = { arcana: "int" as AttrKey, divina: DIVINE_KEY_ATTR as AttrKey };
+  if (classTradition && classKey) key[classTradition] = classKey;
+  for (const ov of resolved.castingAttrOverrides) {
+    if (ov.scope === "all") { key.arcana = ov.attr; key.divina = ov.attr; }
+    else key[ov.scope] = ov.attr;
+  }
+  return key;
+}
+
 // Peça de proteção equipada (armadura ou escudo).
 export interface ArmorPiece {
   defenseBonus: number;
@@ -192,6 +208,8 @@ export interface DeriveInput {
   // Parte E: progressão de magias da classe (círculo máx + conhecidas por nível).
   // Ausente → cai no maxCircle genérico por nível.
   spellProgression?: SpellProgression;
+  // Tradição de conjuração da classe primária (para a chave default por tradição).
+  classSpellTradition?: SpellTradition;
   // Catálogo de poderes injetado externamente (Tarefa 3): expandido em abilityDefs.
   powerCatalog?: Power[];
 }
@@ -223,8 +241,11 @@ export interface DerivedCharacter {
   size: Size;
   sizeModifier: number;       // mod de tamanho à Defesa/ataque
   cd: (attr: AttrKey) => number;
-  // Conjuração divina (Devoção): magias divinas usam SEMPRE Sabedoria como
-  // atributo-chave, independentemente da classe. divineCd já vem com WIS.
+  // Chave de conjuração resolvida por tradição (precedência no resolveCastingKey).
+  castingKeyAttr: { arcana: AttrKey; divina: AttrKey };
+  castingCd: { arcana: number; divina: number };
+  spellCastingAttr: Record<string, AttrKey>;   // override por magia (UI da lista)
+  // Aliases de compatibilidade (consumidores legados de Devoção).
   divineKeyAttr: AttrKey;
   divineCd: number;
   hasDivineSpellcasting: boolean;
@@ -252,6 +273,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     trainedSkills: input.trainedSkills,
     powerCatalog: input.powerCatalog,
     itemCatalog: CREATION_ITEMS,
+    spells: SPELLS,
   };
   const resolved = resolveGrants(input.grants, resolveCtx);
 
@@ -339,6 +361,8 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   condResolved.abilities.forEach((a) => resolved.abilities.add(a));
   resolved.grantedSpells.push(...condResolved.grantedSpells);
   resolved.bonusSpellsKnown += condResolved.bonusSpellsKnown;
+  resolved.castingAttrOverrides.push(...condResolved.castingAttrOverrides);
+  Object.assign(resolved.spellCastingAttr, condResolved.spellCastingAttr);
 
   // Perícias: floor(nível/2) + mod + treino − penalidades combinadas.
   // FOR/DES (exceto resistências) sofrem armadura + sobrecarga, somadas UMA vez.
@@ -388,6 +412,13 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // CD de habilidades: 10 + floor(nível/2) + mod(atributo).
   const cd = (attr: AttrKey) => 10 + Math.floor(input.level / 2) + modifiers[attr];
 
+  const castingKeyAttr = resolveCastingKey(
+    resolved,
+    input.spellProgression?.atributoChave,
+    input.classSpellTradition
+  );
+  const castingCd = { arcana: cd(castingKeyAttr.arcana), divina: cd(castingKeyAttr.divina) };
+
   return {
     baseAttributes,
     finalAttributes,
@@ -409,9 +440,11 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     size,
     sizeModifier: sizeData.defenseAtk,
     cd,
-    // Magia divina concedida pela Devoção → chave em Sabedoria.
-    divineKeyAttr: DIVINE_KEY_ATTR,
-    divineCd: cd(DIVINE_KEY_ATTR),
+    castingKeyAttr,
+    castingCd,
+    spellCastingAttr: resolved.spellCastingAttr,
+    divineKeyAttr: castingKeyAttr.divina,
+    divineCd: castingCd.divina,
     hasDivineSpellcasting: resolved.hasDivineSpellcasting,
     resistances: effectiveResistances,
     situationalBonuses,
@@ -521,6 +554,9 @@ export function useDerivedCharacter(): DerivedCharacter | null {
       size: sizeOfRace(character.race.name),
       // Parte E: progressão de magias do catálogo da classe (se houver).
       spellProgression: primaryClass ? getClassDef(primaryClass.name)?.magias : undefined,
+      classSpellTradition: primaryClass
+        ? CLASS_SPELL_TRADITIONS[classSlug(primaryClass.name)]?.[0]
+        : undefined,
       powerCatalog: ALL_POWERS,
     });
   }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, allTrained]);

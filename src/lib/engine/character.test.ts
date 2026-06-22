@@ -215,6 +215,39 @@ describe("bônus de atributo tipado consumido na ficha", () => {
   });
 });
 
+// ─── Atributo-chave de conjuração ────────────────────────────────
+describe("atributo-chave de conjuração", () => {
+  it("default: arcana=Int, divina=Wis sem override nem classe", () => {
+    const d = deriveCharacter(input());
+    expect(d.castingKeyAttr.arcana).toBe("int");
+    expect(d.castingKeyAttr.divina).toBe("wis");
+  });
+
+  it("default de classe define a chave da tradição arcana", () => {
+    const d = deriveCharacter(input({
+      spellProgression: { atributoChave: "cha", conhecidasPorNivel: {}, circuloMaxPorNivel: {} },
+      classSpellTradition: "arcana",
+    }));
+    expect(d.castingKeyAttr.arcana).toBe("cha");
+  });
+
+  it("castingAttrOverride arcana/Cha vence o default (simula Bruxo)", () => {
+    const d = deriveCharacter(input({
+      grants: [{ type: "castingAttrOverride", scope: "arcana", attr: "cha" }],
+    }));
+    expect(d.castingKeyAttr.arcana).toBe("cha");
+  });
+
+  it("castingCd usa o modificador do atributo resolvido", () => {
+    // base CHA 18 → mod +4; nível 1 → cd = 10 + 0 + 4 = 14
+    const d = deriveCharacter(input({
+      baseScores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 18 },
+      grants: [{ type: "castingAttrOverride", scope: "arcana", attr: "cha" }],
+    }));
+    expect(d.castingCd.arcana).toBe(14);
+  });
+});
+
 // ─── Integração de ponta a ponta (PoC do projeto) ───────────────
 describe("derivePoC (Anão + Acólito + Caminho do Mago)", () => {
   it("deriva sem erro e produz stats coerentes", () => {
