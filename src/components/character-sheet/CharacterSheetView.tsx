@@ -682,9 +682,12 @@ function SpellsBlock({
   const capacity = derived?.spellsKnown ?? getSpellBudget(primaryClass.name);
   const maxCircleVal = derived?.maxCircle ?? 1;
   const isDivine = !!derived?.hasDivineSpellcasting;
-  // Magia divina força chave = Sabedoria; senão a chave da classe.
-  const keyAttr: AttrKey = isDivine ? "wis" : primaryClass.primaryAttribute;
-  const cd = derived ? derived.cd(keyAttr) : 10 + Math.floor(level / 2);
+  const tradicao: "arcana" | "divina" = isDivine ? "divina" : "arcana";
+  // Chave vem do engine (override de fonte/magia já aplicado); fallback antes da derivação.
+  const keyAttr: AttrKey = derived
+    ? derived.castingKeyAttr[tradicao]
+    : (isDivine ? "wis" : primaryClass.primaryAttribute);
+  const cd = derived ? derived.castingCd[tradicao] : 10 + Math.floor(level / 2);
 
   // Agrupa por círculo (0 = truques, depois 1..5 ascendente).
   const byCircle = new Map<number, SpellDef[]>();
