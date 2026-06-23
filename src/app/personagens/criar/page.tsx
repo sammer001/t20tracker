@@ -2,6 +2,11 @@ import { prisma } from '@/lib/prisma';
 import { CharacterSheetLoader } from '@/components/character-sheet/CharacterSheetLoader';
 import type { RaceOption, ClassOption } from '@/lib/character/buildCharacter';
 
+// Catálogo (raças/classes) vem do banco a cada request — NÃO pré-renderizar no
+// build (o DB pode estar inacessível em build time). Ver nota sobre o pooler
+// IPv4 do Supabase para a conexão funcionar no runtime do Vercel.
+export const dynamic = 'force-dynamic';
+
 export default async function CriarPersonagemPage() {
   const [raceData, classData] = await Promise.all([
     prisma.race.findMany({

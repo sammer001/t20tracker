@@ -3,6 +3,9 @@ import { Carousel } from "@/components/site/Carousel";
 import { raceCard } from "@/lib/site/catalogCards";
 import type { RaceOption } from "@/lib/character/buildCharacter";
 
+// Catálogo de raças vem do banco por request — NÃO pré-renderizar no build.
+export const dynamic = 'force-dynamic';
+
 export default async function RacasPage() {
   const raceData = await prisma.race.findMany({
     where: { isActive: true },
