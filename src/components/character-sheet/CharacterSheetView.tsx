@@ -689,6 +689,18 @@ function SpellsBlock({
     : (isDivine ? "wis" : primaryClass.primaryAttribute);
   const cd = derived ? derived.castingCd[tradicao] : 10 + Math.floor(level / 2);
 
+  // CD por magia: override por-magia (spellCastingAttr, ex.: Luz@Cha do Suraggel,
+  // magia da Tatuagem Mística@Cha) vence; senão a chave da tradição da própria
+  // magia ("ambas" usa a tradição do conjurador).
+  const spellKeyAttr = (sp: SpellDef): AttrKey => {
+    const override = derived?.spellCastingAttr[sp.id];
+    if (override) return override;
+    const trad = sp.tradition === "ambas" ? tradicao : sp.tradition;
+    return derived ? derived.castingKeyAttr[trad] : keyAttr;
+  };
+  const spellCd = (sp: SpellDef): number =>
+    derived ? derived.cd(spellKeyAttr(sp)) : 10 + Math.floor(level / 2);
+
   // Agrupa por círculo (0 = truques, depois 1..5 ascendente).
   const byCircle = new Map<number, SpellDef[]>();
   for (const sp of known) {
@@ -720,7 +732,13 @@ function SpellsBlock({
             </h4>
             <div className="grid grid-cols-1 gap-2">
               {byCircle.get(circle)!.map((sp) => (
-                <SpellCard key={sp.id} spell={sp} />
+                <SpellCard
+                  key={sp.id}
+                  spell={sp}
+                  cd={spellCd(sp)}
+                  keyAttr={spellKeyAttr(sp)}
+                  overridden={!!derived?.spellCastingAttr[sp.id]}
+                />
               ))}
             </div>
           </div>
@@ -739,7 +757,17 @@ function HeaderStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SpellCard({ spell }: { spell: SpellDef }) {
+function SpellCard({
+  spell,
+  cd,
+  keyAttr,
+  overridden,
+}: {
+  spell: SpellDef;
+  cd: number;
+  keyAttr: AttrKey;
+  overridden: boolean;
+}) {
   const colors = SCHOOL_COLORS[spell.school];
   // Mesmo popover do passo de seleção (DRY): resumida sempre no card, detalhe
   // completo (mecânica + aprimoramentos) sob demanda por hover/ⓘ/teclado.
@@ -761,6 +789,10 @@ function SpellCard({ spell }: { spell: SpellDef }) {
         <div className="mt-1.5 flex items-center gap-3 text-[10px] font-sans text-inkSoft">
           <span>{spell.cost} PM</span>
           <span>{spell.circle === 0 ? "truque" : `${spell.circle}º círc.`}</span>
+          {/* CD por magia; mostra a chave quando ela difere da tradição (override). */}
+          <span className="tabular-nums">
+            CD {cd}{overridden ? ` · ${ATTR_ABBR[keyAttr]}` : ""}
+          </span>
         </div>
       </div>
     </SpellDetailPopover>
