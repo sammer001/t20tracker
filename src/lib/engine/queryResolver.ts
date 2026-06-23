@@ -57,7 +57,11 @@ export function resolveEntityQuery(query: EntityQuery, catalogs: QueryCatalogs):
         .filter((s) => query.circle === undefined || s.circle === query.circle)
         .filter((s) => !query.school || query.school.includes(s.school))
         .filter((s) => !query.tradition || s.tradition === query.tradition || s.tradition === "ambas")
-        .map((s) => ({ type: "spell", spellId: s.id }));
+        .map((s) => ({
+          type: "spell",
+          spellId: s.id,
+          ...(query.castingAttr ? { castingAttr: query.castingAttr } : {}),
+        }));
     }
   }
 }

@@ -60,4 +60,23 @@ describe("query de spell", () => {
     const divinaPura = SPELLS.find((s) => s.tradition === "divina" && s.circle === 1);
     if (divinaPura) expect(ids).not.toContain(divinaPura.id);
   });
+
+  it("propaga castingAttr para cada opção (Tatuagem Mística → Carisma)", () => {
+    const out = resolveEntityQuery(
+      { entity: "spell", circle: 1, tradition: "arcana", castingAttr: "cha" },
+      { items: {}, spells: SPELLS }
+    );
+    expect(out.length).toBeGreaterThan(0);
+    expect(
+      out.every((g) => g.type === "spell" && (g as { castingAttr?: string }).castingAttr === "cha")
+    ).toBe(true);
+  });
+
+  it("sem castingAttr, as opções não carregam o campo", () => {
+    const out = resolveEntityQuery(
+      { entity: "spell", circle: 1 },
+      { items: {}, spells: SPELLS }
+    );
+    expect(out.every((g) => !("castingAttr" in g))).toBe(true);
+  });
 });

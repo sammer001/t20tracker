@@ -30,6 +30,8 @@ import {
   type SpellProgression,
 } from "./grants";
 import type { Grant } from "../../types/grants";
+import { ABILITY_DEFS } from "../data/abilities";
+import { SPELLS } from "../constants/spells";
 
 const ctx = (over: Partial<ResolveContext> = {}): ResolveContext => ({
   level: 1,
@@ -583,6 +585,23 @@ describe("castingAttr (override por magia)", () => {
     expect(r.spellCastingAttr["luz"]).toBe("cha");
     expect(r.grantedSpells).toContain("luz");
     expect(r.divineSpells).toContain("luz"); // divine continua roteando a tradição
+  });
+});
+
+describe("tatuagem-mistica (Qareen)", () => {
+  it("concede choice de magia 1º círculo arcana, com castingAttr cha em cada opção", () => {
+    const r = resolveGrants(
+      [{ type: "ability", abilityId: "tatuagem-mistica" }],
+      ctx({ abilityDefs: ABILITY_DEFS, spells: SPELLS })
+    );
+    const pc = r.pendingChoices.find((p) => p.choiceId === "qareen-tatuagem-mistica");
+    expect(pc).toBeDefined();
+    expect(pc!.options.length).toBeGreaterThan(0);
+    expect(
+      pc!.options.every(
+        (o) => o.type === "spell" && (o as { castingAttr?: string }).castingAttr === "cha"
+      )
+    ).toBe(true);
   });
 });
 

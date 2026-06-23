@@ -254,11 +254,16 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
       grants:[],
       description:"Conforme sua ascendência, você recebe redução de 10 a um tipo de dano. Escolha uma:"
     }, 
-    "tatuagem-mistica":{ // Adicionar Grant spellChoice e adicionar aqui posteriormente.
+    "tatuagem-mistica":{
       id:"tatuagem-mistica",
       name:"Tatuagem Mística",
       type:"passive",
+      // Escolhe 1 magia arcana de 1º círculo (todas as escolas). castingAttr:"cha"
+      // gruda Carisma NA magia escolhida (multiclasse-safe). O "-1 PM ao reaprender"
+      // depende de level-up — fora do escopo atual.
       grants:[
+        { type:"choice", choiceId:"qareen-tatuagem-mistica", pick:1, options:[],
+          query:{ entity:"spell", circle:1, tradition:"arcana", castingAttr:"cha" } },
       ],
       description:"Você pode lançar uma magia de 1º circulo a sua escolha (atributo-chave Carisma). Caso aprenda novamente essa magia, seu custo diminui em -1 PM."
     },

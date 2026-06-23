@@ -42,7 +42,10 @@ export type Scaled = number | { base?: number; porNivel?: number; porPatamar?: n
 export type EntityQuery =
   | { entity: "power"; category?: string[] }
   | { entity: "item";  category?: string[]; weaponCategory?: "simples" | "marcial"; maxPrice?: number; tags?: string[] }
-  | { entity: "spell"; circle?: number; school?: string[]; tradition?: SpellTradition };
+  // castingAttr: quando presente, é grudado em CADA opção de magia resultante
+  // (ex.: Tatuagem Mística do Qareen → magia escolhida conjurada com Carisma),
+  // tornando o override por-magia — multiclasse-safe (não mexe na chave da classe).
+  | { entity: "spell"; circle?: number; school?: string[]; tradition?: SpellTradition; castingAttr?: AttrKey };
 
 // Alias de compatibilidade: o campo existente `query?: ChoiceQuery` segue compilando.
 export type ChoiceQuery = EntityQuery;
