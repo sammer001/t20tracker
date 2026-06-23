@@ -251,9 +251,23 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
       id:"resistencia-elemental",
       name:"Resistência Elemental",
       type:"passive",
-      grants:[],
+      // Escolhe 1 elemento → redução 10 ao tipo de dano correspondente.
+      // Mapeamento elemento→dano segue o fonte-elemental do Golem (água=frio,
+      // ar=trovão, fogo=fogo, terra=ácido) + luz/trevas. Strings PT sem acento
+      // (convenção do mock); reconciliar com "thunder" de grantedPowers quando
+      // o sistema de dano/resistência for ligado.
+      grants:[
+        { type:"choice", choiceId:"qareen-resistencia-elemental", pick:1, options:[
+          { type:"resistance", damageType:"fogo", value:10 },
+          { type:"resistance", damageType:"frio", value:10 },
+          { type:"resistance", damageType:"acido", value:10 },
+          { type:"resistance", damageType:"trovao", value:10 },
+          { type:"resistance", damageType:"luz", value:10 },
+          { type:"resistance", damageType:"trevas", value:10 },
+        ] },
+      ],
       description:"Conforme sua ascendência, você recebe redução de 10 a um tipo de dano. Escolha uma:"
-    }, 
+    },
     "tatuagem-mistica":{
       id:"tatuagem-mistica",
       name:"Tatuagem Mística",

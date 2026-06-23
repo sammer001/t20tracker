@@ -605,6 +605,21 @@ describe("tatuagem-mistica (Qareen)", () => {
   });
 });
 
+describe("resistencia-elemental (Qareen)", () => {
+  it("oferece escolha de 1 entre 6 resistências elementais de valor 10", () => {
+    const r = resolveGrants(
+      [{ type: "ability", abilityId: "resistencia-elemental" }],
+      ctx({ abilityDefs: ABILITY_DEFS })
+    );
+    const pc = r.pendingChoices.find((p) => p.choiceId === "qareen-resistencia-elemental");
+    expect(pc).toBeDefined();
+    expect(pc!.options).toHaveLength(6);
+    expect(pc!.options.every((o) => o.type === "resistance" && o.value === 10)).toBe(true);
+    const types = pc!.options.map((o) => (o as { damageType: string }).damageType);
+    expect(types).toEqual(["fogo", "frio", "acido", "trovao", "luz", "trevas"]);
+  });
+});
+
 describe("stacking por bonusType (Fase 4)", () => {
   it("collapseTyped soma os máximos por tipo", () => {
     expect(collapseTyped({ parceiro: 2, magia: 1 })).toBe(3);
