@@ -70,6 +70,24 @@ export interface Attributes {
 
 export type AttributeKey = keyof Attributes;
 
+export type CreatureType =
+  | "Humanoide"
+  | "Monstro"
+  | "Construto"
+  | "Morto-Vivo"
+  | "Espírito"
+  | "Planta"
+  | "Animal"
+  | "Aberração";
+
+export type SizeCategory =
+  | "Minúsculo"
+  | "Pequeno"
+  | "Médio"
+  | "Grande"
+  | "Enorme"
+  | "Colossal";
+
 export const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
   str: "Força",
   dex: "Destreza",
@@ -95,6 +113,8 @@ export interface Race {
   flexibleAttrCount: number;
   restrictedAttrs: AttributeKey[];
   supplementSource: string;
+  creatureType: CreatureType;
+  size: SizeCategory;
 }
 
 export interface SpecialAbility {

@@ -13,23 +13,21 @@
 
 import { useMemo } from "react";
 import type { Attributes, Race, Class, Item } from "../../types/index";
-import type { Grant, AttrKey, ResolvedChoices, PendingChoice } from "../../types/grants";
+import type { Grant, AttrKey, ResolvedChoices, PendingChoice, SpellTradition } from "../../types/grants";
+import type { Power } from "../../types/powers";
+import { ALL_POWERS } from "../data/powers";
 import type { DevotionState } from "../../types/devotion";
 import { getModifier } from "../utils/character-calculator";
 import { SKILLS, RESISTANCE_SKILLS, skillTakesArmorPenalty } from "../constants/skills";
-import type { ArmorCategory } from "../constants/items";
+import type { ArmorCategory, CreationItemDef } from "../constants/items";
+import { CREATION_ITEMS } from "../constants/items";
 import { type Size, SIZE_MODIFIER, sizeOfRace } from "../constants/sizes";
 import { ORIGIN_BY_ID } from "../constants/origins";
-import { getRaceGrants } from "../constants/raceGrants";
-import {
-  raceGrants,
-  classGrants,
-  originGrants,
-  itemGrants,
-  arcanePathGrants,
-  proficiencyGrants,
-} from "./sources";
-import { ANAO_GRANTS } from "../constants/raceGrants";
+import { resolveRaceGrants, ANAO_GRANTS } from "../constants/raceGrants";
+import type { OriginDef } from "../constants/origins";
+import type { ArcanePath } from "../constants/classAbilities";
+import { getClassAbilities, CLASS_SPELL_TRADITIONS, classSlug } from "../constants/classAbilities";
+import { ALL_SCHOOLS, SPELLS } from "../constants/spells";
 import {
   resolveGrants,
   maxPM,
@@ -37,6 +35,7 @@ import {
   skillBonus,
   classMaxCircle,
   classSpellsKnown,
+  collapseTyped,
   type SpellProgression,
 } from "./grants";
 import type { ResolvedGrants } from "./grants";
@@ -53,6 +52,103 @@ import {
   DIVINE_KEY_ATTR,
 } from "./devotion";
 import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
+
+// ============================================================
+// ADAPTADORES DE FONTES → Grant[] (inlined from sources.ts)
+// ============================================================
+
+// ─── Classe ───────────────────────────────────────────────────
+export function classGrants(cls: Class): Grant[] {
+  const grants: Grant[] = [];
+
+  for (const profId of cls.proficiencies) {
+    grants.push({ type: "proficiency", proficiencyId: profId });
+  }
+
+  for (const ability of getClassAbilities(cls.name)) {
+    if (ability.choiceType === "arcane-path") {
+      grants.push({
+        type: "choice",
+        choiceId: ability.id,
+        pick: 1,
+        options: (ability.choiceOptions ?? []).map((opt) => ({
+          type: "ability",
+          abilityId: `${ability.id}:${opt.value}`,
+        })),
+      });
+    } else if (ability.choiceType === "spell-schools") {
+      grants.push({
+        type: "choice",
+        choiceId: ability.id,
+        pick: ability.schoolPick ?? 3,
+        options: ALL_SCHOOLS.map((school) => ({
+          type: "spellAccess",
+          traditions: ability.spellTraditions ?? ["arcana"],
+          schools: [school],
+        })),
+      });
+    } else {
+      grants.push({ type: "ability", abilityId: ability.id });
+    }
+  }
+
+  const directTraditions = CLASS_SPELL_TRADITIONS[classSlug(cls.name)];
+  if (directTraditions) {
+    grants.push({ type: "spellAccess", traditions: directTraditions });
+  }
+
+  return grants;
+}
+
+// ─── Origem ───────────────────────────────────────────────────
+export function originGrants(origin: OriginDef): Grant[] {
+  const grants: Grant[] = [...(origin.grants ?? [])];
+  for (const itemName of origin.grantedItems) {
+    grants.push({ type: "item", itemId: itemName });
+  }
+  return grants;
+}
+
+// ─── Item ─────────────────────────────────────────────────────
+export function itemGrants(item: Item): Grant[] {
+  const grants: Grant[] = [];
+  const bonuses: [AttrKey, number][] = [
+    ["str", item.strBonus], ["dex", item.dexBonus], ["con", item.conBonus],
+    ["int", item.intBonus], ["wis", item.wisBonus], ["cha", item.chaBonus],
+  ];
+  for (const [attr, value] of bonuses) {
+    if (value !== 0) grants.push({ type: "attribute", attr, value });
+  }
+  return grants;
+}
+
+// ─── Caminho do Arcanista ─────────────────────────────────────
+export function arcanePathGrants(path: ArcanePath, focus?: string): Grant[] {
+  const grants: Grant[] = [];
+  if (path === "mago") {
+    grants.push(
+      { type: "item", itemId: "arcana-grimorio" },
+      { type: "spell", bonusKnown: 1 },
+      { type: "castingAttrOverride", scope: "arcana", attr: "int" },
+    );
+  } else if (path === "bruxo") {
+    if (focus) grants.push({ type: "item", itemId: `arcana-foco:${focus}` });
+    grants.push({ type: "castingAttrOverride", scope: "arcana", attr: "cha" });
+  } else if (path === "feiticeiro") {
+    grants.push({ type: "castingAttrOverride", scope: "arcana", attr: "cha" });
+  }
+  return grants;
+}
+
+// ─── Item de Criação ──────────────────────────────────────────
+export function creationItemGrants(def: CreationItemDef): Grant[] {
+  return def.grants ?? [];
+}
+
+// ─── Helper: proficiências soltas → grants ────────────────────
+export function proficiencyGrants(ids: string[]): Grant[] {
+  return ids.map((proficiencyId) => ({ type: "proficiency", proficiencyId }));
+}
 
 const ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
 
@@ -74,6 +170,22 @@ function sumUniqueAttrMods(attrs: AttrKey[], modifiers: Attributes): number {
   return total;
 }
 
+// Resolve a chave de conjuração por tradição.
+// Precedência: override de fonte > default de classe > default de tradição.
+function resolveCastingKey(
+  resolved: ResolvedGrants,
+  classKey: AttrKey | undefined,
+  classTradition: SpellTradition | undefined
+): { arcana: AttrKey; divina: AttrKey } {
+  const key = { arcana: "int" as AttrKey, divina: DIVINE_KEY_ATTR as AttrKey };
+  if (classTradition && classKey) key[classTradition] = classKey;
+  for (const ov of resolved.castingAttrOverrides) {
+    if (ov.scope === "all") { key.arcana = ov.attr; key.divina = ov.attr; }
+    else key[ov.scope] = ov.attr;
+  }
+  return key;
+}
+
 // Peça de proteção equipada (armadura ou escudo).
 export interface ArmorPiece {
   defenseBonus: number;
@@ -90,7 +202,7 @@ export interface DeriveInput {
   grants: Grant[];                        // de todas as fontes
   resolvedChoices: ResolvedChoices;
   trainedSkills: Set<string>;
-  inventory: { spaces?: number }[];       // mochila + equipados
+  inventory: { spaces?: number; category?: string }[];   // mochila + equipados
   tibares: number;                        // 1000 Tibares = 1 espaço
   hasMochila: boolean;                    // Mochila de Aventureiro → +2 carga
   // Armadura/escudo equipados (mecânica T20). null/ausente = nenhum.
@@ -100,6 +212,10 @@ export interface DeriveInput {
   // Parte E: progressão de magias da classe (círculo máx + conhecidas por nível).
   // Ausente → cai no maxCircle genérico por nível.
   spellProgression?: SpellProgression;
+  // Tradição de conjuração da classe primária (para a chave default por tradição).
+  classSpellTradition?: SpellTradition;
+  // Catálogo de poderes injetado externamente (Tarefa 3): expandido em abilityDefs.
+  powerCatalog?: Power[];
 }
 
 export interface DerivedCharacter {
@@ -129,8 +245,11 @@ export interface DerivedCharacter {
   size: Size;
   sizeModifier: number;       // mod de tamanho à Defesa/ataque
   cd: (attr: AttrKey) => number;
-  // Conjuração divina (Devoção): magias divinas usam SEMPRE Sabedoria como
-  // atributo-chave, independentemente da classe. divineCd já vem com WIS.
+  // Chave de conjuração resolvida por tradição (precedência no resolveCastingKey).
+  castingKeyAttr: { arcana: AttrKey; divina: AttrKey };
+  castingCd: { arcana: number; divina: number };
+  spellCastingAttr: Record<string, AttrKey>;   // override por magia (UI da lista)
+  // Aliases de compatibilidade (consumidores legados de Devoção).
   divineKeyAttr: AttrKey;
   divineCd: number;
   hasDivineSpellcasting: boolean;
@@ -148,11 +267,17 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // (1→2) base em modificadores T20, depois soma dos grants 'attribute'.
   // abilityDefs → expansão recursiva de `ability` (Parte A); trainedSkills →
   // filtragem de colisão de perícia em choices (Parte F).
+  const powerAbilityDefs = Object.fromEntries(
+    (input.powerCatalog ?? []).map((p) => [p.id, { grants: p.grants }])
+  );
   const resolveCtx = {
     level: input.level,
     resolvedChoices: input.resolvedChoices,
-    abilityDefs: ABILITY_DEFS,
+    abilityDefs: { ...ABILITY_DEFS, ...powerAbilityDefs },
     trainedSkills: input.trainedSkills,
+    powerCatalog: input.powerCatalog,
+    itemCatalog: CREATION_ITEMS,
+    spells: SPELLS,
   };
   const resolved = resolveGrants(input.grants, resolveCtx);
 
@@ -160,7 +285,8 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const finalAttributes = {} as Attributes;
   for (const a of ATTRS) {
     baseAttributes[a] = getModifier(input.baseScores[a]);
-    finalAttributes[a] = baseAttributes[a] + (resolved.attributes[a] ?? 0);
+    finalAttributes[a] = baseAttributes[a] + (resolved.attributes[a] ?? 0)
+      + collapseTyped(resolved.typedBonuses.attribute[a] ?? {});
   }
   // (3) Em T20 o atributo final É o modificador.
   const modifiers: Attributes = { ...finalAttributes };
@@ -175,7 +301,10 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const maxLoadBase = 10 + 2 * modifiers.str + (input.hasMochila ? 2 : 0);
   const maxLoad = Math.floor(maxLoadBase * sizeData.loadFactor);
   const maxLoadCeiling = 2 * maxLoad;
-  const spacesUsed = input.inventory.reduce((sum, it) => sum + itemSpaces(it), 0);
+  const CARRIED_OUTSIDE = new Set(["companion", "mount", "vehicle"]);
+  const spacesUsed = input.inventory
+    .filter((it) => !CARRIED_OUTSIDE.has(it.category ?? ""))
+    .reduce((sum, it) => sum + itemSpaces(it), 0);
   const currentLoad = spacesUsed + Math.floor(input.tibares / 1000);
   const overloaded = currentLoad > maxLoad;
   // Penalidade de sobrecarga — coexiste com a de armadura (somadas UMA vez).
@@ -217,7 +346,9 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   }
   // Resolve os grants condicionais ativos pelo MESMO motor (nível/escolhas/abilities).
   const condResolved = resolveGrants(activeConditionalGrants, resolveCtx);
-  const effectiveDefenseBonus = resolved.defenseBonus + condResolved.defenseBonus;
+  const effectiveDefenseBonus =
+    resolved.defenseBonus + condResolved.defenseBonus +
+    collapseTyped(resolved.typedBonuses.defense) + collapseTyped(condResolved.typedBonuses.defense);
   const effectiveResistances: Record<string, number> = { ...resolved.resistances };
   for (const [dmg, val] of Object.entries(condResolved.resistances)) {
     effectiveResistances[dmg] = (effectiveResistances[dmg] ?? 0) + val;
@@ -234,6 +365,8 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   condResolved.abilities.forEach((a) => resolved.abilities.add(a));
   resolved.grantedSpells.push(...condResolved.grantedSpells);
   resolved.bonusSpellsKnown += condResolved.bonusSpellsKnown;
+  resolved.castingAttrOverrides.push(...condResolved.castingAttrOverrides);
+  Object.assign(resolved.spellCastingAttr, condResolved.spellCastingAttr);
 
   // Perícias: floor(nível/2) + mod + treino − penalidades combinadas.
   // FOR/DES (exceto resistências) sofrem armadura + sobrecarga, somadas UMA vez.
@@ -249,6 +382,10 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     if (skillTakesArmorPenalty(sk) && !isResistance) mod -= strDexPenalty;
     // Reflexos (resistência) só é penalizado quando não-proficiente.
     if (sk.name === "Reflexos" && !armorProficient) mod -= armorPenalty;
+    // Fase 4: bônus numéricos de perícia — flat (untyped, somam) + tipados (max por tipo).
+    // Nota: consumimos apenas `resolved` (não `condResolved`) para bônus de perícia;
+    // skillBonus condicional não é usado por nenhum grant atual (trabalho futuro).
+    mod += (resolved.skillBonusFlat[sk.name] ?? 0) + collapseTyped(resolved.typedBonuses.skill[sk.name] ?? {});
     skillModifiers[sk.name] = mod;
   }
 
@@ -279,6 +416,13 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // CD de habilidades: 10 + floor(nível/2) + mod(atributo).
   const cd = (attr: AttrKey) => 10 + Math.floor(input.level / 2) + modifiers[attr];
 
+  const castingKeyAttr = resolveCastingKey(
+    resolved,
+    input.spellProgression?.atributoChave,
+    input.classSpellTradition
+  );
+  const castingCd = { arcana: cd(castingKeyAttr.arcana), divina: cd(castingKeyAttr.divina) };
+
   return {
     baseAttributes,
     finalAttributes,
@@ -300,9 +444,11 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     size,
     sizeModifier: sizeData.defenseAtk,
     cd,
-    // Magia divina concedida pela Devoção → chave em Sabedoria.
-    divineKeyAttr: DIVINE_KEY_ATTR,
-    divineCd: cd(DIVINE_KEY_ATTR),
+    castingKeyAttr,
+    castingCd,
+    spellCastingAttr: resolved.spellCastingAttr,
+    divineKeyAttr: castingKeyAttr.divina,
+    divineCd: castingCd.divina,
     hasDivineSpellcasting: resolved.hasDivineSpellcasting,
     resistances: effectiveResistances,
     situationalBonuses,
@@ -317,6 +463,7 @@ export function collectGrants(args: {
   primaryClass?: Class;
   originId?: string | null;
   equippedItems?: Item[];
+  equippedCreationItems?: CreationItemDef[];
   // Devoção é uma fonte como as outras: entra na mesma fila de grants.
   devotion?: DevotionState | null;
   hasHolySymbol?: boolean;
@@ -325,7 +472,7 @@ export function collectGrants(args: {
 
   if (args.race) {
     // PoC: Anão usa o contrato rico migrado; demais caem no adaptador genérico.
-    grants.push(...(getRaceGrants(args.race.name) ?? raceGrants(args.race)));
+    grants.push(...resolveRaceGrants(args.race));
   }
   if (args.primaryClass) grants.push(...classGrants(args.primaryClass));
   if (args.originId) {
@@ -333,6 +480,7 @@ export function collectGrants(args: {
     if (origin) grants.push(...originGrants(origin));
   }
   for (const it of args.equippedItems ?? []) grants.push(...itemGrants(it));
+  for (const def of args.equippedCreationItems ?? []) grants.push(...creationItemGrants(def));
 
   // Devoção: poderes concedidos só valem com símbolo sagrado (a regra de
   // gating vive em devotionGrants); +2 PM/patamar do "Bem" independe dele.
@@ -370,6 +518,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
       primaryClass,
       originId: origin,
       equippedItems: equippedDomain,
+      equippedCreationItems: Object.values(equippedItems).filter(Boolean) as CreationItemDef[],
       devotion,
       hasHolySymbol: holySymbol,
     });
@@ -409,6 +558,10 @@ export function useDerivedCharacter(): DerivedCharacter | null {
       size: sizeOfRace(character.race.name),
       // Parte E: progressão de magias do catálogo da classe (se houver).
       spellProgression: primaryClass ? getClassDef(primaryClass.name)?.magias : undefined,
+      classSpellTradition: primaryClass
+        ? CLASS_SPELL_TRADITIONS[classSlug(primaryClass.name)]?.[0]
+        : undefined,
+      powerCatalog: ALL_POWERS,
     });
   }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, allTrained]);
 }

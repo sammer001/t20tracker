@@ -9,8 +9,9 @@
 // classe, normalizado para um slug sem acentos.
 
 import type { EquipSlot } from "./items";
+import type { SpellTradition } from "../../types/grants";
 
-export type AbilityChoiceType = "text" | "skills" | "arcane-path";
+export type AbilityChoiceType = "text" | "skills" | "arcane-path" | "spell-schools";
 
 export type ArcanePath = "bruxo" | "mago" | "feiticeiro";
 
@@ -55,63 +56,13 @@ export interface Ability {
   choiceOptions?: AbilityChoiceOption[];
   // Para choiceType "skills": quantas perícias treinadas escolher.
   maxSkillChoices?: number;
+  // Para choiceType "spell-schools": tradições concedidas e nº de escolas.
+  spellTraditions?: SpellTradition[];
+  schoolPick?: number;
 }
 
 // ─── Mapa: slug da classe → habilidades iniciais ──────────────
 export const CLASS_ABILITIES: Record<string, Ability[]> = {
-  guerreiro: [
-    {
-      id: "guerreiro-ataque-especial",
-      name: "Ataque Especial",
-      description:
-        "Ao fazer um ataque corpo a corpo, você pode canalizar energia para um golpe mais preciso ou brutal. Gaste 1 PM para receber, à sua escolha, +2 na rolagem de acerto OU +2 na rolagem de dano deste ataque.",
-      pmCost: 1,
-    },
-    {
-      id: "guerreiro-aparar",
-      name: "Aparar",
-      description:
-        "Quando é alvo de um ataque corpo a corpo, você pode gastar 1 PM para somar seu bônus de ataque à sua Defesa contra aquele golpe, desviando a lâmina com a própria arma.",
-      pmCost: 1,
-    },
-  ],
-
-  barbaro: [
-    {
-      id:"furia",
-      name:"Fúria",
-      description:"Você pode gastar 2 PM para invocar uma fúria selvagem.\nVocê recebe +2 em testes de ataque e rolagens de dano corpo a corpo, mas não pode fazer nenhuma ação que exija calma e concentração (Como usar a pericia Furtividade ou lançar magias).\nA cada cinco níveis pode gastar +1 PM para aumentar o bônus em +1.\nA Fúria termina se, ao fim da rodada, você não tiver atacado nem sido alvo de um efeito (ataque, habilidade, magia...) hostil.",
-      pmCost:2,
-    },
-  ],
-  bardo: [],
-  bucaneiro: [],
-  cacador: [],
-  cavaleiro: [],
-  druida:[],
-  inventor:[],
-  lutador:[],
-  nobre:[],
-  paladino:[],
-
-  ladino: [
-    {
-      id: "ladino-ataque-furtivo",
-      name: "Ataque Furtivo",
-      description:
-        "Quando acerta um ataque contra um alvo desprevenido, ou enquanto estiver flanqueando, você causa +1d6 de dano. O dado aumenta conforme você sobe de nível.",
-      // Passiva — sem custo de PM e sem sub-escolha.
-    },
-    {
-      id: "ladino-especialista",
-      name: "Especialista",
-      description:
-        "Anos de prática refinaram seus talentos. Escolha duas perícias em que você já seja treinado: você recebe +2 em cada uma delas.",
-      hasChoices: true,
-      choiceType: "skills",
-      maxSkillChoices: 2,
-    },
-  ],
 
   arcanista: [
     {
@@ -143,6 +94,99 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
       ],
     },
   ],
+  
+  barbaro: [
+    {
+      id:"furia",
+      name:"Fúria",
+      description:"Você pode gastar 2 PM para invocar uma fúria selvagem.\nVocê recebe +2 em testes de ataque e rolagens de dano corpo a corpo, mas não pode fazer nenhuma ação que exija calma e concentração (Como usar a pericia Furtividade ou lançar magias).\nA cada cinco níveis pode gastar +1 PM para aumentar o bônus em +1.\nA Fúria termina se, ao fim da rodada, você não tiver atacado nem sido alvo de um efeito (ataque, habilidade, magia...) hostil.",
+      pmCost:2,
+    },
+  ],
+
+  bardo: [
+    {
+      id: "bardo-escolas",
+      name: "Magias",
+      description:
+        "Escolha três escolas de magia. Uma vez feita, essa escolha não pode ser mudada. Você pode lançar magias arcanas de 1º círculo que pertençam a essas escolas. À medida que sobe de nível, pode lançar magias de círculos maiores.",
+      hasChoices: true,
+      choiceType: "spell-schools",
+      schoolPick: 3,
+      spellTraditions: ["arcana"],
+    },
+  ],
+
+  bucaneiro: [],
+
+
+  cacador: [],
+
+  cavaleiro: [],
+
+  druida: [
+    {
+      id: "druida-escolas",
+      name: "Magias",
+      description:
+        "Escolha três escolas de magia. Uma vez feita, essa escolha não pode ser mudada. Você pode lançar magias arcanas e divinas de 1º círculo que pertençam a essas escolas. À medida que sobe de nível, pode lançar magias de círculos maiores.",
+      hasChoices: true,
+      choiceType: "spell-schools",
+      schoolPick: 3,
+      spellTraditions: ["arcana", "divina"],
+    },
+  ],
+
+  guerreiro: [
+    {
+      id: "guerreiro-ataque-especial",
+      name: "Ataque Especial",
+      description:
+        "Ao fazer um ataque corpo a corpo, você pode canalizar energia para um golpe mais preciso ou brutal. Gaste 1 PM para receber, à sua escolha, +2 na rolagem de acerto OU +2 na rolagem de dano deste ataque.",
+      pmCost: 1,
+    },
+    {
+      id: "guerreiro-aparar",
+      name: "Aparar",
+      description:
+        "Quando é alvo de um ataque corpo a corpo, você pode gastar 1 PM para somar seu bônus de ataque à sua Defesa contra aquele golpe, desviando a lâmina com a própria arma.",
+      pmCost: 1,
+    },
+  ],
+  inventor:[],
+
+  lutador:[],
+
+  ladino: [
+    {
+      id: "ladino-ataque-furtivo",
+      name: "Ataque Furtivo",
+      description:
+        "Quando acerta um ataque contra um alvo desprevenido, ou enquanto estiver flanqueando, você causa +1d6 de dano. O dado aumenta conforme você sobe de nível.",
+      // Passiva — sem custo de PM e sem sub-escolha.
+    },
+    {
+      id: "ladino-especialista",
+      name: "Especialista",
+      description:
+        "Anos de prática refinaram seus talentos. Escolha duas perícias em que você já seja treinado: você recebe +2 em cada uma delas.",
+      hasChoices: true,
+      choiceType: "skills",
+      maxSkillChoices: 2,
+    },
+  ],
+  nobre:[],
+
+  paladino:[],
+  
+};
+
+// ─── Acesso direto a tradição (sem escolha de escolas) ─────────
+// Conjuradores cujo acesso é a lista INTEIRA de uma tradição.
+// (Bardo/Druida NÃO entram: o acesso deles flui pelo choice de escolas.)
+export const CLASS_SPELL_TRADITIONS: Record<string, SpellTradition[]> = {
+  clerigo: ["divina"],
+  arcanista: ["arcana"],
 };
 
 // ─── Sub-escolhas do Caminho do Arcanista (opções mockadas) ───

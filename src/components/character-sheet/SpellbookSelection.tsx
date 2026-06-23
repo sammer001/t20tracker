@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useCharacterStore } from "../../store/character-store";
 import {
   SPELLS,
@@ -12,6 +12,9 @@ import {
 import type { SpellDef, SpellSchool } from "../../lib/constants/spells";
 import { maxCircle } from "../../lib/engine/grants";
 import { SpellDetailPopover, SpellDetailHint } from "./SpellDetailPopover";
+import { useDerivedCharacter } from "../../lib/engine/character";
+import { canLearnSpell, shouldFallbackToFullList } from "../../lib/engine/spellAccess";
+import { getClassAbilities } from "../../lib/constants/classAbilities";
 
 interface SpellbookSelectionProps {
   onConfirm: () => void;
@@ -37,6 +40,38 @@ export function SpellbookSelection({ onConfirm }: SpellbookSelectionProps) {
   const isMaxed      = knownCount >= budget;
   const isComplete   = knownCount === budget;
 
+  // ── Regras de acesso derivadas (tradição × escolas) ──
+  const derived = useDerivedCharacter();
+  const accessRules = derived?.resolved.spellAccessRules ?? [];
+
+  // Guarda defensiva: classe tem escolha de escolas ainda não selada?
+  const classAbilitiesChoices = useCharacterStore((s) => s.classAbilitiesChoices);
+  const schoolsAbility = getClassAbilities(primaryClass?.name ?? "").find(
+    (a) => a.choiceType === "spell-schools"
+  );
+  const schoolsPending =
+    !!schoolsAbility && !classAbilitiesChoices[schoolsAbility.id]?.isFinalized;
+
+  // Compat: conjurador de classe não migrada (sem regras) → lista inteira + warn.
+  const useFallback = shouldFallbackToFullList(accessRules, baseBudget > 0);
+  useEffect(() => {
+    if (useFallback) {
+      console.warn(
+        `[spellAccess] ${primaryClass?.name}: conjurador sem regras de acesso — exibindo lista completa (classe não migrada).`
+      );
+    }
+  }, [useFallback, primaryClass?.name]);
+
+  // Escolas permitidas: união das regras (regra sem schools = todas).
+  const allowedSchools: SpellSchool[] = useMemo(() => {
+    if (useFallback || accessRules.some((r) => !r.schools || r.schools.length === 0)) {
+      return [...ALL_SCHOOLS];
+    }
+    const set = new Set<string>();
+    for (const r of accessRules) for (const s of r.schools ?? []) set.add(s);
+    return ALL_SCHOOLS.filter((s) => set.has(s));
+  }, [accessRules, useFallback]);
+
   function toggleSchool(school: SpellSchool) {
     setActiveSchools((prev) =>
       prev.includes(school) ? prev.filter((s) => s !== school) : [...prev, school]
@@ -45,17 +80,36 @@ export function SpellbookSelection({ onConfirm }: SpellbookSelectionProps) {
 
   const visibleSpells = useMemo(
     () =>
-      // Trava mandatória de círculo ANTES de qualquer filtro de UI:
-      // magias acima do círculo permitido no nível atual nunca aparecem.
-      SPELLS.filter((s) => s.circle <= maxAllowedCircle).filter((s) => {
+      SPELLS.filter((s) =>
+        useFallback
+          ? s.circle <= maxAllowedCircle
+          : canLearnSpell(s, accessRules, character?.level ?? 1)
+      ).filter((s) => {
         if (s.circle !== circle) return false;
         if (activeSchools.length > 0 && !activeSchools.includes(s.school)) return false;
         return true;
       }),
-    [circle, activeSchools, maxAllowedCircle]
+    [circle, activeSchools, maxAllowedCircle, accessRules, useFallback, character?.level]
   );
 
   if (!character || !primaryClass) return null;
+
+  // Estado teoricamente impossível (o wizard sela as escolas antes deste passo),
+  // mas defensivo: melhor um aviso claro do que uma lista vazia muda.
+  if (schoolsPending) {
+    return (
+      <div className="min-h-screen bg-canvas text-ink font-serif px-4 py-12">
+        <div className="max-w-xl mx-auto text-center bg-canvas border border-line rounded-xl p-8">
+          <p className="text-2xl mb-2">✦</p>
+          <p className="font-bold text-brand mb-1">Escolas de magia pendentes</p>
+          <p className="text-sm font-sans text-inkSoft">
+            Volte ao passo <span className="font-semibold">Habilidades de Classe</span> e
+            finalize a escolha das escolas de magia antes de montar o grimório.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-canvas text-ink font-serif px-4 py-12">
@@ -148,7 +202,7 @@ export function SpellbookSelection({ onConfirm }: SpellbookSelectionProps) {
               Escola
             </span>
             <div className="flex flex-wrap gap-1.5">
-              {ALL_SCHOOLS.map((school) => {
+              {allowedSchools.map((school) => {
                 const isActive = activeSchools.includes(school);
                 const colors   = SCHOOL_COLORS[school];
                 return (
@@ -304,6 +358,9 @@ function SpellCard({
           {isKnown && (
             <span className="text-ok text-xs leading-none font-bold">✓</span>
           )}
+          <span className="text-[9px] font-sans text-inkSoft bg-canvas/70 border border-line px-1.5 py-0.5 rounded capitalize">
+            {spell.tradition}
+          </span>
           <span className="text-[9px] font-sans text-inkSoft bg-canvas/70 border border-line px-1.5 py-0.5 rounded">
             {spell.circle}º círc.
           </span>

@@ -15,9 +15,13 @@ import type {
   SenseKind,
   MovementMode,
   WeaponCategory,
+  SpellTradition,
   ResolvedChoices,
   PendingChoice,
 } from "../../types/grants";
+import type { Power } from "../../types/powers";
+import type { SpellDef } from "../constants/spells";
+import { resolveEntityQuery } from "./queryResolver";
 
 const ALL_ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
 
@@ -35,12 +39,18 @@ export interface ResolvedGrants {
   items: { itemId: string; qty: number }[];
   grantedSpells: string[];
   bonusSpellsKnown: number;
+  // Override de atributo-chave por magia: spellId → atributo. Vence override de tradição.
+  spellCastingAttr: Record<string, AttrKey>;
+  // Overrides de chave por tradição (a precedência é resolvida no pipeline).
+  castingAttrOverrides: { scope: "arcana" | "divina" | "all"; attr: AttrKey }[];
   // PV/PM vindos de grants (base + perLevel + perPatamar), já escalados pelo nível.
   pvFromGrants: number;
   pmFromGrants: number;
   // Catálogo (Parte A): recategorização de armas e reduções de custo de PM.
   weaponRecategorizations: { weapons: string[]; treatAs: WeaponCategory }[];
   pmCostReductions: { scope: string; value: number }[];
+  // Regras de acesso a listas de magia (tradição × escolas) — ver engine/spellAccess.ts.
+  spellAccessRules: { traditions: SpellTradition[]; schools?: string[] }[];
   // Magias divinas concedidas (Devoção): conjuradas com Sabedoria (ver devotion.ts).
   divineSpells: string[];
   hasDivineSpellcasting: boolean;
@@ -49,6 +59,16 @@ export interface ResolvedGrants {
   conditionals: { when: string; grants: Grant[] }[];
   // Choices ainda sem seleção suficiente (para a UI cobrar do jogador).
   pendingChoices: PendingChoice[];
+  // Fase 4 — bônus de perícia SEM bonusType (somam livremente).
+  skillBonusFlat: Record<string, number>;
+  // Fase 4 — bônus tipados: mesmo bonusType não acumula (guardamos o MAIOR);
+  // colapsados no pipeline. Untyped NÃO entra aqui (vai nos campos somados).
+  typedBonuses: {
+    skill: Record<string, Record<string, number>>;      // skillName → bonusType → max
+    defense: Record<string, number>;                     // bonusType → max
+    movement: Partial<Record<MovementMode, Record<string, number>>>;
+    attribute: Partial<Record<AttrKey, Record<string, number>>>;
+  };
 }
 
 export interface ResolveContext {
@@ -60,6 +80,10 @@ export interface ResolveContext {
   // Parte F: perícias já treinadas (classe + INT + origem + Versátil). Usado
   // para filtrar opções de perícia em colisão ao enfileirar choices.
   trainedSkills?: Set<string>;
+  powerCatalog?: Power[];   // ← novo
+  // Catálogo de itens para resolver query { entity: "item" } em choices.
+  itemCatalog?: Record<string, import("../constants/items").CreationItemDef>;
+  spells?: SpellDef[];
 }
 
 function emptyResolved(): ResolvedGrants {
@@ -75,14 +99,19 @@ function emptyResolved(): ResolvedGrants {
     items: [],
     grantedSpells: [],
     bonusSpellsKnown: 0,
+    spellCastingAttr: {},
+    castingAttrOverrides: [],
     pvFromGrants: 0,
     pmFromGrants: 0,
     weaponRecategorizations: [],
     pmCostReductions: [],
+    spellAccessRules: [],
     divineSpells: [],
     hasDivineSpellcasting: false,
     conditionals: [],
     pendingChoices: [],
+    skillBonusFlat: {},
+    typedBonuses: { skill: {}, defense: {}, movement: {}, attribute: {} },
   };
 }
 
@@ -109,6 +138,20 @@ export function tierOf(level: number): 1 | 2 | 3 | 4 {
 export function resolveScaled(v: Scaled, level: number): number {
   if (typeof v === "number") return v;
   return (v.base ?? 0) + (v.porNivel ?? 0) * level + (v.porPatamar ?? 0) * tierOf(level);
+}
+
+// ─── Helpers de stacking tipado (Fase 4) ─────────────────────
+// Colapsa um bucket bonusType→valor: cada tipo já guarda seu máximo, então
+// somar os valores dá "stack entre tipos, max dentro do tipo".
+export function collapseTyped(bucket: Record<string, number>): number {
+  let total = 0;
+  for (const v of Object.values(bucket)) total += v;
+  return total;
+}
+
+// Mantém o MAIOR valor por bonusType num bucket.
+function putTyped(bucket: Record<string, number>, bonusType: string, value: number): void {
+  bucket[bonusType] = Math.max(bucket[bonusType] !== undefined ? bucket[bonusType] : -Infinity, value);
 }
 
 // ─── Progressão de magias por classe (Parte E) ────────────────
@@ -153,7 +196,13 @@ export function resolveGrants(
   function apply(g: Grant, visiting: Set<string>): void {
     switch (g.type) {
       case "attribute":
-        out.attributes[g.attr] = (out.attributes[g.attr] ?? 0) + g.value;
+        if (g.bonusType) {
+          let bucket = out.typedBonuses.attribute[g.attr];
+          if (!bucket) { bucket = {}; out.typedBonuses.attribute[g.attr] = bucket; }
+          putTyped(bucket, g.bonusType, g.value);
+        } else {
+          out.attributes[g.attr] = (out.attributes[g.attr] ?? 0) + g.value;
+        }
         break;
       case "skill":
         out.skills.add(g.skill);
@@ -165,7 +214,13 @@ export function resolveGrants(
         out.senses.push({ sense: g.sense, range: g.range });
         break;
       case "movement": {
-        // Mantém o maior valor por modo de deslocamento.
+        if (g.bonusType) {
+          let bucket = out.typedBonuses.movement[g.mode];
+          if (!bucket) { bucket = {}; out.typedBonuses.movement[g.mode] = bucket; }
+          putTyped(bucket, g.bonusType, g.value);
+          break;
+        }
+        // Mantém o maior valor por modo de deslocamento (untyped).
         const prev = out.movement[g.mode];
         if (!prev || g.value > prev.value) {
           out.movement[g.mode] = {
@@ -194,7 +249,8 @@ export function resolveGrants(
           (out.resistances[g.damageType] ?? 0) + resolveScaled(g.value, ctx.level);
         break;
       case "defense":
-        out.defenseBonus += resolveScaled(g.value, ctx.level);
+        if (g.bonusType) putTyped(out.typedBonuses.defense, g.bonusType, resolveScaled(g.value, ctx.level));
+        else out.defenseBonus += resolveScaled(g.value, ctx.level);
         break;
       case "ability": {
         out.abilities.add(g.abilityId);
@@ -218,11 +274,15 @@ export function resolveGrants(
             out.divineSpells.push(g.spellId);
             out.hasDivineSpellcasting = true;
           }
+          if (g.castingAttr) out.spellCastingAttr[g.spellId] = g.castingAttr;
         }
         out.bonusSpellsKnown += g.bonusKnown ?? 0;
         break;
       case "pmCostReduction":
         out.pmCostReductions.push({ scope: g.scope, value: g.value });
+        break;
+      case "spellAccess":
+        out.spellAccessRules.push({ traditions: g.traditions, schools: g.schools });
         break;
       case "weaponCategory":
         out.weaponRecategorizations.push({ weapons: g.weapons, treatAs: g.treatAs });
@@ -235,6 +295,24 @@ export function resolveGrants(
           .filter((a) => !(g.exclude ?? []).includes(a))
           .map((attr) => ({ type: "attribute", attr, value: g.value }));
         apply({ type: "choice", choiceId: g.choiceId, pick: g.count, options }, visiting);
+        break;
+      }
+      case "skillChoice": {
+        // Açúcar: desugar para 'choice' e reaproveitar TODA a maquinaria
+        // (pendência, colisão de perícia já treinada, resolvedChoices).
+        const options: Grant[] = g.options.map((skill) => ({ type: "skill", skill }));
+          apply({ type: "choice", choiceId: g.choiceId, pick: g.pick, options }, visiting);
+          break;
+        }
+      case "skillBonus": {
+        const v = resolveScaled(g.value, ctx.level);
+        if (g.bonusType) {
+          let bucket = out.typedBonuses.skill[g.skill];
+          if (!bucket) { bucket = {}; out.typedBonuses.skill[g.skill] = bucket; }
+          putTyped(bucket, g.bonusType, v);
+        } else {
+          out.skillBonusFlat[g.skill] = (out.skillBonusFlat[g.skill] !== undefined ? out.skillBonusFlat[g.skill] : 0) + v;
+        }
         break;
       }
       case "conditional":
@@ -250,17 +328,27 @@ export function resolveGrants(
         const chosen = resolvedChoices[g.choiceId] ?? [];
         for (const og of chosen) apply(og, visiting); // recursão: sub-grants escolhidos
         if (chosen.length < g.pick) {
-          // Parte F: remove de `options` as perícias já treinadas (colisão) para
-          // não desperdiçar a escolha; registra-as em collidingSkills p/ a UI
-          // oferecer substituição (ver também swappable, Parte D).
+          // Resolve query dinamicamente (aditiva sobre g.options)
+          let queryOptions: Grant[] = [];
+          if (g.query) {
+            queryOptions = resolveEntityQuery(g.query, {
+              items: ctx.itemCatalog ?? {},
+              powers: ctx.powerCatalog,
+              spells: ctx.spells,
+            });
+          }
+          const allOptions = [...g.options, ...queryOptions];
+
+          // Parte F: remove colisões de perícias já treinadas
           const colliding: string[] = [];
-          const offered = g.options.filter((o) => {
+          const offered = allOptions.filter((o) => {
             if (o.type === "skill" && ctx.trainedSkills?.has(o.skill)) {
               colliding.push(o.skill);
               return false;
             }
             return true;
           });
+
           out.pendingChoices.push({
             choiceId: g.choiceId,
             pick: g.pick,
@@ -268,10 +356,17 @@ export function resolveGrants(
             options: offered,
             ...(g.swappable ? { swappable: g.swappable } : {}),
             ...(colliding.length ? { collidingSkills: colliding } : {}),
+            ...(g.query ? { query: g.query } : {}),
           });
         }
         break;
       }
+      case "castingAttrOverride":
+        out.castingAttrOverrides.push({ scope: g.scope, attr: g.attr });
+        break;
+      case "grantBundle":
+        for (const ig of g.grants) apply(ig, visiting);
+        break;
       default: {
         // Exaustividade (transversal): se uma nova variante de Grant for
         // adicionada sem tratamento aqui, o TypeScript acusa neste ponto.
@@ -330,14 +425,36 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     out.items.push(...p.items);
     out.grantedSpells.push(...p.grantedSpells);
     out.bonusSpellsKnown += p.bonusSpellsKnown;
+    Object.assign(out.spellCastingAttr, p.spellCastingAttr);
+    out.castingAttrOverrides.push(...p.castingAttrOverrides);
     out.pvFromGrants += p.pvFromGrants;
     out.pmFromGrants += p.pmFromGrants;
     out.weaponRecategorizations.push(...p.weaponRecategorizations);
     out.pmCostReductions.push(...p.pmCostReductions);
+    out.spellAccessRules.push(...p.spellAccessRules);
     out.divineSpells.push(...p.divineSpells);
     out.hasDivineSpellcasting = out.hasDivineSpellcasting || p.hasDivineSpellcasting;
     out.conditionals.push(...p.conditionals);
     out.pendingChoices.push(...p.pendingChoices);
+    for (const [sk, v] of Object.entries(p.skillBonusFlat)) {
+      out.skillBonusFlat[sk] = (out.skillBonusFlat[sk] !== undefined ? out.skillBonusFlat[sk] : 0) + v;
+    }
+    for (const [sk, b] of Object.entries(p.typedBonuses.skill)) {
+      let dst = out.typedBonuses.skill[sk];
+      if (!dst) { dst = {}; out.typedBonuses.skill[sk] = dst; }
+      for (const [bt, v] of Object.entries(b)) putTyped(dst, bt, v);
+    }
+    for (const [bt, v] of Object.entries(p.typedBonuses.defense)) putTyped(out.typedBonuses.defense, bt, v);
+    for (const [mode, b] of Object.entries(p.typedBonuses.movement) as [MovementMode, Record<string, number>][]) {
+      let dst = out.typedBonuses.movement[mode];
+      if (!dst) { dst = {}; out.typedBonuses.movement[mode] = dst; }
+      for (const [bt, v] of Object.entries(b)) putTyped(dst, bt, v);
+    }
+    for (const [attr, b] of Object.entries(p.typedBonuses.attribute) as [AttrKey, Record<string, number>][]) {
+      let dst = out.typedBonuses.attribute[attr];
+      if (!dst) { dst = {}; out.typedBonuses.attribute[attr] = dst; }
+      for (const [bt, v] of Object.entries(b)) putTyped(dst, bt, v);
+    }
   }
   return out;
 }

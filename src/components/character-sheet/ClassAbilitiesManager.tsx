@@ -13,6 +13,9 @@ import type {
   AbilityChoiceData,
   ArcanePathChoiceData,
 } from "../../lib/constants/classAbilities";
+import { ALL_SCHOOLS, SCHOOL_COLORS } from "../../lib/constants/spells";
+import type { SpellSchool } from "../../lib/constants/spells";
+import type { Grant } from "../../types/grants";
 
 // ─── Componente principal ─────────────────────────────────────
 // Dois modos:
@@ -107,7 +110,7 @@ function AbilityCard({ ability }: { ability: Ability }) {
 
         {/* Badge de custo de PM */}
         {ability.pmCost !== undefined && (
-          <span className="shrink-0 text-[10px] font-sans font-bold uppercase tracking-wider bg-blue-100 text-blue-700 border border-blue-300 px-2 py-1 rounded-lg whitespace-nowrap">
+          <span className="shrink-0 text-[10px] font-sans font-bold uppercase tracking-wider bg-pm/15 text-pmInk border border-pmInk/40 px-2 py-1 rounded-lg whitespace-nowrap">
             {ability.pmCost} PM
           </span>
         )}
@@ -146,6 +149,7 @@ function AbilityChoiceSection({ ability }: { ability: Ability }) {
           >
             {ability.choiceType === "arcane-path" && <ArcanePathChoice ability={ability} />}
             {ability.choiceType === "skills" && <SkillsChoice ability={ability} />}
+            {ability.choiceType === "spell-schools" && <SpellSchoolsChoice ability={ability} />}
           </motion.div>
         )}
       </AnimatePresence>
@@ -384,6 +388,83 @@ function MagoNotice() {
         seu inventário — um tomo encadernado em couro escuro com filigranas — e aprende{" "}
         <span className="font-semibold text-pmInk">uma magia extra de 1º Círculo</span>.
       </p>
+    </div>
+  );
+}
+
+// ─── Escolha de escolas de magia (Bardo/Druida) ───────────────
+// Pick N escolas (chips); Confirmar sela a escolha (isFinalized) e grava os
+// grants spellAccess em resolvedChoices — primeiro consumidor vivo do fluxo.
+function SpellSchoolsChoice({ ability }: { ability: Ability }) {
+  const entry = useCharacterStore((s) => s.classAbilitiesChoices[ability.id]);
+  const setChoice = useCharacterStore((s) => s.setClassAbilityChoice);
+  const finalize = useCharacterStore((s) => s.finalizeAbilityChoice);
+  const resolveChoice = useCharacterStore((s) => s.resolveChoice);
+
+  const pick = ability.schoolPick ?? 3;
+  const chosen: string[] = Array.isArray(entry?.data) ? entry.data : [];
+
+  function toggleSchool(school: SpellSchool) {
+    const next = chosen.includes(school)
+      ? chosen.filter((s) => s !== school)
+      : chosen.length < pick
+      ? [...chosen, school]
+      : chosen; // já no limite — ignora
+    setChoice(ability.id, next);
+  }
+
+  function confirm() {
+    finalize(ability.id);
+    // Mapeia as escolas escolhidas para os grants do contrato.
+    resolveChoice(
+      ability.id,
+      chosen.map((school): Grant => ({
+        type: "spellAccess" as const,
+        traditions: ability.spellTraditions ?? ["arcana"],
+        schools: [school],
+      }))
+    );
+  }
+
+  return (
+    <div className="mt-3 pt-3 border-t border-line">
+      <p className="text-[9px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
+        Escolha {pick} escolas <span className="text-inkSoft">· permanente</span>
+      </p>
+
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={ability.name}>
+        {ALL_SCHOOLS.map((school) => {
+          const active = chosen.includes(school);
+          const colors = SCHOOL_COLORS[school];
+          const atLimit = !active && chosen.length >= pick;
+          return (
+            <button
+              key={school}
+              type="button"
+              aria-pressed={active}
+              onClick={() => toggleSchool(school)}
+              disabled={atLimit}
+              className={`text-[10px] font-sans font-semibold px-2.5 py-1 rounded-full border transition-all duration-150 ${
+                active
+                  ? colors.pill
+                  : atLimit
+                  ? "bg-canvas border-line text-inkSoft opacity-40 cursor-not-allowed"
+                  : "bg-canvas border-line text-inkSoft hover:border-brand/50 hover:text-ink"
+              }`}
+            >
+              {school}
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="mt-2 text-[10px] font-sans italic text-inkSoft">
+        {chosen.length}/{pick} escolhidas
+        {chosen.length < pick ? " — selecione as escolas das suas magias." : "."}
+      </p>
+
+      {/* Confirmar só com exatamente `pick` escolas. */}
+      {chosen.length === pick && <ConfirmButton onClick={confirm} />}
     </div>
   );
 }

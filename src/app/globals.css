@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Tormenta20x";
+  src: url("/fonts/Tormenta20x.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ============================================================
    TOKENS SEMÂNTICOS — fonte única de cor (espelhada no tailwind.config.js)
    Valores em TRIPLETO RGB para suportar `bg-brand/40`, `border-line/60` etc.
@@ -45,6 +53,19 @@
     color: rgb(var(--ink));
     -webkit-font-smoothing: antialiased;
   }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--surface2)) transparent;
+  }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--surface2));
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--line)); }
 }
 
 /* ============================================================
@@ -63,4 +84,23 @@
   .pv-glow {
     box-shadow: 0 0 6px rgba(181, 23, 37, 0.3);
   }
+}
+
+/* ============================================================
+   TEMA ESCURO — [data-theme="dark"] no <html> flipa os tokens.
+   Princípio: família `inset` promovida a página. Marca e vitais
+   (brand/pv/pm) NÃO mudam; pmInk/ok clareiam por legibilidade.
+   A própria família inset fica intacta (faixa de vitais idêntica
+   nos dois temas) — por isso o hero da landing a usa.
+   ============================================================ */
+[data-theme="dark"] {
+  --canvas:    20  17  16; /* #141110 */
+  --surface:   31  26  24; /* #1f1a18 */
+  --surface2:  38  32  25; /* #262019 */
+  --ink:      243 239 234; /* #f3efea */
+  --inkSoft:  167 159 153; /* #a79f99 */
+  --line:      56  49  46; /* #38312e */
+
+  --pmInk:     95 224 216; /* #5fe0d8 — versão clara p/ texto sobre escuro */
+  --ok:       111 207 143; /* #6fcf8f — verde legível sobre escuro */
 }

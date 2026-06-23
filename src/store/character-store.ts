@@ -20,11 +20,22 @@ import type { Grant } from "../types/grants";
 import type { DevotionState, ChosenEnergy } from "../types/devotion";
 import { getDivindade } from "../lib/data/divindades";
 import { makeDevotionContext, resolveGrantedPowerCount } from "../lib/engine/devotion";
+import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
 
 interface CharacterState {
   character: Character | null;
   isDirty: boolean;
   isSaving: boolean;
+
+  // Rascunho de criação (antes de materializar o Character ao confirmar a Classe)
+  draftName: string;
+  draftRaceId: string | null;
+  draftClassId: string | null;
+  setDraftName: (name: string) => void;
+  setDraftRace: (raceId: string | null) => void;
+  setDraftClass: (classId: string | null) => void;
+  materializeCharacter: (race: RaceOption, cls: ClassOption) => void;
+  resetToDraft: () => void;
 
   // Bônus raciais flexíveis (Humano escolhe 3 livres; Lefou 3 exceto CAR)
   flexibleRacialBonuses: AttributeKey[];
@@ -39,6 +50,11 @@ interface CharacterState {
 
   // Itens equipados na ficha (slot → item)
   equippedItems: Partial<Record<EquipSlot, CreationItem>>;
+
+  // Cargo por instância de mount/vehicle equipado: instanceId → itens carregados.
+  vehicleStorage: Record<string, CreationItem[]>;
+  moveToVehicle: (itemInstanceId: string, vehicleInstanceId: string) => void;
+  removeFromVehicle: (itemInstanceId: string, vehicleInstanceId: string) => void;
 
   // Ações
   setCharacter: (character: Character) => void;
@@ -76,7 +92,6 @@ interface CharacterState {
 
   // Origem do personagem
   origin: string | null;
-  originBenefits: string[];
   setOrigin: (id: string | null) => void;
   toggleOriginBenefit: (benefitId: string) => void;
   clearOrigin: () => void;
@@ -124,18 +139,37 @@ interface CharacterState {
   recoverObligation: () => void;
 }
 
+function grantKey(g: Grant): string {
+  if (g.type === "skill") return `skill:${(g as { type: "skill"; skill: string }).skill}`;
+  if (g.type === "ability") return `ability:${(g as { type: "ability"; abilityId: string }).abilityId}`;
+  return JSON.stringify(g);
+}
+
+// Id "cru" de uma opção, idêntico ao OptionVM.id do picker (perícia→nome,
+// poder→abilityId, item→itemId) — usado p/ casar o clique do usuário, ≠ do
+// grantKey prefixado (que é só p/ dedup interno de resolvedChoices).
+function optionId(g: Grant): string {
+  if (g.type === "skill") return g.skill;
+  if (g.type === "ability") return g.abilityId;
+  if (g.type === "item") return g.itemId;
+  return g.type;
+}
+
 export const useCharacterStore = create<CharacterState>()(
-  immer((set) => ({
+  immer((set, get) => ({
     character: null,
     isDirty: false,
     isSaving: false,
+    draftName: "",
+    draftRaceId: null,
+    draftClassId: null,
     flexibleRacialBonuses: [],
     classTrainedSkills: [],
     intTrainedSkills: [],
     creationInventory: [],
     equippedItems: {},
+    vehicleStorage: {},
     origin: null,
-    originBenefits: [],
     knownSpells: [],
     classAbilitiesChoices: {},
     bonusSpellsLimit: 0,
@@ -143,6 +177,25 @@ export const useCharacterStore = create<CharacterState>()(
     mainHandGrip: "1H",
     devotion: null,
     currentPm: null,
+
+    setDraftName: (name) => set((s) => { s.draftName = name; }),
+    setDraftRace: (raceId) => set((s) => { s.draftRaceId = raceId; }),
+    setDraftClass: (classId) => set((s) => { s.draftClassId = classId; }),
+
+    materializeCharacter: (race, cls) =>
+      set((s) => { s.character = buildCharacter(s.draftName, race, cls); }),
+
+    resetToDraft: () => {
+      const g = get();
+      g.clearDevotion();
+      g.clearFlexibleBonuses();
+      g.clearTrainedSkills();
+      g.revertClassAbilities();
+      g.clearSpells();
+      g.setOrigin(null);
+      g.clearCreationInventory();
+      set((s) => { s.character = null; });
+    },
 
     setCharacter: (character) =>
       set((state) => {
@@ -153,8 +206,8 @@ export const useCharacterStore = create<CharacterState>()(
         state.intTrainedSkills = [];
         state.creationInventory = [];
         state.equippedItems = {};
+        state.vehicleStorage = {};
         state.origin = null;
-        state.originBenefits = [];
         state.knownSpells = [];
         // Trocar de classe invalida todas as sub-escolhas de habilidades
         // e qualquer efeito colateral derivado delas (ex.: bônus do Mago).
@@ -236,8 +289,8 @@ export const useCharacterStore = create<CharacterState>()(
         state.intTrainedSkills = [];
         state.creationInventory = [];
         state.equippedItems = {};
+        state.vehicleStorage = {};
         state.origin = null;
-        state.originBenefits = [];
         state.knownSpells = [];
         // Trocar de classe invalida todas as sub-escolhas de habilidades
         // e qualquer efeito colateral derivado delas (ex.: bônus do Mago).
@@ -393,6 +446,14 @@ export const useCharacterStore = create<CharacterState>()(
         // a principal estiver empunhada a 2 mãos (arma pesada OU versátil em 2H).
         if ((slot === "offHand" || slot === "shield") && state.mainHandGrip === "2H") return;
 
+        // Se o slot já tinha um mount/vehicle com cargo, derrama-o na mochila
+        // antes de substituir (evita órfão em vehicleStorage).
+        const prev = state.equippedItems[slot];
+        if (prev && state.vehicleStorage[prev.instanceId]) {
+          state.creationInventory.push(...state.vehicleStorage[prev.instanceId]);
+          delete state.vehicleStorage[prev.instanceId];
+        }
+
         state.equippedItems[slot] = item;
 
         if (slot === "mainHand") {
@@ -408,8 +469,32 @@ export const useCharacterStore = create<CharacterState>()(
         }
       }),
 
+    moveToVehicle: (itemInstanceId, vehicleInstanceId) =>
+      set((state) => {
+        const idx = state.creationInventory.findIndex((i) => i.instanceId === itemInstanceId);
+        if (idx === -1) return;
+        const [item] = state.creationInventory.splice(idx, 1);
+        if (!state.vehicleStorage[vehicleInstanceId]) state.vehicleStorage[vehicleInstanceId] = [];
+        state.vehicleStorage[vehicleInstanceId].push(item);
+      }),
+
+    removeFromVehicle: (itemInstanceId, vehicleInstanceId) =>
+      set((state) => {
+        const list = state.vehicleStorage[vehicleInstanceId];
+        if (!list) return;
+        const idx = list.findIndex((i) => i.instanceId === itemInstanceId);
+        if (idx === -1) return;
+        const [item] = list.splice(idx, 1);
+        state.creationInventory.push(item);
+      }),
+
     unequipItem: (slot) =>
       set((state) => {
+        const removed = state.equippedItems[slot];
+        if (removed && state.vehicleStorage[removed.instanceId]) {
+          state.creationInventory.push(...state.vehicleStorage[removed.instanceId]);
+          delete state.vehicleStorage[removed.instanceId];
+        }
         delete state.equippedItems[slot];
         if (slot === "mainHand") state.mainHandGrip = "1H";
       }),
@@ -430,8 +515,11 @@ export const useCharacterStore = create<CharacterState>()(
           (item) => !item.instanceId.startsWith("origin-")
         );
 
+        // Clear previous origin's benefit choices
+        if (state.origin) {
+          delete state.resolvedChoices[`${state.origin}:beneficios`];
+        }
         state.origin = id;
-        state.originBenefits = [];
 
         // Inject new origin's physical items directly into creationInventory
         if (id) {
@@ -449,20 +537,38 @@ export const useCharacterStore = create<CharacterState>()(
 
     toggleOriginBenefit: (benefitId) =>
       set((state) => {
-        const current = state.originBenefits;
-        const isSelected = current.includes(benefitId);
+        if (!state.origin) return;
+        const originDef = ORIGIN_BY_ID[state.origin];
+        const choiceId = `${state.origin}:beneficios`;
+        // Fonte única: o grant vem das options do choice :beneficios (não mais
+        // de benefitOptions). benefitId === grantKey da opção (perícia→nome, poder→id).
+        const choice = originDef?.grants?.find(
+          (g) => g.type === "choice" && g.choiceId === choiceId
+        );
+        if (!choice || choice.type !== "choice") return;
+
+        // benefitId === OptionVM.id (cru) — casa por optionId, não pelo grantKey prefixado.
+        const grant = choice.options.find((o) => optionId(o) === benefitId);
+        if (!grant) return;
+
+        const current = state.resolvedChoices[choiceId] ?? [];
+        const key = grantKey(grant);
+        const isSelected = current.some((g) => grantKey(g) === key);
+
         if (isSelected) {
-          state.originBenefits = current.filter((b) => b !== benefitId);
+          state.resolvedChoices[choiceId] = current.filter((g) => grantKey(g) !== key);
         } else {
-          if (current.length >= 2) return;
-          state.originBenefits = [...current, benefitId];
+          if (current.length >= choice.pick) return;
+          state.resolvedChoices[choiceId] = [...current, grant];
         }
       }),
 
     clearOrigin: () =>
       set((state) => {
+        if (state.origin) {
+          delete state.resolvedChoices[`${state.origin}:beneficios`];
+        }
         state.origin = null;
-        state.originBenefits = [];
       }),
 
     toggleSpell: (spellId) =>
@@ -517,7 +623,12 @@ export const useCharacterStore = create<CharacterState>()(
         // colaterais injetados, para "Voltar" não deixar lixo de estado.
         state.classAbilitiesChoices = {};
         state.bonusSpellsLimit = 0;
+        // Reverter habilidades invalida as regras de acesso que gatearam o
+        // grimório — as magias escolhidas sob as escolas antigas caem junto.
+        state.knownSpells = [];
         delete state.resolvedChoices["arcanista-caminho"];
+        delete state.resolvedChoices["bardo-escolas"];
+        delete state.resolvedChoices["druida-escolas"];
 
         // Remove os itens arcanos injetados (mesmo prefixo da injeção).
         state.creationInventory = state.creationInventory.filter(

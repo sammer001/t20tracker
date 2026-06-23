@@ -17,6 +17,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
 import { CATEGORY_LABEL, EQUIP_SLOT_LABEL, TIER_META, formatCritProfile } from "../../lib/constants/items";
+import { CompanionSlots } from "../inventory/CompanionSlots";
 import type {
   CreationItem,
   EquipSlot,
@@ -61,6 +62,9 @@ const SLOT_ACCEPT: Record<Exclude<EquipSlot, "none">, SlotAccept> = {
   colar:        { kinds: ["necklace"] },
   anel1:        { kinds: ["ring"] },
   anel2:        { kinds: ["ring"] },
+  companion:    { equipSlot: "companion" },
+  mount:        { equipSlot: "mount" },
+  vehicle:      { equipSlot: "vehicle" },
 };
 
 // ─── Regra de compatibilidade de slot (lê SLOT_ACCEPT) ────────
@@ -264,6 +268,11 @@ export function EquipmentSheet() {
           />
         </div>
 
+      </div>
+
+      {/* ── Aliados & Veículos ─────────────────────────────── */}
+      <div className="mt-6">
+        <CompanionSlots />
       </div>
 
       <DragOverlay dropAnimation={null}>

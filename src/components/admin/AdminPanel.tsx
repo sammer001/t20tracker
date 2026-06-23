@@ -152,9 +152,9 @@ export function AdminPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="min-h-screen bg-canvas p-6">
       <div className="max-w-5xl mx-auto">
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">
+        <h1 className="text-2xl font-bold text-ink mb-6">
           Painel Admin — Tormenta20
         </h1>
 
@@ -163,8 +163,8 @@ export function AdminPanel() {
           <div
             className={`mb-4 px-4 py-3 rounded text-sm ${
               feedback.type === "success"
-                ? "bg-green-50 text-green-800 border border-green-200"
-                : "bg-red-50 text-red-800 border border-red-200"
+                ? "bg-ok/10 text-ok border border-ok/30"
+                : "bg-brand/10 text-brand border border-brand/30"
             }`}
           >
             {feedback.msg}
@@ -172,15 +172,15 @@ export function AdminPanel() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-2 mb-6 border-b border-gray-200">
+        <div className="flex gap-2 mb-6 border-b border-line">
           {(Object.keys(ENTITY_LABELS) as EntityType[]).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={`px-4 py-2 text-sm font-medium rounded-t transition-colors ${
                 activeTab === tab
-                  ? "bg-white border border-b-white border-gray-200 text-brand -mb-px"
-                  : "text-gray-500 hover:text-gray-700"
+                  ? "bg-surface border border-b-surface border-line text-brand -mb-px"
+                  : "text-inkSoft hover:text-ink"
               }`}
             >
               {ENTITY_LABELS[tab]}
@@ -189,34 +189,34 @@ export function AdminPanel() {
         </div>
 
         {/* Tabela */}
-        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden mb-4">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-            <h2 className="font-semibold text-gray-700">{ENTITY_LABELS[activeTab]}</h2>
+        <div className="bg-surface rounded-lg border border-line overflow-hidden mb-4">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+            <h2 className="font-semibold text-ink">{ENTITY_LABELS[activeTab]}</h2>
             <button
               onClick={openNew}
-              className="px-3 py-1.5 bg-brand text-white text-sm rounded hover:bg-brandDark transition-colors"
+              className="px-3 py-1.5 bg-brand text-surface text-sm rounded hover:bg-brandDark transition-colors"
             >
               + Novo
             </button>
           </div>
           {entities[activeTab].length === 0 ? (
-            <div className="p-8 text-center text-gray-400 text-sm">
+            <div className="p-8 text-center text-inkSoft text-sm">
               Nenhum item cadastrado. Clique em "+ Novo" para adicionar.
             </div>
           ) : (
             <table className="w-full text-sm">
-              <thead className="bg-gray-50">
+              <thead className="bg-surface2">
                 <tr>
-                  <th className="text-left px-4 py-2 text-gray-500 font-medium">Nome</th>
-                  <th className="text-left px-4 py-2 text-gray-500 font-medium">Suplemento</th>
+                  <th className="text-left px-4 py-2 text-inkSoft font-medium">Nome</th>
+                  <th className="text-left px-4 py-2 text-inkSoft font-medium">Suplemento</th>
                   <th className="px-4 py-2"></th>
                 </tr>
               </thead>
               <tbody>
                 {entities[activeTab].map((entity) => (
-                  <tr key={entity.id} className="border-t border-gray-50 hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium text-gray-800">{entity.name}</td>
-                    <td className="px-4 py-3 text-gray-500">{entity.supplementSource}</td>
+                  <tr key={entity.id} className="border-t border-line hover:bg-surface2">
+                    <td className="px-4 py-3 font-medium text-ink">{entity.name}</td>
+                    <td className="px-4 py-3 text-inkSoft">{entity.supplementSource}</td>
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => openEdit(entity)}
@@ -226,7 +226,7 @@ export function AdminPanel() {
                       </button>
                       <button
                         onClick={() => handleDelete(entity.id)}
-                        className="text-red-500 hover:underline text-xs"
+                        className="text-alert2 hover:underline text-xs"
                       >
                         Excluir
                       </button>
@@ -240,15 +240,15 @@ export function AdminPanel() {
 
         {/* Formulário modal */}
         {isFormOpen && (
-          <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between px-6 py-4 border-b">
-                <h3 className="font-semibold text-gray-800">
+          <div className="fixed inset-0 bg-ink/40 flex items-center justify-center z-50 p-4">
+            <div className="bg-surface rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-line">
+                <h3 className="font-semibold text-ink">
                   {editingId ? "Editar" : "Novo"} {ENTITY_LABELS[activeTab].slice(0, -1)}
                 </h3>
                 <button
                   onClick={() => setIsFormOpen(false)}
-                  className="text-gray-400 hover:text-gray-600 text-xl"
+                  className="text-inkSoft hover:text-ink text-xl"
                 >
                   ×
                 </button>
@@ -256,13 +256,13 @@ export function AdminPanel() {
               <div className="px-6 py-4 space-y-4">
                 {FORM_FIELDS[activeTab].map((field) => (
                   <div key={field.key}>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">
+                    <label className="block text-xs font-medium text-inkSoft mb-1">
                       {field.label}
                     </label>
                     {field.type === "textarea" ? (
                       <textarea
                         rows={3}
-                        className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                        className="w-full border border-line rounded px-3 py-2 text-sm bg-surface2 text-ink focus:outline-none focus:ring-2 focus:ring-brand"
                         value={formData[field.key] ?? ""}
                         onChange={(e) =>
                           setFormData((p) => ({ ...p, [field.key]: e.target.value }))
@@ -270,7 +270,7 @@ export function AdminPanel() {
                       />
                     ) : field.type === "select" ? (
                       <select
-                        className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                        className="w-full border border-line rounded px-3 py-2 text-sm bg-surface2 text-ink focus:outline-none focus:ring-2 focus:ring-brand"
                         value={formData[field.key] ?? ""}
                         onChange={(e) =>
                           setFormData((p) => ({ ...p, [field.key]: e.target.value }))
@@ -286,7 +286,7 @@ export function AdminPanel() {
                     ) : (
                       <input
                         type={field.type}
-                        className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                        className="w-full border border-line rounded px-3 py-2 text-sm bg-surface2 text-ink focus:outline-none focus:ring-2 focus:ring-brand"
                         value={formData[field.key] ?? (field.type === "number" ? 0 : "")}
                         onChange={(e) =>
                           setFormData((p) => ({
@@ -302,17 +302,17 @@ export function AdminPanel() {
                   </div>
                 ))}
               </div>
-              <div className="px-6 py-4 border-t flex justify-end gap-3">
+              <div className="px-6 py-4 border-t border-line flex justify-end gap-3">
                 <button
                   onClick={() => setIsFormOpen(false)}
-                  className="px-4 py-2 text-sm text-gray-600 border border-gray-200 rounded hover:bg-gray-50"
+                  className="px-4 py-2 text-sm text-inkSoft border border-line rounded hover:bg-surface2"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="px-4 py-2 text-sm bg-brand text-white rounded hover:bg-brandDark disabled:opacity-50 transition-colors"
+                  className="px-4 py-2 text-sm bg-brand text-surface rounded hover:bg-brandDark disabled:opacity-50 transition-colors"
                 >
                   {isSaving ? "Salvando..." : "Salvar"}
                 </button>

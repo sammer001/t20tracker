@@ -8,11 +8,14 @@
 // componente — o pipeline aplica os grants na ordem correta.
 
 import type { Grant } from "../../../types/grants";
+import type { CreatureType, SizeCategory } from "../../../types";
 
 export interface RaceDef {
   id: string;            // slug estável — chave do registro
   name: string;          // nome exibido
   description: string;
+  creatureType: CreatureType;
+  size: SizeCategory;
   grants: Grant[];       // todos os efeitos raciais (inclui nós de escolha)
   supplementSource: string;
 }

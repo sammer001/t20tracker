@@ -11,8 +11,8 @@
 //   • Guerreiro — marcial puro (não conjura)
 //   • Arcanista — conjurador arcano com nó 'choice' (Caminho do Arcanista)
 //
-// TODO (drop-in, mesma forma): Bárbaro, Bardo, Bucaneiro, Caçador, Cavaleiro,
-// Druida, Inventor, Ladino, Lutador, Nobre, Paladino. Cada um é puro dado.
+// TODO (drop-in, mesma forma): Bárbaro, Bucaneiro, Caçador, Cavaleiro,
+// Inventor, Ladino, Lutador, Nobre, Paladino. Cada um é puro dado.
 
 import type { ClassDef } from "./types";
 import type { Grant } from "../../../types/grants";
@@ -20,6 +20,8 @@ import { classSlug } from "../../constants/classAbilities";
 import { CLERIGO } from "./clerigo";
 import { GUERREIRO } from "./guerreiro";
 import { ARCANISTA } from "./arcanista";
+import { BARDO } from "./bardo";
+import { DRUIDA } from "./druida";
 
 export type { ClassDef } from "./types";
 
@@ -27,6 +29,8 @@ export const CLASS_DEFS: Record<string, ClassDef> = {
   clerigo: CLERIGO,
   guerreiro: GUERREIRO,
   arcanista: ARCANISTA,
+  bardo: BARDO,
+  druida: DRUIDA,
 };
 
 export function getClassDef(className: string | undefined): ClassDef | undefined {

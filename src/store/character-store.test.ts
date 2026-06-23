@@ -173,3 +173,61 @@ describe("toggle de perícias — invariante anti-duplicação", () => {
     expect(S().classTrainedSkills).toEqual(["Luta"]);
   });
 });
+
+// ─── vehicleStorage: cargo por instância ────────────────────────
+describe("vehicleStorage (cargo por instância)", () => {
+  it("move item da mochila p/ cargo da instância e derrama de volta no unequip", () => {
+    const box = { instanceId: "u-1", name: "Caixa", category: "gear", weight: 1, price: "—", equipSlot: "none", description: "" } as unknown as CreationItem;
+    const cart = { instanceId: "v-1", name: "Carroça", category: "vehicle", weight: 0, price: "—", equipSlot: "vehicle", cargoCapacity: 50, description: "" } as unknown as CreationItem;
+    S().setCreationInventory([box]);
+    S().equipItem(cart, "vehicle");
+    S().moveToVehicle("u-1", "v-1");
+    expect(S().vehicleStorage["v-1"].some((i) => i.instanceId === "u-1")).toBe(true);
+    expect(S().creationInventory.some((i) => i.instanceId === "u-1")).toBe(false);
+    // desequipar a carroça derrama o cargo de volta para a mochila
+    S().unequipItem("vehicle");
+    expect(S().creationInventory.some((i) => i.instanceId === "u-1")).toBe(true);
+    expect(S().vehicleStorage["v-1"]).toBeUndefined();
+  });
+
+  it("equipItem que substitui um veículo derrama o cargo do antigo na mochila", () => {
+    const cart = { instanceId: "v-1", name: "Carroça", category: "vehicle", weight: 0, price: "—", equipSlot: "vehicle", cargoCapacity: 50, description: "" } as unknown as CreationItem;
+    const boat = { instanceId: "v-2", name: "Bote", category: "vehicle", weight: 0, price: "—", equipSlot: "vehicle", cargoCapacity: 6, description: "" } as unknown as CreationItem;
+    const box  = { instanceId: "u-1", name: "Caixa", category: "gear", weight: 1, price: "—", equipSlot: "none", description: "" } as unknown as CreationItem;
+    S().setCreationInventory([box]);
+    S().equipItem(cart, "vehicle");
+    S().moveToVehicle("u-1", "v-1");
+    // troca a carroça pelo bote no MESMO slot, sem desequipar antes
+    S().equipItem(boat, "vehicle");
+    expect(S().creationInventory.some((i) => i.instanceId === "u-1")).toBe(true); // cargo voltou
+    expect(S().vehicleStorage["v-1"]).toBeUndefined(); // entrada órfã removida
+  });
+});
+
+describe("revertClassAbilities — escolhas de escolas", () => {
+  it("limpa resolvedChoices de bardo-escolas e druida-escolas", () => {
+    useCharacterStore.setState({
+      resolvedChoices: {
+        "bardo-escolas": [{ type: "spellAccess", traditions: ["arcana"], schools: ["Evocação"] }],
+        "druida-escolas": [{ type: "spellAccess", traditions: ["arcana", "divina"], schools: ["Ilusão"] }],
+        "race:humano:flex": [{ type: "attribute", attr: "str", value: 1 }],
+      } as never,
+    });
+    S().revertClassAbilities();
+    expect(S().resolvedChoices["bardo-escolas"]).toBeUndefined();
+    expect(S().resolvedChoices["druida-escolas"]).toBeUndefined();
+    // Escolhas de OUTRAS fontes (raça) não são tocadas pelo revert de classe.
+    expect(S().resolvedChoices["race:humano:flex"]).toBeDefined();
+  });
+
+  it("limpa knownSpells (magias escolhidas sob as escolas antigas não sobrevivem)", () => {
+    useCharacterStore.setState({
+      knownSpells: ["explosao-chamas", "criar-ilusao"],
+      resolvedChoices: {
+        "bardo-escolas": [{ type: "spellAccess", traditions: ["arcana"], schools: ["Evocação"] }],
+      } as never,
+    });
+    S().revertClassAbilities();
+    expect(S().knownSpells).toEqual([]);
+  });
+});

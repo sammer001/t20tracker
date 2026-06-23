@@ -1,0 +1,106 @@
+"use client";
+
+import { useCharacterStore } from "../../store/character-store";
+import { SelectionStepLayout } from "./SelectionStepLayout";
+import { ChoiceList, type ChoiceListItem } from "../ui/ChoiceList";
+import { BonusBadges } from "./BonusBadges";
+import { getRaceGrants } from "../../lib/constants/raceGrants";
+import { getAbilityDef } from "../../lib/data/abilities";
+import type { RaceOption } from "../../lib/character/buildCharacter";
+import type { Grant } from "../../types/grants";
+
+interface RaceTrait {
+  id: string;
+  name: string;
+  description?: string;
+}
+
+// Traços raciais (habilidades) da raça, resolvidos de RACE_GRANTS + ABILITY_DEFS.
+// Raça ainda não cadastrada em RACE_GRANTS → lista vazia (some o bloco).
+function raceTraits(raceName: string): RaceTrait[] {
+  return (getRaceGrants(raceName) ?? [])
+    .filter((g): g is Extract<Grant, { type: "ability" }> => g.type === "ability")
+    .map((g) => {
+      const def = getAbilityDef(g.abilityId);
+      const desc = def?.description?.trim();
+      const usable = desc && !desc.startsWith("//") && !desc.startsWith("TODO") ? desc : undefined;
+      return { id: g.abilityId, name: def?.name ?? g.abilityId, description: usable };
+    });
+}
+
+export function RaceSelection({
+  races,
+  onConfirm,
+}: {
+  races: RaceOption[];
+  onConfirm: () => void;
+}) {
+  const draftRaceId = useCharacterStore((s) => s.draftRaceId);
+  const setDraftRace = useCharacterStore((s) => s.setDraftRace);
+  const draftName = useCharacterStore((s) => s.draftName);
+  const selected = races.find((r) => r.id === draftRaceId) ?? null;
+
+  const items: ChoiceListItem[] = races.map((r) => ({
+    id: r.id,
+    title: r.name,
+    badge: r.supplementSource !== "Livro Básico" ? r.supplementSource : undefined,
+  }));
+
+  const traits = selected ? raceTraits(selected.name) : [];
+
+  return (
+    <SelectionStepLayout
+      stageLabel="Criação · Raça"
+      title="Escolha sua Raça"
+      characterSummary={draftName || undefined}
+      confirm={{
+        label: "Confirmar Raça →",
+        disabled: !selected,
+        onConfirm,
+        helper: selected ? undefined : "Selecione uma raça para continuar",
+      }}
+      list={
+        <ChoiceList
+          items={items}
+          selectedId={draftRaceId}
+          onSelect={(id) => setDraftRace(id)}
+          searchPlaceholder="buscar raça…"
+          emptyHint="Nenhuma raça encontrada."
+        />
+      }
+      detail={
+        selected ? (
+          <div className="space-y-5">
+            <div className="bg-canvas border border-line rounded-xl p-5 space-y-3">
+              <h3 className="text-xl font-bold text-brand">{selected.name}</h3>
+              <p className="text-sm font-sans text-inkSoft leading-relaxed">{selected.description}</p>
+              <BonusBadges entity={selected} />
+            </div>
+
+            {traits.length > 0 && (
+              <div>
+                <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-3">
+                  Traços Raciais
+                </p>
+                <div className="space-y-2">
+                  {traits.map((t) => (
+                    <div key={t.id} className="bg-surface/40 rounded-lg px-4 py-2.5">
+                      <span className="text-sm font-sans font-semibold text-ink">{t.name}</span>
+                      {t.description && (
+                        <p className="text-[11px] font-sans text-inkSoft leading-snug mt-0.5">{t.description}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center justify-center min-h-[320px] text-inkSoft font-sans text-sm italic">
+            Selecione uma raça para ver seus detalhes.
+          </div>
+        )
+      }
+    />
+  );
+}

@@ -1,0 +1,16 @@
+# Normaliza fim de linha: armazena LF no repositório e faz checkout em LF.
+# Silencia o aviso "LF will be replaced by CRLF" no Windows e mantém diffs limpos.
+* text=auto eol=lf
+
+# Binários comuns — git não tenta normalizar.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.woff  binary
+*.woff2 binary
+*.ttf  binary
+*.otf  binary
+*.pdf  binary

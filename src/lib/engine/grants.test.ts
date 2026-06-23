@@ -25,10 +25,13 @@ import {
   mergeResolved,
   swapOption,
   resolveChoiceGrants,
+  collapseTyped,
   type ResolveContext,
   type SpellProgression,
 } from "./grants";
 import type { Grant } from "../../types/grants";
+import { ABILITY_DEFS } from "../data/abilities";
+import { SPELLS } from "../constants/spells";
 
 const ctx = (over: Partial<ResolveContext> = {}): ResolveContext => ({
   level: 1,
@@ -376,5 +379,287 @@ describe("resolveChoiceGrants", () => {
     ]);
     expect(out[0]).toEqual({ type: "ability", abilityId: "p" });
     expect(out[1]).toEqual({ type: "skill", skill: "Pontaria" });
+  });
+});
+
+describe("resolveGrants — choice com query dinâmica", () => {
+  const mockPowers = [
+    { id: "esquiva", name: "Esquiva", category: "combat" as const, prerequisites: [], description: "", grants: [{ type: "defense" as const, value: 2 }] },
+    { id: "magia-discreta", name: "Magia Discreta", category: "magic" as const, prerequisites: [], description: "", grants: [] },
+  ];
+
+  it("popula options a partir do powerCatalog filtrado por category", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "origem:combate",
+      pick: 1,
+      options: [],
+      query: { entity: "power", category: ["combat"] },
+    };
+    const r = resolveGrants([choice], ctx({ powerCatalog: mockPowers }));
+    const pc = r.pendingChoices[0];
+    expect(pc.options).toHaveLength(1);
+    expect(pc.options[0]).toEqual({ type: "ability", abilityId: "esquiva" });
+    expect(pc.query).toEqual({ entity: "power", category: ["combat"] });
+  });
+
+  it("query é aditiva: combina options estáticos com query-resolved", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "origem:misto",
+      pick: 2,
+      options: [{ type: "skill", skill: "Luta" }],
+      query: { entity: "power", category: ["combat"] },
+    };
+    const r = resolveGrants([choice], ctx({ powerCatalog: mockPowers }));
+    const pc = r.pendingChoices[0];
+    // 1 static + 1 combat power = 2 options
+    expect(pc.options).toHaveLength(2);
+    expect(pc.options.some(o => o.type === "skill" && o.skill === "Luta")).toBe(true);
+    expect(pc.options.some(o => o.type === "ability" && o.abilityId === "esquiva")).toBe(true);
+  });
+
+  it("sem powerCatalog, query é ignorada (usa só options estáticos)", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "origem:semcatalog",
+      pick: 1,
+      options: [{ type: "skill", skill: "Luta" }],
+      query: { entity: "power", category: ["combat"] },
+    };
+    const r = resolveGrants([choice], ctx());
+    const pc = r.pendingChoices[0];
+    expect(pc.options).toHaveLength(1);
+  });
+
+  it("choice com query resolvido não enfileira pendingChoice", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "origem:combate",
+      pick: 1,
+      options: [],
+      query: { entity: "power", category: ["combat"] },
+    };
+    const r = resolveGrants([choice], ctx({
+      powerCatalog: mockPowers,
+      resolvedChoices: { "origem:combate": [{ type: "ability", abilityId: "esquiva" }] },
+    }));
+    expect(r.pendingChoices).toHaveLength(0);
+  });
+});
+
+describe("spellAccess (acesso a listas de magia)", () => {
+  it("coleta regras diretas de spellAccess", () => {
+    const r = resolveGrants(
+      [{ type: "spellAccess", traditions: ["divina"] }],
+      ctx()
+    );
+    expect(r.spellAccessRules).toEqual([{ traditions: ["divina"], schools: undefined }]);
+  });
+
+  it("coleta regras vindas de um choice resolvido (escolas do Bardo)", () => {
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "bardo-escolas",
+      pick: 3,
+      options: [
+        { type: "spellAccess", traditions: ["arcana"], schools: ["Abjuração"] },
+        { type: "spellAccess", traditions: ["arcana"], schools: ["Evocação"] },
+        { type: "spellAccess", traditions: ["arcana"], schools: ["Ilusão"] },
+        { type: "spellAccess", traditions: ["arcana"], schools: ["Necromancia"] },
+      ],
+    };
+    const r = resolveGrants([choice], ctx({
+      resolvedChoices: {
+        "bardo-escolas": [
+          { type: "spellAccess", traditions: ["arcana"], schools: ["Evocação"] },
+          { type: "spellAccess", traditions: ["arcana"], schools: ["Ilusão"] },
+          { type: "spellAccess", traditions: ["arcana"], schools: ["Necromancia"] },
+        ],
+      },
+    }));
+    expect(r.spellAccessRules).toHaveLength(3);
+    expect(r.spellAccessRules.map((x) => x.schools?.[0])).toEqual(
+      ["Evocação", "Ilusão", "Necromancia"]
+    );
+    expect(r.pendingChoices).toHaveLength(0); // 3 de 3 escolhidas
+  });
+
+  it("mergeResolved concatena spellAccessRules de várias fontes", () => {
+    const a = resolveGrants([{ type: "spellAccess", traditions: ["arcana"] }], ctx());
+    const b = resolveGrants([{ type: "spellAccess", traditions: ["divina"], schools: ["Evocação"] }], ctx());
+    const m = mergeResolved([a, b]);
+    expect(m.spellAccessRules).toHaveLength(2);
+  });
+});
+
+describe("choice com query de item", () => {
+  it("resolve opções de item via itemCatalog para pendingChoices", () => {
+    const itemCatalog = {
+      "Espada Longa": { name: "Espada Longa", category: "weapon" as const, weaponCategory: "marcial" as const, weight: 1, price: "50 TO", equipSlot: "mainHand" as const, description: "" },
+      "Adaga":        { name: "Adaga", category: "weapon" as const, weaponCategory: "simples" as const, weight: 0.5, price: "5 TO", equipSlot: "mainHand" as const, description: "" },
+    };
+    const grants: Grant[] = [{
+      type: "choice", choiceId: "soldado:arma", pick: 1, options: [],
+      query: { entity: "item", category: ["weapon"], weaponCategory: "marcial" },
+    }];
+    const out = resolveGrants(grants, ctx({ itemCatalog }));
+    const pending = out.pendingChoices.find((p) => p.choiceId === "soldado:arma");
+    expect(pending).toBeDefined();
+    expect(pending!.options.map((o) => (o as { itemId: string }).itemId)).toEqual(["Espada Longa"]);
+  });
+});
+
+describe("grantBundle", () => {
+  it("expande grants internos quando bundle está em resolvedChoices", () => {
+    const result = resolveGrants(
+      [
+        {
+          type: "choice",
+          choiceId: "test:linhagem",
+          pick: 1,
+          options: [],
+        },
+      ],
+      ctx({
+        resolvedChoices: {
+          "test:linhagem": [
+            {
+              type: "grantBundle",
+              label: "Aggelus",
+              grants: [
+                { type: "attribute", attr: "int", value: 2 },
+                { type: "attribute", attr: "cha", value: 1 },
+              ],
+            },
+          ],
+        },
+      })
+    );
+    expect(result.attributes.int).toBe(2);
+    expect(result.attributes.cha).toBe(1);
+  });
+
+  it("bundle aninhado não gera pendingChoice quando escolha satisfeita", () => {
+    const result = resolveGrants(
+      [
+        {
+          type: "choice",
+          choiceId: "test:linhagem",
+          pick: 1,
+          options: [],
+        },
+      ],
+      ctx({
+        resolvedChoices: {
+          "test:linhagem": [
+            {
+              type: "grantBundle",
+              label: "Aggelus",
+              grants: [{ type: "attribute", attr: "int", value: 2 }],
+            },
+          ],
+        },
+      })
+    );
+    expect(result.pendingChoices).toHaveLength(0);
+  });
+});
+
+describe("castingAttrOverride", () => {
+  it("coleta overrides de tradição", () => {
+    const r = resolveGrants(
+      [{ type: "castingAttrOverride", scope: "arcana", attr: "cha" }],
+      ctx({})
+    );
+    expect(r.castingAttrOverrides).toEqual([{ scope: "arcana", attr: "cha" }]);
+  });
+});
+
+describe("castingAttr (override por magia)", () => {
+  it("registra o atributo-chave da magia em spellCastingAttr", () => {
+    const r = resolveGrants(
+      [{ type: "spell", spellId: "luz", divine: true, castingAttr: "cha" }],
+      ctx({})
+    );
+    expect(r.spellCastingAttr["luz"]).toBe("cha");
+    expect(r.grantedSpells).toContain("luz");
+    expect(r.divineSpells).toContain("luz"); // divine continua roteando a tradição
+  });
+});
+
+describe("tatuagem-mistica (Qareen)", () => {
+  it("concede choice de magia 1º círculo arcana, com castingAttr cha em cada opção", () => {
+    const r = resolveGrants(
+      [{ type: "ability", abilityId: "tatuagem-mistica" }],
+      ctx({ abilityDefs: ABILITY_DEFS, spells: SPELLS })
+    );
+    const pc = r.pendingChoices.find((p) => p.choiceId === "qareen-tatuagem-mistica");
+    expect(pc).toBeDefined();
+    expect(pc!.options.length).toBeGreaterThan(0);
+    expect(
+      pc!.options.every(
+        (o) => o.type === "spell" && (o as { castingAttr?: string }).castingAttr === "cha"
+      )
+    ).toBe(true);
+  });
+});
+
+describe("resistencia-elemental (Qareen)", () => {
+  it("oferece escolha de 1 entre 6 resistências elementais de valor 10", () => {
+    const r = resolveGrants(
+      [{ type: "ability", abilityId: "resistencia-elemental" }],
+      ctx({ abilityDefs: ABILITY_DEFS })
+    );
+    const pc = r.pendingChoices.find((p) => p.choiceId === "qareen-resistencia-elemental");
+    expect(pc).toBeDefined();
+    expect(pc!.options).toHaveLength(6);
+    expect(pc!.options.every((o) => o.type === "resistance" && o.value === 10)).toBe(true);
+    const types = pc!.options.map((o) => (o as { damageType: string }).damageType);
+    expect(types).toEqual(["fogo", "frio", "acido", "trovao", "luz", "trevas"]);
+  });
+});
+
+describe("stacking por bonusType (Fase 4)", () => {
+  it("collapseTyped soma os máximos por tipo", () => {
+    expect(collapseTyped({ parceiro: 2, magia: 1 })).toBe(3);
+    expect(collapseTyped({})).toBe(0);
+  });
+  it("mesmo bonusType de perícia → vale o maior", () => {
+    const out = resolveGrants([
+      { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" },
+      { type: "skillBonus", skill: "Percepção", value: 1, bonusType: "parceiro" },
+    ], ctx());
+    expect(collapseTyped(out.typedBonuses.skill["Percepção"] ?? {})).toBe(2);
+  });
+  it("tipos distintos de perícia → somam", () => {
+    const out = resolveGrants([
+      { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" },
+      { type: "skillBonus", skill: "Percepção", value: 1, bonusType: "magia" },
+    ], ctx());
+    expect(collapseTyped(out.typedBonuses.skill["Percepção"] ?? {})).toBe(3);
+  });
+  it("skillBonus SEM bonusType soma em skillBonusFlat (e não entra em typed)", () => {
+    const out = resolveGrants([
+      { type: "skillBonus", skill: "Furtividade", value: 2 },
+      { type: "skillBonus", skill: "Furtividade", value: 1 },
+    ], ctx());
+    expect(out.skillBonusFlat["Furtividade"]).toBe(3);
+    expect(out.typedBonuses.skill["Furtividade"]).toBeUndefined();
+  });
+  it("defense com bonusType → typedBonuses.defense; sem bonusType → defenseBonus (não-regressão)", () => {
+    const typed = resolveGrants([{ type: "defense", value: 2, bonusType: "armadura-natural" }], ctx());
+    expect(typed.defenseBonus).toBe(0);
+    expect(collapseTyped(typed.typedBonuses.defense)).toBe(2);
+    const untyped = resolveGrants([{ type: "defense", value: 2 }], ctx());
+    expect(untyped.defenseBonus).toBe(2);
+    expect(collapseTyped(untyped.typedBonuses.defense)).toBe(0);
+  });
+  it("mergeResolved: mesmo bonusType entre fontes → max; untyped flat → soma", () => {
+    const a = resolveGrants([{ type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" }, { type: "skillBonus", skill: "Reflexos", value: 1 }], ctx());
+    const b = resolveGrants([{ type: "skillBonus", skill: "Percepção", value: 3, bonusType: "parceiro" }, { type: "skillBonus", skill: "Reflexos", value: 1 }], ctx());
+    const m = mergeResolved([a, b]);
+    expect(collapseTyped(m.typedBonuses.skill["Percepção"] ?? {})).toBe(3); // max
+    expect(m.skillBonusFlat["Reflexos"]).toBe(2); // soma
   });
 });

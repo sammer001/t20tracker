@@ -9,7 +9,7 @@
 //      situacional → exposto sem somar) e soma de resistências entre fontes.
 
 import { describe, it, expect } from "vitest";
-import { deriveCharacter, derivePoC, type DeriveInput, type ArmorPiece } from "./character";
+import { deriveCharacter, derivePoC, arcanePathGrants, type DeriveInput, type ArmorPiece } from "./character";
 import type { Grant } from "../../types/grants";
 
 function input(over: Partial<DeriveInput> = {}): DeriveInput {
@@ -147,6 +147,143 @@ describe("PM máximo", () => {
   });
 });
 
+// ─── Carga — itens especiais fora da carga pessoal ─────────────
+describe("carga — itens especiais fora da carga pessoal", () => {
+  it("companion/mount/vehicle não contam na carga", () => {
+    const d = deriveCharacter(input({
+      inventory: [
+        { spaces: 1, category: "gear" },
+        { spaces: 1, category: "companion" },
+      ],
+    }));
+    expect(d.currentLoad).toBe(1); // só o 'gear'
+  });
+});
+
+// ─── Bônus tipado consumido na ficha (Fase 4) ───────────────────
+describe("bônus tipado consumido na ficha (Fase 4)", () => {
+  it("skillBonus (typed) soma na perícia — diferença exata", () => {
+    const sem = deriveCharacter(input({}));
+    const com = deriveCharacter(input({
+      grants: [{ type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" }],
+    }));
+    expect(com.skillModifiers["Percepção"] - sem.skillModifiers["Percepção"]).toBe(2);
+  });
+  it("skillBonus SEM bonusType (flat) também soma na perícia", () => {
+    const sem = deriveCharacter(input({}));
+    const com = deriveCharacter(input({
+      grants: [{ type: "skillBonus", skill: "Furtividade", value: 1 }],
+    }));
+    expect(com.skillModifiers["Furtividade"] - sem.skillModifiers["Furtividade"]).toBe(1);
+  });
+  it("dois skillBonus de mesmo bonusType na mesma perícia → vale o maior (não somam)", () => {
+    const com = deriveCharacter(input({
+      grants: [
+        { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" },
+        { type: "skillBonus", skill: "Percepção", value: 1, bonusType: "parceiro" },
+      ],
+    }));
+    const sem = deriveCharacter(input({}));
+    expect(com.skillModifiers["Percepção"] - sem.skillModifiers["Percepção"]).toBe(2); // max, não 3
+  });
+  it("defense com bonusType soma na Defesa final", () => {
+    const sem = deriveCharacter(input({}));
+    const com = deriveCharacter(input({
+      grants: [{ type: "defense", value: 2, bonusType: "armadura-natural" }],
+    }));
+    expect(com.defense - sem.defense).toBe(2);
+  });
+});
+
+// ─── Bônus de atributo tipado consumido na ficha ────────────────
+describe("bônus de atributo tipado consumido na ficha", () => {
+  it("attribute com bonusType soma no atributo final (e mesmo tipo não acumula)", () => {
+    const sem = deriveCharacter(input({}));
+    const com = deriveCharacter(input({
+      grants: [{ type: "attribute", attr: "str", value: 2, bonusType: "item" }],
+    }));
+    expect(com.finalAttributes.str - sem.finalAttributes.str).toBe(2);
+    expect(com.modifiers.str - sem.modifiers.str).toBe(2);
+    // dois mesmo bonusType → vale o maior
+    const max = deriveCharacter(input({
+      grants: [
+        { type: "attribute", attr: "str", value: 2, bonusType: "item" },
+        { type: "attribute", attr: "str", value: 1, bonusType: "item" },
+      ],
+    }));
+    expect(max.finalAttributes.str - sem.finalAttributes.str).toBe(2); // não 3
+  });
+});
+
+// ─── Atributo-chave de conjuração ────────────────────────────────
+describe("atributo-chave de conjuração", () => {
+  it("default: arcana=Int, divina=Wis sem override nem classe", () => {
+    const d = deriveCharacter(input());
+    expect(d.castingKeyAttr.arcana).toBe("int");
+    expect(d.castingKeyAttr.divina).toBe("wis");
+  });
+
+  it("default de classe define a chave da tradição arcana", () => {
+    const d = deriveCharacter(input({
+      spellProgression: { atributoChave: "cha", conhecidasPorNivel: {}, circuloMaxPorNivel: {} },
+      classSpellTradition: "arcana",
+    }));
+    expect(d.castingKeyAttr.arcana).toBe("cha");
+  });
+
+  it("castingAttrOverride arcana/Cha vence o default (simula Bruxo)", () => {
+    const d = deriveCharacter(input({
+      grants: [{ type: "castingAttrOverride", scope: "arcana", attr: "cha" }],
+    }));
+    expect(d.castingKeyAttr.arcana).toBe("cha");
+  });
+
+  it("castingCd usa o modificador do atributo resolvido", () => {
+    // base CHA 18 → mod +4; nível 1 → cd = 10 + 0 + 4 = 14
+    const d = deriveCharacter(input({
+      baseScores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 18 },
+      grants: [{ type: "castingAttrOverride", scope: "arcana", attr: "cha" }],
+    }));
+    expect(d.castingCd.arcana).toBe(14);
+  });
+
+  it("override de fonte vence o default de classe (Bruxo sobre classe arcana)", () => {
+    const d = deriveCharacter(input({
+      spellProgression: { atributoChave: "int", conhecidasPorNivel: {}, circuloMaxPorNivel: {} },
+      classSpellTradition: "arcana",
+      grants: [{ type: "castingAttrOverride", scope: "arcana", attr: "cha" }],
+    }));
+    expect(d.castingKeyAttr.arcana).toBe("cha"); // override, não o "int" da classe
+  });
+
+  it("scope 'all' sobrescreve arcana e divina", () => {
+    const d = deriveCharacter(input({
+      grants: [{ type: "castingAttrOverride", scope: "all", attr: "wis" }],
+    }));
+    expect(d.castingKeyAttr.arcana).toBe("wis");
+    expect(d.castingKeyAttr.divina).toBe("wis");
+  });
+
+  it("override vindo de conditional ativo é honrado", () => {
+    // "sem-armadura" é intrínseco e verdadeiro sem armadura (input padrão: equippedArmor null)
+    const d = deriveCharacter(input({
+      grants: [{ type: "conditional", when: "sem-armadura", grants: [
+        { type: "castingAttrOverride", scope: "arcana", attr: "cha" },
+      ] }],
+    }));
+    expect(d.castingKeyAttr.arcana).toBe("cha");
+  });
+
+  it("aliases divineKeyAttr/divineCd espelham a tradição divina", () => {
+    const d = deriveCharacter(input({
+      grants: [{ type: "castingAttrOverride", scope: "divina", attr: "cha" }],
+    }));
+    expect(d.divineKeyAttr).toBe(d.castingKeyAttr.divina);
+    expect(d.divineCd).toBe(d.castingCd.divina);
+    expect(d.divineKeyAttr).toBe("cha");
+  });
+});
+
 // ─── Integração de ponta a ponta (PoC do projeto) ───────────────
 describe("derivePoC (Anão + Acólito + Caminho do Mago)", () => {
   it("deriva sem erro e produz stats coerentes", () => {
@@ -156,5 +293,19 @@ describe("derivePoC (Anão + Acólito + Caminho do Mago)", () => {
     expect(typeof d.cd("int")).toBe("number");
     // Mago (resolvedChoices) concede uma magia extra conhecida
     expect(d.resolved.bonusSpellsKnown).toBeGreaterThanOrEqual(1);
+  });
+});
+
+// ─── Caminho do Arcanista — override de chave ────────────────────
+describe("caminho do Arcanista — override de chave", () => {
+  it("Bruxo emite castingAttrOverride arcana/Cha", () => {
+    expect(arcanePathGrants("bruxo")).toContainEqual({
+      type: "castingAttrOverride", scope: "arcana", attr: "cha",
+    });
+  });
+  it("Mago emite castingAttrOverride arcana/Int", () => {
+    expect(arcanePathGrants("mago")).toContainEqual({
+      type: "castingAttrOverride", scope: "arcana", attr: "int",
+    });
   });
 });

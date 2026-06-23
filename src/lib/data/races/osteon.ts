@@ -13,6 +13,8 @@ export const OSTEON: RaceDef = {
   name: "Osteon",
   description:
     "Mortos-vivos conscientes — esqueletos que retornaram com a mente intacta. Imunes às fraquezas da carne, mas marcados pela morte que carregam.",
+  creatureType: "Morto-Vivo",
+  size: "Médio",
   grants: [
     // +2 em três atributos distintos, exceto Constituição.
     {
