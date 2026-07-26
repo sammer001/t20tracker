@@ -1,39 +1,41 @@
 # Coding Conventions
 
-**Analysis Date:** 2026-06-08
+**Analysis Date:** 2026-07-26
 
 ## Naming Patterns
 
 **Files:**
-- Component files: PascalCase (e.g., `CharacterSheet.tsx`, `AttributeGenerator.tsx`)
-- Library/utility files: kebab-case (e.g., `character-calculator.ts`, `character-store.ts`)
-- API routes: Follow Next.js convention (e.g., `src/app/api/characters/route.ts`)
+- Component files: PascalCase (e.g., `CharacterSheet.tsx`, `AttributeGenerator.tsx`, `SaveCharacterButton.tsx`)
+- Library/utility files: kebab-case (e.g., `character-calculator.ts`, `character-store.ts`, `query-resolver.ts`)
+- API routes: Follow Next.js convention (e.g., `src/app/api/characters/route.ts`, `src/app/auth/callback/route.ts`)
 - Type definition files: Include suffix (e.g., `types.ts`, `index.ts` for exports)
-- Test files: `*.test.ts` suffix colocated with source (e.g., `character-calculator.test.ts`)
+- Test files: `*.test.ts` suffix colocated with source (e.g., `character-calculator.test.ts`, `spellAccess.test.ts`)
+- E2E test files: `*.e2e.test.ts` suffix (e.g., `companions.e2e.test.ts`)
 
 **Functions:**
-- Public functions: camelCase (e.g., `calculateFinalAttributes()`, `getModifier()`, `getProficiencyBonus()`)
-- Private helper functions: camelCase with underscore prefix or module-internal (e.g., `itemSpaces()`, `sumUniqueAttrMods()`)
+- Public functions: camelCase (e.g., `calculateFinalAttributes()`, `getModifier()`, `resolveEntityQuery()`, `canLearnSpell()`)
+- Private helper functions: camelCase with underscore prefix or module-internal (e.g., `itemSpaces()`, `normalizeText()`, `filterItems()`)
 - React hooks: `use` prefix camelCase (e.g., `useCharacterStats()`, `useCharacterStore()`)
-- Constants and pure functions: camelCase (e.g., `classSlug()`, `devotionDisplayName()`)
-- Factory functions in tests: `mock*` or `*` prefix (e.g., `mockCharacter()`, `ctx()`, `fakeItem()`)
+- Constants and pure functions: camelCase (e.g., `classSlug()`, `resolveTheme()`, `nextTheme()`)
+- Factory functions in tests: `mock*`, `create*`, or context-specific (e.g., `mockCharacter()`, `ctx()`, `choice()`)
 
 **Variables:**
-- Local variables: camelCase (e.g., `baseScores`, `equippedItems`, `flexibleRacialBonuses`)
-- Object keys in records/maps: camelCase or lowercase based on domain (e.g., `strBonus`, `dexBonus`, `classSlug`)
-- Portuguese domain names allowed in user-facing contexts (e.g., `divindades`, `raça`, `perícia`)
-- Array/collection suffixes: plural form (e.g., `races`, `classes`, `characters`, `equippedItems`)
+- Local variables: camelCase (e.g., `baseScores`, `equippedItems`, `flexibleRacialBonuses`, `mockUser`)
+- Object keys in records/maps: camelCase or lowercase based on domain (e.g., `strBonus`, `dexBonus`, `classSlug`, `draftName`)
+- Portuguese domain names allowed in user-facing contexts (e.g., `divindades`, `raça`, `perícia`, `escolhas`)
+- Array/collection suffixes: plural form (e.g., `races`, `classes`, `characters`, `equippedItems`, `skillNames`)
+- Type/interface keys: camelCase consistently (e.g., `baseScores`, `pmClasses`, `trainedSkills`)
 
 **Types:**
-- Interfaces: PascalCase with I- prefix optional (e.g., `Character`, `RaceOption`, `CharacterStats`, `ArmorPiece`)
-- Type aliases: PascalCase (e.g., `AttributeKey`, `EquipSlot`, `WizardStepId`, `SheetTab`)
+- Interfaces: PascalCase with I- prefix optional (e.g., `Character`, `RaceOption`, `ClassOption`, `SpellAccessRule`, `DeriveInput`)
+- Type aliases: PascalCase (e.g., `AttributeKey`, `EquipSlot`, `WizardStepId`, `SheetTab`, `CreationStepId`)
 - Union types: SCREAMING_SNAKE_CASE for large public constants (e.g., `ATTR_KEYS`, `EQUIPMENT_SLOTS`)
 - Generic type parameters: Single uppercase letter or descriptive PascalCase (e.g., `T`, `K`, `Grant`)
 
 **Constants:**
-- Immutable data structures: SCREAMING_SNAKE_CASE (e.g., `PROFICIENCIES`, `CREATION_ITEMS`, `STEP_COST`)
+- Immutable data structures: SCREAMING_SNAKE_CASE (e.g., `PROFICIENCIES`, `CREATION_ITEMS`, `COMPANIONS`, `SPELLS`)
 - Configuration objects: SCREAMING_SNAKE_CASE (e.g., `ATTR_KEYS`, `ATTR_DISPLAY`, `CLASS_PROFICIENCIES`)
-- Record/map objects mapping IDs to data: SCREAMING_SNAKE_CASE with `_BY_ID` or `_BY_*` suffix (e.g., `PROFICIENCY_BY_ID`, `CLASS_DEFS`)
+- Record/map objects mapping IDs to data: SCREAMING_SNAKE_CASE with `_BY_ID` or `_BY_*` suffix (e.g., `PROFICIENCY_BY_ID`, `CLASS_DEFS`, `POWER_BY_ID`, `THEME_KEY`)
 
 ## Code Style
 
@@ -61,14 +63,15 @@
 7. Local file types and constants at end (e.g., const definitions in same file)
 
 **Test File Imports:**
-- Test framework imports first: `import { describe, it, expect, beforeEach } from "vitest"`
+- Test framework imports first: `import { describe, it, expect, beforeEach, vi } from "vitest"`
 - Then application imports (same order as above)
 - Example:
   ```typescript
-  import { describe, it, expect } from "vitest";
+  import { describe, it, expect, beforeEach } from "vitest";
   import { resolveGrants, mergeResolved } from "./grants";
   import type { Grant } from "../../types/grants";
   ```
+- Mocking imports come after test framework: `vi.mock("@/lib/supabase/server", ...)`
 
 **Path Aliases:**
 - Configured in `tsconfig.json`: `@/*` → `./src/*`
@@ -78,45 +81,46 @@
 ## Error Handling
 
 **Patterns:**
-- Try-catch for I/O operations (e.g., `src/app/page.tsx` wraps Prisma calls)
+- Try-catch for I/O operations (e.g., `src/app/page.tsx` wraps Prisma calls, `src/app/login/page.tsx` wraps Supabase auth)
 - Graceful degradation: Fallback to local data on database failure
   ```typescript
   try {
-    [races, classes] = await Promise.all([...]);
+    const user = await supabase.auth.getUser();
+    setError(error.message);
   } catch (err) {
-    console.warn('[catalog] Banco indisponível — usando catálogo local.', err instanceof Error ? err.message : err);
-    races = FALLBACK_RACES;
-    classes = FALLBACK_CLASSES;
+    console.warn('[auth] Falha ao buscar usuário', err);
+    setError('Falha de autenticação');
   }
   ```
 - Zod validation for API input (e.g., `src/app/api/characters/route.ts` uses `z.object()` schemas)
 - `.safeParse()` returns success/error tuple, checked before proceeding
 - HTTP responses via `NextResponse.json()` with explicit status codes
-- No custom error classes observed; relies on built-in `Error` type
+- Error instanceof checks to safely stringify errors (e.g., `err instanceof Error ? err.message : err`)
 
-**Test Error Assertions:**
-- Use `expect().toBeNull()` for optional return values
-- Use `expect().toEqual({})` for empty collections
-- Return sensible defaults (0, null, empty Set) on invalid input
+**Unsafe condition checks:**
+- throw statements only in test error cases (e.g., `if (!choice?.type) throw new Error("unreachable")`)
+- Conditional logic uses guard clauses with type narrowing (e.g., `if (choice?.type !== "choice") throw new Error("...")`)
 
 ## Logging
 
 **Framework:** `console` (no structured logging library)
 
 **Patterns:**
-- `console.warn()` for non-fatal issues (e.g., database unavailable, fallback triggered)
+- `console.warn()` for non-fatal issues (e.g., database unavailable, fallback triggered, auth warnings)
 - Minimal logging observed; used primarily for operational diagnostics
-- Log messages include context prefix (e.g., `[catalog]` in `src/app/page.tsx`)
+- Log messages include context prefix (e.g., `[catalog]` in `src/app/page.tsx`, `[auth]` in login)
 - Condition instanceof checks to safely stringify errors
+- Test output uses stdout with structured messages (e.g., `◇ injected env (5) from .env.test`)
 
 ## Comments
 
 **When to Comment:**
-- File headers explain module purpose and context (e.g., "CHARACTER STORE — Zustand", "API Route: /api/characters")
+- File headers explain module purpose and context (e.g., "CHARACTER STORE — Zustand", "API Route: /api/characters", "useCharacterStats — Hook reativo")
 - Section dividers using `// ─── [...] ────────` format to visually separate logical blocks
-- Complex calculations receive line-by-line explanation (e.g., attribute modifier formulas, PM calculation rules)
+- Complex calculations receive line-by-line explanation (e.g., attribute modifier formulas, PM calculation rules, T20 scaling)
 - Game rules referenced with source citations (e.g., "Fonte: Tormenta20 Livro Básico, pág. 32")
 - Portuguese comments allowed when explaining domain logic; English for technical infrastructure
+- Notes on deferred work or refactoring decisions (e.g., cutover decisions, migration plans)
 
 **Test File Comments:**
 - File header: `// ============================================================` block describing test scope and which gaps are closed
@@ -130,8 +134,6 @@
   // Cobre os gaps marcados como **High** em .planning/codebase/CONCERNS.md:
   //   - stacking do mesmo tipo de grant (ex.: dois +1 DEX → +2)
   //   - resolução de choices (aplicação + pendência + colisão de perícia)
-  //   - adiamento de condicionais (Parte B)
-  //   - expansão recursiva de habilidades com guarda de ciclo (Parte A)
   ```
 
 **Comment Style:**
@@ -145,6 +147,8 @@
 
 // Single-line explanation for local variable or calculation
 const value = computed;
+
+// NOTE: Special clarification for edge cases or compatibility
 ```
 
 **JSDoc/TSDoc:**
@@ -154,13 +158,14 @@ const value = computed;
 
 ## Function Design
 
-**Size:** Functions vary; utility functions typically 10-30 lines; components 50-150 lines
+**Size:** Functions vary; utility functions typically 10-30 lines; components 50-150 lines; test suites 50-200 lines
 
 **Parameters:**
 - Use destructuring for object parameters (e.g., `{ spaces?: number }`)
 - Optional properties marked with `?` in types
 - Default values in destructuring or function signature
 - Type annotations on all parameters and return types
+- Overrides/partial parameters use `Partial<T>` convention in factories
 
 **Test Functions:**
 - Factory functions return full typed objects with `...over` pattern for overrides:
@@ -181,12 +186,23 @@ const value = computed;
     ...over,
   });
   ```
+- Minimal factories for domain types:
+  ```typescript
+  const choice = (over: Partial<PendingChoice>): PendingChoice => ({
+    choiceId: "x",
+    pick: 1,
+    remaining: 1,
+    options: [],
+    ...over,
+  });
+  ```
 
 **Return Values:**
 - Pure functions return immutable data structures (e.g., Record, array, object)
 - React hooks return single value or tuple (e.g., `null` for uninitialized, state tuple `[data, setData]`)
 - API handlers return `NextResponse.json()` or typed responses
 - Filter operations return filtered arrays (e.g., `.filter((p): p is Proficiency => p !== undefined)`)
+- Query resolvers return arrays of resolved options (e.g., `resolveEntityQuery()` returns array of union types)
 
 ## Module Design
 
@@ -198,72 +214,27 @@ const value = computed;
 
 **Barrel Files:**
 - Used to consolidate class definitions: `src/lib/data/classes/index.ts`
-- Used to consolidate constants: `src/types/index.ts`
-- Single source of truth for record/map indexes (e.g., `PROFICIENCY_BY_ID`)
+- Used to consolidate constants: `src/lib/constants/`, `src/types/index.ts`
+- Used for data catalogs: `src/lib/data/powers/index.ts`, `src/lib/data/divindades/index.ts`
+- Single source of truth for record/map indexes (e.g., `PROFICIENCY_BY_ID`, `POWER_BY_ID`, `COMPANIONS`)
 
-## Test Files
+## Domain-Specific Patterns
 
-**Organization:**
-- Colocated with source: `[module].ts` alongside `[module].test.ts`
-- Test file mirrors module structure (same directory)
-- Location examples:
-  - Source: `src/lib/engine/grants.ts` → Tests: `src/lib/engine/grants.test.ts`
-  - Source: `src/store/character-store.ts` → Tests: `src/store/character-store.test.ts`
+**Grants and Choices:**
+- Grant objects always have `type` discriminator (e.g., `type: "skillBonus"`, `type: "choice"`, `type: "spellAccess"`)
+- Choices use `choiceId` to identify the pending choice (e.g., `"bardo-escolas"`, `"batedor:arma"`)
+- Overrides pattern used for partial selections (e.g., `swapOption()`, resolved choice application)
 
-**Test Suite Structure:**
-- Top-level imports (framework, then source, then types)
-- Factory functions defined before test suites
-- `describe()` blocks organize by feature/function
-- `it()` blocks describe single behaviors
-- Use `beforeEach()` for shared setup (e.g., store cleanup)
+**Spell Access and Casting:**
+- SpellAccessRule defines traditions and optional schools (e.g., `{ traditions: ["arcana"], schools?: ["Evocação"] }`)
+- Spell definitions use `tradition: "arcana" | "divina" | "ambas"` and `circle: 1-5`
+- Casting attribute propagated via `castingAttr` (e.g., `"int"`, `"cha"`) for tatuagem-mística
 
-**Test Naming:**
-- Test suite: Matches function/feature name (e.g., `describe("resolveGrants")`)
-- Test case: Uses plain English describing the behavior, not the "should" convention
-  - Good: `it("aplica os grants já escolhidos via resolvedChoices")`
-  - Avoid: `it("should apply chosen grants via resolvedChoices")`
-- Portuguese allowed in test descriptions for domain logic (matches codebase language)
-
-**Factory Conventions:**
-- Name factory functions: `mock*`, `create*`, or context-specific (e.g., `ctx()`, `fakeItem()`)
-- Place all factories at top of file, before test suites
-- Use `Partial<Type>` for overrides parameter
-- Always provide sensible defaults in base object
-- Example pattern:
-  ```typescript
-  const mockCharacter = (over: Partial<Character> = {}): Character => ({
-    id: "c",
-    name: "Teste",
-    baseStr: 10,
-    baseDex: 10,
-    // ... all required fields
-    ...over,
-  }) as unknown as Character;
-  ```
-
-**Assertion Patterns:**
-- Use Vitest matchers: `.toBe()`, `.toEqual()`, `.toHaveLength()`, `.toContain()`
-- Expect format: `expect(actual).matcher(expected)`
-- For null/undefined: `.toBeNull()`, `.toBeUndefined()`
-- For arrays/sets: `.toHaveLength()`, `.toContain()`, `.some()` checks
-- For objects: `.toEqual()` for deep equality
-
-**Test Data Realism:**
-- Use actual game constants where possible (e.g., real `CREATION_ITEMS` for inventory tests)
-- Use realistic domain values (e.g., T20 attribute ranges 1-20, level 1-20)
-- Avoid mock strings like "test-id-123" when domain-specific alternatives exist
-
-## Documentation Patterns
-
-**Game Rules:**
-- Comments cite Tormenta20 source material with page numbers
-- Portuguese abbreviations for attributes (e.g., "FOR", "DES", "CON") mapped to full names
-- Rule calculations include escape clauses for undefined/fallback scenarios
-
-**Schema and Data:**
-- Comments explain database relationships and Prisma inclusion patterns
-- Comments note when data is "source of truth" vs. cached/derived
+**Creation Items and Companions:**
+- CreationItem has `category`, `equipSlot`, `weight`, `price`, optional `grants`
+- Companions merge into CREATION_ITEMS catalog (indexed by name)
+- Companion grants include `skillBonus` with `bonusType: "parceiro"` for stacking rules
 
 ---
 
-*Convention analysis: 2026-06-08*
+*Convention analysis: 2026-07-26*

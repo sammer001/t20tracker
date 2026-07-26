@@ -1,50 +1,58 @@
 # Testing Patterns
 
-**Analysis Date:** 2026-06-08
+**Analysis Date:** 2026-07-26
 
 ## Test Framework
 
 **Runner:**
 - Vitest ^4.1.8
-- Config: Default (no `vitest.config.ts` file — uses Vitest defaults)
+- Config: `src/vitest.config.ts` (explicit alias configuration, fileParallelism disabled)
+- Environment: Node
 
 **Assertion Library:**
 - Native Vitest matchers (expect API)
 
+**Mocking:**
+- Vitest's built-in `vi` module for mocking modules and functions
+
 **Run Commands:**
 ```bash
-npm test              # Run all tests (vitest run)
-npm run test:watch   # Watch mode (vitest)
-npm run test:coverage # Coverage report (vitest run --coverage)
+npm test                # Run all tests (vitest run)
+npm run test:watch     # Watch mode (vitest)
+npm run test:coverage  # Coverage report (vitest run --coverage)
+npm run test:int       # Integration tests only (vitest run tests/integration)
 ```
 
 ## Test File Organization
 
 **Location:**
 - Colocated with source — test file lives in same directory as implementation
+- Integration tests in `tests/integration/` (separate directory)
 
 **Naming:**
-- `*.test.ts` for all test files
+- Unit/feature tests: `*.test.ts` for all test files
+- E2E tests within unit suite: `*.e2e.test.ts` suffix (e.g., `companions.e2e.test.ts`)
+- Integration tests: `*.test.ts` in `tests/integration/` directory
 
 **Structure:**
 ```
 src/lib/engine/
 ├── grants.ts           # Implementation
-├── grants.test.ts      # Tests
+├── grants.test.ts      # Unit tests
 ├── conditions.ts
 ├── conditions.test.ts
-├── inventory.ts
-├── inventory.test.ts
 ├── character.ts
-└── character.test.ts
-
-src/lib/utils/
-├── character-calculator.ts
-└── character-calculator.test.ts
+├── character.test.ts
+├── companions.e2e.test.ts  # E2E test within src/
+└── claimedChoices.test.ts
 
 src/store/
 ├── character-store.ts
 └── character-store.test.ts
+
+tests/integration/
+├── roster.test.ts      # API integration tests
+└── mesas.rls.test.ts   # RLS policy tests
 ```
 
 ## Test Structure
@@ -52,7 +60,7 @@ src/store/
 **Suite Organization:**
 
 ```typescript
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 
 describe("Feature Name", () => {
   it("behavior description", () => {
@@ -70,24 +78,49 @@ describe("Feature Name", () => {
 
 **Patterns:**
 - `describe()` organizes tests by feature/function
-- `it()` describes individual behavior assertions
-- `beforeEach()` used for state reset (e.g., `beforeEach(() => { S().clearCharacter(); })`)
+- `it()` describes individual behavior assertions (plain English or Portuguese for domain logic)
+- `beforeEach()` used for state reset (e.g., `beforeEach(() => { S().resetToDraft(); })`)
 - Context/test data built via factory functions, not external fixtures
+- `vi.mock()` used for module mocking (e.g., Supabase server client)
 
 ## Mocking
 
-**Framework:** None — manual factory functions for test data
+**Framework:** Vitest `vi` module — manual factory functions for data; vitest mocks for module dependencies
 
-**Patterns:**
+**Mocking Modules:**
+```typescript
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
-Zustand store tests use direct state manipulation:
+let mockUser: { id: string } | null = null;
+let mockRows: { book: string }[] = [];
+
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: mockUser } }) },
+    from: () => ({ select: async () => ({ data: mockRows }) }),
+  }),
+}));
+
+describe("entitledBooks", () => {
+  beforeEach(() => {
+    mockUser = null;
+    mockRows = [];
+  });
+
+  it("visitante deslogado vê só o core", async () => {
+    expect(await entitledBooks()).toEqual([CORE_BOOK]);
+  });
+});
+```
+
+**Patterns for Zustand Store Tests:**
 ```typescript
 import { useCharacterStore } from "./character-store";
 
 const S = () => useCharacterStore.getState();
 
 beforeEach(() => {
-  S().clearCharacter(); // Reset to clean state
+  S().clearCharacter();  // or .resetToDraft()
 });
 
 // In test:
@@ -98,18 +131,7 @@ useCharacterStore.setState({
 expect(S().bonusSpellsLimit).toBe(1);
 ```
 
-Factory functions for mock objects (no external factory library):
-```typescript
-function mockRace(over: Partial<Race> = {}): Race {
-  return { id: "r", name: "Humano", strBonus: 0, dexBonus: 0, ... } as unknown as Race;
-}
-
-function mockCharacter(over: Partial<Character> = {}): Character {
-  return { id: "c", name: "Teste", baseStr: 10, ..., ...over } as unknown as Character;
-}
-```
-
-Engine function tests use context factories:
+**Patterns for Engine Function Tests:**
 ```typescript
 const ctx = (over: Partial<ResolveContext> = {}): ResolveContext => ({
   level: 1,
@@ -123,16 +145,17 @@ const r = resolveGrants(grants, ctx({ level: 5 }));
 - Zustand store state (directly via `setState`)
 - Type objects with partial overrides via factory functions
 - Context objects passed to engine functions (e.g., `ResolveContext`, `ConditionContext`)
+- External modules like Supabase server client (via `vi.mock()`)
 
 **What NOT to Mock:**
 - Pure function inputs/outputs — use real data structures
-- Catalog data — use actual `CREATION_ITEMS` and other constants from implementation
-- No database mocking (no Prisma tests present)
-- No API mocking (no E2E tests present)
+- Catalog data — use actual `CREATION_ITEMS`, `COMPANIONS`, `SPELLS` and other constants from implementation
+- No database mocking for unit tests (Prisma queries tested via integration tests only)
+- No API mocking for unit tests (API routes tested via integration tests)
 
 ## Fixtures and Factories
 
-**Test Data:**
+**Test Data Factories:**
 
 Context factory (used in `src/lib/engine/grants.test.ts`):
 ```typescript
@@ -145,12 +168,8 @@ const ctx = (over: Partial<ResolveContext> = {}): ResolveContext => ({
 const r = resolveGrants(grants, ctx({ level: 5 }));
 ```
 
-Object factories (e.g., `src/lib/utils/character-calculator.test.ts`):
+Object factories (minimal, domain-specific defaults):
 ```typescript
-function mockRace(over: Partial<Race> = {}): Race {
-  return { id: "r", name: "Humano", strBonus: 0, dexBonus: 0, ... } as unknown as Race;
-}
-
 function mockCharacter(over: Partial<Character> = {}): Character {
   return {
     id: "c",
@@ -162,15 +181,23 @@ function mockCharacter(over: Partial<Character> = {}): Character {
     baseWis: 10,
     baseCha: 10,
     level: 1,
-    race: mockRace(),
-    classes: [],
-    inventory: [],
     ...over,
   } as unknown as Character;
 }
+
+function choice(over: Partial<PendingChoice>): PendingChoice {
+  return { choiceId: "x", pick: 1, remaining: 1, options: [], ...over };
+}
+
+const spell = (over: Partial<{ school: string; circle: number; tradition: "arcana" | "divina" | "ambas" }> = {}) => ({
+  school: "Evocação",
+  circle: 1,
+  tradition: "arcana" as const,
+  ...over,
+});
 ```
 
-Store helper factory (e.g., `src/store/character-store.test.ts`):
+Store helper factory:
 ```typescript
 const fakeItem = (instanceId: string, name = "X"): CreationItem =>
   ({ instanceId, name, category: "gear", weight: 0, price: "—" } as unknown as CreationItem);
@@ -197,56 +224,91 @@ npm run test:coverage
 - Scope: Individual functions and pure logic
 - Approach: Direct function calls with expected outputs
 - Examples:
-  - `src/lib/engine/grants.test.ts`: `resolveGrants()`, `mergeResolved()`, attribute stacking, tier calculation, spell progression
-  - `src/lib/utils/character-calculator.test.ts`: `getModifier()`, `calculateArmorClass()`, `calculateMaxHp()`, proficiency bonus
+  - `src/lib/engine/grants.test.ts`: `scalePerLevel()`, `tierOf()`, `resolveScaled()`, `maxCircle()`, spell progression tables
+  - `src/lib/engine/queryResolver.test.ts`: `parsePriceTO()`, `resolveEntityQuery()` (item filtering by category/price/tags, spell filtering by circle/tradition/castingAttr)
+  - `src/lib/utils/character-calculator.test.ts`: `getModifier()`, `calculateArmorClass()`, `calculateMaxHp()`, proficiency bonus, equipment modifiers
   - `src/lib/engine/conditions.test.ts`: `evalCondition()`, `isSituationalCondition()`, armor/shield conditions
+  - `src/lib/engine/spellAccess.test.ts`: `canLearnSpell()`, `shouldFallbackToFullList()`, spell tradition/school/circle matching
+  - `src/lib/engine/claimedChoices.test.ts`: `isClaimedChoice()`, `shouldPickerHandle()` — choice routing logic
+  - `src/lib/ui/choiceSearch.test.ts`: `normalizeText()`, `filterItems()` — search and filter utilities
+  - `src/lib/theme.test.ts`: `resolveTheme()`, `nextTheme()` — theme resolution and toggle
 
 **Integration Tests (Pure Logic):**
 - Scope: Multi-step engine pipelines with combined inputs
 - Approach: Full context/input object, derived output verification
 - Examples:
-  - `src/lib/engine/character.test.ts`: `deriveCharacter()` attribute pipeline (base → final → modifiers)
-  - `src/lib/engine/character.test.ts`: Conditional grant evaluation (intrinsic shield bonus, situational vs-type, resistance stacking)
-  - `src/lib/engine/character.test.ts`: `derivePoC()` end-to-end proof-of-concept (dwarf + acolyte + wizard path)
+  - `src/lib/engine/character.test.ts`: `deriveCharacter()` attribute pipeline (base → final → modifiers), conditional evaluation (intrinsic active, intrinsic false, situational exposed), load/overload mechanics, PM max, end-to-end PoC
+  - `src/lib/engine/companions.e2e.test.ts`: Companion equipment granting skill bonuses, bonus stacking (same bonusType does not double)
+  - `src/lib/character/buildCharacter.test.ts`: Full character derivation from raw inputs
 
 **Store State Tests:**
 - Scope: Zustand store mutations, idempotency, invariants
 - Approach: Arrange state, call action, assert final state consistency
 - Examples:
-  - `src/store/character-store.test.ts`: `revertClassAbilities()` idempotency (call twice = same result)
-  - `src/store/character-store.test.ts`: Bonus spell accumulation guards (re-finalize does not double-count)
-  - `src/store/character-store.test.ts`: Skill toggle invariants (promoting skill from INT choice to class skill clears INT slot)
-  - `src/store/character-store.test.ts`: Item cleanup on revert (no orphaned arcane items)
+  - `src/store/character-store.test.ts`: Revert idempotency (call twice = same result), bonus spell accumulation guards (re-finalize does not double-count)
+  - `src/store/creationDraft.test.ts`: Draft state transitions, `materializeCharacter()`, `resetToDraft()` cleanup
+
+**Catalog Consistency Tests:**
+- Scope: Data integrity and linkage validation
+- Approach: Catalog indexing, forward references, type validation
+- Examples:
+  - `src/lib/data/powers/catalog.test.ts`: Canonical power IDs exist, category consistency, no duplicates
+  - `src/lib/data/classes/catalog-parity.test.ts`: Class catalog structure and grants mapping
+  - `src/lib/constants/companions.test.ts`: Companion category/equipSlot correspondence, reference integrity (skill bonus references valid skills)
+  - `src/lib/constants/raceGrants.suraggel.test.ts`: Race-specific grants validation
+  - `src/lib/constants/spells.traditions.test.ts`: Spell tradition/circle consistency
+
+**Permission and Entitlement Tests:**
+- Scope: Access control and feature gates
+- Approach: Mock auth state, verify feature availability
+- Examples:
+  - `src/lib/entitlements.test.ts`: Core book visibility for anonymous/logged-out users, purchased book visibility for authenticated users
+
+**API Integration Tests:**
+- Scope: Full HTTP request/response with database (requires .env.test setup)
+- Approach: Test database setup, API calls, RLS policy enforcement
+- Location: `tests/integration/`
+- Examples:
+  - `tests/integration/roster.test.ts`: Roster API access control (members see roster, non-members denied)
+  - `tests/integration/mesas.rls.test.ts`: RLS policy isolation (user B cannot SELECT user A's mesa)
+- Status: Some tests timeout (5s limit); full setup via `npm run db:test:setup` required
 
 **Not Present:**
-- E2E tests (no Playwright/Cypress)
-- API integration tests (no route mocking)
 - React component tests (no Testing Library)
-- Database integration tests
+- E2E user flows (no Playwright/Cypress in unit suite; integration tests are API-level only)
 
 ## Common Patterns
 
 **Async Testing:**
-Not used (no async operations in tested functions).
+```typescript
+// Async factory using await import
+const { entitledBooks, CORE_BOOK } = await import("./entitlements");
 
-**Error Testing:**
-Functions return sensible defaults or zero values on invalid input:
+// Async test with mocked async functions
+it("visitante deslogado vê só o core", async () => {
+  expect(await entitledBooks()).toEqual([CORE_BOOK]);
+});
+```
+
+**Error Testing (Defense Against Invalid Input):**
+Functions return sensible defaults or zero values on invalid input; tests verify safe behavior:
 ```typescript
 // From grants.test.ts
 it("nunca aplica perLevel negativo abaixo do nível 1", () => {
   expect(scalePerLevel(3, 1, 0)).toBe(3);
 });
 
-// From character-calculator.test.ts
-it("nunca retorna negativo (mod muito baixo)", () => {
-  expect(maxPM([{ pmPerLevel: 0, level: 1 }], -3)).toBe(0);
+// From queryResolver.test.ts
+it("filtra por maxPrice (item sem preço numérico sempre passa)", () => {
+  const out = resolveEntityQuery({ entity: "item", maxPrice: 10 }, cat);
+  const ids = out.map((g) => (g as { itemId: string }).itemId);
+  expect(ids).toContain("Adaga");           // 5 TO
+  expect(ids).toContain("Cão de Caça");     // "—" → 0
+  expect(ids).not.toContain("Espada Longa"); // 50 TO
 });
 
-// From inventory.test.ts
-it("retorna null para id desconhecido / moeda (ex.: '15 TO')", () => {
-  expect(resolveGrantItemDef("15 TO")).toBeNull();
-  expect(resolveGrantItemDef("id-que-nao-existe")).toBeNull();
-});
+// From spellAccess.test.ts — guard against unreachable code
+if (choice?.type !== "choice") throw new Error("choice ausente");
 ```
 
 **Conditional Logic Testing:**
@@ -265,6 +327,15 @@ expect(d.situationalBonuses).toHaveLength(1);
 expect(d.defense).toBe(baseDefense);
 ```
 
+**Union Type Testing (Discriminator-Based):**
+```typescript
+// From sources.test.ts
+const choice = grants.find((g) => g.type === "choice" && g.choiceId === "bardo-escolas");
+expect(choice).toBeDefined();
+if (choice?.type !== "choice") throw new Error("unreachable");
+expect(choice.pick).toBe(3);
+```
+
 **Idempotency Testing (Store):**
 ```typescript
 // From character-store.test.ts
@@ -273,14 +344,12 @@ const afterFirst = JSON.stringify({
   choices: S().classAbilitiesChoices,
   limit: S().bonusSpellsLimit,
   inv: S().creationInventory,
-  equip: S().equippedItems,
 });
 S().revertClassAbilities();
 const afterSecond = JSON.stringify({
   choices: S().classAbilitiesChoices,
   limit: S().bonusSpellsLimit,
   inv: S().creationInventory,
-  equip: S().equippedItems,
 });
 expect(afterSecond).toBe(afterFirst);
 ```
@@ -306,23 +375,52 @@ S().finalizeAbilityChoice("arcanista-caminho");
 expect(S().bonusSpellsLimit).toBe(1); // not 2
 ```
 
+**Catalog Linkage Testing:**
+```typescript
+// From companions.test.ts
+it("todo skillBonus de companion referencia uma perícia real", () => {
+  const skillNames = new Set(SKILLS.map((s) => s.name));
+  for (const def of Object.values(COMPANIONS)) {
+    for (const g of def.grants ?? []) {
+      if (g.type === "skillBonus") {
+        expect(skillNames.has(g.skill)).toBe(true);
+      }
+    }
+  }
+});
+```
+
 ## Test Coverage by Module
 
-| Module | File | Coverage | Focus |
-|--------|------|----------|-------|
-| Grant Engine | `src/lib/engine/grants.test.ts` (381 lines) | Attribute stacking, choice resolution, recursive ability expansion, conditional deferral, spell casting, PM scaling | Closes High-priority gaps: grant stacking, choice collision, conditional adiamento, ability recursion guards |
-| Conditions | `src/lib/engine/conditions.test.ts` (67 lines) | Armor/shield conditions, size, proficiencies, intrinsic vs situational evaluation | Vocabulary validation, type-vs recognition |
-| Inventory | `src/lib/engine/inventory.test.ts` (66 lines) | Item resolution from grants, creation list expansion, deduplication by instanceId | Handles grimoire and arcane focus catalogs, filters unresolved currency |
-| Character Derivation | `src/lib/engine/character.test.ts` (161 lines) | Attribute pipeline, conditional evaluation (intrinsic active, intrinsic false, situational exposed), load/overload mechanics, PM max, end-to-end PoC | Closes High-priority gap: "Character Derivation Pipeline Untested" |
-| Calculator | `src/lib/utils/character-calculator.test.ts` (188 lines) | Modifiers (T20 formula), armor class, HP progression, proficiency bonus, equipment bonuses, integrated stats | Comprehensive D&D/Tormenta20 mechanics coverage |
-| Store | `src/store/character-store.test.ts` (176 lines) | Revert idempotency, bonus accumulation guards, skill toggle invariants, arcane path effects, origin/devotion cleanup | Closes High-priority gap: "State Reversion Idempotency" |
+| Module | File | Lines | Focus |
+|--------|------|-------|-------|
+| Query Resolver | `src/lib/engine/queryResolver.test.ts` | ~80 | Entity queries: item category/price/tags filtering, spell circle/tradition/castingAttr propagation |
+| Spell Access | `src/lib/engine/spellAccess.test.ts` | ~80 | Tradition/school/circle matching, class fallback, max circle progression (1-5 by level) |
+| Grants (Pure) | `src/lib/engine/grants.test.ts` | 381+ | Attribute stacking, choice resolution, recursive ability expansion, conditional deferral, spell casting, PM scaling, tier calculation |
+| Conditions | `src/lib/engine/conditions.test.ts` | ~70 | Armor/shield conditions, size, proficiencies, intrinsic vs situational evaluation |
+| Companions E2E | `src/lib/engine/companions.e2e.test.ts` | ~35 | Companion equipment → skill bonus application, bonus stacking (parceiro bonusType) |
+| Character Derivation | `src/lib/engine/character.test.ts` | 161+ | Attribute pipeline, conditional evaluation, load/overload mechanics, PM max, end-to-end PoC |
+| Claimed Choices | `src/lib/engine/claimedChoices.test.ts` | ~30 | Choice routing (beneficios-suffixed, picker-eligible) |
+| Character Builder | `src/lib/character/buildCharacter.test.ts` | ~60 | Full character creation from race/class selections |
+| Creation Flow | `src/lib/character/creationFlow.test.ts` | ~30 | Step status tracking, revert logic |
+| Calculator | `src/lib/utils/character-calculator.test.ts` | 188+ | Modifiers (T20 formula), armor class, HP progression, proficiency bonus, equipment bonuses |
+| Store | `src/store/character-store.test.ts` | 176+ | State revert idempotency, bonus accumulation guards, skill toggle invariants |
+| Creation Draft | `src/store/creationDraft.test.ts` | ~45 | Draft state mutations, character materialization, cleanup |
+| Powers Catalog | `src/lib/data/powers/catalog.test.ts` | ~25 | Canonical ID existence, category consistency, no duplicates |
+| Classes Catalog | `src/lib/data/classes/catalog-parity.test.ts` | ~28 | Class grants and ability linkage |
+| Companions Catalog | `src/lib/constants/companions.test.ts` | ~30 | Category/equipSlot correspondence, skill reference integrity |
+| Entitlements | `src/lib/entitlements.test.ts` | ~35 | Access control (core book, purchased books by user) |
+| UI Utilities | `src/lib/ui/choiceSearch.test.ts`, `src/lib/ui/originBenefitFlow.test.ts`, `src/lib/ui/pickerOptions.test.ts` | ~100 | Search normalization, filter logic, origin benefit flow |
+| Theme | `src/lib/theme.test.ts` | ~20 | Theme resolution and toggle |
+| RLS Policies | `tests/integration/mesas.rls.test.ts` | — | Mesa isolation between users (RLS enforcement) |
+| API Access | `tests/integration/roster.test.ts` | — | Roster API access control |
 
-**Gaps:**
-- API routes (`src/app/api/*`) — not tested
-- React components — not tested
-- Prisma database calls — not tested
-- E2E user flows — not tested
+**Coverage Gaps:**
+- React component rendering — no Testing Library
+- API route handlers — no HTTP client tests
+- Prisma database calls (unit-level) — integration tests only
+- E2E user flows — no Playwright/Cypress
 
 ---
 
-*Testing analysis: 2026-06-08*
+*Testing analysis: 2026-07-26*
