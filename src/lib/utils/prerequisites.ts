@@ -8,7 +8,7 @@
 
 import type { AttrKey } from "../../types/grants";
 import type { Prerequisite } from "../../types/powers";
-import { GENERAL_POWER_BY_ID } from "../data/powers/general";
+import { POWER_BY_ID } from "../data/powers";
 
 export interface ValidatorContext {
   level: number;
@@ -21,6 +21,13 @@ export interface ValidatorContext {
   acquiredPowerIds: string[];
   // Proficiências resolvidas (de ResolvedGrants.proficiencies).
   proficiencies: string[];
+  // Habilidade de classe "Magias" (arcana ou divina) — pré-requisito comum
+  // dos Poderes de Magia. Ausente/false = não lança magias.
+  hasSpellcasting?: boolean;
+  // Deus do qual o personagem é devoto (Devoção). Ausente = não é devoto.
+  deity?: string;
+  // Círculo máximo de magia acessível (DerivedCharacter.maxCircle).
+  maxCircle?: number;
 }
 
 function checkPrerequisite(req: Prerequisite, ctx: ValidatorContext): boolean {
@@ -35,6 +42,30 @@ function checkPrerequisite(req: Prerequisite, ctx: ValidatorContext): boolean {
       return ctx.level >= req.min;
     case "proficiency":
       return ctx.proficiencies.includes(req.proficiencyId);
+    case "powerAnyOf":
+      return req.powerIds.some((id) => ctx.acquiredPowerIds.includes(id));
+    case "skillAnyOf":
+      return req.skillIds.some((id) => ctx.trainedSkills.includes(id));
+    case "spellcasting":
+      return ctx.hasSpellcasting === true;
+    case "devotion":
+      if (!ctx.deity) return false;
+      return !req.deities || req.deities.length === 0 || req.deities.includes(ctx.deity);
+    case "categoryCount":
+      return (
+        ctx.acquiredPowerIds.filter((id) => POWER_BY_ID[id]?.category === req.category).length >=
+        req.min
+      );
+    case "spellCircle":
+      return (ctx.maxCircle ?? 0) >= req.min;
+    default: {
+      // Exaustividade: se uma nova variante de Prerequisite for adicionada
+      // sem tratamento acima, o TypeScript acusa neste ponto (mesmo padrão
+      // de grants.ts). Falha fechada — poder some elegível vira inelegível.
+      const _exhaustive: never = req;
+      void _exhaustive;
+      return false;
+    }
   }
 }
 
@@ -48,7 +79,7 @@ export function validatePrerequisites(
   powerId: string,
   ctx: ValidatorContext
 ): boolean {
-  const power = GENERAL_POWER_BY_ID[powerId];
+  const power = POWER_BY_ID[powerId];
   if (!power) return false;
   return power.prerequisites.every((req) => checkPrerequisite(req, ctx));
 }
