@@ -3,7 +3,8 @@ export const LUTADOR: ClassDef = {
 
     id:"lutador",
     name:"Lutador",
-    description:"TODO",
+    description:
+      "Especialista em combate desarmado que enfrenta a morte com as próprias mãos, sem proteção nem armas.",
     pvBase:20,
     pvPerLevel:5,
     pmPerLevel:3,
@@ -24,9 +25,15 @@ export const LUTADOR: ClassDef = {
     ],
     proficiencyIds:["simple-weapons"],
 
-    grantsByLevel: {}, // TODO: Briga e demais habilidades de nível
+    grantsByLevel: {
+        1: [
+          { type: "ability", abilityId: "briga" },
+          { type: "ability", abilityId: "golpe-relampago" },
+        ],
+    },
     pmAttribute: null,
     isCaster: false,
     isDivineCaster: false,
-    supplementSource: "Livro Básico"
+    supplementSource: "Livro Básico",
+    completeness: "partial",
 }

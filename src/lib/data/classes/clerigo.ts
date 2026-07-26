@@ -36,12 +36,13 @@ export const CLERIGO: ClassDef = {
       // Habilidades iniciais (texto licenciado fica nas constantes de Ability).
       { type: "ability", abilityId: "clerigo-magias-divinas" },
       { type: "ability", abilityId: "clerigo-poderes-concedidos" }, // ver Devoção
+      { type: "ability", abilityId: "clerigo-devoto-fiel" }, // paridade com CLASS_ABILITIES (legado)
       // (Religião é treinada via fixedSkills → classDefGrants emite o grant.)
     ],
-    // TODO: níveis 2+ (Devoto Maior, Canalizar Energia escalável…) conforme o livro.
   },
 
   isCaster: true,
   isDivineCaster: true,
   supplementSource: "Livro Básico",
+  completeness: "partial",
 };

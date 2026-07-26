@@ -11,14 +11,15 @@ export const TENEBRA: Divindade = {
   nome: "Tenebra",
   dominio: "Trevas",
   devotos: {
-    races: ["osteon", "suraggel"],
+    races: ["osteon", "suraggel sulfure"],
     classes: ["clerigo"],
   },
   canalizarEnergia: "negativa",
   armaPreferida: "Foice",
-  poderesConcedidos: ["tenebra-manto-das-sombras", "tenebra-resistencia-sombria"],
+  poderesConcedidos: ["tenebra-caricia-sombria", "tenebra-manto-da-penumbra", "tenebra-visao-nas-trevas", "tenebra-zumbificar"],
   // Inclui a restrição diurna (não conjurar sob luz do sol) — texto do livro.
-  obrigacoes: "// TODO: preencher do livro (conteúdo licenciado — inclui restrição diurna).",
-  crencas: "// TODO: preencher do livro (conteúdo licenciado).",
+  obrigacoes: "Texto ainda não cadastrado (inclui restrição diurna) — consulte o Livro Básico.",
+  crencas: "Texto ainda não cadastrado — consulte o Livro Básico.",
   domainTheme: "trevas",
+  completeness: "placeholder",
 };

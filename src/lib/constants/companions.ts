@@ -14,9 +14,9 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     category: "companion",
     equipSlot: "companion",
     weight: 0,
-    price: "—",
-    tags: ["animal_basico"],
-    description: "Companheiro animal treinado para caça. Farejador fiel e guardião.",
+    price: "150 TO", // Livro (T$ 150)
+    tags: ["animal_basico", "montaria_basica"],
+    description: "Cachorro valente e leal. Comprado como parceiro iniciante; usável como parceiro perseguidor por personagens treinados em Adestramento, ou como montaria por personagens Pequenos e Minúsculos.",
     grants: [
       { type: "skillBonus", skill: "Percepção",    value: 2, bonusType: "parceiro" },
       { type: "skillBonus", skill: "Sobrevivência", value: 2, bonusType: "parceiro" },
@@ -31,7 +31,7 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     price: "—",
     tags: ["animal_basico"],
     description: "Companheiro animal treinado para guardar e proteger. Alerta e leal.",
-    // TODO(revisar): confirmar bônus exato no livro T20
+    completeness: "partial",
     grants: [
       { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" },
     ],
@@ -45,7 +45,7 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     price: "—",
     tags: ["animal_basico"],
     description: "Ave de rapina adestrada. Companheiro ideal para caçadores e batedores.",
-    // TODO(revisar): confirmar se Falcão é listado como animal básico de origem no T20
+    completeness: "partial",
     grants: [
       { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" },
     ],
@@ -58,11 +58,11 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     category: "mount",
     equipSlot: "mount",
     weight: 0,
-    price: "—",
+    price: "75 TO", // Livro (T$ 75)
     tags: ["animal_basico", "montaria_basica"],
-    cargoCapacity: 4, // TODO(revisar): confirmar espaços de carga no livro T20
-    description: "Montaria padrão de Arton. Deslocamento 12m (60 pés). Carga pessoal: até 4 espaços de equipamento.",
-    // TODO(revisar): confirmar deslocamento montado exato no livro T20
+    cargoCapacity: 4,
+    completeness: "partial",
+    description: "A montaria mais comum no Reinado. Deslocamento 12m (60 pés); carga pessoal de até 4 espaços de equipamento. Sem treinamento, assusta-se facilmente em combate: exige teste de Cavalgar (CD 20) por rodada para o cavaleiro permanecer montado.",
     grants: [
       { type: "movement", mode: "walk", value: 6, bonusType: "montaria" },
     ],
@@ -73,11 +73,26 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     category: "mount",
     equipSlot: "mount",
     weight: 0,
-    price: "—",
+    price: "5 TO", // Livro (T$ 5)
     tags: ["animal_basico", "montaria_basica"],
-    cargoCapacity: 2, // TODO(revisar): confirmar espaços de carga no livro T20
-    description: "Montaria menor e robusta. Adequada para raças de pequeno porte. Deslocamento 9m (45 pés).",
-    // TODO(revisar): confirmar deslocamento montado exato no livro T20
+    cargoCapacity: 2,
+    completeness: "partial",
+    description: "A montaria mais comum entre raças Pequenas. Deslocamento 9m (45 pés). Sem treinamento, assusta-se facilmente em combate: exige teste de Cavalgar (CD 20) por rodada para o cavaleiro permanecer montado.",
+    grants: [
+      { type: "movement", mode: "walk", value: 4, bonusType: "montaria" },
+    ],
+  },
+
+  "Pônei de Guerra": {
+    name: "Pônei de Guerra",
+    category: "mount",
+    equipSlot: "mount",
+    weight: 0,
+    price: "30 TO", // Livro (T$ 30)
+    tags: ["montaria_basica"],
+    cargoCapacity: 2, // mesma base do Pônei
+    completeness: "partial",
+    description: "Pônei treinado para combate, usado por raças Pequenas. Deslocamento 9m. Ao contrário do pônei comum, dispensa o teste de Cavalgar (CD 20) por rodada para permanecer montado durante combate.",
     grants: [
       { type: "movement", mode: "walk", value: 4, bonusType: "montaria" },
     ],
@@ -88,11 +103,11 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     category: "mount",
     equipSlot: "mount",
     weight: 0,
-    price: "—",
+    price: "60 TO", // Livro (T$ 60)
     tags: ["animal_basico", "montaria_basica"],
-    cargoCapacity: 3, // TODO(revisar): confirmar espaços de carga no livro T20
-    description: "Animal de montaria típico de tribos e regiões selvagens de Arton. Resistente e ágil. Deslocamento 9m.",
-    // TODO(revisar): confirmar deslocamento montado exato no livro T20
+    cargoCapacity: 3,
+    completeness: "partial",
+    description: "Ave enorme sem asas, também chamada pássaro-touro, parecida com um avestruz com chifres, couro e cascos. Muito dócil; usada em áreas rurais como animal de carga e tração, e também como montaria. Deslocamento 9m.",
     grants: [
       { type: "movement", mode: "walk", value: 4, bonusType: "montaria" },
     ],
@@ -103,11 +118,14 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     category: "mount",
     equipSlot: "mount",
     weight: 0,
-    price: "500 TO", // TODO(revisar): confirmar preço no livro T20
+    price: "400 TO", // Livro (T$ 400)
     tags: ["montaria_basica"],
-    cargoCapacity: 5, // TODO(revisar): confirmar espaços de carga no livro T20
-    description: "Montaria treinada para combate. Não recua de criaturas assustadoras. Deslocamento 12m.",
-    // TODO(revisar): confirmar deslocamento montado e bônus de Intimidação no livro T20
+    cargoCapacity: 5,
+    completeness: "partial",
+    description: "Cavalo treinado para combate; não recua de criaturas assustadoras. Deslocamento 12m. Ao contrário do cavalo comum, dispensa o teste de Cavalgar (CD 20) por rodada para permanecer montado durante combate.",
+    // Bônus de Intimidação abaixo não vem do livro (que não modela esse tipo
+    // de bônus por montaria) — mantido como decisão de design pré-existente
+    // (ver docs/content-gaps.md).
     grants: [
       { type: "movement",   mode: "walk",       value: 6, bonusType: "montaria" },
       { type: "skillBonus", skill: "Intimidação", value: 2, bonusType: "montaria" },
@@ -121,9 +139,10 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     category: "vehicle",
     equipSlot: "vehicle",
     weight: 0,
-    price: "100 TO", // TODO(revisar): confirmar preço no livro T20
+    price: "100 TO",
     tags: [],
-    cargoCapacity: 20, // TODO(revisar): confirmar espaços de carga no livro T20
+    cargoCapacity: 20,
+    completeness: "partial",
     description: "Veículo de tração animal para transporte de cargas. Requer 1 cavalo (ou bestamento equivalente). Deslocamento 9m.",
   },
 
@@ -132,9 +151,10 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     category: "vehicle",
     equipSlot: "vehicle",
     weight: 0,
-    price: "50 TO", // TODO(revisar): confirmar preço no livro T20
+    price: "50 TO",
     tags: [],
-    cargoCapacity: 6, // TODO(revisar): confirmar espaços de carga no livro T20
+    cargoCapacity: 6,
+    completeness: "partial",
     description: "Embarcação pequena a remo. Capacidade para 4–6 pessoas. Deslocamento aquático 6m.",
   },
 };

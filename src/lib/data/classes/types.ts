@@ -8,6 +8,7 @@
 // expressa como Grant[] e consumida pelo pipeline de derivação.
 
 import type { Grant, AttrKey } from "../../../types/grants";
+import type { ContentCompleteness } from "../../../types";
 
 export interface ClassDef {
   id: string;            // slug estável (sem acentos) — chave do registro
@@ -47,4 +48,11 @@ export interface ClassDef {
   isCaster: boolean;
   isDivineCaster: boolean;      // Clérigo/Druida/Paladino → devoto automático
   supplementSource: string;
+
+  // Ausente/"complete" = grantsByLevel cobre toda a progressão do livro.
+  // "partial" = só o 1º nível está aqui (ver docs/content-gaps.md — NOTA:
+  // grantsByLevel deste catálogo ainda não é lido por classGrants()/
+  // character.ts, que usa o caminho legado CLASS_ABILITIES; baixo impacto
+  // real até o cutover, ver classes/index.ts).
+  completeness?: ContentCompleteness;
 }

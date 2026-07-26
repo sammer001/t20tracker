@@ -4,7 +4,8 @@ export const LADINO: ClassDef = {
 
     id:"ladino",
     name:"Ladino",
-    description:"TODO",
+    description:
+      "O mais esperto, discreto e malandro dos heróis, especializado em furtividade, ladinagem e golpes certeiros.",
     pvBase:12,
     pvPerLevel:3,
     pmPerLevel:4,
@@ -40,9 +41,10 @@ export const LADINO: ClassDef = {
         { type: "ability", abilityId: "ladino-ataque-furtivo" },
         { type: "ability", abilityId: "ladino-especialista" },
       ],
-    }, // TODO: habilidades de níveis 2+ conforme o livro
+    },
     pmAttribute: null,
     isCaster: false,
     isDivineCaster: false,
-    supplementSource: "Livro Básico"
+    supplementSource: "Livro Básico",
+    completeness: "partial",
 }

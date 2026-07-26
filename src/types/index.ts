@@ -2,6 +2,12 @@
 // TORMENTA20 — Tipos TypeScript centrais
 // ============================================================
 
+// Sinaliza o quão fiel ao livro uma entrada de dado está — permite a UI
+// avisar o jogador e o CI contar pendências (ver docs/content-gaps.md e
+// scripts/check-content-completeness.ts). Ausente == "complete" (default
+// não-regressivo: entradas antigas sem o campo não viram "incompletas").
+export type ContentCompleteness = "complete" | "partial" | "placeholder";
+
 // ─── Tabela de Progressão de Nível (T20 oficial) ───────────
 // Fonte: Tormenta20 Livro Básico, pág. 32
 export const T20_LEVEL_TABLE: Record<number, LevelProgression> = {

@@ -3,7 +3,8 @@ export const INVENTOR: ClassDef = {
 
     id:"inventor",
     name:"Inventor",
-    description:"TODO",
+    description:
+      "Engenheiro e alquimista raro que confia na ciência — ofício, mecânica e engenhocas — para resolver qualquer problema.",
     pvBase:12,
     pvPerLevel:3,
     pmPerLevel:4,
@@ -25,9 +26,15 @@ export const INVENTOR: ClassDef = {
     ],
     proficiencyIds:["simple-weapons"],
 
-    grantsByLevel: {}, // TODO: Engenhocas e demais habilidades de nível
+    grantsByLevel: {
+        1: [
+          { type: "ability", abilityId: "engenhosidade-inventor" },
+          { type: "ability", abilityId: "prototipo" },
+        ],
+    },
     pmAttribute: null,
     isCaster: false,
     isDivineCaster: false,
-    supplementSource: "Livro Básico"
+    supplementSource: "Livro Básico",
+    completeness: "partial",
 }

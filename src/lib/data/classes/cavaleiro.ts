@@ -3,7 +3,8 @@ export const CAVALEIRO: ClassDef = {
 
     id:"cavaleiro",
     name:"Cavaleiro",
-    description:"TODO",
+    description:
+      "Combatente nobre e honrado, herdeiro da tradição da cavalaria, que defende os inocentes por juramento.",
     pvBase:20,
     pvPerLevel:5,
     pmPerLevel:3,
@@ -15,9 +16,15 @@ export const CAVALEIRO: ClassDef = {
         "Intimidação","Nobreza","Percepção","Vontade"
     ],
 
-    grantsByLevel: {}, // TODO: Código de Honra e demais habilidades de nível
+    grantsByLevel: {
+        1: [
+          { type: "ability", abilityId: "codigo-de-honra" },
+          { type: "ability", abilityId: "baluarte" },
+        ],
+    },
     pmAttribute: null,
     isCaster: false,
     isDivineCaster: false,
-    supplementSource: "Livro Básico"
+    supplementSource: "Livro Básico",
+    completeness: "partial",
 }

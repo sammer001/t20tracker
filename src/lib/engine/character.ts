@@ -15,10 +15,10 @@ import { useMemo } from "react";
 import type { Attributes, Race, Class, Item } from "../../types/index";
 import type { Grant, AttrKey, ResolvedChoices, PendingChoice, SpellTradition } from "../../types/grants";
 import type { Power } from "../../types/powers";
-import { ALL_POWERS } from "../data/powers";
+import { ALL_POWERS, POWER_BY_ID } from "../data/powers";
 import type { DevotionState } from "../../types/devotion";
 import { getModifier } from "../utils/character-calculator";
-import { SKILLS, RESISTANCE_SKILLS, skillTakesArmorPenalty } from "../constants/skills";
+import { SKILLS, SKILL_BY_NAME, RESISTANCE_SKILLS, skillTakesArmorPenalty } from "../constants/skills";
 import type { ArmorCategory, CreationItemDef } from "../constants/items";
 import { CREATION_ITEMS } from "../constants/items";
 import { type Size, SIZE_MODIFIER, sizeOfRace } from "../constants/sizes";
@@ -31,6 +31,7 @@ import { ALL_SCHOOLS, SPELLS } from "../constants/spells";
 import {
   resolveGrants,
   maxPM,
+  maxPV,
   maxCircle,
   skillBonus,
   classMaxCircle,
@@ -58,11 +59,41 @@ import { useCharacterStore, useAllTrainedSkills } from "../../store/character-st
 // ============================================================
 
 // ─── Classe ───────────────────────────────────────────────────
-export function classGrants(cls: Class): Grant[] {
+// classLevel opcional (default 1): a partir do 2º nível, TODAS as classes do
+// livro concedem "escolha um poder" a cada nível (19 escolhas, 2º–20º). Cada
+// nível vira um {type:choice, query} próprio — reaproveita o mesmo mecanismo
+// de pending-choices/drawer já usado por perícias e magias. A validação de
+// Prerequisite acontece no picker (buildPickerOptions), não aqui.
+//
+// "Substituindo Poderes de Classe" (regra do livro): sempre que recebe um
+// poder de classe, o jogador pode trocá-lo por um poder GERAL (combate,
+// destino, magia ou tormenta) em vez de um da lista da própria classe. Por
+// isso a query inclui as duas coisas — o filtro por sourceClasses do
+// resolver só restringe poderes DE classe; poderes gerais (sem
+// sourceClasses) sempre aparecem, então o picker já oferece as duas opções
+// numa escolha só.
+const GENERAL_POWER_CATEGORIES = ["combat", "destiny", "magic", "tormenta"];
+
+export function classGrants(cls: Class, classLevel = 1): Grant[] {
   const grants: Grant[] = [];
 
   for (const profId of cls.proficiencies) {
     grants.push({ type: "proficiency", proficiencyId: profId });
+  }
+
+  const slug = classSlug(cls.name);
+  for (let lvl = 2; lvl <= classLevel; lvl++) {
+    grants.push({
+      type: "choice",
+      choiceId: `classe-poder-nivel-${lvl}`,
+      pick: 1,
+      options: [],
+      query: {
+        entity: "power",
+        category: ["class", ...GENERAL_POWER_CATEGORIES],
+        sourceClasses: [slug],
+      },
+    });
   }
 
   for (const ability of getClassAbilities(cls.name)) {
@@ -197,6 +228,7 @@ export interface ArmorPiece {
 export interface DeriveInput {
   baseScores: Record<AttrKey, number>;   // input do jogador (escala D&D)
   level: number;
+  pvClasses?: { pvBase: number; pvPerLevel: number; level: number }[];
   pmClasses: { pmPerLevel: number; level: number }[];
   pmAttr: AttrKey;                        // atributo de conjuração/PM
   grants: Grant[];                        // de todas as fontes
@@ -226,6 +258,7 @@ export interface DerivedCharacter {
   maxLoadCeiling: number;   // teto absoluto = 2 × limite
   currentLoad: number;
   overloaded: boolean;
+  maxPv: number;
   maxPm: number;
   // 0 = não acessa círculos (truques só). Vem da progressão da classe (Parte E)
   // quando disponível, senão do seletor genérico por nível.
@@ -260,6 +293,42 @@ export interface DerivedCharacter {
   situationalBonuses: { when: string; grants: Grant[] }[];
   resolved: ResolvedGrants;
   pendingChoices: PendingChoice[];
+  // Perda de Carisma por poderes da Tormenta (já aplicada em finalAttributes.cha
+  // acima — exposta aqui só para transparência/depuração na ficha).
+  tormentaCharismaPenalty: number;
+  // Contagem de poderes já adquiridos por categoria — exposta para a ficha
+  // resolver Scaled.porOutroPoderDaCategoria em previews (ex.: descreveGrant).
+  categoryCounts: Record<string, number>;
+}
+
+// Conta poderes já adquiridos por categoria (Grant.abilityId → Power.category),
+// ANTES de resolver — usado por Scaled.porOutroPoderDaCategoria (escalas dos
+// poderes da Tormenta) e pela penalidade de Carisma (ver deriveCharacter).
+// Escaneia os grants flat + as escolhas já feitas (resolvedChoices); não expande
+// grantBundle/choice estáticos recursivamente (cobre o caminho real: um poder
+// chega como { type:'ability' } direto ou como opção escolhida de um choice).
+function countPowerCategories(
+  grants: Grant[],
+  resolvedChoices: ResolvedChoices
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  const seen = new Set<string>();
+  function visit(gs: Grant[]): void {
+    for (const g of gs) {
+      if (g.type === "ability") {
+        const power = POWER_BY_ID[g.abilityId];
+        if (power && !seen.has(power.id)) {
+          seen.add(power.id);
+          counts[power.category] = (counts[power.category] ?? 0) + 1;
+        }
+      } else if (g.type === "grantBundle" || g.type === "conditional") {
+        visit(g.grants);
+      }
+    }
+  }
+  visit(grants);
+  for (const chosen of Object.values(resolvedChoices)) visit(chosen);
+  return counts;
 }
 
 // ─── O pipeline (puro) ────────────────────────────────────────
@@ -270,6 +339,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const powerAbilityDefs = Object.fromEntries(
     (input.powerCatalog ?? []).map((p) => [p.id, { grants: p.grants }])
   );
+  const categoryCounts = countPowerCategories(input.grants, input.resolvedChoices ?? {});
   const resolveCtx = {
     level: input.level,
     resolvedChoices: input.resolvedChoices,
@@ -278,15 +348,31 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     powerCatalog: input.powerCatalog,
     itemCatalog: CREATION_ITEMS,
     spells: SPELLS,
+    skills: SKILL_BY_NAME,
+    categoryCounts,
   };
   const resolved = resolveGrants(input.grants, resolveCtx);
+
+  // Perda de Carisma por poderes da Tormenta (regra do grupo, não um Grant
+  // específico — ver docs/poderes-gaps-engine.md P0#2). Fórmula validada contra
+  // a progressão explícita de Afinidade com a Tormenta no livro (1/3/5/7/9/11
+  // poderes → Car inalterada/–1/–2/–3/–4/–5): perda = 1 + floor((outros)/2),
+  // outros = total−1 (ou total−2 com Afinidade, que isenta o 1º poder).
+  const tormentaPowerCount = categoryCounts["tormenta"] ?? 0;
+  const hasAfinidadeTormenta = resolved.abilities.has("aharadak-afinidade-com-tormenta");
+  const tormentaAdjusted = hasAfinidadeTormenta
+    ? Math.max(0, tormentaPowerCount - 1)
+    : tormentaPowerCount;
+  const tormentaCharismaPenalty =
+    tormentaAdjusted === 0 ? 0 : 1 + Math.floor((tormentaAdjusted - 1) / 2);
 
   const baseAttributes = {} as Attributes;
   const finalAttributes = {} as Attributes;
   for (const a of ATTRS) {
     baseAttributes[a] = getModifier(input.baseScores[a]);
     finalAttributes[a] = baseAttributes[a] + (resolved.attributes[a] ?? 0)
-      + collapseTyped(resolved.typedBonuses.attribute[a] ?? {});
+      + collapseTyped(resolved.typedBonuses.attribute[a] ?? {})
+      - (a === "cha" ? tormentaCharismaPenalty : 0);
   }
   // (3) Em T20 o atributo final É o modificador.
   const modifiers: Attributes = { ...finalAttributes };
@@ -308,10 +394,11 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const currentLoad = spacesUsed + Math.floor(input.tibares / 1000);
   const overloaded = currentLoad > maxLoad;
   // Penalidade de sobrecarga — coexiste com a de armadura (somadas UMA vez).
-  const overloadPenalty = overloaded ? 2 : 0; // TODO: valor exato do livro
+  const overloadPenalty = overloaded ? 2 : 0; // valor ainda não conferido contra o livro (ver docs/content-gaps.md)
 
-  // PM (regra estrita: mod do atributo somado uma única vez no total).
-  const maxPm = maxPM(input.pmClasses, modifiers[input.pmAttr]);
+  // Base de PM da classe + atributo-chave. Grants de PM (pmFromGrants) e escalas
+  // por atributo são somados após resolver os condicionais (ver maxPm abaixo).
+  const maxPmBase = maxPM(input.pmClasses, modifiers[input.pmAttr]);
 
   // ── Armadura / escudo: Defesa, penalidade e proficiência ──
   const armor = input.equippedArmor ?? null;
@@ -346,9 +433,40 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   }
   // Resolve os grants condicionais ativos pelo MESMO motor (nível/escolhas/abilities).
   const condResolved = resolveGrants(activeConditionalGrants, resolveCtx);
+
+  // Trocas de atributo (Grant 'attributeSwap') — hoje só perícia e PV têm um
+  // cálculo concreto para interceptar (ataque/dano ainda não têm resolvedor
+  // de rolagem — ver docs/poderes-gaps-engine.md P1#3).
+  const allAttributeSwaps = [...resolved.attributeSwaps, ...condResolved.attributeSwaps];
+  const pvAttrSwap = allAttributeSwaps.find((s) => s.scope.kind === "pv");
+  const pvAttr: AttrKey = pvAttrSwap ? pvAttrSwap.to : "con";
+  const skillAttrOverride: Partial<Record<string, AttrKey>> = {};
+  for (const s of allAttributeSwaps) {
+    if (s.scope.kind === "skill") skillAttrOverride[s.scope.skill] = s.to;
+  }
+
+  // Escalas por atributo (Scaled { attr } / { attrCappedByLevel }) — resolvidas
+  // AGORA, que os modifiers finais existem. capByLevel → min(mod, nível).
+  // Vêm dos grants fixos e dos condicionais ativos.
+  const allAttrScalings = [...resolved.attrScalings, ...condResolved.attrScalings];
+  const attrScaleValue = (s: { attr: AttrKey; capByLevel: boolean }): number => {
+    const m = modifiers[s.attr];
+    return s.capByLevel ? Math.min(m, input.level) : m;
+  };
+  const sumAttrScale = (target: "pv" | "pm" | "defense"): number =>
+    allAttrScalings
+      .filter((s) => s.target === target)
+      .reduce((acc, s) => acc + attrScaleValue(s), 0);
+
+  const maxPv = maxPV(input.pvClasses ?? [], modifiers[pvAttr])
+    + resolved.pvFromGrants + condResolved.pvFromGrants + sumAttrScale("pv");
+  // PM final: base (classe+chave) + grants de PM (antes IGNORADOS aqui) + escalas
+  // por atributo (ex.: Totem Espiritual "+Sab no total de PM").
+  const maxPm = maxPmBase + resolved.pmFromGrants + condResolved.pmFromGrants + sumAttrScale("pm");
   const effectiveDefenseBonus =
     resolved.defenseBonus + condResolved.defenseBonus +
-    collapseTyped(resolved.typedBonuses.defense) + collapseTyped(condResolved.typedBonuses.defense);
+    collapseTyped(resolved.typedBonuses.defense) + collapseTyped(condResolved.typedBonuses.defense) +
+    sumAttrScale("defense");
   const effectiveResistances: Record<string, number> = { ...resolved.resistances };
   for (const [dmg, val] of Object.entries(condResolved.resistances)) {
     effectiveResistances[dmg] = (effectiveResistances[dmg] ?? 0) + val;
@@ -367,6 +485,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   resolved.bonusSpellsKnown += condResolved.bonusSpellsKnown;
   resolved.castingAttrOverrides.push(...condResolved.castingAttrOverrides);
   Object.assign(resolved.spellCastingAttr, condResolved.spellCastingAttr);
+  resolved.attributeSwaps = allAttributeSwaps;
 
   // Perícias: floor(nível/2) + mod + treino − penalidades combinadas.
   // FOR/DES (exceto resistências) sofrem armadura + sobrecarga, somadas UMA vez.
@@ -377,7 +496,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
       input.trainedSkills.has(sk.name) ||
       resolved.skills.has(sk.name) ||
       condResolved.skills.has(sk.name);
-    let mod = skillBonus({ level: input.level, attrMod: modifiers[sk.attr], trained });
+    let mod = skillBonus({ level: input.level, attrMod: modifiers[skillAttrOverride[sk.name] ?? sk.attr], trained });
     const isResistance = (RESISTANCE_SKILLS as readonly string[]).includes(sk.name);
     if (skillTakesArmorPenalty(sk) && !isResistance) mod -= strDexPenalty;
     // Reflexos (resistência) só é penalizado quando não-proficiente.
@@ -386,6 +505,10 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     // Nota: consumimos apenas `resolved` (não `condResolved`) para bônus de perícia;
     // skillBonus condicional não é usado por nenhum grant atual (trabalho futuro).
     mod += (resolved.skillBonusFlat[sk.name] ?? 0) + collapseTyped(resolved.typedBonuses.skill[sk.name] ?? {});
+    // Escalas por atributo em perícia (ex.: Presença Paralisante "+Car na Iniciativa").
+    for (const s of resolved.skillAttrScalings) {
+      if (s.skill === sk.name) mod += attrScaleValue(s);
+    }
     skillModifiers[sk.name] = mod;
   }
 
@@ -431,6 +554,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     maxLoadCeiling,
     currentLoad,
     overloaded,
+    maxPv,
     maxPm,
     maxCircle: computedMaxCircle,
     spellsKnown,
@@ -454,6 +578,8 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     situationalBonuses,
     resolved,
     pendingChoices: resolved.pendingChoices,
+    tormentaCharismaPenalty,
+    categoryCounts,
   };
 }
 
@@ -461,6 +587,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
 export function collectGrants(args: {
   race?: Race;
   primaryClass?: Class;
+  primaryClassLevel?: number;
   originId?: string | null;
   equippedItems?: Item[];
   equippedCreationItems?: CreationItemDef[];
@@ -474,7 +601,7 @@ export function collectGrants(args: {
     // PoC: Anão usa o contrato rico migrado; demais caem no adaptador genérico.
     grants.push(...resolveRaceGrants(args.race));
   }
-  if (args.primaryClass) grants.push(...classGrants(args.primaryClass));
+  if (args.primaryClass) grants.push(...classGrants(args.primaryClass, args.primaryClassLevel));
   if (args.originId) {
     const origin = ORIGIN_BY_ID[args.originId];
     if (origin) grants.push(...originGrants(origin));
@@ -516,6 +643,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
     const grants = collectGrants({
       race: character.race,
       primaryClass,
+      primaryClassLevel: character.classes[0]?.classLevel,
       originId: origin,
       equippedItems: equippedDomain,
       equippedCreationItems: Object.values(equippedItems).filter(Boolean) as CreationItemDef[],
@@ -532,7 +660,10 @@ export function useDerivedCharacter(): DerivedCharacter | null {
           }
         : null;
     const equippedArmor = toPiece(equippedItems.body);
-    const equippedShield = toPiece(equippedItems.shield);
+    // Sem slot de escudo próprio: o escudo, quando equipado, mora na mão
+    // secundária junto de armas leves/focos (só um item por vez ali).
+    const equippedShield =
+      equippedItems.offHand?.category === "shield" ? toPiece(equippedItems.offHand) : null;
 
     return deriveCharacter({
       baseScores: {
@@ -540,6 +671,14 @@ export function useDerivedCharacter(): DerivedCharacter | null {
         int: character.baseInt, wis: character.baseWis, cha: character.baseCha,
       },
       level: character.level,
+      pvClasses: character.classes.map((c) => {
+        const def = getClassDef(c.class.name);
+        return {
+          pvBase: def?.pvBase ?? c.class.initialHp,
+          pvPerLevel: def?.pvPerLevel ?? 0,
+          level: c.classLevel,
+        };
+      }),
       pmClasses: character.classes.map((c) => ({
         pmPerLevel: c.class.manaPerLevel || c.class.initialMana,
         level: c.classLevel,

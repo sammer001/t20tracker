@@ -17,8 +17,9 @@ export const WYNNA: Divindade = {
   },
   canalizarEnergia: "escolha",
   armaPreferida: "Adaga",
-  poderesConcedidos: ["wynna-dom-da-magia", "wynna-bencao-arcana"],
-  obrigacoes: "// TODO: preencher do livro (conteúdo licenciado).",
-  crencas: "// TODO: preencher do livro (conteúdo licenciado).",
+  poderesConcedidos: ["wynna-bencao-do-mana", "wynna-centelha-magica", "wynna-escudo-magico", "wynna-teurgista-mistico"],
+  obrigacoes: "Texto ainda não cadastrado — consulte o Livro Básico.",
+  crencas: "Texto ainda não cadastrado — consulte o Livro Básico.",
   domainTheme: "magia",
+  completeness: "placeholder",
 };

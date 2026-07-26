@@ -3,7 +3,8 @@ import type { ClassDef } from "./types";
 export const BARBARO: ClassDef =   {
     id: "barbaro",
     name: "Bárbaro",
-    description:"TODO",
+    description:
+      "Herói primitivo tomado por uma fúria guerreira em combate, confiando em força e resistência animalescas.",
     pvBase: 24,
     pvPerLevel: 6,
     pmPerLevel: 3,
@@ -18,9 +19,10 @@ export const BARBARO: ClassDef =   {
       // Fúria: definição (texto/PM) permanece em CLASS_ABILITIES; aqui o catálogo
       // só EMITE o grant da habilidade (mesmo abilityId que a fonte legada).
       1: [{ type: "ability", abilityId: "furia" }],
-    }, // TODO: habilidades de níveis 2+ conforme o livro
+    },
     pmAttribute: null,
     isCaster: false,
     isDivineCaster: false,
-    supplementSource: "Livro Básico"
+    supplementSource: "Livro Básico",
+    completeness: "partial",
   }

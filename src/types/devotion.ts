@@ -9,6 +9,8 @@
 //   • lib/data/grantedPowers.ts → poderes concedidos (emitem Grant[])
 //   • lib/engine/devotion.ts    → seletores + integração no pipeline
 
+import type { ContentCompleteness } from "./index";
+
 export type CanalizeEnergy = "positiva" | "negativa" | "escolha";
 export type ChosenEnergy = "positiva" | "negativa";
 
@@ -33,6 +35,10 @@ export interface Divindade {
 
   // Tema visual (chave de cor por domínio — reaproveita o padrão schoolColors).
   domainTheme: DomainTheme;
+
+  // Ausente/"complete" = obrigacoes/crencas com texto real do livro.
+  // "placeholder" = texto ainda não preenchido (ver docs/content-gaps.md).
+  completeness?: ContentCompleteness;
 }
 
 // Paleta por domínio (strings Tailwind literais, p/ o scanner JIT).

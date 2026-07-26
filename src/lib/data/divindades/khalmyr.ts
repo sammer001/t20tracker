@@ -15,8 +15,9 @@ export const KHALMYR: Divindade = {
   },
   canalizarEnergia: "positiva",
   armaPreferida: "Espada longa",
-  poderesConcedidos: ["khalmyr-dom-da-cura", "khalmyr-laminas-da-justica"],
-  obrigacoes: "// TODO: preencher do livro (conteúdo licenciado).",
-  crencas: "// TODO: preencher do livro (conteúdo licenciado).",
+  poderesConcedidos: ["coragem-total", "khalmyr-dom-da-verdade", "khalmyr-espada-justiceira", "khalmyr-reparar-injustica"],
+  obrigacoes: "Texto ainda não cadastrado — consulte o Livro Básico.",
+  crencas: "Texto ainda não cadastrado — consulte o Livro Básico.",
   domainTheme: "justica",
+  completeness: "placeholder",
 };
