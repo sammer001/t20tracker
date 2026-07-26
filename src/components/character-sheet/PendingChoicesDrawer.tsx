@@ -1,28 +1,46 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useCharacterStore } from "../../store/character-store";
+import { useCallback, useMemo, useState } from "react";
+import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
 import { CREATION_ITEMS } from "../../lib/constants/items";
-import { ALL_POWERS } from "../../lib/data/powers";
+import { ALL_POWERS, POWER_BY_ID } from "../../lib/data/powers";
 import { SKILL_BY_NAME } from "../../lib/constants/skills";
 import type { QueryCatalogs } from "../../lib/engine/queryResolver";
 import { shouldPickerHandle } from "../../lib/engine/claimedChoices";
-import { buildPickerOptions } from "../../lib/ui/pickerOptions";
+import { buildPickerOptions, OPTION_GROUP_LABEL, type OptionGroup, type OptionVM } from "../../lib/ui/pickerOptions";
+import { validatePrerequisites, type ValidatorContext } from "../../lib/utils/prerequisites";
 import { matchesQuery } from "../../lib/ui/choiceSearch";
 import { SelectionDrawer } from "../ui/SelectionDrawer";
 import { OptionCard } from "../ui/OptionCard";
 import type { Grant } from "../../types/grants";
 
+// Ordem fixa de exibição dos filtros de categoria (só aparecem os que têm
+// pelo menos 1 opção no choice atual — ver `groupCounts` abaixo).
+const GROUP_ORDER: OptionGroup[] = ["classe", "geral", "tormenta", "pericia", "item"];
+
 const CATALOGS: QueryCatalogs = { items: CREATION_ITEMS as never, powers: ALL_POWERS, skills: SKILL_BY_NAME };
+
+// Segunda barreira: o `disabled` do OptionCard é a primeira (bloqueia o
+// clique), mas `toggle` não deve confiar só nela — qualquer chamador futuro
+// que invoque toggle(id) fora daquele botão precisa do mesmo guard. Uma
+// opção só é alternável se `available` (pode entrar) ou `selected` (pode
+// sair) — nunca lockedLimit/alreadyOwned/lockedPrereq.
+export function canToggleOption(vm: OptionVM | undefined): boolean {
+  return vm?.state === "available" || vm?.state === "selected";
+}
 
 export function PendingChoicesDrawer() {
   const derived = useDerivedCharacter();
   const resolveChoice = useCharacterStore((s) => s.resolveChoice);
+  const level = useCharacterStore((s) => s.character?.level);
+  const deity = useCharacterStore((s) => s.devotion?.godId);
+  const allTrained = useAllTrainedSkills();
 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [activeGroup, setActiveGroup] = useState<OptionGroup | null>(null); // null = Todos
 
   const pending = useMemo(
     () => (derived?.pendingChoices ?? []).filter(shouldPickerHandle),
@@ -31,14 +49,64 @@ export function PendingChoicesDrawer() {
 
   const current = pending[0] ?? null;
 
+  // Validador de pré-requisitos para pools de PODER (level-up, origem…). null
+  // enquanto não há personagem derivado → picker cai no comportamento antigo
+  // (perícia/item nunca são validados; só grants { type:"ability" }).
+  const validatorCtx = useMemo<ValidatorContext | null>(() => {
+    if (!derived || level == null) return null;
+    return {
+      level,
+      finalAttributes: derived.finalAttributes,
+      trainedSkills: allTrained,
+      acquiredPowerIds: [...derived.resolved.abilities],
+      proficiencies: [...derived.resolved.proficiencies],
+      hasSpellcasting: derived.maxCircle > 0,
+      deity,
+      maxCircle: derived.maxCircle,
+    };
+  }, [derived, level, deity, allTrained]);
+
+  const validatePower = useCallback(
+    (powerId: string) => (validatorCtx ? validatePrerequisites(powerId, validatorCtx) : true),
+    [validatorCtx]
+  );
+
+  // Poder de escolha ÚNICA já adquirido → não pode ser repicado. Repetíveis
+  // (Power.repeatable) nunca contam como "já adquirido".
+  const ownedSet = useMemo(
+    () => new Set(validatorCtx?.acquiredPowerIds ?? []),
+    [validatorCtx]
+  );
+  const isOwned = useCallback(
+    (powerId: string) => ownedSet.has(powerId) && !POWER_BY_ID[powerId]?.repeatable,
+    [ownedSet]
+  );
+
   // Hooks before early return — guarded by current nullcheck
   const allVms = useMemo(
-    () => (current ? buildPickerOptions(current, CATALOGS, selectedIds) : []),
-    [current, selectedIds]
+    () => (current ? buildPickerOptions(current, CATALOGS, selectedIds, validatePower, isOwned) : []),
+    [current, selectedIds, validatePower, isOwned]
   );
+
+  // Categorias presentes NESTE choice (só mostra pill p/ grupo com opção).
+  const groupCounts = useMemo(() => {
+    const counts = new Map<OptionGroup, number>();
+    for (const v of allVms) {
+      if (!v.group) continue;
+      counts.set(v.group, (counts.get(v.group) ?? 0) + 1);
+    }
+    return counts;
+  }, [allVms]);
+  const availableGroups = GROUP_ORDER.filter((g) => groupCounts.has(g));
+
   const vms = useMemo(
-    () => allVms.filter((v) => v.state === "selected" || matchesQuery(v.title, query)),
-    [allVms, query]
+    () =>
+      allVms.filter(
+        (v) =>
+          (v.state === "selected" || (activeGroup == null || v.group === activeGroup)) &&
+          (v.state === "selected" || matchesQuery(v.title, query))
+      ),
+    [allVms, query, activeGroup]
   );
 
   if (!current) return null;
@@ -47,11 +115,19 @@ export function PendingChoicesDrawer() {
 
   function handleClose() {
     setQuery("");
+    setActiveGroup(null);
     setSelectedIds([]);
     setOpen(false);
   }
 
   function toggle(id: string) {
+    const vm = allVms.find((v) => v.id === id);
+    if (!canToggleOption(vm)) {
+      console.warn(
+        `[PendingChoicesDrawer] toggle rejeitado: id="${id}" state="${vm?.state ?? "not-found"}"`
+      );
+      return;
+    }
     setSelectedIds((cur) => {
       if (cur.includes(id)) return cur.filter((x) => x !== id);
       if (cur.length >= current!.pick) return cur;
@@ -66,6 +142,7 @@ export function PendingChoicesDrawer() {
     resolveChoice(current!.choiceId, grants);
     setSelectedIds([]);
     setQuery("");
+    setActiveGroup(null);
     setOpen(false);
   }
 
@@ -128,11 +205,44 @@ export function PendingChoicesDrawer() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="buscar…"
+            placeholder="buscar por nome…"
             aria-label="buscar opção"
             className="w-full bg-surface border border-line text-ink placeholder-inkSoft rounded-lg pl-7 pr-3 py-2 text-sm font-sans focus:border-brand focus:outline-none"
           />
         </div>
+
+        {/* Filtro por categoria — só aparece se o choice tiver mais de um grupo */}
+        {availableGroups.length > 1 && (
+          <div className="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="Filtrar por categoria">
+            <button
+              type="button"
+              onClick={() => setActiveGroup(null)}
+              aria-pressed={activeGroup == null}
+              className={`text-[10px] font-sans font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border transition-colors ${
+                activeGroup == null
+                  ? "bg-brand text-surface border-brand"
+                  : "bg-surface text-inkSoft border-line hover:border-brand hover:text-brand"
+              }`}
+            >
+              Todos ({allVms.length})
+            </button>
+            {availableGroups.map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setActiveGroup((cur) => (cur === g ? null : g))}
+                aria-pressed={activeGroup === g}
+                className={`text-[10px] font-sans font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border transition-colors ${
+                  activeGroup === g
+                    ? "bg-brand text-surface border-brand"
+                    : "bg-surface text-inkSoft border-line hover:border-brand hover:text-brand"
+                }`}
+              >
+                {OPTION_GROUP_LABEL[g]} ({groupCounts.get(g)})
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="space-y-2">
           {vms.map((vm) => (
