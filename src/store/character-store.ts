@@ -20,6 +20,7 @@ import type { Grant } from "../types/grants";
 import type { DevotionState, ChosenEnergy } from "../types/devotion";
 import { getDivindade } from "../lib/data/divindades";
 import { makeDevotionContext, resolveGrantedPowerCount } from "../lib/engine/devotion";
+import { maxPM } from "../lib/engine/grants";
 import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
 
 interface CharacterState {
@@ -179,8 +180,22 @@ export const useCharacterStore = create<CharacterState>()(
     currentPm: null,
 
     setDraftName: (name) => set((s) => { s.draftName = name; }),
-    setDraftRace: (raceId) => set((s) => { s.draftRaceId = raceId; }),
-    setDraftClass: (classId) => set((s) => { s.draftClassId = classId; }),
+    setDraftRace: (raceId) => {
+      // Trocar de raça no rascunho invalida os bônus raciais flexíveis já
+      // escolhidos (ex.: atributos livres do Humano) — mesmo vazamento de
+      // setDraftClass, aqui entre restrictedAttrs/flexibleAttrCount de raças
+      // distintas. Reselecionar a MESMA raça preserva a escolha.
+      if (raceId !== get().draftRaceId) get().clearFlexibleBonuses();
+      set((s) => { s.draftRaceId = raceId; });
+    },
+    setDraftClass: (classId) => {
+      // Trocar de classe no rascunho invalida as sub-escolhas de habilidade
+      // da classe anterior (e efeitos colaterais delas) — mesmo mecanismo
+      // que "Voltar" (resetToDraft) já usa via revertClassAbilities.
+      // Reselecionar a MESMA classe não deve destruir trabalho do usuário.
+      if (classId !== get().draftClassId) get().revertClassAbilities();
+      set((s) => { s.draftClassId = classId; });
+    },
 
     materializeCharacter: (race, cls) =>
       set((s) => { s.character = buildCharacter(s.draftName, race, cls); }),
@@ -222,7 +237,43 @@ export const useCharacterStore = create<CharacterState>()(
     updateLevel: (level) =>
       set((state) => {
         if (!state.character) return;
-        state.character.level = Math.max(1, Math.min(20, level));
+        const clamped = Math.max(1, Math.min(20, level));
+        state.character.level = clamped;
+        // ponytail: multiclasse ainda não existe na UI — nível do personagem
+        // e nível da classe primária sobem juntos (classes[1+] não tocadas).
+        if (state.character.classes[0]) {
+          state.character.classes[0].classLevel = clamped;
+        }
+
+        // Recomputa PV/PM máximos com o novo nível e reclampa os atuais —
+        // sem isso, baixar o nível deixa currentHp/currentPm acima do teto.
+        const primaryClass = state.character.classes[0]?.class;
+        const conMod = Math.floor((state.character.baseCon - 10) / 2);
+        const raceConBonus = (state.character.race as unknown as Record<string, number>).conBonus ?? 0;
+        const flexConBonus = state.flexibleRacialBonuses.filter((a) => a === "con").length;
+        const trueMaxHp = (primaryClass?.initialHp ?? 8) + conMod + raceConBonus + flexConBonus;
+        state.character.maxHp = trueMaxHp;
+        state.character.currentHp = Math.max(-trueMaxHp, Math.min(state.character.currentHp, trueMaxHp));
+
+        if (state.currentPm !== null && primaryClass) {
+          const attrMap: Record<AttributeKey, keyof Character> = {
+            str: "baseStr", dex: "baseDex", con: "baseCon",
+            int: "baseInt", wis: "baseWis", cha: "baseCha",
+          };
+          const pmAttr = primaryClass.primaryAttribute as AttributeKey;
+          const pmAttrScore = (state.character as unknown as Record<string, number>)[attrMap[pmAttr]];
+          const pmAttrBaseMod = Math.floor((pmAttrScore - 10) / 2);
+          const pmAttrRaceBonus =
+            ((state.character.race as unknown as Record<string, number>)[`${pmAttr}Bonus`] ?? 0) +
+            state.flexibleRacialBonuses.filter((a) => a === pmAttr).length;
+          const pmClasses = state.character.classes.map((c) => ({
+            pmPerLevel: c.class.manaPerLevel || c.class.initialMana,
+            level: c.classLevel,
+          }));
+          const maxMana = maxPM(pmClasses, pmAttrBaseMod + pmAttrRaceBonus);
+          state.currentPm = Math.max(0, Math.min(state.currentPm, maxMana));
+        }
+
         state.isDirty = true;
       }),
 
@@ -430,11 +481,10 @@ export const useCharacterStore = create<CharacterState>()(
 
         state.mainHandGrip = grip;
 
-        // Passar para 2H libera a outra mão: desequipa a offHand E o escudo
-        // (não se empunha escudo com uma arma a duas mãos).
+        // Passar para 2H libera a outra mão: desequipa a offHand (escudo
+        // incluso — não se empunha escudo com uma arma a duas mãos).
         if (grip === "2H") {
           delete state.equippedItems.offHand;
-          delete state.equippedItems.shield;
         }
       }),
 
@@ -442,9 +492,10 @@ export const useCharacterStore = create<CharacterState>()(
       set((state) => {
         if (slot === "none") return;
 
-        // Trava de ocupação: mão secundária E escudo ficam bloqueados enquanto
-        // a principal estiver empunhada a 2 mãos (arma pesada OU versátil em 2H).
-        if ((slot === "offHand" || slot === "shield") && state.mainHandGrip === "2H") return;
+        // Trava de ocupação: mão secundária (escudo incluso, que mora nela)
+        // fica bloqueada enquanto a principal estiver empunhada a 2 mãos
+        // (arma pesada OU versátil em 2H).
+        if (slot === "offHand" && state.mainHandGrip === "2H") return;
 
         // Se o slot já tinha um mount/vehicle com cargo, derrama-o na mochila
         // antes de substituir (evita órfão em vehicleStorage).
@@ -458,10 +509,9 @@ export const useCharacterStore = create<CharacterState>()(
 
         if (slot === "mainHand") {
           if (item.traits?.includes("duas-maos")) {
-            // Duas mãos: força 2H e libera offHand + escudo (devolve à mochila).
+            // Duas mãos: força 2H e libera a offHand (escudo incluso, devolve à mochila).
             state.mainHandGrip = "2H";
             delete state.equippedItems.offHand;
-            delete state.equippedItems.shield;
           } else {
             // Versátil entra sempre em 1H; arma comum também é 1H.
             state.mainHandGrip = "1H";

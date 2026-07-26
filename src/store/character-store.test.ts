@@ -66,6 +66,76 @@ describe("revertClassAbilities", () => {
   });
 });
 
+// ─── setDraftClass: troca de classe não deve vazar sub-escolhas ──
+describe("setDraftClass", () => {
+  it("trocar de classe (A → B → A) zera classAbilitiesChoices; a escolha reaparece pendente", () => {
+    S().setDraftClass("classe-a");
+    S().setClassAbilityChoice("arcanista-caminho", { path: "mago" } as never);
+    expect(S().classAbilitiesChoices["arcanista-caminho"]).toBeDefined();
+
+    S().setDraftClass("classe-b");
+    expect(S().classAbilitiesChoices).toEqual({});
+
+    S().setDraftClass("classe-a");
+    expect(S().classAbilitiesChoices).toEqual({});
+  });
+
+  it("reselecionar a MESMA classe não destrói a sub-escolha em andamento", () => {
+    S().setDraftClass("classe-a");
+    S().setClassAbilityChoice("arcanista-caminho", { path: "mago" } as never);
+
+    S().setDraftClass("classe-a");
+
+    expect(S().classAbilitiesChoices["arcanista-caminho"]).toEqual({
+      data: { path: "mago" },
+      isFinalized: false,
+    });
+  });
+});
+
+// ─── setDraftRace: troca de raça não deve vazar bônus flexíveis ──
+// Nota: toggleFlexibleBonus exige state.character (só é chamável na etapa
+// de Atributos, após materializeCharacter — quando draftRaceId já está
+// travado). Na UI atual isso torna o vazamento inatingível: "Voltar" para
+// Raça/Classe já passa por resetToDraft(), que limpa tudo. O teste abaixo
+// verifica o INVARIANTE do store isoladamente (chamando as actions direto),
+// não um caminho de UI hoje alcançável — mesmo espírito de item 1.
+describe("setDraftRace", () => {
+  const flexRace = { name: "Humano", restrictedAttrs: [], flexibleAttrCount: 3 };
+  const fakeCharacter = () =>
+    ({
+      id: "c", name: "T",
+      baseStr: 10, baseDex: 10, baseCon: 10, baseInt: 10, baseWis: 10, baseCha: 10,
+      level: 1,
+      race: flexRace,
+      classes: [],
+      inventory: [],
+    } as unknown as Character);
+
+  it("trocar de raça (A → B → A) zera flexibleRacialBonuses", () => {
+    S().setCharacter(fakeCharacter());
+    S().setDraftRace("raca-a");
+    S().toggleFlexibleBonus("str");
+    expect(S().flexibleRacialBonuses).toEqual(["str"]);
+
+    S().setDraftRace("raca-b");
+    expect(S().flexibleRacialBonuses).toEqual([]);
+
+    S().setDraftRace("raca-a");
+    expect(S().flexibleRacialBonuses).toEqual([]);
+  });
+
+  it("reselecionar a MESMA raça não destrói os bônus flexíveis já escolhidos", () => {
+    S().setCharacter(fakeCharacter());
+    S().setDraftRace("raca-a");
+    S().toggleFlexibleBonus("str");
+
+    S().setDraftRace("raca-a");
+
+    expect(S().flexibleRacialBonuses).toEqual(["str"]);
+  });
+});
+
 // ─── applyArcanePathEffects via finalize: idempotência do bônus ──
 describe("Caminho do Arcanista (Mago) — efeitos idempotentes", () => {
   it("finalizar concede exatamente 1 Grimório e +1 magia", () => {
@@ -201,6 +271,43 @@ describe("vehicleStorage (cargo por instância)", () => {
     S().equipItem(boat, "vehicle");
     expect(S().creationInventory.some((i) => i.instanceId === "u-1")).toBe(true); // cargo voltou
     expect(S().vehicleStorage["v-1"]).toBeUndefined(); // entrada órfã removida
+  });
+});
+
+// ─── Sem slot de escudo próprio: escudo mora na mão secundária ──
+describe("equipItem — escudo ocupa a offHand (sem slot 'shield' dedicado)", () => {
+  const shield = { instanceId: "sh-1", name: "Escudo Leve", category: "shield", weight: 3, price: "5 TO", equipSlot: "offHand", defenseBonus: 1, armorPenalty: 1, description: "" } as unknown as CreationItem;
+  const lightWeapon = { instanceId: "lw-1", name: "Adaga", category: "weapon", weight: 0.5, price: "2 TO", equipSlot: "mainHand", traits: ["leve"], description: "" } as unknown as CreationItem;
+  const twoHandWeapon = { instanceId: "th-1", name: "Machado de Guerra", category: "weapon", weight: 5, price: "20 TO", equipSlot: "mainHand", traits: ["duas-maos"], description: "" } as unknown as CreationItem;
+  const cajadoArcano = { instanceId: "ca-1", name: "Cajado Arcano", category: "gear", weight: 2, price: "1000 TO", equipSlot: "mainHand", traits: ["foco", "duas-maos"], description: "" } as unknown as CreationItem;
+
+  it("escudo equipa na offHand (não existe mais slot 'shield')", () => {
+    S().equipItem(shield, "offHand");
+    expect(S().equippedItems.offHand?.instanceId).toBe("sh-1");
+    expect((S().equippedItems as Record<string, unknown>).shield).toBeUndefined();
+  });
+
+  it("equipar arma de duas mãos na mainHand libera (desequipa) o escudo da offHand", () => {
+    S().equipItem(shield, "offHand");
+    S().equipItem(twoHandWeapon, "mainHand");
+    expect(S().mainHandGrip).toBe("2H");
+    expect(S().equippedItems.offHand).toBeUndefined();
+  });
+
+  it("com a mainHand em 2H, não é possível equipar nada na offHand (escudo incluso)", () => {
+    S().equipItem(twoHandWeapon, "mainHand");
+    S().equipItem(shield, "offHand");
+    expect(S().equippedItems.offHand).toBeUndefined();
+  });
+
+  it("Cajado Arcano (foco + duas-maos) força 2H e bloqueia a offHand, igual a uma arma de duas mãos", () => {
+    S().equipItem(lightWeapon, "mainHand");
+    S().equipItem(shield, "offHand");
+    expect(S().equippedItems.offHand?.instanceId).toBe("sh-1");
+
+    S().equipItem(cajadoArcano, "mainHand");
+    expect(S().mainHandGrip).toBe("2H");
+    expect(S().equippedItems.offHand).toBeUndefined();
   });
 });
 
