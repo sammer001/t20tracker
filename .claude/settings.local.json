@@ -26,7 +26,47 @@
       "Bash(git check-ignore *)",
       "Bash(git add *)",
       "Bash(Get-ChildItem \"C:\\\\Users\\\\Administrator\\\\Documents\\\\New folder\" -Directory)",
-      "Bash(cd \"/c/Users/Administrator/Documents/New folder\" && grep -n \"security definer\\\\|returns boolean\" supabase/migrations/20260608221254_mesas_policies.sql | head -10)"
+      "Bash(cd \"/c/Users/Administrator/Documents/New folder\" && grep -n \"security definer\\\\|returns boolean\" supabase/migrations/20260608221254_mesas_policies.sql | head -10)",
+      "Bash(npx vitest *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git commit *)",
+      "Bash(node -e \"const ts = require\\('typescript'\\); console.log\\('ts version:', ts.version\\)\")",
+      "Bash(node -e \"const fs=require\\('fs'\\); const c=JSON.parse\\(fs.readFileSync\\('tsconfig.json','utf8'\\)\\); console.log\\(JSON.stringify\\(c.compilerOptions?.target || c.compilerOptions?.lib || 'not set'\\)\\)\")",
+      "mcp__visualize__read_me",
+      "Bash(export HEADROOM_REQUIRE_RUST_CORE=false)",
+      "Bash(headroom wrap *)",
+      "Bash(HEADROOM_REQUIRE_RUST_CORE=false python *)",
+      "Bash(find src/lib/data/powers -type f)",
+      "Bash(wc -l src/lib/data/powers/*.ts)",
+      "Bash(find src/app -maxdepth 2 -type d)",
+      "Bash(find src/app -maxdepth 2 -name \"page.tsx\")",
+      "Bash(node \"C:\\\\Users\\\\Administrator\\\\.claude\\\\skills\\\\impeccable\\\\scripts\\\\critique-storage.mjs\" slug \"site-wide\")",
+      "Bash(node \"C:\\\\Users\\\\Administrator\\\\.claude\\\\skills\\\\impeccable\\\\scripts\\\\detect.mjs\" --json src/app src/components)",
+      "Bash(echo \"EXITCODE:$?\")",
+      "Bash(DATABASE_URL=\"postgresql://postgres:postgres@127.0.0.1:54322/postgres\" DIRECT_URL=\"postgresql://postgres:postgres@127.0.0.1:54322/postgres\" npx prisma migrate status)",
+      "Bash(DATABASE_URL=\"postgresql://postgres:postgres@127.0.0.1:54322/postgres\" DIRECT_URL=\"postgresql://postgres:postgres@127.0.0.1:54322/postgres\" npx prisma migrate deploy)",
+      "Bash(PGPASSWORD=postgres psql -h 127.0.0.1 -p 54322 -U postgres -d postgres -c \"\\\\dt public.*\")",
+      "Bash(find \"/c/Users/ADMINI~1/AppData/Local/Temp/claude\" -iname \"*.md\" 2>/dev/null | grep -i -E \"classe|poder|bardo|guerreiro|paladino\" | head -30)",
+      "Bash(echo \"EXIT:$?\")",
+      "Skill(impeccable)",
+      "Skill(impeccable:*)",
+      "Bash(node \"C:\\\\Users\\\\Administrator\\\\.claude\\\\skills\\\\impeccable\\\\scripts\\\\context.mjs\")"
     ]
-  }
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"C:\\\\Users\\\\Administrator\\\\.claude\\\\skills\\\\impeccable\\\\scripts\\\\hook.mjs\"",
+            "timeout": 5,
+            "statusMessage": "Checking UI changes"
+          }
+        ]
+      }
+    ]
+  },
+  "description": "Impeccable design detector: runs after Edit/Write/MultiEdit on UI files and surfaces findings as system reminders."
 }

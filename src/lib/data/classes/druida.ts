@@ -38,6 +38,8 @@ export const DRUIDA: ClassDef = {
           schools: [school],
         })),
       },
+      { type: "ability", abilityId: "druida-devoto-fiel" }, // paridade com CLASS_ABILITIES (legado)
+      { type: "ability", abilityId: "empatia-selvagem" }, // paridade com CLASS_ABILITIES (legado)
     ],
     // Fora do escopo desta fatia: Forma Selvagem e demais habilidades.
   },

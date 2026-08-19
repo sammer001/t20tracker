@@ -39,6 +39,13 @@
   --alert2: 255  46  38; /* #ff2e26 */
   --ok:      28  92  46; /* #1c5c2e */
 
+  /* Acentos de bloco (Perícias: classe vs. bônus de INT) */
+  --accentGold:   212 168  83; /* #d4a853 */
+  --accentPurple: 107  95 212; /* #6b5fd4 */
+  /* Aço/slate — botão de ataque físico do dock de rolagem (deliberadamente
+     dessaturado: não compete com o vermelho da marca nem com o ciano de PM) */
+  --accentBlue:    91 107 128; /* #5b6b80 */
+
   /* Painel escuro embutido (faixa de vitais) */
   --inset:     26  23  20; /* #1a1714 */
   --insetLine: 56  49  46; /* #38312e */
@@ -84,6 +91,27 @@
   .pv-glow {
     box-shadow: 0 0 6px rgba(181, 23, 37, 0.3);
   }
+}
+
+/* ============================================================
+   NUVENS AMBIENTE — landing page. Deriva lenta e orgânica, sempre
+   visíveis atrás do conteúdo. CSS puro (fora do pipeline de classes
+   utilitárias) para não depender do rastreamento de conteúdo do build.
+   ============================================================ */
+@keyframes cloud-drift-a {
+  0%, 100% { transform: translate(-50%, 0) scale(1); }
+  50%      { transform: translate(calc(-50% - 4%), 5%) scale(1.08); }
+}
+@keyframes cloud-drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(4%, -5%) scale(1.08); }
+}
+.cloud-blob {
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud-blob { animation: none !important; }
 }
 
 /* ============================================================

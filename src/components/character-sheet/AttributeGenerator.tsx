@@ -192,9 +192,9 @@ export function AttributeGenerator({ onConfirm }: AttributeGeneratorProps) {
       <div className="w-full max-w-2xl flex-1">
 
         {/* Cabeçalho */}
-        <div className="text-center mb-8">
+        <div className="mb-8">
           <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-2">
-            Criação · Etapa 3 de 6
+            Criação · Atributos
           </p>
           <h2 className="text-3xl font-bold text-brand">Geração de Atributos</h2>
           {character && (
@@ -252,7 +252,7 @@ export function AttributeGenerator({ onConfirm }: AttributeGeneratorProps) {
         )}
 
         {/* Botão de confirmação + avisos */}
-        <div className="mt-6 space-y-2">
+        <div className="sticky bottom-0 z-10 bg-canvas pt-3 pb-6 mt-6 space-y-2">
           <button
             onClick={handleConfirm}
             disabled={!canConfirm}
@@ -301,7 +301,7 @@ interface PointBuyPanelProps {
 function PointBuyPanel({ values, remaining, raceBonus, onIncrement, onDecrement, onReset }: PointBuyPanelProps) {
   const spent = TOTAL_POINTS - remaining;
   const pct = Math.max(0, Math.min(100, (spent / TOTAL_POINTS) * 100));
-  const barColor = remaining < 0 ? "#e06c75" : remaining <= 2 ? "#e5a523" : "#6abf69";
+  const barColor = remaining < 0 ? "rgb(var(--pv))" : remaining <= 2 ? "rgb(var(--alert1))" : "rgb(var(--ok))";
 
   return (
     <div className="space-y-4">

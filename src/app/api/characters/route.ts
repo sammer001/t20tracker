@@ -8,12 +8,14 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { entitledBooks } from "@/lib/entitlements";
 
 // Schema de validação para criação de personagem
 const CreateCharacterSchema = z.object({
   name:     z.string().min(1).max(100),
   raceId:   z.string().uuid(),
   classId:  z.string().uuid(),
+  godId:    z.string().uuid().optional(),
   level:    z.number().int().min(1).max(20).default(1),
   baseStr:  z.number().int().min(1).max(30).default(10),
   baseDex:  z.number().int().min(1).max(30).default(10),
@@ -21,11 +23,18 @@ const CreateCharacterSchema = z.object({
   baseInt:  z.number().int().min(1).max(30).default(10),
   baseWis:  z.number().int().min(1).max(30).default(10),
   baseCha:  z.number().int().min(1).max(30).default(10),
+  // Sub-escolhas + estado de criação (origem, devoção, magias, inventário —
+  // ver lib/character/creationState.ts). Formato próprio da store, não vale
+  // a pena espelhar em zod campo a campo; só garante que é objeto (não
+  // quebra a hidratação no GET se vier undefined/malformado do client).
+  resolvedChoices: z.record(z.unknown()).default({}),
+  creationState:   z.record(z.unknown()).default({}),
 });
 
 // Inclui todas as relações necessárias para a ficha
 const CHARACTER_INCLUDE = {
   race: true,
+  god: true,
   classes: { include: { class: true } },
   inventory: { include: { item: true } },
 } as const;
@@ -60,12 +69,25 @@ export async function POST(request: NextRequest) {
   // `name` and `raceId` are pulled out explicitly: with strictNullChecks off,
   // Zod infers every output field as optional, but Prisma requires these scalars
   // to be present. Listing them as required keys satisfies CharacterUncheckedCreateInput.
-  const { classId, name, raceId, ...data } = parsed.data;
+  const { classId, name, raceId, godId, ...data } = parsed.data;
 
-  // HP inicial = dado de vida máximo + mod CON
-  const classData = await prisma.class.findUnique({ where: { id: classId } });
+  // Prisma conecta com role BYPASSRLS, então as policies de entitlement não
+  // alcançam esta escrita — sem este gate, POST direto cria personagem com
+  // raça/classe/deus de livro não licenciado.
+  const books = await entitledBooks();
+  const [raceData, classData, godData] = await Promise.all([
+    prisma.race.findFirst({ where: { id: raceId, supplementSource: { in: books } } }),
+    prisma.class.findFirst({ where: { id: classId, supplementSource: { in: books } } }),
+    godId ? prisma.god.findFirst({ where: { id: godId, supplementSource: { in: books } } }) : null,
+  ]);
+  if (!raceData) {
+    return NextResponse.json({ error: "Raça não encontrada" }, { status: 404 });
+  }
   if (!classData) {
     return NextResponse.json({ error: "Classe não encontrada" }, { status: 404 });
+  }
+  if (godId && !godData) {
+    return NextResponse.json({ error: "Divindade não encontrada" }, { status: 404 });
   }
 
   const hitDieMax = parseInt(classData.hitDie.replace("d", ""));
@@ -77,8 +99,11 @@ export async function POST(request: NextRequest) {
   // discrimination and TS resolves to the checked branch where raceId is `never`.
   const createData: Prisma.CharacterUncheckedCreateInput = {
     ...data,
+    resolvedChoices: data.resolvedChoices as Prisma.InputJsonValue,
+    creationState: data.creationState as Prisma.InputJsonValue,
     name,
     raceId,
+    ...(godId ? { godId } : {}),
     userId: user.id,
     currentHp: maxHp,
     maxHp,

@@ -12,6 +12,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Dices } from "lucide-react";
 import {
   SKILLS,
   RESISTANCE_SKILLS,
@@ -52,11 +53,15 @@ export function SkillsRollPanel({
   situationalOptions,
   history,
   pushRoll,
+  filter,
 }: {
   skillModifiers: Record<string, number>;
   situationalOptions: SituationalOption[];
   history: RollEntry[];
   pushRoll: (e: RollEntry) => void;
+  // Restringe quais perícias aparecem (dock flutuante de rolagem rápida —
+  // ex.: só Luta/Pontaria no drawer de ataque). Sem filtro = tudo (aba Perícias).
+  filter?: (skillName: string) => boolean;
 }) {
   const reduce = useReducedMotion();
   const [activeSit, setActiveSit] = useState<Set<number>>(new Set());
@@ -92,7 +97,10 @@ export function SkillsRollPanel({
   }
 
   const latest = history[0] ?? null;
-  const rest = SKILLS.filter((s) => !HIGHLIGHT.includes(s.name));
+  const highlight = filter ? HIGHLIGHT.filter(filter) : HIGHLIGHT;
+  const rest = SKILLS
+    .filter((s) => !HIGHLIGHT.includes(s.name))
+    .filter((s) => !filter || filter(s.name));
 
   return (
     <div className="space-y-5">
@@ -136,35 +144,39 @@ export function SkillsRollPanel({
       )}
 
       {/* Resistências & Iniciativa em destaque (também roláveis) */}
-      <div>
-        <SectionLabel>Resistências &amp; Iniciativa</SectionLabel>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {HIGHLIGHT.map((name) => (
-            <HighlightCard
-              key={name}
-              name={name}
-              mod={skillModifiers[name] ?? 0}
-              onRoll={() => roll(name)}
-            />
-          ))}
+      {highlight.length > 0 && (
+        <div>
+          <SectionLabel>Resistências &amp; Iniciativa</SectionLabel>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {highlight.map((name) => (
+              <HighlightCard
+                key={name}
+                name={name}
+                mod={skillModifiers[name] ?? 0}
+                onRoll={() => roll(name)}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Todas as perícias (inclui Luta/Pontaria = ataques) */}
-      <div>
-        <SectionLabel>Perícias</SectionLabel>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          {rest.map((s) => (
-            <SkillRow
-              key={s.name}
-              name={s.name}
-              attr={ATTR_ABBR[s.attr]}
-              mod={skillModifiers[s.name] ?? 0}
-              onRoll={() => roll(s.name)}
-            />
-          ))}
+      {/* Todas as perícias (inclui Luta/Pontaria = ataques, salvo se filtradas) */}
+      {rest.length > 0 && (
+        <div>
+          <SectionLabel>Perícias</SectionLabel>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {rest.map((s) => (
+              <SkillRow
+                key={s.name}
+                name={s.name}
+                attr={ATTR_ABBR[s.attr]}
+                mod={skillModifiers[s.name] ?? 0}
+                onRoll={() => roll(s.name)}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -288,10 +300,10 @@ function RollButton({ onClick, block }: { onClick: () => void; block?: boolean }
       onClick={onClick}
       aria-label="Rolar 1d20"
       className={`inline-flex items-center justify-center gap-1 rounded-md border border-brand/40 bg-brand/5 font-sans font-semibold text-brand transition-colors hover:bg-brand hover:text-surface motion-safe:active:scale-95 ${
-        block ? "mt-1 w-full py-1 text-[10px]" : "px-2 py-1 text-[11px]"
+        block ? "mt-1 w-full h-11 text-[10px]" : "h-11 w-11 text-[11px]"
       }`}
     >
-      <span aria-hidden>🎲</span>
+      <Dices className="h-3 w-3" strokeWidth={2} aria-hidden />
       {block ? "Rolar" : ""}
     </button>
   );

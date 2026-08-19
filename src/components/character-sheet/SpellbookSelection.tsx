@@ -155,7 +155,7 @@ export function SpellbookSelection({ onConfirm }: SpellbookSelectionProps) {
               className="h-full rounded-full transition-all duration-500"
               style={{
                 width: `${Math.min(100, budget > 0 ? (knownCount / budget) * 100 : 0)}%`,
-                backgroundColor: isComplete ? "#6abf69" : "#d4a853",
+                backgroundColor: isComplete ? "rgb(var(--ok))" : "rgb(var(--accentGold))",
               }}
             />
           </div>

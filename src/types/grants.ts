@@ -19,10 +19,34 @@ export type AttrKey = AttributeKey;
 export type SkillKey = string; // nome da perícia (ver lib/constants/skills.ts)
 
 export type SenseKind = "lowlight" | "darkvision";
-export type MovementMode = "walk" | "fly" | "swim";
+export type MovementMode = "walk" | "fly" | "swim" | "climb";
 
 // Categoria marcial de uma arma (para recategorização — ver weaponCategory).
 export type WeaponCategory = "simples" | "marcial";
+
+// Categoria de proficiência de arma do catálogo de itens (ver
+// CreationItemDef.weaponCategory em constants/items.ts) — mais ampla que
+// WeaponCategory acima (que só cobre a recategorização simples/marcial).
+export type ItemWeaponCategory = "simples" | "marcial" | "exotica" | "fogo";
+
+// Alcance de arma — hoje 100% derivável de `groups` (groups:["ranged"] já
+// existe em toda arma à distância do catálogo), então não precisou de
+// popular um campo novo item a item; ver resolveItemChoice.
+export type WeaponRange = "melee" | "ranged";
+
+// Qualidade do item (T20: comum vs. aprimorado/obra-prima). Ausente = "standard".
+export type ItemQuality = "inferior" | "standard" | "improved" | "masterwork";
+
+// Filtro de catálogo de item para o grant `itemChoice` — mesmo vocabulário de
+// EntityQuery{entity:"item"}, mais weaponRange/quality. Só strings/literais
+// (não importa de constants/items.ts — mesma razão do EntityQuery abaixo).
+export interface ItemFilter {
+  itemCategory?: string[];
+  weaponCategory?: ItemWeaponCategory | ItemWeaponCategory[];
+  weaponRange?: WeaponRange;
+  quality?: ItemQuality;
+  tags?: string[];
+}
 
 // Tradição de conjuração (lado do CONJURADOR). O lado da MAGIA usa
 // "arcana" | "divina" | "ambas" (ver SpellDef.tradition em constants/spells).
@@ -33,22 +57,48 @@ export type SpellTradition = "arcana" | "divina";
 // (constante) — então number ⊂ Scaled, e todo dado antigo `value: number`
 // permanece válido sem migração. Objeto: base + porNivel×nível + porPatamar×patamar.
 //   Patamar = tierOf(nível): Iniciante/Veterano/Campeão/Lenda em 1/5/11/17.
-export type Scaled = number | { base?: number; porNivel?: number; porPatamar?: number };
+// { attr } = modificador do atributo, resolvido em tempo de EXIBIÇÃO (os
+// modificadores finais só existem depois do passo de grants). Ex.: "soma sua
+// Sabedoria no total de PM" (Totem Espiritual). { attrCappedByLevel } = igual,
+// mas limitado pelo nível: min(mod, nível) — ex.: "soma seu Carisma na Defesa,
+// limitado pelo seu nível" (Insolência, Autoconfiança, Braços Calejados).
+// resolveScaled retorna 0 para AMBOS (é um marcador); o valor real é somado em
+// character.ts a partir de ResolvedGrants.attrScalings/skillAttrScalings, onde
+// os modifiers já estão disponíveis. Válido em pv/pm/defense/skillBonus.
+// { porOutroPoderDaCategoria } = escala pela quantidade de OUTROS poderes já
+// adquiridos de uma categoria (ex.: poderes da Tormenta: "+1, +1 a cada dois
+// outros poderes Tormenta" → { category:"tormenta", per:2, value:1, base:1 }).
+// Resolvido como base + floor(outros/per)×value, outros = max(0, contagem−1).
+// A contagem vem de ResolveContext.categoryCounts (pré-computada pelo chamador
+// a partir dos grants/escolhas ANTES de resolver — ver lib/engine/character.ts).
+export type Scaled =
+  | number
+  | { base?: number; porNivel?: number; porPatamar?: number }
+  | { attr: AttrKey }
+  | { attrCappedByLevel: AttrKey }
+  | { porOutroPoderDaCategoria: { category: string; per: number; value: number; base?: number } };
 
 // Query dinâmica de choices: o nó 'choice' busca opções em tempo de resolução
 // contra um catálogo. `category` é string[] (NÃO ItemCategory[]) de propósito —
 // types/grants.ts não pode importar de constants/items.ts (import circular: items
 // já importa Grant daqui). A validação contra ItemCategory vive no queryResolver.
 export type EntityQuery =
-  | { entity: "power"; category?: string[] }
-  | { entity: "item";  category?: string[]; weaponCategory?: "simples" | "marcial"; maxPrice?: number; tags?: string[] }
+  | { entity: "power"; category?: string[]; sourceClasses?: string[] }
+  | { entity: "item";  category?: string[]; weaponCategory?: "simples" | "marcial" | "exotica" | "fogo"; maxPrice?: number; tags?: string[] }
   // castingAttr: quando presente, é grudado em CADA opção de magia resultante
   // (ex.: Tatuagem Mística do Qareen → magia escolhida conjurada com Carisma),
   // tornando o override por-magia — multiclasse-safe (não mexe na chave da classe).
-  | { entity: "spell"; circle?: number; school?: string[]; tradition?: SpellTradition; castingAttr?: AttrKey };
+  | { entity: "spell"; circle?: number; school?: string[]; tradition?: SpellTradition; castingAttr?: AttrKey }
+  // Coringa de perícia: resolve para { type:"skill" } de todas as perícias do catálogo.
+  // exclude: nomes de perícias a omitir (ex.: já treinadas pela classe).
+  | { entity: "skill"; exclude?: string[] };
 
 // Alias de compatibilidade: o campo existente `query?: ChoiceQuery` segue compilando.
 export type ChoiceQuery = EntityQuery;
+
+// Fonte de bônus: valor fixo OU modificador de atributo resolvido em tempo de exibição.
+// Usado por attackBonus e damageBonus.
+export type BonusSource = { flat: number } | { attr: AttrKey };
 
 // ─── União discriminada de Grant ──────────────────────────────
 export type Grant =
@@ -97,7 +147,13 @@ export type Grant =
   // pode ser trocada por `to` (ex.: um poder geral) — sem inflar a lista de opções.
   // query (Poderes/Origens): quando presente, o resolver busca opções dinamicamente
   // em vez de usar a lista estática `options` (que pode ser [] neste caso).
-  | { type: "choice"; choiceId: string; pick: number; options: Grant[]; swappable?: { match: "skill"; to: Grant }; query?: ChoiceQuery }
+  // `label` é só apresentação (título do picker) — o resolver não olha pra ele.
+  | { type: "choice"; choiceId: string; pick: number; options: Grant[]; swappable?: { match: "skill"; to: Grant }; query?: ChoiceQuery; label?: string }
+  // Escolha de item por categoria/atributo (arma simples corpo a corpo, arma
+  // exótica...) em vez de string abstrata em grantedItems. filter resolve
+  // contra o catálogo em runtime (ver lib/engine/itemChoice.ts); label é só
+  // apresentação (o resolver não olha pra ele).
+  | { type: "itemChoice"; choiceId: string; filter: ItemFilter; quantity: number; label: string }
   // Açúcar sobre 'choice' para escolha de PERÍCIAS: options é uma lista de nomes
   // de perícia (string[]). O resolver "desugar" para um 'choice' mapeando cada
   // nome para { type: 'skill', skill } — ver case "skillChoice" em engine/grants.ts.
@@ -112,7 +168,23 @@ export type Grant =
   // Bundle de grants: um conjunto atômico de grants que pode ser selecionado
   // como opção de um nó 'choice'. O label é preservado para exibição na UI
   // ("você escolheu: Aggelus"). O engine expande via case "grantBundle".
-  | { type: "grantBundle"; label: string; grants: Grant[] };
+  | { type: "grantBundle"; label: string; grants: Grant[] }
+  // Bônus de ataque/dano por arma. source: valor fixo ou modificador de atributo.
+  // weaponGroup: tag de grupo de arma (ex: "melee", "axes-and-hammers"); ausente = todas.
+  | { type: "attackBonus"; source: BonusSource; weaponGroup?: string }
+  | { type: "damageBonus"; source: BonusSource; weaponGroup?: string }
+  // Bônus de margem de ameaça / multiplicador de crítico (ex.: Ataque Preciso,
+  // Tradição de Lin-Wu). Coletado em ResolvedGrants.critModifiers — mesmo nível
+  // de exibição que attackBonus/damageBonus (sem resolvedor de ataque ainda).
+  | { type: "critModifier"; rangeBonus?: number; multiplierBonus?: number; weaponGroup?: string }
+  // Bônus em testes de uma manobra específica (Derrubar/Desarmar/Quebrar
+  // Aprimorado). T20 não tem perícia própria de manobra — usa Luta/Atletismo
+  // opostos — por isso não cabe em skillBonus.
+  | { type: "maneuverBonus"; maneuver: "derrubar" | "desarmar" | "quebrar"; value: number }
+  // Troca o atributo usado em um cálculo específico (perícia ou PV). scope
+  // fecha o conjunto de casos hoje computados pelo pipeline (character.ts);
+  // ataque/dano ainda não têm resolvedor de rolagem para trocar (ver docs).
+  | { type: "attributeSwap"; scope: { kind: "skill"; skill: SkillKey } | { kind: "pv" }; from: AttrKey; to: AttrKey };
 
 export type GrantType = Grant["type"];
 
@@ -143,4 +215,6 @@ export interface PendingChoice {
   // Presença indica pool dinâmica de poderes: a UI deve buscar opções via query
   // em vez de usar a lista estática `options`.
   query?: ChoiceQuery;
+  // Rótulo de apresentação — hoje só populado por grants `itemChoice`.
+  label?: string;
 }

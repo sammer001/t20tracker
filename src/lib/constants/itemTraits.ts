@@ -76,6 +76,33 @@ export const ITEM_TRAITS: ItemTrait[] = [
       "Implemento de conjuração (símbolo sagrado, grimório, instrumento e afins). Pode ser empunhado na mão secundária para canalizar magias.",
     effectType: "divine",
   },
+  {
+    id: "adaptavel",
+    name: "Adaptável",
+    description:
+      "Uma arma de uma mão com esta habilidade pode ser usada com as duas mãos para aumentar seu dano em um passo.",
+    effectType: "handling",
+  },
+  {
+    id: "alongada",
+    name: "Alongada",
+    description:
+      "Dobra o alcance natural do atacante, mas não permite atacar um adversário adjacente.",
+    effectType: "offense",
+  },
+  {
+    id: "desbalanceada",
+    name: "Desbalanceada",
+    description: "Impõe uma penalidade de –2 em testes de ataque.",
+    effectType: "offense",
+  },
+  {
+    id: "dupla",
+    name: "Dupla",
+    description:
+      "Pode ser usada com Estilo de Duas Armas (e poderes similares) para fazer ataques adicionais, como se fosse uma arma de uma mão e uma arma leve. Cada \"ponta\" conta como uma arma separada para efeitos de melhorias e encantos.",
+    effectType: "offense",
+  },
 ];
 
 // Índice por ID para cruzamento O(1).

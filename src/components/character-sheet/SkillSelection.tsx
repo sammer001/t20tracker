@@ -78,9 +78,9 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
       <div className="max-w-4xl mx-auto">
 
         {/* ── Cabeçalho ───────────────────────────────────── */}
-        <div className="text-center mb-6">
+        <div className="mb-6">
           <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-2">
-            Criação · Etapa 4 de 6
+            Criação · Perícias
           </p>
           <h2 className="text-3xl font-bold text-brand">Seleção de Perícias</h2>
           <p className="text-inkSoft font-sans text-sm mt-1">
@@ -89,7 +89,7 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
         </div>
 
         {/* ── Progresso global (fixo no topo) ───────────────── */}
-        <div className="sticky top-4 z-10 mb-6">
+        <div className="sticky top-[73px] z-10 mb-6">
           <div className="bg-surface border border-line rounded-xl px-5 py-3 flex items-center justify-between shadow-lg">
             <div className="flex items-center gap-3">
               <span className="text-xs uppercase tracking-widest text-inkSoft font-sans font-semibold">
@@ -115,7 +115,7 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
               className="h-full rounded-full transition-all duration-500"
               style={{
                 width: `${totalAllowed > 0 ? Math.min(100, (totalTrained / totalAllowed) * 100) : 0}%`,
-                backgroundColor: isComplete ? "#6abf69" : "#d4a853",
+                backgroundColor: isComplete ? "rgb(var(--ok))" : "rgb(var(--accentGold))",
               }}
             />
           </div>
@@ -123,8 +123,7 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
 
         {/* ── Aviso: diminuir INT reseta as perícias bônus ──── */}
         {intWouldReset && (
-          <div className="mb-6 flex items-start gap-2 bg-surface border border-line rounded-xl px-4 py-3">
-            <span className="text-brand text-base mt-0.5">⚠</span>
+          <div className="mb-6 bg-surface border border-line rounded-xl px-4 py-3">
             <p className="text-[11px] font-sans text-brand leading-relaxed">
               <span className="font-semibold">Atenção:</span> se você retornar e diminuir sua{" "}
               <span className="text-brand">Inteligência</span>, apenas as perícias bônus de INT
@@ -140,7 +139,7 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
           chosen={classChosen}
           budget={classBudget}
           budgetLabel="Limite da Classe"
-          accent="#d4a853"
+          accent="rgb(var(--accentGold))"
         >
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {classDisplaySkills.map((skill) => {
@@ -178,7 +177,7 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
           chosen={intChosen}
           budget={intBudget}
           budgetLabel="Modificador de INT"
-          accent="#6b5fd4"
+          accent="rgb(var(--accentPurple))"
         >
           {intBudget === 0 ? (
             <div className="rounded-xl border border-dashed border-line bg-canvas px-4 py-6 text-center">
@@ -216,7 +215,7 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
         </SkillBlock>
 
         {/* ── Botão de confirmação ──────────────────────────── */}
-        <div className="space-y-2 mt-8">
+        <div className="sticky bottom-0 z-10 bg-canvas pt-3 pb-6 space-y-2 mt-8">
           <button
             onClick={onConfirm}
             disabled={!isComplete}
@@ -287,7 +286,7 @@ function SkillBlock({
             <span className="text-[10px] text-inkSoft">Escolhidas: </span>
             <span
               className="text-base font-bold"
-              style={{ color: complete ? "#6abf69" : accent }}
+              style={{ color: complete ? "rgb(var(--ok))" : accent }}
             >
               {chosen}
             </span>

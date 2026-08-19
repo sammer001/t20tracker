@@ -68,6 +68,7 @@ export const ORIGINS: OriginDef[] = [
         type: "choice",
         choiceId: "amigo-dos-animais:item-inicial",
         pick: 1,
+        label: "Um animal de estimação ou montaria",
         options: [],
         query: { entity: "item", category: ["companion", "mount"], tags: ["animal_basico"] },
       },
@@ -157,6 +158,7 @@ export const ORIGINS: OriginDef[] = [
         type: "choice",
         choiceId: "artista:item-inicial",
         pick: 1,
+        label: "Kit de disfarces ou instrumento musical",
         options: [
           { type: "item", itemId: "Kit de Disfarces" },
           { type: "item", itemId: "Instrumento Musical" },
@@ -217,6 +219,7 @@ export const ORIGINS: OriginDef[] = [
         type: "choice",
         choiceId: "batedor:item-inicial",
         pick: 1,
+        label: "Uma arma de ataque à distância",
         options: [
           { type: "item", itemId: "Azagaia" },
           { type: "item", itemId: "Besta Leve" },
@@ -233,8 +236,9 @@ export const ORIGINS: OriginDef[] = [
     name: "Capanga",
     description:
       "Agilidade e esperteza são importantes no mundo do crime, mas não são tudo; às vezes é preciso esmurrar alguém. Por ser grande, forte ou mal-encarado, você acabou trabalhando como músculos para algum bandido, ou integrando um bando, quadrilha ou guilda de ladrões. Talvez você não fosse muito bom em bater carteiras nas ruas do Reino da Intriga, mas sabia erguer alguém pelo tornozelo e sacudir até as moedas caírem. Hoje, como aventureiro, você provavelmente deixou essa época para trás — pelo menos até que alguém precise ser “convencido” a colaborar.",
-    // TODO: "Uma arma simples corpo a corpo" é abstrato — depende de catálogo de armas. — precisa de flag 'corpo a corpo'/melee no modelo de item (hoje só simples/marcial).
-    grantedItems: ["Tatuagem ou adereço de gangue aprimorado (+2 em Intimidação)", "Uma arma simples corpo a corpo"],
+    // "Tatuagem ou adereço de gangue aprimorado" continua abstrato (bônus
+    // condicionado à perícia escolhida em jogo) — ver docs/content-gaps.md.
+    grantedItems: [],
 
     grants: [
       {
@@ -253,6 +257,27 @@ export const ORIGINS: OriginDef[] = [
         pick: 1,
         options: [],
         query: { entity: "power", category: ["combat"] },
+      },
+      {
+        type: "itemChoice",
+        choiceId: "capanga:arma",
+        filter: { itemCategory: ["weapon"], weaponCategory: "simples", weaponRange: "melee" },
+        quantity: 1,
+        label: "Uma arma simples corpo a corpo",
+      },
+      // O bônus é da ORIGEM, não da marca: tatuagem e adereço são só a forma
+      // que ela toma. Deixá-lo aqui garante o mesmo +2 nos dois caminhos —
+      // um grant no item só valeria com ele equipado.
+      { type: "skillBonus", skill: "Intimidação", value: 2 },
+      {
+        type: "choice",
+        choiceId: "capanga:marca",
+        pick: 1,
+        label: "A marca da sua gangue",
+        options: [
+          { type: "item", itemId: "Adereço de Gangue" },
+          { type: "ability", abilityId: "tatuagem-de-gangue" },
+        ],
       },
     ],
   },
@@ -353,8 +378,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Escravo",
     description:
       "Você passou grande parte da vida como propriedade de outra pessoa, forçado a realizar trabalhos árduos sob constante ameaça. Essa vida de sofrimento forjou músculos resistentes e uma incrível tenacidade, mas também incutiu em você um ódio profundo por grilhões e tirania. Agora livre, seja por fuga ou benevolência, você valoriza a liberdade acima de qualquer outra coisa.",
-    // TODO: "Uma arma simples aprimorada" é abstrato — depende de catálogo de armas. — precisa de qualidade 'aprimorada' no modelo de item.
-    grantedItems: ["Uma arma simples aprimorada"],
+    grantedItems: [],
 
     grants: [
       {
@@ -368,6 +392,16 @@ export const ORIGINS: OriginDef[] = [
           { type: "ability", abilityId: "desejo-de-liberdade" },
           { type: "ability", abilityId: "vitalidade" },
         ],
+      },
+      // A qualidade "aprimorada" fica de fora: `quality` existe no modelo de
+      // Item, mas nenhuma arma aprimorada existe no catálogo e o bônus de
+      // obra-prima não foi conferido no livro. Ver docs/content-gaps.md.
+      {
+        type: "itemChoice",
+        choiceId: "escravo:arma",
+        filter: { itemCategory: ["weapon"], weaponCategory: "simples" },
+        quantity: 1,
+        label: "Uma arma simples aprimorada",
       },
     ],
   },
@@ -400,7 +434,10 @@ export const ORIGINS: OriginDef[] = [
     description:
       "Você acordava antes de o sol nascer para cuidar das plantações, criar animais e garantir que a propriedade rendesse o sustento da família. A labuta diária deixou suas mãos calejadas, seu corpo forte e incutiu um conhecimento muito prático de como lidar com os frutos da terra. Pode ter deixado o campo por causa de uma colheita arruinada, invasão de monstros ou simplesmente para buscar aventuras.",
     grantedItems: [
-      // TODO: "ferramenta de trabalho aprimorada" é abstrato — precisa de qualidade 'aprimorada' no modelo de item.
+      // "Ferramenta de trabalho aprimorada": mesma situação de Escravo (falta
+      // item "aprimorado" real no catálogo), mais a ambiguidade de qual Ofício
+      // associar (perícia hoje é genérica, sem sub-especialização — ver
+      // docs/deuses-origens-gaps-engine.md #9). Ver docs/content-gaps.md.
       "Uma ferramenta de trabalho aprimorada (+2 em Ofício associado)",
     ],
 
@@ -421,6 +458,7 @@ export const ORIGINS: OriginDef[] = [
         type: "choice",
         choiceId: "fazendeiro:animal",
         pick: 1,
+        label: "Um animal de carga",
         options: [],
         query: { entity: "item", category: ["mount"], tags: ["montaria_basica"] },
       },
@@ -431,8 +469,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Forasteiro",
     description:
       "Você não é natural destas terras. Veio de muito longe: de outro reino, outro continente ou, quem sabe, de outra dimensão ou mundo! Seus costumes e cultura são bastante exóticos para a maioria das pessoas, gerando curiosidade ou desconfiança. Da mesma forma, as coisas simples deste lugar podem parecer completamente estranhas para você.",
-    // TODO: "Uma arma exótica" é abstrato — depende de catálogo de armas. — 'exótica' não é weaponCategory (só simples/marcial); precisa de categoria/tag exótica.
-    grantedItems: ["Traje Típico", "Uma arma exótica"],
+    grantedItems: ["Traje Típico"],
 
     grants: [
       {
@@ -447,6 +484,13 @@ export const ORIGINS: OriginDef[] = [
           { type: "ability", abilityId: "lobo-solitario" },
         ],
       },
+      {
+        type: "itemChoice",
+        choiceId: "forasteiro:arma",
+        filter: { itemCategory: ["weapon"], weaponCategory: "exotica" },
+        quantity: 1,
+        label: "Uma arma exótica",
+      },
     ],
   },
   {
@@ -454,8 +498,9 @@ export const ORIGINS: OriginDef[] = [
     name: "Gladiador",
     description:
       "A arena foi seu lar. Para sobreviver, você precisou lutar para o entretenimento das massas, derramando sangue na areia em combates brutais. Diferente dos soldados, você aprendeu a lutar não por honra ou tática, mas para fazer um bom espetáculo. Quer você fosse um escravo lutando por liberdade, ou um profissional em busca de fama e ouro, suas feridas contam a história de inúmeros combates.",
-    // TODO: a arma (marcial/exótica) é abstrata — depende de catálogo de armas. — parte marcial é expressável; 'exótica' precisa de categoria/tag nova.
-    grantedItems: ["Peitoral de bronze ou armadura de gladiador", "Uma arma marcial ou exótica"],
+    // "Peitoral de bronze ou armadura de gladiador" continua abstrato — nenhum
+    // dos dois nomes existe no catálogo de armaduras (ver docs/itens-gaps-engine.md).
+    grantedItems: [],
 
     grants: [
       {
@@ -471,6 +516,23 @@ export const ORIGINS: OriginDef[] = [
           { type: "ability", abilityId: "torcida" },
         ],
       },
+      {
+        type: "itemChoice",
+        choiceId: "gladiador:arma",
+        filter: { itemCategory: ["weapon"], weaponCategory: ["marcial", "exotica"] },
+        quantity: 1,
+        label: "Uma arma marcial ou exótica",
+      },
+      {
+        type: "choice",
+        choiceId: "gladiador:armadura",
+        pick: 1,
+        label: "Peitoral de bronze ou armadura de gladiador",
+        options: [
+          { type: "item", itemId: "Peitoral de Bronze" },
+          { type: "item", itemId: "Armadura de Gladiador" },
+        ],
+      },
     ],
   },
   {
@@ -478,7 +540,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Guarda",
     description:
       "Você patrulhou ruas, defendeu as muralhas de uma fortaleza ou serviu como vigia. Sua vida era cheia de regras, rotinas e vigilância constante. Você aprendeu a identificar ameaças na multidão, prender baderneiros e impor a lei. Alguns abandonam o ofício após perceber a corrupção de seus superiores; outros partem para caçar criminosos foragidos e fazer justiça com as próprias mãos.",
-    grantedItems: ["Armadura de couro batido, gibão de peles ou brunea"],
+    grantedItems: [],
 
     grants: [
       {
@@ -504,8 +566,20 @@ export const ORIGINS: OriginDef[] = [
         type: "choice",
         choiceId: "guarda:arma-marcial",
         pick: 1,
+        label: "Uma arma marcial",
         options: [],
         query: { entity: "item", category: ["weapon"], weaponCategory: "marcial" },
+      },
+      {
+        type: "choice",
+        choiceId: "guarda:armadura",
+        pick: 1,
+        label: "Couro batido, gibão de peles ou brunea",
+        options: [
+          { type: "item", itemId: "Couro Batido" },
+          { type: "item", itemId: "Gibão de Peles" },
+          { type: "item", itemId: "Brunea" },
+        ],
       },
     ],
   },
@@ -531,21 +605,440 @@ export const ORIGINS: OriginDef[] = [
     ],
   },
 
-  // ── Origens a preencher (faltam dados do livro) ──────────────
-  { id: "herdeiro", name: "Herdeiro", description: "", grantedItems: [] },
-  { id: "marujo", name: "Marujo", description: "", grantedItems: [] },
-  { id: "mateiro", name: "Mateiro", description: "", grantedItems: [] },
-  { id: "membro-guilda", name: "Membro da Guilda", description: "", grantedItems: [] },
-  { id: "mercador", name: "Mercador", description: "", grantedItems: [] },
-  { id: "minerador", name: "Minerador", description: "", grantedItems: [] },
-  { id: "nomade", name: "Nômade", description: "", grantedItems: [] },
-  { id: "pivete", name: "Pivete", description: "", grantedItems: [] },
-  { id: "refugiado", name: "Refugiado", description: "", grantedItems: [] },
-  { id: "seguidor", name: "Seguidor", description: "", grantedItems: [] },
-  { id: "selvagem", name: "Selvagem", description: "", grantedItems: [] },
-  { id: "soldado", name: "Soldado", description: "", grantedItems: [] },
-  { id: "taverneiro", name: "Taverneiro", description: "", grantedItems: [] },
-  { id: "trabalhador", name: "Trabalhador", description: "", grantedItems: [] },
+  {
+    id: "charlatao",
+    name: "Charlatão",
+    description:
+      "Você sempre teve talento para resolver problemas com conversa, sincera ou nem tanto. Após um pouco de diálogo, você percebe o que as pessoas mais querem ou temem, usando palavras para vencer obstáculos e abrir caminhos tão facilmente quanto espadas e magias. Ou melhor.",
+    grantedItems: ["Joia Falsificada (valor aparente T$ 100, sem valor real)", "Estojo de Disfarces"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "charlatao:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Enganação" },
+          { type: "skill", skill: "Jogatina" },
+          { type: "ability", abilityId: "alpinista-social" },
+          { type: "ability", abilityId: "aparencia-inofensiva" },
+          { type: "ability", abilityId: "sortudo" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "heroi-campones",
+    name: "Herói Camponês",
+    description:
+      "Quando o povoado foi atacado, você empunhou o forcado para expulsar os invasores. Você era o campeão local, amado pelo povo, mas também destinado a feitos maiores. Houve comoção quando você partiu para uma vida de aventuras, mas ninguém deixou de orar por seu sucesso.",
+    grantedItems: ["Traje de Plebeu"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "heroi-campones:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Adestramento" },
+          { type: "skill", skill: "Ofício" },
+          { type: "ability", abilityId: "amigo-dos-plebeus" },
+          { type: "ability", abilityId: "sortudo" },
+          { type: "ability", abilityId: "surto-heroico" },
+          { type: "ability", abilityId: "torcida" },
+        ],
+      },
+      // Uma opção nomeada + uma categoria inteira: `options` e `query` são
+      // aditivos no motor, então cabem no mesmo choice.
+      {
+        type: "choice",
+        choiceId: "heroi-campones:item-inicial",
+        pick: 1,
+        label: "Instrumentos de Ofício ou uma arma simples",
+        options: [{ type: "item", itemId: "Instrumentos de Ofício" }],
+        query: { entity: "item", category: ["weapon"], weaponCategory: "simples" },
+      },
+    ],
+  },
+  {
+    id: "herdeiro",
+    name: "Herdeiro",
+    description:
+      "Você pertence a uma linhagem de nobres, mercadores, conjuradores, acadêmicos ou outra atividade tradicional em sua família — tão tradicional que, de você, não se espera outra coisa. Graças a essa herança, recebeu treino e equipamento adequados. Mas você pretende mesmo seguir esse caminho?",
+    grantedItems: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "herdeiro:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Misticismo" },
+          { type: "skill", skill: "Nobreza" },
+          { type: "skill", skill: "Ofício" },
+          { type: "ability", abilityId: "comandar" },
+          { type: "ability", abilityId: "heranca" },
+        ],
+      },
+      {
+        type: "choice",
+        choiceId: "herdeiro:simbolo",
+        pick: 1,
+        label: "Um símbolo de sua herança",
+        options: [
+          { type: "item", itemId: "Anel de Sinete" },
+          { type: "item", itemId: "Manto Cerimonial" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "marujo",
+    name: "Marujo",
+    description:
+      "Você foi tripulante em uma embarcação — um barco pesqueiro, caravela pirata, galeão explorador, trirreme dos minotauros, junco tamuraniano — provavelmente no Mar Negro ou no Mar do Dragão Rei, mas talvez ao longo do imenso Rio dos Deuses.",
+    grantedItems: ["T$ 2d6 (seu último salário)", "Corda"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "marujo:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Atletismo" },
+          { type: "skill", skill: "Jogatina" },
+          { type: "skill", skill: "Pilotagem" },
+          { type: "ability", abilityId: "acrobatico" },
+          { type: "ability", abilityId: "passagem-de-navio" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "mateiro",
+    name: "Mateiro",
+    description:
+      "Nem todos em Arton vivem em cidades confortavelmente abastecidas — muitas comunidades ainda obtêm sustento através da caça. Você aprendeu cedo a abater animais selvagens para colocar comida na mesa, ou como esporte de gosto duvidoso.",
+    grantedItems: ["Barraca", "Arco Curto", "20 Flechas"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "mateiro:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Atletismo" },
+          { type: "skill", skill: "Furtividade" },
+          { type: "skill", skill: "Sobrevivência" },
+          { type: "ability", abilityId: "lobo-solitario" },
+          { type: "ability", abilityId: "sentidos-agucados" },
+          { type: "ability", abilityId: "vendedor-de-carcacas" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "membro-guilda",
+    name: "Membro de Guilda",
+    description:
+      "Você foi, ou ainda é, membro atuante em uma grande guilda — uma associação de artesãos, mercadores, magos, criminosos ou mesmo aventureiros. A guilda forneceu o treinamento e equipamento necessários para suas atividades, esperando que você seja útil em troca.",
+    grantedItems: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "membro-guilda:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Diplomacia" },
+          { type: "skill", skill: "Enganação" },
+          { type: "skill", skill: "Misticismo" },
+          { type: "skill", skill: "Ofício" },
+          { type: "ability", abilityId: "foco-em-pericia" },
+          { type: "ability", abilityId: "rede-de-contatos" },
+        ],
+      },
+      {
+        type: "choice",
+        choiceId: "membro-guilda:ferramenta",
+        pick: 1,
+        label: "Gazua ou Instrumentos de Ofício",
+        options: [
+          { type: "item", itemId: "Gazua" },
+          { type: "item", itemId: "Instrumentos de Ofício" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "mercador",
+    name: "Mercador",
+    description:
+      "Seguindo uma tradição de família, após herdar um estabelecimento ou apenas como um jovem empregado, você atuou como comerciante — pelo menos por algum tempo. Após alguns anos de negociações e jornadas, você talvez não tenha ficado rico, mas reuniu algum equipamento e dinheiro suficientes para começar carreira como aventureiro.",
+    grantedItems: ["Uma Carroça", "Um Trobo", "Mercadorias para vender no valor de T$ 100"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "mercador:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Diplomacia" },
+          { type: "skill", skill: "Intuição" },
+          { type: "skill", skill: "Ofício" },
+          { type: "ability", abilityId: "negociacao" },
+          { type: "ability", abilityId: "proficiencia" },
+          { type: "ability", abilityId: "sortudo" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "minerador",
+    name: "Minerador",
+    description:
+      "Ser aventureiro é a profissão mais perigosa de todas; ser minerador, talvez a segunda mais perigosa. Você mergulhou nas profundezas da terra atrás de metais necessários à civilização ou riquezas em gemas preciosas.",
+    grantedItems: ["Gemas preciosas no valor de T$ 100", "Picareta"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "minerador:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Atletismo" },
+          { type: "skill", skill: "Fortitude" },
+          { type: "skill", skill: "Ofício" },
+          { type: "ability", abilityId: "ataque-poderoso" },
+          { type: "ability", abilityId: "escavador" },
+          { type: "ability", abilityId: "sentidos-agucados" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "nomade",
+    name: "Nômade",
+    description:
+      "Até onde se lembra, você nunca pertenceu a um só lugar. Sua família viajava constantemente, como parte de alguma grande caravana comercial, peregrinação religiosa ou algum povo primitivo que nunca praticou agricultura.",
+    grantedItems: ["Bordão", "Bússola"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "nomade:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Cavalgar" },
+          { type: "skill", skill: "Pilotagem" },
+          { type: "skill", skill: "Sobrevivência" },
+          { type: "ability", abilityId: "lobo-solitario" },
+          { type: "ability", abilityId: "mochileiro" },
+          { type: "ability", abilityId: "sentidos-agucados" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "pivete",
+    name: "Pivete",
+    description:
+      "Você era uma criança de rua. Não conheceu seus pais, foi abandonado por eles ou fugiu para evitar maus tratos. Tornar-se aventureiro não parecia apenas um jeito de ficar rico e famoso, mas também a única chance de uma vida melhor.",
+    grantedItems: ["Gazua", "Traje de Plebeu"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "pivete:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Furtividade" },
+          { type: "skill", skill: "Iniciativa" },
+          { type: "skill", skill: "Ladinagem" },
+          { type: "ability", abilityId: "acrobatico" },
+          { type: "ability", abilityId: "aparencia-inofensiva" },
+          { type: "ability", abilityId: "quebra-galho" },
+        ],
+      },
+      {
+        type: "choice",
+        choiceId: "pivete:animal",
+        pick: 1,
+        label: "Um animal urbano",
+        options: [
+          { type: "item", itemId: "Cão Vira-Lata" },
+          { type: "item", itemId: "Gato" },
+          { type: "item", itemId: "Rato" },
+          { type: "item", itemId: "Pombo" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "refugiado",
+    name: "Refugiado",
+    description:
+      "Neste mundo assolado por tantas guerras e tragédias, você acabou sobrevivendo a alguma delas. Trauma e privações talvez tenham tornado você amargo, sombrio, embrutecido... mas também um sobrevivente tenaz, acostumado a uma vida perigosa.",
+    grantedItems: ["Um item estrangeiro de até T$ 100"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "refugiado:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Fortitude" },
+          { type: "skill", skill: "Reflexos" },
+          { type: "skill", skill: "Vontade" },
+          { type: "ability", abilityId: "estoico" },
+          { type: "ability", abilityId: "vontade-de-ferro" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "seguidor",
+    name: "Seguidor",
+    description:
+      "Você não nasceu herói, mas viveu algum tempo na companhia de um. Pode ter sido escudeiro de um cavaleiro, garoto de recados para um ladino, criado de um nobre... enfim, um ajudante para um aventureiro de verdade.",
+    grantedItems: ["Um item recebido de seu mestre de até T$ 100"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "seguidor:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Adestramento" },
+          { type: "skill", skill: "Ofício" },
+          { type: "ability", abilityId: "antigo-mestre" },
+          { type: "ability", abilityId: "proficiencia" },
+          { type: "ability", abilityId: "surto-heroico" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "selvagem",
+    name: "Selvagem",
+    description:
+      "Você nasceu em uma tribo de bárbaros incultos ou tem uma origem bem mais exótica. Será que você ainda teme a civilização, assustando-se com uma simples fogueira? Ou já aprendeu algumas coisas, graças a seus novos companheiros?",
+    grantedItems: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "selvagem:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Percepção" },
+          { type: "skill", skill: "Reflexos" },
+          { type: "skill", skill: "Sobrevivência" },
+          { type: "ability", abilityId: "lobo-solitario" },
+          { type: "ability", abilityId: "vida-rustica" },
+          { type: "ability", abilityId: "vitalidade" },
+        ],
+      },
+      {
+        type: "itemChoice",
+        choiceId: "selvagem:arma",
+        filter: { itemCategory: ["weapon"], weaponCategory: "simples" },
+        quantity: 1,
+        label: "Uma arma simples",
+      },
+      {
+        type: "choice",
+        choiceId: "selvagem:animal",
+        pick: 1,
+        label: "Um pequeno animal de estimação",
+        options: [
+          { type: "item", itemId: "Pássaro Canoro" },
+          { type: "item", itemId: "Esquilo" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "soldado",
+    name: "Soldado",
+    description:
+      "Em Arton existem vastas forças militares. Ainda jovem, você se alistou (ou foi convocado) como soldado em um grande exército. Você recebeu algum treinamento em combate e equipamento decente, mas em alguma ocasião abandonou a vida militar para se tornar aventureiro.",
+    grantedItems: ["Um uniforme militar", "Uma insígnia de seu exército"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "soldado:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Fortitude" },
+          { type: "skill", skill: "Guerra" },
+          { type: "skill", skill: "Luta" },
+          { type: "skill", skill: "Pontaria" },
+          { type: "ability", abilityId: "influencia-militar" },
+        ],
+      },
+      {
+        type: "choice",
+        choiceId: "soldado:poder-combate",
+        pick: 1,
+        options: [],
+        query: { entity: "power", category: ["combat"] },
+      },
+      {
+        type: "itemChoice",
+        choiceId: "soldado:arma",
+        filter: { itemCategory: ["weapon"], weaponCategory: "marcial" },
+        quantity: 1,
+        label: "Uma arma marcial",
+      },
+    ],
+  },
+  {
+    id: "taverneiro",
+    name: "Taverneiro",
+    description:
+      "Não é incomum que heróis aposentados se tornem donos de tavernas, mas o contrário também pode ocorrer. Você foi dono, filho do dono ou empregado em algum lugar frequentado por aventureiros. Você ouviu todas as grandes histórias, trocou socos em algumas brigas e até ganhou uma lembrança ou outra de algum herói bêbado.",
+    grantedItems: ["Uma Panela", "Um Avental", "Uma Caneca e um Pano Sujo"],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "taverneiro:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Diplomacia" },
+          { type: "skill", skill: "Jogatina" },
+          { type: "skill", skill: "Ofício" },
+          { type: "ability", abilityId: "gororoba" },
+          { type: "ability", abilityId: "proficiencia" },
+          { type: "ability", abilityId: "vitalidade" },
+        ],
+      },
+      {
+        type: "choice",
+        choiceId: "taverneiro:utensilio",
+        pick: 1,
+        label: "Rolo de macarrão ou martelo de carne",
+        options: [
+          { type: "item", itemId: "Rolo de Macarrão" },
+          { type: "item", itemId: "Martelo de Carne" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "trabalhador",
+    name: "Trabalhador",
+    description:
+      "Nenhum glamour aqui, apenas trabalho braçal pesado. De origem humilde, sem grandes chances na vida, você trabalhou duro desde muito jovem. Não é surpresa que a carreira como aventureiro, mesmo perigosa, tenha parecido muito mais atraente.",
+    grantedItems: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "trabalhador:beneficios",
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Atletismo" },
+          { type: "skill", skill: "Fortitude" },
+          { type: "ability", abilityId: "atletico" },
+          { type: "ability", abilityId: "esforcado" },
+        ],
+      },
+      {
+        type: "itemChoice",
+        choiceId: "trabalhador:ferramenta",
+        filter: { tags: ["ferramenta-pesada"] },
+        quantity: 1,
+        label: "Uma ferramenta pesada (mesmas estatísticas de maça ou lança, à escolha)",
+      },
+    ],
+  },
 ];
 
 export const ORIGIN_BY_ID: Record<string, OriginDef> = Object.fromEntries(

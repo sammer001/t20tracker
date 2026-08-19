@@ -3,7 +3,8 @@ export const BUCANEIRO: ClassDef = {
 
     id:"bucaneiro",
     name:"Bucaneiro",
-    description:"TODO",
+    description:
+      "Aventureiro dos mares e rios — pirata, corsário ou marinheiro que luta com audácia e esperteza.",
     pvBase:16,
     pvPerLevel:4,
     pmPerLevel:3,
@@ -16,7 +17,11 @@ export const BUCANEIRO: ClassDef = {
     ],
     proficiencyIds:["martial-weapons"],
   grantsByLevel: {
-    1: [{type: "skillChoice",choiceId:"bucaneiro-pericia-combate",pick: 1,options:["Luta","Pontaria"],}],
+    1: [
+      {type: "skillChoice",choiceId:"bucaneiro-pericia-combate",pick: 1,options:["Luta","Pontaria"],},
+      { type: "ability", abilityId: "audacia" },
+      { type: "ability", abilityId: "insolencia" },
+    ],
       },
 
       pmAttribute: null,

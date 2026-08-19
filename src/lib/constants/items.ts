@@ -4,7 +4,7 @@
 // Fonte: Tormenta20 Jogo do Ano, Capítulo 5 — Equipamento
 // ============================================================
 
-import type { Grant } from "../../types/grants";
+import type { Grant, WeaponRange, ItemQuality } from "../../types/grants";
 import type { ContentCompleteness } from "../../types";
 
 export type ItemCategory = "weapon" | "armor" | "shield" | "gear" | "companion" | "mount" | "vehicle";
@@ -70,6 +70,13 @@ export interface CreationItemDef {
   // treinamento específico (poder ou proficiência dedicada), não cobertos
   // pela proficiência marcial de classe.
   weaponCategory?: "simples" | "marcial" | "exotica" | "fogo";
+  // Alcance da arma. Ausente + category:"weapon" → derivado de `groups`
+  // (groups:["ranged"] já cobre 100% das armas à distância do catálogo; ver
+  // lib/engine/itemChoice.ts). Só precisa ser setado explicitamente se algum
+  // item quiser sobrescrever essa derivação.
+  weaponRange?: WeaponRange;
+  // Qualidade (T20: comum vs. aprimorado/obra-prima). Ausente = "standard".
+  quality?: ItemQuality;
   equipSlot: EquipSlot;
   description: string;
   // Características dinâmicas (IDs do dicionário lib/constants/itemTraits.ts).
@@ -161,13 +168,13 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
   "Lança": {
     name: "Lança", category: "weapon", weaponCategory: "simples", weight: 1.5, price: "2 TO",
     damage: "1d6 perf", equipSlot: "mainHand", traits: ["arremesso"],
-    groups: ["melee"], spaces: 1,
+    groups: ["melee"], spaces: 1, tags: ["ferramenta-pesada"],
     description: "Haste de madeira com ponta afiada, natural ou metálica. Comum entre orcs, kobolds e trogloditas. Pode ser arremessada.",
   },
   "Maça": {
     name: "Maça", category: "weapon", weaponCategory: "simples", weight: 2.5, price: "12 TO",
     damage: "1d8 cont", equipSlot: "mainHand",
-    groups: ["melee"], spaces: 1,
+    groups: ["melee"], spaces: 1, tags: ["ferramenta-pesada"],
     description: "Bastão com peso cheio de protuberâncias na ponta, usada por clérigos que fazem votos de não derramar sangue.",
   },
   "Bordão": {
@@ -555,6 +562,132 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     name: "Ferramentas de Ladrão", category: "gear", weight: 0.5, price: "25 TO",
     equipSlot: "none",
     description: "Kit de ganchos, gazuas e espelhos para arrombamento e armadilhas.",
+  },
+
+  // Itens citados pelas origens que o livro lista sem tabela própria (são cor
+  // local, não equipamento com regra). Peso/preço seguem o item análogo mais
+  // próximo do catálogo — por isso `completeness: "partial"`: nenhum deles
+  // alimenta cálculo além da carga. Ver docs/content-gaps.md.
+
+  "Traje de Sacerdote": {
+    name: "Traje de Sacerdote", category: "armor", weight: 1, price: "10 TO",
+    defenseBonus: 0, armorPenalty: 0, equipSlot: "body",
+    description: "Túnica, estola e cíngulo nas cores da sua igreja. Identifica você como membro do clero à primeira vista.",
+    completeness: "partial",
+  },
+  "Traje Típico": {
+    name: "Traje Típico", category: "armor", weight: 1, price: "10 TO",
+    defenseBonus: 0, armorPenalty: 0, equipSlot: "body",
+    description: "As roupas da sua terra natal, exóticas para quem mora aqui. Chamam atenção — para o bem e para o mal.",
+    completeness: "partial",
+  },
+  "Uniforme Militar": {
+    name: "Uniforme Militar", category: "armor", weight: 1, price: "20 TO",
+    defenseBonus: 0, armorPenalty: 0, equipSlot: "body",
+    description: "Farda de gala do exército em que você serviu: casaco, calças e botas nas cores da tropa. Sem valor de proteção.",
+    completeness: "partial",
+  },
+  "Insígnia Militar": {
+    name: "Insígnia Militar", category: "gear", weight: 0, price: "5 TO",
+    equipSlot: "none", spaces: 0,
+    description: "Broche, medalha ou galão do exército em que você serviu. Prova de patente para quem reconhece a heráldica.",
+    completeness: "partial",
+  },
+  "Avental": {
+    name: "Avental", category: "gear", weight: 0.5, price: "1 TO",
+    equipSlot: "body", spaces: 1,
+    description: "Avental de couro ou pano grosso, manchado de anos de serviço na cozinha ou na oficina.",
+    completeness: "partial",
+  },
+  "Panela": {
+    name: "Panela", category: "gear", weight: 1, price: "2 TO",
+    equipSlot: "none", spaces: 1,
+    description: "Panela de ferro fundido, funda o bastante para uma refeição de grupo. Serve de caldeirão improvisado — e de elmo, em último caso.",
+    completeness: "partial",
+  },
+  "Joia de Família": {
+    name: "Joia de Família", category: "gear", weight: 0, price: "100 TO",
+    equipSlot: "colar", kind: "necklace", spaces: 0, tier: "incomum",
+    description: "Peça herdada de gerações da sua casa. Vale bem mais pelo nome gravado nela do que pelo metal.",
+    completeness: "partial",
+  },
+  "Baralho": {
+    name: "Baralho", category: "gear", weight: 0.1, price: "2 TO",
+    equipSlot: "none", spaces: 1,
+    description: "Maço de cartas gastas nas pontas, para jogatina, adivinhação de feira ou truques de mão.",
+    completeness: "partial",
+  },
+  "Três Bolas Coloridas": {
+    name: "Três Bolas Coloridas", category: "gear", weight: 0.5, price: "2 TO",
+    equipSlot: "none", spaces: 1,
+    description: "Trio de bolas de pano pintadas, o básico de qualquer malabarista de rua.",
+    completeness: "partial",
+  },
+  "Kit de Fogo": {
+    name: "Kit de Fogo", category: "gear", weight: 0.5, price: "2 TO",
+    equipSlot: "none", spaces: 1,
+    description: "Pederneira, isqueiro de aço e um punhado de estopa seca. Acender uma fogueira sem ele exige um teste de Sobrevivência.",
+    completeness: "partial",
+  },
+  "Bússola": {
+    name: "Bússola", category: "gear", weight: 0.2, price: "50 TO",
+    equipSlot: "none", spaces: 1,
+    description: "Agulha imantada sobre uma rosa dos ventos, protegida por tampa de latão. Aponta sempre para o norte de Arton.",
+    completeness: "partial",
+  },
+  // Gladiador: dois nomes temáticos para a MESMA armadura — ambas com as
+  // estatísticas de Couraça (o livro só troca a cor local). Duas entradas em
+  // vez de um alias porque a escolha entre elas é do jogador, e o nome que
+  // ele escolheu precisa aparecer na ficha.
+  "Peitoral de Bronze": {
+    name: "Peitoral de Bronze", category: "armor", weight: 8, price: "500 TO",
+    defenseBonus: 5, armorPenalty: 4, armorCategory: "leve", equipSlot: "body", spaces: 2,
+    description: "Placa de bronze polido sobre o peito e as costas, do tipo que os campeões da arena usam para brilhar sob o sol. Mesmas estatísticas de uma couraça.",
+  },
+  "Armadura de Gladiador": {
+    name: "Armadura de Gladiador", category: "armor", weight: 8, price: "500 TO",
+    defenseBonus: 5, armorPenalty: 4, armorCategory: "leve", equipSlot: "body", spaces: 2,
+    description: "Conjunto de placas e correias de arena — ombreira, protetor de braço e cinturão de couro cravejado. Feito tanto para proteger quanto para o espetáculo. Mesmas estatísticas de uma couraça.",
+  },
+  // Capanga: o +2 em Intimidação NÃO vive aqui — fica no grant da própria
+  // origem, para valer igual tendo o jogador escolhido o adereço ou a
+  // tatuagem (que não é item). Ver origins.ts, `capanga:marca`.
+  "Adereço de Gangue": {
+    name: "Adereço de Gangue", category: "gear", weight: 0, price: "5 TO",
+    equipSlot: "colar", kind: "necklace", spaces: 0,
+    description: "Bandana, corrente ou dente pendurado no pescoço nas cores da sua turma. Quem é da rua reconhece de longe.",
+    completeness: "partial",
+  },
+  "Anel de Sinete": {
+    name: "Anel de Sinete", category: "gear", weight: 0, price: "50 TO",
+    equipSlot: "anel1", kind: "ring", spaces: 0,
+    description: "Anel com o brasão da sua família em relevo, usado para lacrar cartas. Vale como prova de linhagem para quem conhece o símbolo.",
+    completeness: "partial",
+  },
+  "Manto Cerimonial": {
+    name: "Manto Cerimonial", category: "gear", weight: 1, price: "50 TO",
+    equipSlot: "body", spaces: 1,
+    description: "Manto pesado, bordado com os símbolos da tradição da sua família. Vestido nas ocasiões em que o nome importa mais que a pessoa.",
+    completeness: "partial",
+  },
+  // Utensílios do Taverneiro: armas de verdade (dano de clava), mas SEM
+  // `weaponCategory` (são improvisadas) e com a tag `exclusivo`, que os tira
+  // de QUALQUER pool aberta — inclusive de queries amplas como a Herança do
+  // Herdeiro (`{ entity: "item", maxPrice: 1000 }`). Só chegam ao jogador por
+  // itemId nomeado, na escolha do Taverneiro.
+  "Rolo de Macarrão": {
+    name: "Rolo de Macarrão", category: "weapon", weight: 1, price: "1 TO",
+    damage: "1d6 cont", equipSlot: "mainHand",
+    groups: ["melee"], spaces: 1, tags: ["exclusivo"],
+    description: "Cilindro de madeira maciça para abrir massa. Nas mãos de um taverneiro irritado, uma clava perfeitamente respeitável.",
+    completeness: "partial",
+  },
+  "Martelo de Carne": {
+    name: "Martelo de Carne", category: "weapon", weight: 1, price: "1 TO",
+    damage: "1d6 cont", equipSlot: "mainHand",
+    groups: ["melee"], spaces: 1, tags: ["exclusivo"],
+    description: "Maço de cozinha com face serrilhada, feito para amaciar carne. Funciona igualmente bem na carne de quem não pagou a conta.",
+    completeness: "partial",
   },
 
   // ── Itens Gerais (livro, Cap. 6 — 04-itens-gerais.md) ──────
@@ -1132,6 +1265,48 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
 
 import { COMPANIONS } from "./companions";
 export const CREATION_ITEMS: Record<string, CreationItemDef> = { ...BASE_ITEMS, ...COMPANIONS };
+
+// ─── Nome livre → item do catálogo ────────────────────────
+// As origens (e outras fontes em prosa) nomeiam itens com rótulos que não são
+// a chave do catálogo. O alias cobre os casos 1:1 conhecidos.
+export const ITEM_NAME_ALIASES: Record<string, string> = {
+  "Kit de Ladrão":       "Ferramentas de Ladrão",
+  "Kit de Medicamentos": "Maleta de Medicamentos",
+  "Kit de Ofício":       "Instrumentos de Ofício",
+  "Traje da Corte":      "Veste da Corte",
+  "Traje de Artista":    "Roupa de Artista",
+  "Traje de Plebeu":     "Roupa Comum",
+  "Trajes Escuros":      "Roupas Escuras",
+  "20 Flechas":          "Flechas (20)",
+  // Origens que escrevem o item numa frase, não como nome próprio.
+  "Um uniforme militar":          "Uniforme Militar",
+  "Uma insígnia de seu exército": "Insígnia Militar",
+};
+
+// Resolve um nome (chave do catálogo OU alias) numa instância de inventário.
+// ponytail: nome sem def no catálogo vira item avulso de peso 0 em vez de ser
+// descartado em silêncio — o jogador enxerga o que a origem concedeu, só sem
+// stats. Preencher o catálogo (e apagar o fallback) é a saída definitiva; os
+// nomes pendentes estão em docs/content-gaps.md.
+export function toCreationItem(name: string, instanceId: string): CreationItem {
+  // "Uma Carroça" / "Um Trobo": a origem escreve com artigo, o catálogo não.
+  const bare = name.replace(/^(Uma?|Uns|Umas)\s+/, "");
+  const def = [name, ITEM_NAME_ALIASES[name], bare, ITEM_NAME_ALIASES[bare]]
+    .map((k) => (k ? CREATION_ITEMS[k] : undefined))
+    .find(Boolean);
+  if (def) return { ...def, instanceId, granted: true };
+  return {
+    name,
+    category: "gear",
+    weight: 0,
+    price: "—",
+    equipSlot: "none",
+    description: "Item concedido pela sua história — sem ficha mecânica no catálogo.",
+    completeness: "partial",
+    instanceId,
+    granted: true,
+  };
+}
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {
   weapon:    "Arma",

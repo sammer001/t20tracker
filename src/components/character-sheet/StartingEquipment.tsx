@@ -11,6 +11,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
+import { CREATION_ITEMS } from "../../lib/constants/items";
+import { effectiveWeaponRange } from "../../lib/engine/itemChoice";
 import {
   FIXED_KIT_ITEMS,
   KIT_SHIELD,
@@ -144,6 +146,22 @@ function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Cabeçalho de agrupamento do item no dropdown. Arma → alcance (derivado de
+// `groups`, mesma fonte que o resolvedor de itemChoice usa); armadura → a
+// categoria de proficiência, que é o que muda a decisão do jogador.
+export function groupOf(name: string): string {
+  const def = CREATION_ITEMS[name];
+  if (!def) return "Outros";
+  if (def.category === "weapon") {
+    return effectiveWeaponRange(def) === "ranged" ? "À distância" : "Corpo a corpo";
+  }
+  if (def.category === "armor") {
+    return def.armorCategory === "pesada" ? "Pesada" : "Leve";
+  }
+  if (def.category === "shield") return "Escudos";
+  return "Outros";
+}
+
 function Dropdown({
   label,
   value,
@@ -155,6 +173,20 @@ function Dropdown({
   onChange: (v: string) => void;
   options: string[];
 }) {
+  // ponytail: `<optgroup>` nativo — a ordem dos grupos segue a ordem do
+  // catálogo (Map preserva inserção), que já sai coerente. Se algum dia
+  // precisar de ordem própria, uma lista fixa de rótulos resolve.
+  const groups = useMemo(() => {
+    const byGroup = new Map<string, string[]>();
+    for (const o of options) {
+      const g = groupOf(o);
+      const bucket = byGroup.get(g);
+      if (bucket) bucket.push(o);
+      else byGroup.set(g, [o]);
+    }
+    return [...byGroup];
+  }, [options]);
+
   return (
     <div>
       <Label>{label}</Label>
@@ -163,10 +195,14 @@ function Dropdown({
         onChange={(e) => onChange(e.target.value)}
         className="w-full bg-canvas border border-line text-ink rounded-lg px-3 py-2.5 font-serif focus:border-brand focus:outline-none transition-colors cursor-pointer"
       >
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
+        {groups.map(([group, items]) => (
+          <optgroup key={group} label={group}>
+            {items.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
     </div>

@@ -4,7 +4,8 @@ export const PALADINO: ClassDef = {
 
     id:"paladino",
     name:"Paladino",
-    description:"TODO",
+    description:
+      "Soldado a serviço do bem e da justiça, campeão divino escolhido pelos deuses para defender os inocentes.",
     pvBase:20,
     pvPerLevel:5,
     pmPerLevel:3,
@@ -16,7 +17,13 @@ export const PALADINO: ClassDef = {
     ],
     proficiencyIds:["martial-weapons","heavy-armor","shields"],
 
-    grantsByLevel: {}, // TODO: Abençoado e demais habilidades de nível
+    grantsByLevel: {
+        1: [
+            { type: "ability", abilityId: "golpe-divino" },
+            { type: "ability", abilityId: "abençoado" },
+            { type: "ability", abilityId: "codigo-do-heroi" },
+        ],
+    },
     // Devoto OBRIGATÓRIO (escolhe um deus), porém SEM acesso a magias:
     // isDivineCaster marca a devoção automática; isCaster controla o grimório.
     pmAttribute: null,

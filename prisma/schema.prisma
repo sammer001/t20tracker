@@ -166,6 +166,14 @@ model Character {
   avatarUrl String?            @map("avatar_url")
   notes     Json               @default("{}") @map("notes")
   resolvedChoices Json         @default("{}") @map("resolved_choices")
+  // Fatia da store não coberta por coluna própria (origem, devoção,
+  // sub-escolhas de habilidade de classe, magias conhecidas, inventário/
+  // equipamento de criação). Itens de criação são referenciados por NOME do
+  // catálogo estático (lib/constants/items.ts), não por FK — não existe
+  // linha em `items`/`character_inventory` pra cada um dos ~180 itens de
+  // criação, então CreationState guarda o suficiente pra re-resolver contra
+  // o catálogo ao carregar. Ver src/lib/character/creationState.ts.
+  creationState Json           @default("{}") @map("creation_state")
   isPublic  Boolean            @default(false) @map("is_public")
   createdAt DateTime           @default(now()) @map("created_at")
   updatedAt DateTime           @updatedAt @map("updated_at")
@@ -176,6 +184,7 @@ model Character {
   // Inventário
   inventory CharacterInventory[]
 
+  @@index([userId])
   @@map("characters")
 }
 
@@ -191,6 +200,7 @@ model CharacterClass {
   class       Class     @relation(fields: [classId], references: [id])
 
   @@unique([characterId, classId])
+  @@index([classId])
   @@map("character_classes")
 }
 
@@ -209,5 +219,7 @@ model CharacterInventory {
   character    Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   item         Item      @relation(fields: [itemId], references: [id])
 
+  @@index([characterId])
+  @@index([itemId])
   @@map("character_inventory")
 }

@@ -257,6 +257,36 @@ describe("resolveGrants — choice", () => {
     expect(pc.options).toHaveLength(1);
     expect(pc.collidingSkills).toContain("Luta");
   });
+
+  it("swappable escolhido (via choice aninhado salvo em resolvedChoices) enfileira o pendingChoice do poder sozinho — sem mudança no motor (Parte D end-to-end)", () => {
+    // Reproduz o picker: uma das opções escolhidas do choice "humano-versatil"
+    // é o próprio choice aninhado `swappable.to` ("escolha 1 poder"), em vez
+    // de uma perícia. apply() já recursa em resolvedChoices — não deveria
+    // precisar de nada além de armazenar o grant certo.
+    const choice: Grant = {
+      type: "choice",
+      choiceId: "humano-versatil",
+      pick: 2,
+      options: [],
+      query: { entity: "skill" },
+      swappable: {
+        match: "skill",
+        to: { type: "choice", choiceId: "humano-versatil-poder", pick: 1, options: [], query: { entity: "power" } },
+      },
+    };
+    const r = resolveGrants([choice], ctx({
+      resolvedChoices: {
+        "humano-versatil": [
+          { type: "skill", skill: "Acrobacia" },
+          { type: "choice", choiceId: "humano-versatil-poder", pick: 1, options: [], query: { entity: "power" } },
+        ],
+      },
+      skills: { Acrobacia: { name: "Acrobacia", attr: "dex", untrained: true } },
+    }));
+    expect(r.pendingChoices).toHaveLength(1);
+    expect(r.pendingChoices[0].choiceId).toBe("humano-versatil-poder");
+    expect(r.pendingChoices[0].remaining).toBe(1);
+  });
 });
 
 describe("resolveGrants — attributeChoice (açúcar sintático)", () => {

@@ -4,15 +4,27 @@ import { useState } from "react";
 import { useCharacterStore } from "../../store/character-store";
 import { buildCreateCharacterPayload } from "./buildCreateCharacterPayload";
 
-// Persiste o esqueleto do personagem (nome/raça/classe/atributos/nível) via
-// POST /api/characters. O servidor carimba o userId pela sessão; sem login
-// retorna 401 → orientamos o usuário a entrar. A ficha rica (perícias,
-// equipamento, magias) ainda não é persistida — fica para a fatia completa.
+// Persiste o personagem inteiro (raça/classe/atributos + origem, devoção,
+// sub-escolhas de classe, magias conhecidas e inventário/equipamento de
+// criação) via POST /api/characters. O servidor carimba o userId pela
+// sessão; sem login retorna 401 → orientamos o usuário a entrar. Mudanças
+// feitas DEPOIS de salvar (nível, equipar/desequipar, PV/PM atuais) ainda
+// não voltam ao banco sozinhas — falta o PATCH de autosave da ficha em jogo.
 export function SaveCharacterButton() {
   const character = useCharacterStore((s) => s.character);
+  const resolvedChoices = useCharacterStore((s) => s.resolvedChoices);
+  const origin = useCharacterStore((s) => s.origin);
+  const classAbilitiesChoices = useCharacterStore((s) => s.classAbilitiesChoices);
+  const knownSpells = useCharacterStore((s) => s.knownSpells);
+  const bonusSpellsLimit = useCharacterStore((s) => s.bonusSpellsLimit);
+  const mainHandGrip = useCharacterStore((s) => s.mainHandGrip);
+  const creationInventory = useCharacterStore((s) => s.creationInventory);
+  const equippedItems = useCharacterStore((s) => s.equippedItems);
+  const devotion = useCharacterStore((s) => s.devotion);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
   const [needLogin, setNeedLogin] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   async function onSave() {
     if (!character) return;
@@ -20,10 +32,20 @@ export function SaveCharacterButton() {
     setMsg(null);
     setNeedLogin(false);
     try {
+      const payload = buildCreateCharacterPayload(character, resolvedChoices, {
+        origin,
+        classAbilitiesChoices,
+        knownSpells,
+        bonusSpellsLimit,
+        mainHandGrip,
+        creationInventory,
+        equippedItems,
+        devotion,
+      });
       const res = await fetch("/api/characters", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildCreateCharacterPayload(character)),
+        body: JSON.stringify(payload),
       });
       if (res.status === 401) {
         setStatus("error");
@@ -36,6 +58,8 @@ export function SaveCharacterButton() {
         setMsg("Não foi possível salvar.");
         return;
       }
+      const saved = await res.json();
+      setSavedId(saved.id);
       setStatus("saved");
       setMsg("Personagem salvo!");
     } catch {
@@ -61,10 +85,16 @@ export function SaveCharacterButton() {
               Entrar
             </a>
           )}
-          {status === "saved" && (
-            <a href="/mesas" className="underline">
-              Ir às mesas
-            </a>
+          {status === "saved" && savedId && (
+            <>
+              <a href={`/personagens/${savedId}`} className="underline">
+                Ver ficha
+              </a>{" "}
+              ·{" "}
+              <a href="/mesas" className="underline">
+                Ir às mesas
+              </a>
+            </>
           )}
         </p>
       )}

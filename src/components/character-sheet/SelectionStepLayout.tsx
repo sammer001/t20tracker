@@ -20,7 +20,7 @@ export function SelectionStepLayout({
   confirm: { label: string; disabled: boolean; onConfirm: () => void; helper?: string };
 }) {
   return (
-    <div className="h-screen bg-canvas text-ink font-serif flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-canvas text-ink font-serif flex flex-col md:h-screen md:overflow-hidden">
       <div className="w-full max-w-5xl mx-auto px-4 pt-8 pb-4 shrink-0">
         {stageLabel && (
           <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-1">{stageLabel}</p>
@@ -29,14 +29,14 @@ export function SelectionStepLayout({
         {characterSummary && <p className="text-inkSoft font-sans text-sm mt-1">{characterSummary}</p>}
       </div>
 
-      <div className="flex-1 min-h-0 w-full max-w-5xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
-        <div className="min-h-0 overflow-hidden flex flex-col">{list}</div>
-        <div className="min-h-0 overflow-y-auto pb-4">
+      <div className="flex-1 md:min-h-0 w-full max-w-5xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
+        <div className="md:min-h-0 md:overflow-hidden flex flex-col">{list}</div>
+        <div className="md:min-h-0 md:overflow-y-auto pb-4">
           <div className="bg-surface/40 rounded-xl p-1">{detail}</div>
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-line bg-surface">
+      <div className="sticky bottom-0 z-10 shrink-0 border-t border-line bg-surface">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-4">
           {counter && <div className="shrink-0">{counter}</div>}
           <div className="flex-1 text-right">

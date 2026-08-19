@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Sun, Moon, Sparkles, CheckCircle2, Info } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import {
   DIVINDADES,
@@ -85,6 +86,23 @@ export function DevotionSelection({ onConfirm }: DevotionSelectionProps) {
     if (!power) return null;
     const isSelected = chosenPowers.includes(pid);
     const atLimit = !isSelected && chosenPowers.length >= powerLimit;
+    // Exclusão descrita em prosa no livro (ex.: Thyatis "Dom da Imortalidade"
+    // x "Dom da Ressurreição") — trava se QUALQUER poder já escolhido excluir
+    // este (relação é bidirecional; checar os dois lados cobre catálogos
+    // futuros que só listem `excludes` de um lado por engano).
+    const excludingChoice = !isSelected
+      ? chosenPowers.find((chosenId) => {
+          const chosen = GRANTED_POWER_BY_ID[chosenId];
+          return power.excludes?.includes(chosenId) || chosen?.excludes?.includes(pid);
+        })
+      : undefined;
+    const state: OptionVM["state"] = isSelected
+      ? "selected"
+      : excludingChoice
+      ? "lockedPrereq"
+      : atLimit
+      ? "lockedLimit"
+      : "available";
     return {
       id: pid,
       title: power.nome,
@@ -92,8 +110,12 @@ export function DevotionSelection({ onConfirm }: DevotionSelectionProps) {
         ? "Efeito aplicado via Grants — descrição do livro pendente."
         : power.description || undefined,
       typeTag: { label: "Poder", tone: "power" },
-      state: isSelected ? "selected" : atLimit ? "lockedLimit" : "available",
-      reason: atLimit ? `limite ${powerLimit}/${powerLimit} atingido` : undefined,
+      state,
+      reason: excludingChoice
+        ? `excludente com ${GRANTED_POWER_BY_ID[excludingChoice]?.nome ?? excludingChoice}`
+        : atLimit
+        ? `limite ${powerLimit}/${powerLimit} atingido`
+        : undefined,
       inactive: isSelected && !hasSymbol,
     };
   }
@@ -201,7 +223,7 @@ export function DevotionSelection({ onConfirm }: DevotionSelectionProps) {
         ) : (
           <div className="flex items-center justify-center rounded-xl border border-dashed border-line bg-canvas min-h-[320px]">
             <div className="text-center px-6">
-              <p className="text-inkSoft font-serif text-4xl mb-3">✦</p>
+              <Sparkles className="mx-auto h-8 w-8 text-inkSoft mb-3" strokeWidth={1.5} aria-hidden />
               <p className="text-inkSoft font-sans text-sm italic">
                 Selecione um deus para ver dogmas, obrigações e poderes concedidos
               </p>
@@ -246,9 +268,9 @@ function GodDetail({ god }: { god: Divindade }) {
   const c = DOMAIN_COLORS[god.domainTheme];
   const energyLabel =
     god.canalizarEnergia === "positiva"
-      ? "Positiva ☀"
+      ? "Positiva"
       : god.canalizarEnergia === "negativa"
-      ? "Negativa ☾"
+      ? "Negativa"
       : "À escolha";
   return (
     <div className="bg-canvas border border-line rounded-xl p-5 space-y-3">
@@ -320,9 +342,9 @@ function EnergyChoice({
   onSeal: () => void;
   onEdit: () => void;
 }) {
-  const OPTIONS: { id: ChosenEnergy; label: string; glyph: string; cls: string }[] = [
-    { id: "positiva", label: "Energia Positiva", glyph: "☀", cls: "border-alert1 bg-alert1/10 text-alert1" },
-    { id: "negativa", label: "Energia Negativa", glyph: "☾", cls: "border-pmInk bg-pm/10 text-pmInk" },
+  const OPTIONS: { id: ChosenEnergy; label: string; Glyph: typeof Sun; cls: string }[] = [
+    { id: "positiva", label: "Energia Positiva", Glyph: Sun, cls: "border-alert1 bg-alert1/10 text-alert1" },
+    { id: "negativa", label: "Energia Negativa", Glyph: Moon, cls: "border-pmInk bg-pm/10 text-pmInk" },
   ];
 
   return (
@@ -350,7 +372,11 @@ function EnergyChoice({
             exit={{ opacity: 0, height: 0 }}
             className="flex items-center gap-2 text-sm font-serif text-ink"
           >
-            <span className="text-lg">{energy === "positiva" ? "☀" : "☾"}</span>
+            {energy === "positiva" ? (
+              <Sun className="h-4 w-4 text-alert1" strokeWidth={1.5} aria-hidden />
+            ) : (
+              <Moon className="h-4 w-4 text-pmInk" strokeWidth={1.5} aria-hidden />
+            )}
             Canalização {energy === "positiva" ? "Positiva" : "Negativa"} selada
           </motion.div>
         ) : (
@@ -372,7 +398,7 @@ function EnergyChoice({
                       : "border-line bg-canvas text-inkSoft hover:border-brand/50"
                   }`}
                 >
-                  <div className="text-2xl mb-1">{o.glyph}</div>
+                  <o.Glyph className="mx-auto h-6 w-6 mb-1" strokeWidth={1.5} aria-hidden />
                   <div className="text-xs font-sans font-semibold">{o.label}</div>
                 </button>
               ))}
@@ -394,26 +420,21 @@ function EnergyChoice({
 // ─── Banner de símbolo sagrado ────────────────────────────────
 function HolySymbolBanner({ present }: { present: boolean }) {
   return (
-    <div
-      className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${
-        present
-          ? "border-line bg-surface2"
-          : "border-pv bg-surface2"
-      }`}
-    >
-      <span className={present ? "text-ok" : "text-pv"}>
-        {present ? "✦" : "⚠"}
-      </span>
+    <div className="flex items-start gap-2 rounded-lg border border-line bg-surface2 px-3 py-2">
+      {present ? (
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ok" strokeWidth={1.5} aria-hidden />
+      ) : (
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-alert1" strokeWidth={1.5} aria-hidden />
+      )}
       <p className="text-[11px] font-sans leading-snug">
         {present ? (
           <span className="text-ok">
             Símbolo Sagrado no inventário — poderes concedidos ativos.
           </span>
         ) : (
-          <span className="text-pv">
-            Sem Símbolo Sagrado: os poderes concedidos ficam{" "}
-            <strong>inativos</strong> até você obter um (item com a característica{" "}
-            <em>Símbolo Sagrado</em>).
+          <span className="text-inkSoft">
+            Você vai equipar seu Símbolo Sagrado na etapa de Inventário — até lá,
+            os poderes concedidos ficam inativos.
           </span>
         )}
       </p>
@@ -435,7 +456,7 @@ function BroadDetail({ broadId }: { broadId: string }) {
           : "Você honra todo o Panteão dos deuses bondosos. Sem poderes concedidos, mas com obrigações mais brandas — você não está preso aos dogmas de uma única divindade."}
       </p>
       <div className="flex items-start gap-2 bg-surface2 border border-line rounded p-2">
-        <span className="text-ok">✦</span>
+        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ok" strokeWidth={1.5} aria-hidden />
         <p className="text-[11px] font-sans text-ok">
           {isBem
             ? "Grant aplicado: +2 PM por patamar (Iniciante → Lenda)."

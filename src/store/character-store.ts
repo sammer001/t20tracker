@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import type { Character, InventoryItem, AttributeKey, God } from "../types/index";
-import { CREATION_ITEMS } from "../lib/constants/items";
+import { toCreationItem } from "../lib/constants/items";
 import type { CreationItem, EquipSlot, WeaponGrip } from "../lib/constants/items";
 import { ORIGIN_BY_ID } from "../lib/constants/origins";
 import { getSpellBudget } from "../lib/constants/spells";
@@ -19,9 +19,11 @@ import type {
 import type { Grant } from "../types/grants";
 import type { DevotionState, ChosenEnergy } from "../types/devotion";
 import { getDivindade } from "../lib/data/divindades";
+import { GRANTED_POWER_BY_ID } from "../lib/data/grantedPowers";
 import { makeDevotionContext, resolveGrantedPowerCount } from "../lib/engine/devotion";
 import { maxPM } from "../lib/engine/grants";
 import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
+import { resolveCreationState, type CreationStateBlob } from "../lib/character/creationState";
 
 interface CharacterState {
   character: Character | null;
@@ -59,6 +61,11 @@ interface CharacterState {
 
   // Ações
   setCharacter: (character: Character) => void;
+  // Repopula a store inteira a partir de um personagem salvo no banco —
+  // setCharacter zera a fatia de criação (origem/devoção/inventário/etc.)
+  // de propósito para a nova classe do wizard; aqui é o oposto: reconstitui
+  // exatamente o que foi persistido. Ver lib/character/creationState.ts.
+  hydrateFromDb: (character: Character, resolvedChoices: Record<string, Grant[]>, creationState: CreationStateBlob) => void;
   updateLevel: (level: number) => void;
   updateBaseAttribute: (attr: AttributeKey, value: number) => void;
   updateInventory: (inventory: InventoryItem[]) => void;
@@ -231,6 +238,30 @@ export const useCharacterStore = create<CharacterState>()(
         state.resolvedChoices = {};
         state.mainHandGrip = "1H";
         state.devotion = null;
+        state.currentPm = null;
+      }),
+
+    hydrateFromDb: (character, resolvedChoices, creationState) =>
+      set((state) => {
+        const resolved = resolveCreationState(creationState);
+        state.character = character;
+        state.isDirty = false;
+        state.flexibleRacialBonuses = [];
+        state.classTrainedSkills = [];
+        state.intTrainedSkills = [];
+        state.creationInventory = resolved.creationInventory;
+        state.equippedItems = resolved.equippedItems;
+        state.vehicleStorage = {};
+        state.origin = resolved.origin;
+        state.knownSpells = resolved.knownSpells;
+        state.classAbilitiesChoices = resolved.classAbilitiesChoices;
+        state.bonusSpellsLimit = resolved.bonusSpellsLimit;
+        state.resolvedChoices = resolvedChoices;
+        state.mainHandGrip = resolved.mainHandGrip;
+        // resolved.devotion já carrega o godId (real ou "bem"/"panteao") —
+        // não depende de character.god, que fica null pras devoções sem
+        // deus específico (sem linha em `gods` pra apontar via FK).
+        state.devotion = resolved.devotion;
         state.currentPm = null;
       }),
 
@@ -449,21 +480,11 @@ export const useCharacterStore = create<CharacterState>()(
     setStartingKit: (itemNames) =>
       set((state) => {
         // Remove kit anterior (inventário + equipados) e injeta o novo.
-        state.creationInventory = state.creationInventory.filter(
-          (i) => !i.instanceId.startsWith("kit-")
+        reinject(
+          state,
+          "kit-",
+          itemNames.map((name, idx) => toCreationItem(name, `kit-${name}-${idx}`))
         );
-        for (const [slot, it] of Object.entries(state.equippedItems) as [
-          EquipSlot,
-          CreationItem | undefined
-        ][]) {
-          if (it?.instanceId.startsWith("kit-")) delete state.equippedItems[slot];
-        }
-        const newItems: CreationItem[] = itemNames.flatMap((name, idx) => {
-          const def = CREATION_ITEMS[name];
-          if (!def) return [];
-          return [{ ...def, instanceId: `kit-${name}-${idx}`, granted: true }];
-        });
-        state.creationInventory.push(...newItems);
         state.isDirty = true;
       }),
 
@@ -551,38 +572,29 @@ export const useCharacterStore = create<CharacterState>()(
 
     setOrigin: (id) =>
       set((state) => {
-        // Unequip any items that came from the previous origin
-        const cleanEquipped: Partial<Record<EquipSlot, CreationItem>> = {};
-        for (const [slot, item] of Object.entries(state.equippedItems) as [EquipSlot, CreationItem | undefined][]) {
-          if (item && !item.instanceId.startsWith("origin-")) {
-            cleanEquipped[slot] = item;
-          }
-        }
-        state.equippedItems = cleanEquipped;
-
-        // Remove previous origin items from creationInventory
-        state.creationInventory = state.creationInventory.filter(
-          (item) => !item.instanceId.startsWith("origin-")
-        );
-
-        // Clear previous origin's benefit choices
+        // Troca de origem zera TUDO que veio da anterior: escolhas (benefícios,
+        // arma, item-inicial…), os itens dessas escolhas e os itens fixos.
         if (state.origin) {
-          delete state.resolvedChoices[`${state.origin}:beneficios`];
+          for (const key of Object.keys(state.resolvedChoices)) {
+            if (key.startsWith(`${state.origin}:`)) {
+              delete state.resolvedChoices[key];
+              reinject(state, `choice-${key}-`, []);
+            }
+          }
         }
         state.origin = id;
 
-        // Inject new origin's physical items directly into creationInventory
-        if (id) {
-          const originDef = ORIGIN_BY_ID[id];
-          if (originDef) {
-            const newItems: CreationItem[] = originDef.grantedItems.flatMap((itemName, idx) => {
-              const def = CREATION_ITEMS[itemName];
-              if (!def) return []; // skip currency strings and unmapped items
-              return [{ ...def, instanceId: `origin-${id}-${itemName}-${idx}` }];
-            });
-            state.creationInventory.push(...newItems);
-          }
-        }
+        // grantedItems da origem → mochila. toCreationItem nunca descarta: o
+        // que não está no catálogo entra como item avulso (ver items.ts).
+        reinject(
+          state,
+          "origin-",
+          id
+            ? (ORIGIN_BY_ID[id]?.grantedItems ?? []).map((itemName, idx) =>
+                toCreationItem(itemName, `origin-${id}-${itemName}-${idx}`)
+              )
+            : []
+        );
       }),
 
     toggleOriginBenefit: (benefitId) =>
@@ -699,11 +711,13 @@ export const useCharacterStore = create<CharacterState>()(
     resolveChoice: (choiceId, grants) =>
       set((state) => {
         state.resolvedChoices[choiceId] = grants;
+        syncChoiceItems(state, choiceId, grants);
       }),
 
     clearResolvedChoice: (choiceId) =>
       set((state) => {
         delete state.resolvedChoices[choiceId];
+        syncChoiceItems(state, choiceId, []);
       }),
 
     // ─── Devoção ────────────────────────────────────────────────
@@ -740,6 +754,16 @@ export const useCharacterStore = create<CharacterState>()(
           state.devotion.chosenPowers = current.filter((p) => p !== powerId);
           return;
         }
+        // Exclusão descrita em prosa no livro (ex.: Thyatis "Dom da
+        // Imortalidade" x "Dom da Ressurreição") — bidirecional, checa os
+        // dois lados. Mesmo guard da UI (DevotionSelection), replicado aqui
+        // como defesa em profundidade (igual ao limite de escolhas abaixo).
+        const incoming = GRANTED_POWER_BY_ID[powerId];
+        const excludedByChosen = current.some((chosenId) => {
+          const chosen = GRANTED_POWER_BY_ID[chosenId];
+          return incoming?.excludes?.includes(chosenId) || chosen?.excludes?.includes(powerId);
+        });
+        if (excludedByChosen) return;
         // Limite configurável: devoto comum 1; conjurador divino RULESET.
         const ctx = makeDevotionContext(
           state.character.race?.name,
@@ -765,6 +789,49 @@ export const useCharacterStore = create<CharacterState>()(
       }),
   }))
 );
+
+// ============================================================
+// INJEÇÃO DE ITENS DERIVADOS
+// ============================================================
+// Itens que a ficha NÃO ganhou por compra vivem no mesmo creationInventory,
+// marcados por um prefixo de instanceId ("origin-", "kit-", "choice-<id>-").
+// reinject reconstrói um prefixo inteiro: idempotente, e tira do paper-doll o
+// que sumiu do inventário (item equipado que deixou de ser concedido).
+function reinject(state: CharacterState, prefix: string, items: CreationItem[]) {
+  state.creationInventory = state.creationInventory.filter(
+    (i) => !i.instanceId.startsWith(prefix)
+  );
+  for (const [slot, it] of Object.entries(state.equippedItems) as [
+    EquipSlot,
+    CreationItem | undefined
+  ][]) {
+    if (it?.instanceId.startsWith(prefix)) {
+      delete state.equippedItems[slot];
+      if (slot === "mainHand") state.mainHandGrip = "1H";
+    }
+  }
+  state.creationInventory.push(...items);
+}
+
+// Escolher um item no picker (pendingChoices) precisa colocá-lo na mochila —
+// resolvedChoices sozinho só alimenta o motor de grants, não o inventário.
+export function syncChoiceItems(
+  state: CharacterState,
+  choiceId: string,
+  grants: Grant[]
+) {
+  reinject(
+    state,
+    `choice-${choiceId}-`,
+    grants.flatMap((g, idx) =>
+      g.type === "item"
+        ? Array.from({ length: g.qty ?? 1 }, (_, n) =>
+            toCreationItem(g.itemId, `choice-${choiceId}-${idx}-${n}`)
+          )
+        : []
+    )
+  );
+}
 
 // ============================================================
 // EFEITOS COLATERAIS — Caminho do Arcanista

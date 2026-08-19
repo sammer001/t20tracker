@@ -42,6 +42,11 @@ module.exports = {
         alert2: token("alert2"), // #ff2e26 — sobrecarga nível 2
         ok:     token("ok"),     // #1c5c2e — sucesso
 
+        // Acentos de bloco (Perícias: classe vs. bônus de INT) + dock de rolagem
+        accentGold:   token("accentGold"),   // #d4a853
+        accentPurple: token("accentPurple"), // #6b5fd4
+        accentBlue:   token("accentBlue"),   // #5b6b80 — aço/slate, botão de ataque
+
         // Painel escuro embutido (faixa de vitais) — onde o glow "acende"
         inset:     token("inset"),     // #1a1714 — fundo do inset escuro
         insetLine: token("insetLine"), // #38312e — bordas/trilhos dentro do inset

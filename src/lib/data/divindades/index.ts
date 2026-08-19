@@ -2,21 +2,17 @@
 // PANTEÃO — registro de divindades + tema visual por domínio
 // ============================================================
 //
-// PoC com 3 deuses que exercitam regras diferentes:
-//   • Khalmyr — energia positiva, disponível p/ Paladino
-//   • Tenebra — energia negativa, restrição diurna
-//   • Wynna   — elegibilidade restrita + canalização "escolha"
-//
-// TODO (drop-in): Allihanna, Arsenal, Azgher, Hyninn, Kallyadranoch,
-// Lena, Lin-Wu, Marah, Megalokk, Nimb, Oceano, Sszzaas, Tanna-Toh,
-// Thwor, Valkaria, Thyatis, Aharadak…
+// Painel completo dos 20 deuses. Khalmyr/Tenebra/Wynna têm arquivo próprio
+// (casos-teste originais de regras diferentes); os outros 17 estão em
+// ./pantheon.ts.
 
 import type { Divindade, DomainTheme } from "../../../types/devotion";
 import { KHALMYR } from "./khalmyr";
 import { TENEBRA } from "./tenebra";
 import { WYNNA } from "./wynna";
+import { PANTHEON_REST } from "./pantheon";
 
-export const DIVINDADES: Divindade[] = [KHALMYR, TENEBRA, WYNNA];
+export const DIVINDADES: Divindade[] = [KHALMYR, TENEBRA, WYNNA, ...PANTHEON_REST];
 
 export const DIVINDADE_BY_ID: Record<string, Divindade> = Object.fromEntries(
   DIVINDADES.map((d) => [d.id, d])

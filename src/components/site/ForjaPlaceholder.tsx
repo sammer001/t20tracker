@@ -1,8 +1,11 @@
-// Template das páginas da Forja (homebrew) — visual completo, função futura.
-export function ForjaPlaceholder({ icon, title, description }: { icon: string; title: string; description: string }) {
+import type { LucideIcon } from "lucide-react";
+
+export function ForjaPlaceholder({ Icon, title, description }: { Icon: LucideIcon; title: string; description: string }) {
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-4 text-center">
-      <span className="text-6xl" aria-hidden>{icon}</span>
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-line bg-surface">
+        <Icon className="h-8 w-8 text-inkSoft" strokeWidth={1} aria-hidden />
+      </div>
       <p className="mt-6 font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">Comunidade · Forja</p>
       <h1 className="mt-1 font-serif text-3xl font-bold text-ink">{title}</h1>
       <p className="mt-3 max-w-md font-sans text-sm leading-relaxed text-inkSoft">{description}</p>

@@ -51,6 +51,53 @@ describe("buildPickerOptions", () => {
     expect(adv.reason).toBe("já treinada");
   });
 
+  it("query dinâmica + collidingSkills não duplica a perícia já treinada (bug: 'Versátil' do Humano)", () => {
+    const withSkills: QueryCatalogs = {
+      items: {},
+      skills: {
+        Furtividade: { name: "Furtividade", attr: "dex", untrained: true },
+        Acrobacia: { name: "Acrobacia", attr: "dex", untrained: true },
+      } as never,
+    };
+    const vms = buildPickerOptions(
+      choice({ pick: 2, query: { entity: "skill" }, collidingSkills: ["Acrobacia"] }),
+      withSkills,
+      []
+    );
+    const acrobacia = vms.filter((v) => v.id === "Acrobacia");
+    expect(acrobacia).toHaveLength(1);
+    expect(acrobacia[0].state).toBe("alreadyOwned");
+  });
+
+  it("swappable vira uma opção extra clicável, ocupando 1 slot do pick (bug: 'Versátil' nunca oferecia a troca)", () => {
+    const swapTo: PendingChoice["swappable"] = {
+      match: "skill",
+      to: { type: "choice", choiceId: "humano-versatil-poder", pick: 1, options: [], query: { entity: "power" } },
+    };
+    const vms = buildPickerOptions(
+      choice({ pick: 2, options: [{ type: "skill", skill: "Furtividade" }], swappable: swapTo }),
+      catalogs,
+      []
+    );
+    const swapVm = vms.find((v) => v.id === "swap:humano-versatil-poder")!;
+    expect(swapVm).toBeDefined();
+    expect(swapVm.state).toBe("available");
+    expect(swapVm.grant).toEqual(swapTo.to);
+  });
+
+  it("swap trava em lockedLimit junto com o resto quando o pick já foi atingido", () => {
+    const swapTo: PendingChoice["swappable"] = {
+      match: "skill",
+      to: { type: "choice", choiceId: "humano-versatil-poder", pick: 1, options: [], query: { entity: "power" } },
+    };
+    const vms = buildPickerOptions(
+      choice({ pick: 1, options: [{ type: "skill", skill: "Furtividade" }], swappable: swapTo }),
+      catalogs,
+      ["Furtividade"]
+    );
+    expect(vms.find((v) => v.id === "swap:humano-versatil-poder")!.state).toBe("lockedLimit");
+  });
+
   it("perícia resolve descrição e atributo do catálogo de skills", () => {
     const withSkills: QueryCatalogs = {
       items: {},
@@ -69,5 +116,51 @@ describe("buildPickerOptions", () => {
     const [vm] = buildPickerOptions(choice({ options: [{ type: "ability", abilityId: "sortudo" }] }), cat, []);
     expect(vm.title).toBe("Sortudo");
     expect(vm.description).toBeUndefined();
+  });
+
+  describe("group — filtro por categoria (classe/geral/tormenta/perícia/item)", () => {
+    const cat: QueryCatalogs = {
+      items: { "Espada Longa": { name: "Espada Longa", category: "weapon", equipSlot: "mainHand", weight: 1.5, price: "70 TO" } as never },
+      skills: { Furtividade: { name: "Furtividade", attr: "dex", untrained: true, description: "" } },
+      powers: [
+        { id: "p-classe", name: "Poder de Classe", description: "", category: "class", prerequisites: [], grants: [] },
+        { id: "p-combate", name: "Poder de Combate", description: "", category: "combat", prerequisites: [], grants: [] },
+        { id: "p-destino", name: "Poder de Destino", description: "", category: "destiny", prerequisites: [], grants: [] },
+        { id: "p-magia", name: "Poder de Magia", description: "", category: "magic", prerequisites: [], grants: [] },
+        { id: "p-concedido", name: "Poder Concedido", description: "", category: "granted", prerequisites: [], grants: [] },
+        { id: "p-tormenta", name: "Poder da Tormenta", description: "", category: "tormenta", prerequisites: [], grants: [] },
+      ],
+    };
+
+    it("poder de classe → group 'classe'", () => {
+      const [vm] = buildPickerOptions(choice({ options: [{ type: "ability", abilityId: "p-classe" }] }), cat, []);
+      expect(vm.group).toBe("classe");
+    });
+
+    it("combate/destino/magia/concedido → group 'geral' (mesmo pool de troca)", () => {
+      const vms = buildPickerOptions(
+        choice({ options: ["p-combate", "p-destino", "p-magia", "p-concedido"].map((abilityId) => ({ type: "ability" as const, abilityId })) }),
+        cat, []
+      );
+      expect(vms.every((v) => v.group === "geral")).toBe(true);
+    });
+
+    it("poder da tormenta → group 'tormenta'", () => {
+      const [vm] = buildPickerOptions(choice({ options: [{ type: "ability", abilityId: "p-tormenta" }] }), cat, []);
+      expect(vm.group).toBe("tormenta");
+    });
+
+    it("perícia (opção normal e collidingSkills) → group 'pericia'", () => {
+      const vms = buildPickerOptions(
+        choice({ options: [{ type: "skill", skill: "Furtividade" }], collidingSkills: ["Adestramento"] }),
+        cat, []
+      );
+      expect(vms.every((v) => v.group === "pericia")).toBe(true);
+    });
+
+    it("item → group 'item'", () => {
+      const [vm] = buildPickerOptions(choice({ query: { entity: "item" } }), cat, []);
+      expect(vm.group).toBe("item");
+    });
   });
 });

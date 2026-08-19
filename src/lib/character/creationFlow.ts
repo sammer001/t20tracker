@@ -1,6 +1,6 @@
 export type CreationStepId =
   | "identity" | "race" | "class"
-  | "class-abilities" | "devotion" | "attributes" | "skills"
+  | "devotion" | "attributes" | "skills"
   | "origin" | "inventory" | "spellbook";
 
 export type StepStatus = "done" | "current" | "locked";

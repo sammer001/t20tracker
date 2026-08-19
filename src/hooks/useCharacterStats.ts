@@ -65,8 +65,10 @@ export function useCharacterStats(): T20CharacterStats | null {
       level: c.classLevel,
     }));
     const maxMana = maxPM(pmClasses, t20Final[pmAttr]);
-    const armorBonus  = equippedItems.body?.defenseBonus   ?? 0;
-    const shieldBonus = equippedItems.shield?.defenseBonus ?? 0;
+    const armorBonus  = equippedItems.body?.defenseBonus ?? 0;
+    const shieldBonus = equippedItems.offHand?.category === "shield"
+      ? equippedItems.offHand.defenseBonus ?? 0
+      : 0;
     const defense = 10 + t20Final.dex + armorBonus + shieldBonus;
 
     return {

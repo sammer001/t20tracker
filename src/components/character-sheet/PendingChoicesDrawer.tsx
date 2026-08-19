@@ -147,7 +147,9 @@ export function PendingChoicesDrawer() {
   }
 
   const queueSuffix = pending.length > 1 ? ` (1 de ${pending.length})` : "";
-  const title = `Escolha ${current.pick === 1 ? "1 opção" : `${current.pick} opções`}${queueSuffix}`;
+  // `label` só existe em choice vindo de grant `itemChoice` ("Uma arma marcial
+  // ou exótica") — bem mais claro que o genérico "Escolha 1 opção".
+  const title = `${current.label ?? `Escolha ${current.pick === 1 ? "1 opção" : `${current.pick} opções`}`}${queueSuffix}`;
 
   return (
     <>

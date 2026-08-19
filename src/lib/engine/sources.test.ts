@@ -1,7 +1,16 @@
 import { describe, it, expect } from "vitest";
-import { classGrants, originGrants, creationItemGrants } from "./character";
+import { classGrants, originGrants, creationItemGrants, deriveCharacter, type DeriveInput } from "./character";
 import { ORIGIN_BY_ID } from "../constants/origins";
 import type { Class } from "../../types/index";
+
+function input(over: Partial<DeriveInput> = {}): DeriveInput {
+  return {
+    baseScores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    level: 1, pmClasses: [], pmAttr: "int", grants: [], resolvedChoices: {},
+    trainedSkills: new Set(), inventory: [], tibares: 0, hasMochila: false,
+    equippedArmor: null, equippedShield: null, size: "Médio", ...over,
+  };
+}
 
 // Classe mínima estrutural (mesmo padrão de factories do projeto).
 function mockClass(name: string): Class {
@@ -107,5 +116,32 @@ describe("companions via item query", () => {
     // a string abstrata "Animal de carga..." não deve mais virar item grant
     const itemIds = grants.filter((g) => g.type === "item").map((g) => (g as { itemId: string }).itemId);
     expect(itemIds.some((id) => id.startsWith("Animal de carga"))).toBe(false);
+  });
+});
+
+describe("choice de origem (2 benefícios) — não reaparece pendente depois de resolvido", () => {
+  it("Acólito com os 2 benefícios já escolhidos como perícias (Cura + Religião) some de pendingChoices", () => {
+    const origin = ORIGIN_BY_ID["acolito"];
+    const grants = originGrants(origin);
+    const resolvedChoices = {
+      "acolito:beneficios": [
+        { type: "skill" as const, skill: "Cura" },
+        { type: "skill" as const, skill: "Religião" },
+      ],
+    };
+    const d = deriveCharacter(input({ grants, resolvedChoices }));
+    expect(d.pendingChoices.some((p) => p.choiceId === "acolito:beneficios")).toBe(false);
+  });
+
+  it("Acólito com só 1 dos 2 benefícios escolhido CONTINUA pendente (regressão: gate de pick real)", () => {
+    const origin = ORIGIN_BY_ID["acolito"];
+    const grants = originGrants(origin);
+    const resolvedChoices = {
+      "acolito:beneficios": [{ type: "skill" as const, skill: "Cura" }],
+    };
+    const d = deriveCharacter(input({ grants, resolvedChoices }));
+    const pending = d.pendingChoices.find((p) => p.choiceId === "acolito:beneficios");
+    expect(pending).toBeDefined();
+    expect(pending!.remaining).toBe(1);
   });
 });

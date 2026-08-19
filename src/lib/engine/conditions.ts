@@ -40,6 +40,10 @@ export const CONDITIONS: Record<string, (c: ConditionContext) => boolean> = {
   "armadura-pesada": (c) => c.equippedArmorCategory === "pesada",
   "com-armadura": (c) => c.equippedArmorCategory !== null,
   "sem-armadura": (c) => c.equippedArmorCategory === null,
+  // Restrições comuns de bônus de Defesa por atributo (Insolência, Pele de Ferro
+  // exigem "não armadura pesada"; Autoconfiança exige "nem pesada nem escudo").
+  "sem-armadura-pesada": (c) => c.equippedArmorCategory !== "pesada",
+  "sem-armadura-pesada-nem-escudo": (c) => c.equippedArmorCategory !== "pesada" && !c.hasShield,
   "tamanho-pequeno": (c) => c.size === "Pequeno",
   "tamanho-grande": (c) => c.size === "Grande",
   // Proficiências derivadas (kit inicial — Parte 2). A "exceção" do Arcanista
@@ -60,6 +64,12 @@ const SITUATIONAL = new Set<string>([
   "terreno-dificil",
   "flanqueando",
   "alvo-indefeso",
+  // Estado do ALVO — "caído, desprevenido, flanqueado ou indefeso" (Valentão).
+  // Um único key cobre o OU de estados: vira uma linha situacional só na ficha.
+  "alvo-vulneravel",
+  // Estado do PRÓPRIO personagem — "caído, desprevenido ou flanqueado"
+  // (Desprezar os Covardes). Transiente em combate → situacional, não intrínseco.
+  "proprio-vulneravel",
 ]);
 
 export function isSituationalCondition(when: string): boolean {

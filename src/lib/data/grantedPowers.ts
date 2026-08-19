@@ -25,6 +25,11 @@ export interface GrantedPower {
   godId: string;          // divindade "dona" (ou "shared")
   description: string;
   grants: Grant[];
+  // IDs de outros GrantedPower que não podem ser escolhidos junto deste (ex.:
+  // Thyatis "Dom da Imortalidade" x "Dom da Ressurreição" — o livro descreve
+  // a exclusão em prosa, mas nada validava isso até este campo existir).
+  // Relação bidirecional: liste em AMBOS os poderes do par.
+  excludes?: string[];
 }
 
 export const GRANTED_POWERS: GrantedPower[] = [
@@ -668,6 +673,7 @@ export const GRANTED_POWERS: GrantedPower[] = [
     description:
       "Você é imortal: sempre que morre, não importa o motivo, volta à vida após 3d6 dias. Apenas paladinos podem escolher este poder. Um personagem pode ter Dom da Imortalidade ou Dom da Ressurreição, mas não ambos.",
     grants: [{ type: "ability", abilityId: "thyatis-dom-da-imortalidade" }],
+    excludes: ["thyatis-dom-da-ressurreicao"],
   },
   {
     id: "thyatis-dom-da-profecia",
@@ -689,6 +695,7 @@ export const GRANTED_POWERS: GrantedPower[] = [
     description:
       "Você pode gastar uma ação completa e todos os PM (mínimo 1) para tocar o corpo de uma criatura morta há menos de um ano e ressuscitá-la (1 PV, 0 PM, perde 1 de Constituição permanente). Só pode ser usado uma vez em cada criatura. Apenas clérigos. Não pode ter também Dom da Imortalidade.",
     grants: [{ type: "ability", abilityId: "thyatis-dom-da-ressurreicao" }],
+    excludes: ["thyatis-dom-da-imortalidade"],
   },
 
   // ─── Valkaria (Ambição) ──────────────────────────────────────

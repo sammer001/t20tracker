@@ -19,74 +19,44 @@ import type { Grant } from "../../types/grants";
 
 // ─── Componente principal ─────────────────────────────────────
 // Dois modos:
-//   • Painel (sem props)  → usado na ficha final, só os cards.
-//   • Wizard (com onConfirm) → etapa de criação, com cabeçalho e
-//     trava de avanço até todas as escolhas obrigatórias serem seladas.
-export function ClassAbilitiesManager({ onConfirm }: { onConfirm?: () => void } = {}) {
+//   • Painel (sem props)       → usado na ficha final.
+//   • Embutido (com className) → dentro do passo de Classe, igual aos
+//     traços raciais no passo de Raça (personagem ainda não materializado).
+export function ClassAbilitiesManager({ className }: { className?: string } = {}) {
   const character = useCharacterStore((s) => s.character);
-  const choices = useCharacterStore((s) => s.classAbilitiesChoices);
-  const currentClass = character?.classes[0]?.class;
+  const currentClassName = className ?? character?.classes[0]?.class.name;
 
-  // Leitura reativa: trocar de classe (novo character) redefine
-  // automaticamente as habilidades exibidas para a nova classe.
-  const abilities = getClassAbilities(currentClass?.name);
+  // Leitura reativa: trocar de classe redefine automaticamente as
+  // habilidades exibidas para a nova classe.
+  const abilities = getClassAbilities(currentClassName);
 
-  if (!currentClass) return null;
+  if (!currentClassName) return null;
 
-  const cards =
-    abilities.length === 0 ? (
-      <div className="bg-canvas border border-dashed border-line rounded-xl p-6 text-center">
-        <p className="text-inkSoft text-sm font-sans italic">
-          Nenhuma habilidade de nível 1 cadastrada para {currentClass.name}.
-        </p>
-      </div>
-    ) : (
-      <div className="space-y-3">
-        {abilities.map((ability) => (
-          <AbilityCard key={ability.id} ability={ability} />
-        ))}
-      </div>
-    );
-
-  // Modo painel (ficha final): apenas os cards.
-  if (!onConfirm) return cards;
-
-  // Modo wizard: só habilidades COM escolha precisam ser finalizadas.
-  const pending = abilities.filter((a) => a.hasChoices && !choices[a.id]?.isFinalized);
-  const canContinue = pending.length === 0;
-
-  return (
-    <div className="min-h-screen bg-canvas text-ink font-serif px-4 py-12">
-      <div className="max-w-3xl mx-auto">
-        <div className="text-center mb-6">
-          <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-2">
-            Criação · Etapa 2 de 6
-          </p>
-          <h2 className="text-3xl font-bold text-brand">Habilidades de Classe</h2>
-          <p className="text-inkSoft font-sans text-sm mt-1">
-            {character?.name} · {currentClass.name}
-          </p>
-        </div>
-
-        {cards}
-
-        <div className="space-y-2 mt-8">
-          <button
-            onClick={onConfirm}
-            disabled={!canContinue}
-            className="w-full py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark active:scale-[0.99]"
-          >
-            Continuar →
-          </button>
-          {!canContinue && (
-            <p className="text-center text-xs font-sans text-inkSoft">
-              Confirme {pending.length === 1 ? "a escolha" : "as escolhas"} de habilidade para continuar
-            </p>
-          )}
-        </div>
-      </div>
+  return abilities.length === 0 ? (
+    <div className="bg-canvas border border-dashed border-line rounded-xl p-6 text-center">
+      <p className="text-inkSoft text-sm font-sans italic">
+        Nenhuma habilidade de nível 1 cadastrada para {currentClassName}.
+      </p>
+    </div>
+  ) : (
+    <div className="space-y-3">
+      {abilities.map((ability) => (
+        <AbilityCard key={ability.id} ability={ability} />
+      ))}
     </div>
   );
+}
+
+// Escolhas obrigatórias de nível 1 ainda não finalizadas para a classe dada
+// — usado pelo passo de Classe para travar o "Confirmar Classe" até que
+// todas as sub-escolhas (caminho arcano, perícias, escolas) estejam seladas.
+export function pendingClassAbilityChoices(
+  classNameValue: string | undefined,
+  choices: Record<string, { isFinalized: boolean }>
+): number {
+  return getClassAbilities(classNameValue).filter(
+    (a) => a.hasChoices && !choices[a.id]?.isFinalized
+  ).length;
 }
 
 // ─── Card de habilidade ───────────────────────────────────────
@@ -96,7 +66,6 @@ function AbilityCard({ ability }: { ability: Ability }) {
       {/* Cabeçalho: nome + badges */}
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          <span className="text-brand text-sm leading-none mt-0.5">⚔</span>
           <h4 className="text-base font-serif font-bold text-ink leading-tight">
             {ability.name}
           </h4>
@@ -381,8 +350,7 @@ function LineagePicker({
 // ── Mago: aviso elegante (sem sub-escolha) ──
 function MagoNotice() {
   return (
-    <div className="mt-3 flex items-start gap-2.5 bg-gradient-to-br from-surface2 to-canvas border border-line rounded-lg p-3">
-      <span className="text-base leading-none mt-0.5">📖</span>
+    <div className="mt-3 bg-gradient-to-br from-surface2 to-canvas border border-line rounded-lg p-3">
       <p className="text-[11px] font-sans text-pmInk leading-relaxed">
         O Mago inicia com um <span className="font-semibold text-pmInk">Grimório</span> em
         seu inventário — um tomo encadernado em couro escuro com filigranas — e aprende{" "}

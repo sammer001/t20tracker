@@ -37,7 +37,12 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
     id:"versatil",
     name:"Versátil",
     type:"passive",
-    grants:[],
+    grants:[
+      { type:"choice", choiceId:"humano-versatil", pick:2,
+        options:[], query:{ entity:"skill" },
+        swappable:{ match:"skill", to:{ type:"choice", choiceId:"humano-versatil-poder", pick:1, options:[], query:{ entity:"power", category:["combat","destiny","magic","tormenta"] } } },
+      },
+    ],
     description:"Você se torna treinado em duas pericias a sua escolha (não precisam ser da sua classe). Você pode trocar uma dessas perícias por um poder geral a sua escolha."
   },
 
@@ -46,21 +51,28 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
     id:"devagar-sempre",
     name:"Devagar e Sempre",
     type:"passive",
-    grants:[],
+    grants:[
+      { type:"movement", mode:"walk", value:6, ignoreLoadPenalty:true },
+    ],
     description:"Seu deslocamento é 6m (em vez de 9m). Porém seu deslocamento não é reduzido por uso de armadura ou excesso de carga."
   },
   "duro-como-pedra":{
     id:"duro-como-pedra",
     name:"Duro como Pedra",
     type:"passive",
-    grants:[],
+    grants:[
+      { type:"pv", base:3, perLevel:1 },
+    ],
     description:"Você recebe +3 pontos de vida (PV) no 1º nível e +1 por nível seguinte."
   },
   "tradicao-heredrimm":{
     id:"tradicao-heredrimm",
     name:"Tradição de Heredrimm",
     type:"passive",
-    grants:[],
+    grants:[
+      { type:"weaponCategory", weapons:["machado","martelo","marreta","picareta"], treatAs:"simples" },
+      { type:"attackBonus", source:{ flat:2 }, weaponGroup:"axes-and-hammers" },
+    ],
     description:"Você é perito nas armas tradicionais anãs, seja por ter treinado com elas, seja por usá-las como ferramentas de ofício. Para você, todos os machados, martelos, marretas e picaretas são armas simples. Você recebe +2 em ataques com essas armas."
   },
 
@@ -81,8 +93,8 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
     name: "Armadura de Alihanna",
     type: "active",
     pmCost: 1,
-    grants: [],
-    description: "Ação que custa 1 PM: você recebe +2 na Defesa até o fim da cena (ver livro).",
+    grants: [{ type: "defense", value: 2 }],
+    description: "Você pode gastar uma ação de movimento e 1 PM para transformar sua pele em casca de árvore, recebendo +2 na Defesa até o fim da cena.",
   },
   "empatia-selvagem":{
     id:"empatia-selvagem",
@@ -319,7 +331,15 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
       id:"fonte-elemental",
       name:"Fonte Elemental",
       type:"passive",
-      grants:[],
+      grants:[
+        { type:"choice", choiceId:"golem-fonte-elemental", pick:1, options:[
+          { type:"grantBundle", label:"Água (Frio)",    grants:[{ type:"resistance", damageType:"frio",   value:999 }] },
+          { type:"grantBundle", label:"Ar (Trovão)",    grants:[{ type:"resistance", damageType:"trovao", value:999 }] },
+          { type:"grantBundle", label:"Fogo (Fogo)",    grants:[{ type:"resistance", damageType:"fogo",   value:999 }] },
+          { type:"grantBundle", label:"Terra (Ácido)",  grants:[{ type:"resistance", damageType:"acido",  value:999 }] },
+        ] },
+        // ponytail: cura PV ao sofrer dano do elemento escolhido — sem grant tipo, TODO
+      ],
       description:"Escolha entre água (frio), ar (trovão), fogo (fogo) e terra (ácido). Você é imune a dano causado por essa energia. Além disso, se fosse sofrer dano mágico dessa energia, em vez disso cura PV em quantidade igual à metade do dano. Por exemplo, se um golem com espírito elemental do fogo é atingido por uma Bola de Fogo que causa 30 pontos de dano, em vez de sofrer esse dano, ele recupera 15 PV."
     },
 
@@ -335,7 +355,12 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
       id:"pequeno-rechonchudo",
       name:"Pequeno e Rechonchudo",
       type:"passive",
-      grants:[],
+      grants:[
+        { type:"movement", mode:"walk", value:6 },
+        { type:"skillBonus", skill:"Enganação", value:2 },
+        { type:"attributeSwap", scope:{ kind:"skill", skill:"Atletismo" }, from:"str", to:"dex" },
+        // Tamanho Pequeno vem de RACE_SIZE (constants/sizes.ts), não de um grant.
+      ],
       description:"Seu tamanho é Pequeno e seu deslocamento é 6m. Você recebe +2 em Enganação e usa o modificador de Destreza para Atletismo (em vez de Força)."
     },
     "sorte-salvadora":{
@@ -433,7 +458,13 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
         id:"memoria-postuma",
         name:"Memória Póstuma",
         type:"passive",
-        grants:[],
+        grants:[
+          { type:"choice", choiceId:"osteon-memoria-postuma", pick:1,
+            options:[], query:{ entity:"skill" },
+            swappable:{ match:"skill", to:{ type:"choice", choiceId:"osteon-memoria-postuma-poder", pick:1, options:[], query:{ entity:"power", category:["combat","destiny","magic","tormenta"] } } },
+            // ponytail: opção "habilidade de outra raça" não modelável estaticamente — TODO
+          },
+        ],
         description:" Você se torna treinado em uma perícia (não precisa ser da sua classe) ou recebe um poder geral a sua escolha. Como alternativa, você pode ser um osteon de outra raça humanoide que não humano. Neste caso, você ganha uma habilidade dessa raça a sua escolha. Se a raça era de tamanho diferente de Médio, você também possui sua categoria de tamanho."
       },
       "natureza-esqueletica":{
@@ -478,10 +509,9 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
         id:"mestre-tridente",
         name:"Mestre do Tridente",
         type:"passive",
-        // +2 dano com azagaias/lanças/tridentes NÃO tem grant (bônus de dano por
-        // grupo de arma não existe no contrato). Só a recategorização é modelável.
         grants:[
           { type:"weaponCategory", weapons:["Tridente"], treatAs:"simples" },
+          { type:"damageBonus", source:{ flat:2 }, weaponGroup:"azagaias-lancas-tridentes" },
         ],
         description:"Para você, o tridente é uma arma simples. Além disso, você recebe +2 em rolagens de dano com azagaias, lanças e tridentes."
       },
@@ -500,7 +530,10 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
         id:"asas-borboleta",
         name:"Asas de Borboleta",
         type:"passive",
-        grants:[],
+        grants:[
+          { type:"movement", mode:"fly", value:9 },
+          // ponytail: tamanho Minúsculo sem grant size; imunidade a queda sem damageType; voo 12m c/ custo 1 PM/rodada fora do escopo — TODO
+        ],
         description:"Seu tamanho é Minúsculo. Você pode flutuar a 1,5m do chão com deslocamento 9m. Isso permite que você ignore terreno difícil e o torna imune a dano por queda (a menos que esteja inconsciente). Você pode gastar 1 PM por rodada para voar com deslocamento de 12m."
       },
       "espirito-natureza":{
@@ -603,6 +636,179 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
         grants:[],
         description:"Você sofre 1 ponto de dano adicional por cada dado de dano de frio."
       },
+
+  // ── Bardo ──────────────────────────────────────────────────
+  "inspiracao-bardo":{
+    id:"inspiracao-bardo",
+    name:"Inspiração",
+    type:"passive",
+    dailyUsages:{ attr:"cha" },
+    grants:[],
+    description:"Uma vez por rodada, você pode gastar uma ação de movimento para inspirar um aliado que possa ouvi-lo. O aliado recebe um bônus em uma rolagem de sua escolha; o tipo de bônus depende do subtipo de Inspiração que você possuir. O número de usos por dia é igual ao seu modificador de Carisma.",
+  },
+
+  // ── Paladino ────────────────────────────────────────────────
+  "golpe-divino":{
+    id:"golpe-divino",
+    name:"Golpe Divino",
+    type:"active",
+    pmCost:2,
+    grants:[
+      { type:"damageBonus", source:{ attr:"cha" } },
+    ],
+    description:"Ao acertar um ataque corpo a corpo, você pode gastar 2 PM para adicionar seu modificador de Carisma ao dano da jogada.",
+  },
+  "abençoado":{
+    id:"abençoado",
+    name:"Abençoado",
+    type:"passive",
+    grants:[],
+    description:"Você soma seu modificador de Carisma nas jogadas de resistência.",
+  },
+  "codigo-do-heroi":{
+    id:"codigo-do-heroi",
+    name:"Código do Herói",
+    type:"passive",
+    // ponytail: restrição comportamental (nunca mentir/trapacear/roubar, nunca recusar
+    // ajuda a inocente) + penalidade de violação (perde todo PM) — sem grant de restrição.
+    grants:[],
+    description:"Você deve sempre manter sua palavra e nunca pode recusar um pedido de ajuda de alguém inocente. Além disso, nunca pode mentir, trapacear ou roubar. Se violar o código, perde todos os seus PM e só pode recuperá-los a partir do próximo dia.",
+  },
+
+  // ── Clérigo ─────────────────────────────────────────────────
+  "clerigo-devoto-fiel":{
+    id:"clerigo-devoto-fiel",
+    name:"Devoto Fiel",
+    type:"passive",
+    // Acesso à lista divina inteira já vem de CLASS_SPELL_TRADITIONS.clerigo;
+    // "2 poderes concedidos em vez de 1" é regra do motor de devoção
+    // (RULESET.devotion.divineCasterPowers), não um grant desta habilidade.
+    grants:[],
+    description:"Você se torna devoto de um deus maior e recebe dois poderes concedidos a sua escolha, em vez de apenas um.",
+  },
+
+  // ── Bucaneiro ───────────────────────────────────────────────
+  "audacia":{
+    id:"audacia",
+    name:"Audácia",
+    type:"passive",
+    // ponytail: "soma Carisma no teste" (2 PM, exceto ataque) — sem grant de
+    // bônus condicional-por-PM em teste de perícia genérico.
+    grants:[],
+    description:"Quando faz um teste de perícia, você pode gastar 2 PM para somar seu Carisma no teste. Você não pode usar esta habilidade em testes de ataque.",
+  },
+  "insolencia":{
+    id:"insolencia",
+    name:"Insolência",
+    type:"passive",
+    // +Car na Defesa, min(Car, nível), enquanto não em armadura pesada.
+    grants:[{ type:"conditional", when:"sem-armadura-pesada", grants:[
+      { type:"defense", value:{ attrCappedByLevel:"cha" } },
+    ]}],
+    description:"Você soma seu Carisma na Defesa, limitado pelo seu nível. Esta habilidade exige liberdade de movimentos; você não pode usá-la se estiver de armadura pesada ou imóvel.",
+  },
+
+  // ── Caçador ─────────────────────────────────────────────────
+  "marca-da-presa":{
+    id:"marca-da-presa",
+    name:"Marca da Presa",
+    type:"active",
+    pmCost:1,
+    grants:[],
+    description:"Você pode gastar uma ação de movimento e 1 PM para analisar uma criatura em alcance curto. Até o fim da cena, você recebe bônus no dano contra essa criatura (escala com o nível: +1d4 a +2d10).",
+  },
+  "rastreador":{
+    id:"rastreador",
+    name:"Rastreador",
+    type:"passive",
+    grants:[
+      { type:"skillBonus", skill:"Sobrevivência", value:2 },
+    ],
+    description:"Você recebe +2 em Sobrevivência. Além disso, pode se mover com seu deslocamento normal enquanto rastreia sem sofrer penalidades no teste.",
+  },
+
+  // ── Cavaleiro ───────────────────────────────────────────────
+  "codigo-de-honra":{
+    id:"codigo-de-honra",
+    name:"Código de Honra",
+    type:"passive",
+    // ponytail: proibição de atacar oponente caído/desprevenido/pelas costas + penalidade
+    // de violação (perde todo PM) — sem grant de restrição comportamental.
+    grants:[],
+    description:"Você não pode atacar um oponente pelas costas, caído, desprevenido ou incapaz de lutar. Se violar o código, perde todos os seus PM e só pode recuperá-los a partir do próximo dia.",
+  },
+  "baluarte":{
+    id:"baluarte",
+    name:"Baluarte",
+    type:"active",
+    pmCost:1,
+    grants:[],
+    description:"Quando sofre um ataque ou faz um teste de resistência, você pode gastar 1 PM para receber +2 na Defesa e nos testes de resistência até o início do seu próximo turno.",
+  },
+
+  // ── Inventor ────────────────────────────────────────────────
+  "engenhosidade-inventor":{
+    id:"engenhosidade-inventor",
+    name:"Engenhosidade",
+    type:"passive",
+    // ponytail: "soma Inteligência no teste" (2 PM, exceto ataque) — mesmo gap de Audácia.
+    grants:[],
+    description:"Quando faz um teste de perícia, você pode gastar 2 PM para somar sua Inteligência no teste. Você não pode usar esta habilidade em testes de ataque.",
+  },
+  "prototipo":{
+    id:"prototipo",
+    name:"Protótipo",
+    type:"passive",
+    // ponytail: item inicial (superior ou 10 alquímicos, até T$ 500) — sem grant de "escolha de item por orçamento".
+    grants:[],
+    description:"Você começa o jogo com um item superior, ou com 10 itens alquímicos, com preço total de até T$ 500.",
+  },
+
+  // ── Lutador ─────────────────────────────────────────────────
+  "briga":{
+    id:"briga",
+    name:"Briga",
+    type:"passive",
+    // ponytail: sobrescrever o dado de dano desarmado (1d6→2d10 por nível) — sem grant type.
+    grants:[],
+    description:"Seus ataques desarmados causam 1d6 pontos de dano (escala até 2d10 no 20º nível) e podem causar dano letal ou não letal, sem penalidades.",
+  },
+  "golpe-relampago":{
+    id:"golpe-relampago",
+    name:"Golpe Relâmpago",
+    type:"active",
+    pmCost:1,
+    grants:[],
+    description:"Quando usa a ação agredir para fazer um ataque desarmado, você pode gastar 1 PM para realizar um ataque desarmado adicional.",
+  },
+
+  // ── Nobre ───────────────────────────────────────────────────
+  "autoconfianca":{
+    id:"autoconfianca",
+    name:"Autoconfiança",
+    type:"passive",
+    // +Car na Defesa, min(Car, nível), enquanto não em armadura pesada nem escudo.
+    grants:[{ type:"conditional", when:"sem-armadura-pesada-nem-escudo", grants:[
+      { type:"defense", value:{ attrCappedByLevel:"cha" } },
+    ]}],
+    description:"Você soma seu Carisma na Defesa, limitado pelo seu nível. Você não pode usar esta habilidade se estiver usando armadura pesada ou escudo.",
+  },
+  "espolio":{
+    id:"espolio",
+    name:"Espólio",
+    type:"passive",
+    // ponytail: item inicial à escolha até T$ 2.000 — sem grant de "escolha de item por orçamento".
+    grants:[],
+    description:"Você começa com um item à sua escolha com preço de até T$ 2.000.",
+  },
+  "orgulho":{
+    id:"orgulho",
+    name:"Orgulho",
+    type:"passive",
+    // ponytail: "soma Carisma no teste" (2 PM, exceto ataque/perícias que já somam Car) — mesmo gap de Audácia.
+    grants:[],
+    description:"Você pode gastar 2 PM para somar seu Carisma em um teste de perícia. Você não pode usar esta habilidade em testes de ataque ou em perícias que já recebam seu Carisma.",
+  },
 };
 
 export function getAbilityDef(id: string): AbilityDef | undefined {

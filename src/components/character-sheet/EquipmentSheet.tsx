@@ -30,11 +30,13 @@ import { getTraits } from "../../lib/constants/itemTraits";
 
 // ─── Paper doll layout: 3 colunas × 4 linhas ─────────────────
 // null = célula vazia (espaçador visual). Sem slot "acessório": focos vão para
-// a mão secundária; anéis e colar têm slots TIPADOS próprios.
+// a mão secundária; anéis e colar têm slots TIPADOS próprios. Sem slot de
+// escudo próprio: escudo entra na mão secundária, junto de armas leves/focos
+// (senão dava pra equipar arma 1M + arma leve + escudo ao mesmo tempo).
 const BODY_GRID: (EquipSlot | null)[][] = [
   ["colar",        "head", null     ],
   ["mainHand",     "body", "offHand"],
-  ["rangedWeapon", "feet", "shield" ],
+  ["rangedWeapon", "feet", null     ],
   ["anel1",        null,   "anel2"  ],
 ];
 
@@ -56,8 +58,8 @@ const SLOT_ACCEPT: Record<Exclude<EquipSlot, "none">, SlotAccept> = {
   feet:         { equipSlot: "feet" },
   mainHand:     { equipSlot: "mainHand" },
   rangedWeapon: { traits: ["distancia"] },
-  shield:       { categories: ["shield"], twoHandBlocks: true },
   // Mão secundária: arma leve OU escudo OU foco empunhável (símbolo/grimório…).
+  // Só cabe UM dos três por vez — é o que impede empunhar arma leve + escudo juntos.
   offHand:      { traits: ["leve", "foco"], categories: ["shield"], twoHandBlocks: true },
   colar:        { kinds: ["necklace"] },
   anel1:        { kinds: ["ring"] },
@@ -86,7 +88,7 @@ function isCompatibleWithSlot(
 // Ordem de preferência de slots para o clique (1º livre e compatível vence).
 function preferredSlots(item: CreationItem): EquipSlot[] {
   if (item.traits?.includes("distancia")) return ["rangedWeapon"];
-  if (item.category === "shield")          return ["shield"];
+  if (item.category === "shield")          return ["offHand"];
   if (item.kind === "ring")                return ["anel1", "anel2"];
   if (item.kind === "necklace")            return ["colar"];
   const out: EquipSlot[] = [];
@@ -199,8 +201,10 @@ export function EquipmentSheet() {
     );
   }
 
-  const armorDef  = equippedItems.body?.defenseBonus   ?? 0;
-  const shieldDef = equippedItems.shield?.defenseBonus ?? 0;
+  const armorDef  = equippedItems.body?.defenseBonus ?? 0;
+  const shieldDef = equippedItems.offHand?.category === "shield"
+    ? equippedItems.offHand.defenseBonus ?? 0
+    : 0;
   const totalDefBonus = armorDef + shieldDef;
 
   // Carga (espaços T20) derivada do motor — itens equipados continuam no
@@ -236,7 +240,7 @@ export function EquipmentSheet() {
                   item={equippedItems[slot]}
                   draggedItem={draggedItem}
                   isCompatible={draggedItem ? isCompatibleWithSlot(draggedItem, slot, offHandBlocked) : false}
-                  isBlocked={(slot === "offHand" || slot === "shield") && offHandBlocked}
+                  isBlocked={slot === "offHand" && offHandBlocked}
                   blockedByName={mainHandItem?.name}
                   grip={mainHandGrip}
                   onGripChange={setMainHandGrip}

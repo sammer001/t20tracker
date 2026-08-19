@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { entitledBooks } from '@/lib/entitlements';
 import { CharacterSheetLoader } from '@/components/character-sheet/CharacterSheetLoader';
 import type { RaceOption, ClassOption } from '@/lib/character/buildCharacter';
 
@@ -8,9 +9,12 @@ import type { RaceOption, ClassOption } from '@/lib/character/buildCharacter';
 export const dynamic = 'force-dynamic';
 
 export default async function CriarPersonagemPage() {
+  // Livros não comprados nem chegam ao client: filtramos antes do select.
+  const books = await entitledBooks();
+
   const [raceData, classData] = await Promise.all([
     prisma.race.findMany({
-      where: { isActive: true },
+      where: { isActive: true, supplementSource: { in: books } },
       select: {
         id: true,
         name: true,
@@ -30,7 +34,7 @@ export default async function CriarPersonagemPage() {
       orderBy: { name: 'asc' },
     }),
     prisma.class.findMany({
-      where: { isActive: true },
+      where: { isActive: true, supplementSource: { in: books } },
       select: {
         id: true,
         name: true,

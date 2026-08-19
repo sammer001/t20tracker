@@ -20,8 +20,9 @@ alter table public.races   enable row level security;
 alter table public.classes enable row level security;
 alter table public.items   enable row level security;
 alter table public.gods    enable row level security;
-create policy "catalog_read" on public.races   for select using (true);
-create policy "catalog_read" on public.classes for select using (true);
+-- races/classes NÃO recebem catalog_read: são gated por entitlement
+-- (races_select_entitled/classes_select_entitled em 20260724100000_entitlements_homebrew.sql).
+-- Uma policy `using (true)` aqui anularia o gate via OR.
 create policy "catalog_read" on public.items   for select using (true);
 create policy "catalog_read" on public.gods    for select using (true);
 --    User-owned join tables: locked to server access only (Prisma + SECURITY DEFINER bypass RLS).

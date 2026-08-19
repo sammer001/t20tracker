@@ -9,7 +9,10 @@ const TONE_CLS: Record<NonNullable<OptionVM["typeTag"]>["tone"], string> = {
 };
 
 export function OptionCard({ vm, onClick }: { vm: OptionVM; onClick?: () => void }) {
-  const disabled = vm.state === "lockedLimit" || vm.state === "alreadyOwned";
+  const disabled =
+    vm.state === "lockedLimit" ||
+    vm.state === "alreadyOwned" ||
+    vm.state === "lockedPrereq";
   const selected = vm.state === "selected";
 
   const containerCls = selected

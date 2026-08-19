@@ -2,14 +2,25 @@
 // CATÁLOGO UNIFICADO DE PODERES
 // ============================================================
 // ALL_POWERS alimenta o motor (abilityDefs + query) e o picker. A separação
-// general/origin é por arquivo (ergonomia); a correção dos pools de query vem
-// de category: "granted" nos exclusivos, não do arquivo.
+// por arquivo (combat/destiny/magic/tormenta/origin) é por ergonomia; a
+// correção dos pools de query vem de `category`, não do arquivo.
 
 import type { Power } from "../../../types/powers";
-import { GENERAL_POWERS } from "./general";
+import { COMBAT_POWERS } from "./combat";
+import { DESTINY_POWERS } from "./destiny";
+import { MAGIC_POWERS } from "./magic";
+import { TORMENTA_POWERS } from "./tormenta";
 import { ORIGIN_POWERS } from "./origin";
+import { CLASS_POWERS } from "./class";
 
-export const ALL_POWERS: Power[] = [...GENERAL_POWERS, ...ORIGIN_POWERS];
+export const ALL_POWERS: Power[] = [
+  ...COMBAT_POWERS,
+  ...DESTINY_POWERS,
+  ...MAGIC_POWERS,
+  ...TORMENTA_POWERS,
+  ...ORIGIN_POWERS,
+  ...CLASS_POWERS,
+];
 
 export const POWER_BY_ID: Record<string, Power> = Object.fromEntries(
   ALL_POWERS.map((p) => [p.id, p])

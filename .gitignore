@@ -5,3 +5,9 @@
 .vs/
 *.tsbuildinfo
 .env*.local
+.env.test.browser
+
+# Saída de ferramentas de agente (scratch), não é fonte do projeto
+.impeccable/
+.superpowers/
+graphify-out/

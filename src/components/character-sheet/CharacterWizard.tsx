@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCharacterStore } from "../../store/character-store";
-import { ClassAbilitiesManager } from "./ClassAbilitiesManager";
 import { DevotionSelection } from "./DevotionSelection";
 import { AttributeGenerator } from "./AttributeGenerator";
 import { SkillSelection } from "./SkillSelection";
@@ -19,7 +18,7 @@ import type { RaceOption, ClassOption } from "../../lib/character/buildCharacter
 
 const STEP_LABELS: Record<CreationStepId, string> = {
   identity: "Nome", race: "Raça", class: "Classe",
-  "class-abilities": "Habilidades", devotion: "Devoção", attributes: "Atributos",
+  devotion: "Devoção", attributes: "Atributos",
   skills: "Perícias", origin: "Origem", inventory: "Inventário", spellbook: "Grimório",
 };
 
@@ -66,14 +65,12 @@ export function CharacterWizard({
   const draftName = useCharacterStore((s) => s.draftName);
   const draftRaceId = useCharacterStore((s) => s.draftRaceId);
   const draftClassId = useCharacterStore((s) => s.draftClassId);
-  const classAbilitiesChoices = useCharacterStore((s) => s.classAbilitiesChoices);
   const devotion = useCharacterStore((s) => s.devotion);
   const flexibleRacialBonuses = useCharacterStore((s) => s.flexibleRacialBonuses);
   const classTrainedSkills = useCharacterStore((s) => s.classTrainedSkills);
   const intTrainedSkills = useCharacterStore((s) => s.intTrainedSkills);
   const origin = useCharacterStore((s) => s.origin);
   const knownSpells = useCharacterStore((s) => s.knownSpells);
-  const revertClassAbilities = useCharacterStore((s) => s.revertClassAbilities);
   const clearDevotion = useCharacterStore((s) => s.clearDevotion);
   const clearFlexibleBonuses = useCharacterStore((s) => s.clearFlexibleBonuses);
   const clearTrainedSkills = useCharacterStore((s) => s.clearTrainedSkills);
@@ -89,7 +86,7 @@ export function CharacterWizard({
 
   const stepIds = useMemo<CreationStepId[]>(() => {
     const ids: CreationStepId[] = [
-      "identity", "race", "class", "class-abilities", "devotion", "attributes", "skills", "origin", "inventory",
+      "identity", "race", "class", "devotion", "attributes", "skills", "origin", "inventory",
     ];
     if (isCaster) ids.push("spellbook");
     return ids;
@@ -100,7 +97,6 @@ export function CharacterWizard({
       case "identity":        return draftName.trim().length > 0;
       case "race":            return !!draftRaceId;
       case "class":           return !!draftClassId;
-      case "class-abilities": return Object.keys(classAbilitiesChoices).length > 0;
       case "devotion":        return !!devotion;
       case "attributes":      return flexibleRacialBonuses.length > 0;
       case "skills":          return classTrainedSkills.length + intTrainedSkills.length > 0;
@@ -114,7 +110,6 @@ export function CharacterWizard({
     switch (id) {
       case "race":
       case "class":           resetToDraft(); break;
-      case "class-abilities": revertClassAbilities(); break;
       case "devotion":        clearDevotion(); break;
       case "attributes":      clearFlexibleBonuses(); break;
       case "skills":          clearTrainedSkills(); break;
@@ -154,7 +149,6 @@ export function CharacterWizard({
       case "identity":        return <IdentityStep onConfirm={goNext} />;
       case "race":            return <RaceSelection races={races} onConfirm={goNext} />;
       case "class":           return <ClassSelection races={races} classes={classes} onConfirm={goNext} />;
-      case "class-abilities": return <ClassAbilitiesManager onConfirm={goNext} />;
       case "devotion":        return <DevotionSelection onConfirm={goNext} />;
       case "attributes":      return <AttributeGenerator onConfirm={goNext} />;
       case "skills":          return <SkillSelection onConfirm={goNext} />;
@@ -165,7 +159,8 @@ export function CharacterWizard({
     }
   }
 
-  const slide = reduceMotion ? 0 : 32;
+  // Só usado no ramo com framer-motion abaixo (reduceMotion pula pra um <div> puro).
+  const slide = 32;
   const variants = {
     enter: (dir: "forward" | "back") => ({ opacity: 0, x: dir === "forward" ? slide : -slide }),
     center: { opacity: 1, x: 0 },
@@ -175,19 +170,30 @@ export function CharacterWizard({
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-canvas">
       <CreationRail entries={railEntries} onJump={(_id, i) => requestJump(i)} />
-      <div className="pl-[210px]">
-        <AnimatePresence mode="wait" custom={direction} initial={false}>
-          <motion.div
-            key={stepIds[stepIndex]}
-            custom={direction}
-            variants={variants}
-            initial="enter" animate="center" exit="exit"
-            transition={{ duration: reduceMotion ? 0.15 : 0.3, ease: "easeOut" }}
-            transformTemplate={(latest, generated) => (parseFloat(`${latest.x ?? 0}`) === 0 ? "none" : generated)}
-          >
-            {renderActiveStep()}
-          </motion.div>
-        </AnimatePresence>
+      <div className="md:pl-[210px]">
+        {reduceMotion ? (
+          // prefers-reduced-motion: pula o AnimatePresence inteiramente. Com
+          // mode="wait", a troca de passo só comita no DOM depois que a
+          // animação de SAÍDA do passo anterior dispara onAnimationComplete —
+          // e com reduced-motion isso nunca acontece de forma confiável,
+          // travando o assistente no passo atual (bug real, achado ao testar
+          // a criação de personagem no navegador). Sem framer aqui, a troca
+          // de passo é instantânea, que é o comportamento correto para quem
+          // pediu menos movimento.
+          <div key={stepIds[stepIndex]}>{renderActiveStep()}</div>
+        ) : (
+          <AnimatePresence mode="wait" custom={direction} initial={false}>
+            <motion.div
+              key={stepIds[stepIndex]}
+              custom={direction}
+              variants={variants}
+              initial="enter" animate="center" exit="exit"
+              transition={{ duration: 0.3, ease: "easeOut" }}
+            >
+              {renderActiveStep()}
+            </motion.div>
+          </AnimatePresence>
+        )}
       </div>
 
       <ConfirmDialog

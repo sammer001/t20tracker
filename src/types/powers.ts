@@ -24,7 +24,26 @@ export type Prerequisite =
   | { type: "skill"; skillId: string }
   | { type: "power"; powerId: string }
   | { type: "level"; min: number }
-  | { type: "proficiency"; proficiencyId: string };
+  | { type: "proficiency"; proficiencyId: string }
+  // Satisfeito se QUALQUER um dos poderes listados já foi adquirido (ex.:
+  // Disparo Preciso exige Estilo de Disparo OU Estilo de Arremesso).
+  | { type: "powerAnyOf"; powerIds: string[] }
+  // Satisfeito se treinado em QUALQUER uma das perícias listadas (ex.:
+  // Celebrar Ritual exige Misticismo OU Religião).
+  | { type: "skillAnyOf"; skillIds: string[] }
+  // Habilidade de classe "Magias" (lançar magias arcanas ou divinas).
+  // Pré-requisito comum de todos os Poderes de Magia.
+  | { type: "spellcasting" }
+  // Devoto de um deus específico (poderes concedidos). deities ausente/vazio
+  // = qualquer devoção serve; presente = devoto de um dos deuses listados
+  // (poderes "também concedidos por" múltiplos deuses).
+  | { type: "devotion"; deities?: string[] }
+  // N outros poderes já adquiridos de uma categoria (ex.: poderes da Tormenta
+  // escalam e alguns exigem mínimo de "outros poderes da Tormenta").
+  | { type: "categoryCount"; category: PowerCategory; min: number }
+  // Círculo máximo de magia acessível (ex.: Magia Acelerada exige lançar
+  // magias de 2º círculo).
+  | { type: "spellCircle"; min: number };
 
 export interface Power {
   id: string;
@@ -33,4 +52,11 @@ export interface Power {
   category: PowerCategory;
   prerequisites: Prerequisite[];
   grants: Grant[];
+  // undefined = acessível a todos. Definido = restrito às classes listadas.
+  // Inclua variantes de multiclasse explicitamente (ex: ["bardo", "multiclasse-bardo"]).
+  sourceClasses?: string[];
+  // true = o livro permite escolher o poder mais de uma vez ("quantas vezes
+  // quiser", "outras vezes para X diferentes", "até três vezes"…). O picker
+  // NÃO marca poderes repetíveis como já-adquiridos. Ausente/false = escolha única.
+  repeatable?: boolean;
 }

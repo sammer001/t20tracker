@@ -1,0 +1,168 @@
+# Gaps de engine — Sistema de Poderes (T20 JDA)
+
+> Contexto: todos os poderes gerais (Combate, Destino, Magia, Tormenta) e
+> concedidos (20 deuses) estão cadastrados em `src/lib/data/powers/*` e
+> `src/lib/data/grantedPowers.ts`. **P0 e P1 foram resolvidos nesta sessão**
+> (ver seção "O que foi feito" no fim). `npx tsc --noEmit` limpo, 298 testes
+> passando (incl. 5 novos cobrindo escalonamento Tormenta, penalidade de
+> Carisma e `attributeSwap`). P2/P3 seguem como estavam — não atacados.
+
+Prioridade = impacto (quantos poderes/quão comum na mesa) × custo de implementar.
+
+---
+
+## ✅ P0 — resolvido
+
+### 1. Escalonamento por contagem de poderes da Tormenta — RESOLVIDO (subset passivo)
+`Scaled` ganhou a variante `porOutroPoderDaCategoria` (`src/types/grants.ts`),
+resolvida em `resolveScaled` a partir de `ResolveContext.categoryCounts`
+(pré-computada em `character.ts` por `countPowerCategories`, que escaneia os
+grants/escolhas ANTES de resolver). Aplicado aos 6 poderes **passivos e
+permanentes** de `tormenta.ts`: Antenas, Articulações Flexíveis, Carapaça,
+Mãos Membranosas, Olhos Vermelhos, Pele Corrompida — o número real agora
+aparece na ficha e escala com a contagem de poderes Tormenta possuídos.
+
+**O que ficou de fora (gap novo, mais estreito):** os poderes **ativos**
+que escalam (Empunhadura Rubra, Visco Rubro, Cuspir Enxame, Larva
+Explosiva, Asas Insetoides, Anatomia Insana, Desprezar a Realidade,
+Mente Aberrante, Corpo Aberrante, Armamento Aberrante, Legião Aberrante,
+Membros Estendidos, Sangue Ácido, Fome de Mana) continuam como flag
+`ability`. A ESCALA em si está resolvida (o motor sabe contar); falta o
+**gatilho ativo/PM** — `Power` não carrega `pmCost`/`type` como
+`AbilityDef`, então não há onde "ligar" o toggle. Modelar isso é um projeto
+à parte (dar a `Power` os mesmos campos de ativação que `AbilityDef` já tem).
+
+### 2. Perda de Carisma por poder da Tormenta — RESOLVIDO
+`deriveCharacter` agora calcula `tormentaCharismaPenalty` a partir da
+contagem de poderes Tormenta (mesma fonte do item 1) e subtrai de
+`finalAttributes.cha` automaticamente. Fórmula `1 + floor((outros)/2)`
+validada contra a progressão explícita de Afinidade com a Tormenta no
+livro (1/3/5/7/9/11 poderes → Car inalterada/–1/–2/–3/–4/–5) — a ressalva
+"primeiro poder não conta" da Afinidade é checada via
+`resolved.abilities.has("aharadak-afinidade-com-tormenta")`. Exposto também
+em `DerivedCharacter.tormentaCharismaPenalty` para a UI mostrar o motivo.
+
+---
+
+## ✅ P1 — resolvido
+
+### 3. Troca de atributo em perícia/PV — RESOLVIDO (subset perícia/PV)
+Novo `Grant` `attributeSwap` (`scope: {kind:"skill", skill} | {kind:"pv"}`),
+consumido em `character.ts` no loop de `skillModifiers` e no cálculo de
+`maxPv`. Aplicado a: **Acrobático** (Atletismo usa Destreza), **Compreender
+os Ermos**/Allihanna (Adestramento usa Sabedoria), **Fé Guerreira**/Arsenal
+(Guerra usa Sabedoria), **Dom da Esperança**/Marah (PV soma Sabedoria em
+vez de Constituição).
+
+**O que ficou de fora:** trocas em **ataque/dano** (Acuidade com Arma,
+Arremesso Potente) continuam flag — o app ainda não tem um resolvedor de
+rolagem de ataque para interceptar (só coleta `attackBonuses`/`damageBonuses`
+como arrays de exibição, igual antes). Mesmo gap dependente de sistema de
+combate já citado no P2 antigo.
+
+### 4. Margem de ameaça / multiplicador de crítico — RESOLVIDO (coleta)
+Novo `Grant` `critModifier` (`rangeBonus?`, `multiplierBonus?`,
+`weaponGroup?`), coletado em `ResolvedGrants.critModifiers` — mesmo nível de
+maturidade que `attackBonuses`/`damageBonuses` (já existentes, também só
+coletados, sem resolvedor de ataque). Aplicado a Ataque Preciso, Tradição de
+Lin-Wu, Arsenal das Profundezas (Oceano).
+
+**Nuance registrada em comentário, não resolvida:** as condições que
+gatiam esses bônus no livro ("uma arma, mão livre"; "proficiente em armas
+marciais") não são checadas — os grants são incondicionais, mesmo padrão já
+usado em poderes similares desta sessão passada (Armas da Ambição etc.).
+
+### 5. Bônus de manobra específica — RESOLVIDO (coleta)
+Novo `Grant` `maneuverBonus` (`maneuver: "derrubar"|"desarmar"|"quebrar"`,
+`value`), coletado em `ResolvedGrants.maneuverBonuses`. Aplicado a Derrubar/
+Desarmar/Quebrar Aprimorado — o `+2 em testes de ataque para a manobra`
+agora é um número real coletado; a parte "gasta 1 PM para ataque extra" de
+cada um continua como flag `ability` (mecânica ativa, mesmo gap do item 1).
+
+### 6. "Aprende magia específica X" — RESOLVIDO (6 de ~15)
+Cross-referenciado contra `constants/spells.ts`: **Dedo Verde**
+(controlar-plantas), **Manto da Penumbra** (escuridão), **Palavras de
+Bondade** (enfeitiçar), **Olhar Amedrontador** (amedrontar), **Farsa do
+Fingidor** (criar-ilusão), **Voz da Civilização** (compreensão) agora usam
+`{type:"spell", spellId, divine:true, bonusKnown:1}` de verdade. De quebra,
+corrigi a descrição de **Truque de Mágica** (origem Circense), que citava
+uma magia inexistente ("Imagem Silenciosa") e um mecanismo errado
+("escolha uma") — o texto real ("lança as 3, só com o aprimoramento Truque,
+não é magia de verdade") não cabe no grant `spell` (implicaria conjuração
+real), então ficou como flag com a descrição corrigida.
+
+**As ~9 restantes continuam flag — motivo real, não preguiça:** Acalmar
+Animal, Sussurros Insanos, Toque Vampírico, Augúrio, Sopro das Uivantes **não
+existem no catálogo de magias** (`constants/spells.ts` só tem ~40 magias,
+todas de tradição arcana/Arcanista — não há lista de magias divinas
+cadastrada). Isso é maior que o gap original sugeria: **falta o catálogo de
+magias divinas**, não só a referência cruzada.
+
+---
+
+## P2 — impacto baixo ou mecânica rara (não atacado)
+
+### 7. % de chance / reroll condicional
+Anatomia Insana, Desprezar a Realidade (Tormenta), Almejar o Impossível
+(Thwor/Valkaria), Aparência Inofensiva. Provavelmente melhor resolvido como
+flag consumida em tempo de rolagem (client-side) do que `Grant` estrutural.
+
+### 8. PM temporário cumulativo por gatilho
+Êxtase da Loucura (Aharadak/Nimb), Fome de Mana (Tormenta) — depende do
+sistema de combate existir primeiro.
+
+### 9. Invocar criaturas
+Servos do Dragão (Kallyadranoch), Tropas Duyshidakk (Thwor) — feature de
+sistema de combate, não de ficha.
+
+### 10. `Scaled` com divisor ("a cada 2 níveis" / "nível ímpar")
+Vontade de Ferro (+1 PM a cada 2 níveis), Bênção do Mana (Wynna, +1 PM por
+nível ímpar). Baixo impacto (2 poderes).
+
+### 11. Grant types menores de carga/manobra sem home definido
+Costas Largas, Inventário Organizado, Empunhadura Poderosa, Estilo
+Desarmado, Fanático (ignorar penalidade de deslocamento por armadura).
+
+### 12. Catálogo de magias divinas não existe
+**Novo, descoberto ao atacar o item 6.** `constants/spells.ts` é só a lista
+arcana (Arcanista). Toda magia divina citada em poderes concedidos
+(Acalmar Animal, Sussurros Insanos, Toque Vampírico, Augúrio, Sopro das
+Uivantes, Libertação, Voz Divina...) não tem onde existir hoje. Maior que
+um "gap de referência cruzada" — é um catálogo de conteúdo inteiro faltando.
+
+---
+
+## P3 — estrutural, fora do sistema de poderes (não atacado)
+
+### 13. Ativação de poderes (pmCost/type/toggle) não existe em `Power`
+Descoberto ao investigar o item 1: `AbilityDef` (habilidades de classe) já
+tem `type: "active"|"reaction"` + `pmCost` + o mecanismo `activeToggles` no
+motor — mas `Power` (poderes gerais/concedidos) não tem esses campos, então
+nenhum poder ativo (a maioria dos de Combate e Tormenta) pode ser "ligado"
+de verdade, mesmo quando o `Grant` por trás já existe. Dar a `Power` os
+mesmos campos de `AbilityDef` destravaria de uma vez ~20 poderes que hoje
+são só flag por serem ativos, não por faltar modelagem numérica.
+
+---
+
+## O que foi feito nesta sessão (P0 + P1)
+
+- **Engine (`types/grants.ts`, `lib/engine/grants.ts`, `lib/engine/character.ts`):**
+  novo `Scaled.porOutroPoderDaCategoria`; novos `Grant` `attributeSwap`,
+  `critModifier`, `maneuverBonus`; `ResolveContext.categoryCounts` +
+  `countPowerCategories()`; penalidade de Carisma automática por poderes da
+  Tormenta (com a ressalva da Afinidade); consumo de `attributeSwap` em
+  `skillModifiers` e `maxPv`.
+- **Dados:** 6 poderes passivos de `tormenta.ts` com escala real; 4 poderes
+  com `attributeSwap` real (Acrobático, Compreender os Ermos, Fé Guerreira,
+  Dom da Esperança); 4 poderes com `critModifier`/`maneuverBonus` real
+  (Ataque Preciso, Tradição de Lin-Wu, Arsenal das Profundezas, Derrubar/
+  Desarmar/Quebrar Aprimorado); 6 poderes concedidos com `spell` real em vez
+  de flag; descrição de Truque de Mágica corrigida.
+- **Testes:** 5 novos em `character.test.ts` cobrindo escalonamento Tormenta,
+  penalidade de Carisma (com e sem Afinidade) e `attributeSwap`
+  (perícia e PV). Suíte completa: 298 testes, `tsc --noEmit` limpo.
+- **Achados novos durante o trabalho** (viraram P2/P3 acima, não P0/P1):
+  falta um catálogo de magias divinas (#12); `Power` precisa dos mesmos
+  campos de ativação (`pmCost`/`type`) que `AbilityDef` já tem para os
+  poderes ativos funcionarem de verdade (#13).

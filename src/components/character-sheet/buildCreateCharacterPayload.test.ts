@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { buildCreateCharacterPayload } from "./buildCreateCharacterPayload";
 import type { Character } from "../../types/index";
+import type { CreationStateSource } from "../../lib/character/creationState";
 
 function mockCharacter(over: Partial<Character> = {}): Character {
   return {
@@ -25,9 +26,23 @@ function mockCharacter(over: Partial<Character> = {}): Character {
   } as unknown as Character;
 }
 
+function mockCreation(over: Partial<CreationStateSource> = {}): CreationStateSource {
+  return {
+    origin: null,
+    classAbilitiesChoices: {},
+    knownSpells: [],
+    bonusSpellsLimit: 0,
+    mainHandGrip: "1H",
+    creationInventory: [],
+    equippedItems: {},
+    devotion: null,
+    ...over,
+  };
+}
+
 describe("buildCreateCharacterPayload", () => {
   it("mapeia o personagem da store para o payload de POST /api/characters", () => {
-    const p = buildCreateCharacterPayload(mockCharacter());
+    const p = buildCreateCharacterPayload(mockCharacter(), {}, mockCreation());
     expect(p).toEqual({
       name: "Thalor",
       raceId: "race-1",
@@ -39,6 +54,17 @@ describe("buildCreateCharacterPayload", () => {
       baseInt: 10,
       baseWis: 12,
       baseCha: 8,
+      resolvedChoices: {},
+      creationState: {
+        origin: null,
+        classAbilitiesChoices: {},
+        knownSpells: [],
+        bonusSpellsLimit: 0,
+        mainHandGrip: "1H",
+        creationInventory: [],
+        equippedItems: {},
+        devotion: null,
+      },
     });
   });
 
@@ -49,9 +75,34 @@ describe("buildCreateCharacterPayload", () => {
         classes: [
           { id: "cc1", class: { id: "primary", name: "Arcanista" }, classLevel: 2 },
         ] as never,
-      })
+      }),
+      {},
+      mockCreation()
     );
     expect(p.name).toBe("Branca");
     expect(p.classId).toBe("primary");
+  });
+
+  it("deus real vira godId no payload (FK) E fica no creationState (pra reidratar)", () => {
+    const p = buildCreateCharacterPayload(
+      mockCharacter(),
+      {},
+      mockCreation({ devotion: { godId: "khalmyr", chosenPowers: ["p1"] } })
+    );
+    expect(p.godId).toBe("khalmyr");
+    expect(p.creationState.devotion).toEqual({ godId: "khalmyr", chosenPowers: ["p1"], energyChoice: undefined, pmBlocked: undefined });
+  });
+
+  it("devoção 'bem'/'panteao' (sem deus real) NÃO vira godId — evita 400 (godId não é UUID) e violação de FK", () => {
+    for (const sentinel of ["bem", "panteao"]) {
+      const p = buildCreateCharacterPayload(
+        mockCharacter(),
+        {},
+        mockCreation({ devotion: { godId: sentinel, chosenPowers: [] } })
+      );
+      expect(p.godId).toBeUndefined();
+      // mas a devoção em si não se perde — vive só no creationState.
+      expect(p.creationState.devotion?.godId).toBe(sentinel);
+    }
   });
 });

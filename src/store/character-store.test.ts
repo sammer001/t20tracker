@@ -206,6 +206,36 @@ describe("setOrigin", () => {
   });
 });
 
+// ─── Devoção: violação/recuperação de Obrigação ─────────────────
+describe("violateObligation / recoverObligation", () => {
+  it("violar zera currentPm e seta pmBlocked", () => {
+    useCharacterStore.setState({
+      devotion: { godId: "khalmyr", chosenPowers: [] },
+      currentPm: 5,
+    } as never);
+    S().violateObligation();
+    expect(S().currentPm).toBe(0);
+    expect(S().devotion?.pmBlocked).toBe(true);
+  });
+
+  it("recuperar libera pmBlocked sem alterar currentPm", () => {
+    useCharacterStore.setState({
+      devotion: { godId: "khalmyr", chosenPowers: [], pmBlocked: true },
+      currentPm: 0,
+    } as never);
+    S().recoverObligation();
+    expect(S().devotion?.pmBlocked).toBe(false);
+    expect(S().currentPm).toBe(0);
+  });
+
+  it("sem devoção, ambas as actions são no-op", () => {
+    S().violateObligation();
+    expect(S().devotion).toBeNull();
+    S().recoverObligation();
+    expect(S().devotion).toBeNull();
+  });
+});
+
 // ─── Devoção: trocar de deus reinicia os poderes ────────────────
 describe("setDevotion", () => {
   it("trocar de divindade zera chosenPowers", () => {
@@ -336,5 +366,92 @@ describe("revertClassAbilities — escolhas de escolas", () => {
     });
     S().revertClassAbilities();
     expect(S().knownSpells).toEqual([]);
+  });
+});
+
+// ─── hydrateFromDb ───────────────────────────────────────────────
+describe("hydrateFromDb", () => {
+  const fakeCharacter = (over: Partial<Character> = {}): Character =>
+    ({
+      id: "c1", userId: "u1", name: "Thalor", level: 1,
+      race: { id: "r1", name: "Humano" },
+      classes: [{ id: "cc1", class: { id: "cl1", name: "Guerreiro" }, classLevel: 1 }],
+      baseStr: 10, baseDex: 10, baseCon: 10, baseInt: 10, baseWis: 10, baseCha: 10,
+      currentHp: 20, maxHp: 20, inventory: [], notes: {}, isPublic: false,
+      ...over,
+    } as unknown as Character);
+
+  it("devoção 'bem'/'panteao' reidrata mesmo sem character.god (não existe FK pra elas)", () => {
+    // character.god fica undefined de propósito — reproduz o shape real que
+    // characterFromDbRow produz pra esses dois casos (sem linha em `gods`).
+    S().hydrateFromDb(
+      fakeCharacter({ god: undefined } as never),
+      {},
+      { origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0, mainHandGrip: "1H",
+        creationInventory: [], equippedItems: {}, devotion: { godId: "bem", chosenPowers: [] } } as never
+    );
+    expect(S().devotion).toEqual({ godId: "bem", chosenPowers: [] });
+  });
+
+  it("devoção com deus real reidrata a partir do creationState, não de character.god", () => {
+    S().hydrateFromDb(
+      fakeCharacter({ god: { id: "g1", name: "Khalmyr" } } as never),
+      {},
+      { origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0, mainHandGrip: "1H",
+        creationInventory: [], equippedItems: {}, devotion: { godId: "khalmyr-id", chosenPowers: ["p1"] } } as never
+    );
+    expect(S().devotion).toEqual({ godId: "khalmyr-id", chosenPowers: ["p1"] });
+  });
+
+  it("sem devoção salva, devotion fica null", () => {
+    S().hydrateFromDb(
+      fakeCharacter(),
+      {},
+      { origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0, mainHandGrip: "1H",
+        creationInventory: [], equippedItems: {}, devotion: null } as never
+    );
+    expect(S().devotion).toBeNull();
+  });
+});
+
+// ─── Itens concedidos: origem + escolhas do picker ──────────────
+describe("injeção de itens concedidos", () => {
+  it("setOrigin põe TODOS os grantedItems na mochila (inclusive fora do catálogo)", () => {
+    S().setOrigin("acolito");
+    const inv = S().creationInventory;
+    // "Símbolo Sagrado" existe no catálogo; "Traje de Sacerdote" não → avulso.
+    expect(inv.map((i) => i.name)).toEqual(["Símbolo Sagrado", "Traje de Sacerdote"]);
+    expect(inv.every((i) => i.granted)).toBe(true);
+  });
+
+  it("trocar de origem não deixa item da anterior", () => {
+    S().setOrigin("acolito");
+    S().setOrigin("artesao");
+    expect(S().creationInventory.some((i) => i.name === "Símbolo Sagrado")).toBe(false);
+  });
+
+  it("resolveChoice com grant de item coloca o item no inventário", () => {
+    S().resolveChoice("batedor:item-inicial", [{ type: "item", itemId: "Arco Curto" }]);
+    expect(S().creationInventory.map((i) => i.name)).toEqual(["Arco Curto"]);
+  });
+
+  it("trocar a escolha substitui o item (sem acumular)", () => {
+    S().resolveChoice("batedor:item-inicial", [{ type: "item", itemId: "Arco Curto" }]);
+    S().resolveChoice("batedor:item-inicial", [{ type: "item", itemId: "Funda" }]);
+    expect(S().creationInventory.map((i) => i.name)).toEqual(["Funda"]);
+  });
+
+  it("qty > 1 injeta uma instância por unidade", () => {
+    S().resolveChoice("x:y", [{ type: "item", itemId: "Adaga", qty: 2 }]);
+    expect(S().creationInventory).toHaveLength(2);
+    expect(new Set(S().creationInventory.map((i) => i.instanceId)).size).toBe(2);
+  });
+
+  it("trocar de origem limpa as escolhas E os itens escolhidos nela", () => {
+    S().setOrigin("batedor");
+    S().resolveChoice("batedor:item-inicial", [{ type: "item", itemId: "Arco Curto" }]);
+    S().setOrigin("acolito");
+    expect(S().resolvedChoices["batedor:item-inicial"]).toBeUndefined();
+    expect(S().creationInventory.some((i) => i.name === "Arco Curto")).toBe(false);
   });
 });

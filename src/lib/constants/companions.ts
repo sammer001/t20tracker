@@ -51,6 +51,78 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     ],
   },
 
+  // ── Bichos de Estimação ───────────────────────────────────
+  // Origens (Pivete, Selvagem) dão "um animal urbano" / "um pequeno animal de
+  // estimação": companhia, não parceiro de combate. Sem `grants` de propósito —
+  // o livro não dá bônus a eles — e tag própria para não vazarem nas queries de
+  // `animal_basico` (Amigo dos Animais) ou `montaria_basica` (Fazendeiro).
+
+  "Cão Vira-Lata": {
+    name: "Cão Vira-Lata",
+    category: "companion",
+    equipSlot: "companion",
+    weight: 0,
+    price: "—",
+    tags: ["animal_estimacao"],
+    completeness: "partial",
+    description: "Cachorro de rua que decidiu que você é dele. Não sabe truque nenhum, mas late para estranhos.",
+  },
+
+  "Gato": {
+    name: "Gato",
+    category: "companion",
+    equipSlot: "companion",
+    weight: 0,
+    price: "—",
+    tags: ["animal_estimacao"],
+    completeness: "partial",
+    description: "Gato urbano, magro e desconfiado. Some por dias e reaparece quando há comida.",
+  },
+
+  "Rato": {
+    name: "Rato",
+    category: "companion",
+    equipSlot: "companion",
+    weight: 0,
+    price: "—",
+    tags: ["animal_estimacao"],
+    completeness: "partial",
+    description: "Rato amestrado que vive no seu bolso ou capuz. Cabe onde você não cabe.",
+  },
+
+  "Pombo": {
+    name: "Pombo",
+    category: "companion",
+    equipSlot: "companion",
+    weight: 0,
+    price: "—",
+    tags: ["animal_estimacao"],
+    completeness: "partial",
+    description: "Pombo de telhado, acostumado a voltar sempre ao mesmo poleiro.",
+  },
+
+  "Pássaro Canoro": {
+    name: "Pássaro Canoro",
+    category: "companion",
+    equipSlot: "companion",
+    weight: 0,
+    price: "—",
+    tags: ["animal_estimacao"],
+    completeness: "partial",
+    description: "Ave pequena e ruidosa, criada desde filhote. Canta ao amanhecer, queira você ou não.",
+  },
+
+  "Esquilo": {
+    name: "Esquilo",
+    category: "companion",
+    equipSlot: "companion",
+    weight: 0,
+    price: "—",
+    tags: ["animal_estimacao"],
+    completeness: "partial",
+    description: "Esquilo domesticado, agitado e curioso. Guarda comida nos seus bolsos sem pedir licença.",
+  },
+
   // ── Montarias ─────────────────────────────────────────────
 
   "Cavalo": {

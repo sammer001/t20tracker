@@ -106,6 +106,13 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
 
   bardo: [
     {
+      id: "inspiracao-bardo",
+      name: "Inspiração",
+      description:
+        "Você pode gastar uma ação padrão e 2 PM para inspirar as pessoas com sua arte. Você e todos os seus aliados em alcance curto ganham +1 em testes de perícia até o fim da cena.",
+      pmCost: 2,
+    },
+    {
       id: "bardo-escolas",
       name: "Magias",
       description:
@@ -117,12 +124,62 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
     },
   ],
 
-  bucaneiro: [],
+  bucaneiro: [
+    {
+      id: "audacia",
+      name: "Audácia",
+      description:
+        "Quando faz um teste de perícia, você pode gastar 2 PM para somar seu Carisma no teste. Você não pode usar esta habilidade em testes de ataque.",
+      pmCost: 2,
+    },
+    {
+      id: "insolencia",
+      name: "Insolência",
+      description:
+        "Você soma seu Carisma na Defesa, limitado pelo seu nível. Esta habilidade exige liberdade de movimentos; você não pode usá-la se estiver de armadura pesada ou imóvel.",
+    },
+  ],
 
+  cacador: [
+    {
+      id: "marca-da-presa",
+      name: "Marca da Presa",
+      description:
+        "Você pode gastar uma ação de movimento e 1 PM para analisar uma criatura em alcance curto. Até o fim da cena, você recebe bônus no dano contra essa criatura.",
+      pmCost: 1,
+    },
+    {
+      id: "rastreador",
+      name: "Rastreador",
+      description:
+        "Você recebe +2 em Sobrevivência. Além disso, pode se mover com seu deslocamento normal enquanto rastreia sem sofrer penalidades no teste.",
+    },
+  ],
 
-  cacador: [],
+  cavaleiro: [
+    {
+      id: "codigo-de-honra",
+      name: "Código de Honra",
+      description:
+        "Você não pode atacar um oponente pelas costas, caído, desprevenido ou incapaz de lutar. Se violar o código, perde todos os seus PM e só pode recuperá-los a partir do próximo dia.",
+    },
+    {
+      id: "baluarte",
+      name: "Baluarte",
+      description:
+        "Quando sofre um ataque ou faz um teste de resistência, você pode gastar 1 PM para receber +2 na Defesa e nos testes de resistência até o início do seu próximo turno.",
+      pmCost: 1,
+    },
+  ],
 
-  cavaleiro: [],
+  clerigo: [
+    {
+      id: "clerigo-devoto-fiel",
+      name: "Devoto Fiel",
+      description:
+        "Você se torna devoto de um deus maior e recebe dois poderes concedidos a sua escolha, em vez de apenas um. Alternativa: cultuar o Panteão (sem poder concedido, só a restrição de não usar armas cortantes/perfurantes).",
+    },
+  ],
 
   druida: [
     {
@@ -134,6 +191,18 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
       choiceType: "spell-schools",
       schoolPick: 3,
       spellTraditions: ["arcana", "divina"],
+    },
+    {
+      id: "druida-devoto-fiel",
+      name: "Devoto Fiel",
+      description:
+        "Você se torna devoto de Allihanna, Megalokk ou Oceano e recebe dois poderes concedidos a sua escolha, em vez de apenas um.",
+    },
+    {
+      id: "empatia-selvagem",
+      name: "Empatia Selvagem",
+      description:
+        "Você pode se comunicar com animais por meio de linguagem corporal e vocalizações. Pode usar Adestramento para mudar atitude e pedir favores.",
     },
   ],
 
@@ -153,9 +222,37 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
       pmCost: 1,
     },
   ],
-  inventor:[],
+  inventor: [
+    {
+      id: "engenhosidade-inventor",
+      name: "Engenhosidade",
+      description:
+        "Quando faz um teste de perícia, você pode gastar 2 PM para somar sua Inteligência no teste. Você não pode usar esta habilidade em testes de ataque.",
+      pmCost: 2,
+    },
+    {
+      id: "prototipo",
+      name: "Protótipo",
+      description:
+        "Você começa o jogo com um item superior, ou com 10 itens alquímicos, com preço total de até T$ 500.",
+    },
+  ],
 
-  lutador:[],
+  lutador: [
+    {
+      id: "briga",
+      name: "Briga",
+      description:
+        "Seus ataques desarmados causam 1d6 pontos de dano e podem causar dano letal ou não letal, sem penalidades. O dano aumenta conforme você sobe de nível.",
+    },
+    {
+      id: "golpe-relampago",
+      name: "Golpe Relâmpago",
+      description:
+        "Quando usa a ação agredir para fazer um ataque desarmado, você pode gastar 1 PM para realizar um ataque desarmado adicional.",
+      pmCost: 1,
+    },
+  ],
 
   ladino: [
     {
@@ -175,15 +272,61 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
       maxSkillChoices: 2,
     },
   ],
-  nobre:[],
+  nobre: [
+    {
+      id: "autoconfianca",
+      name: "Autoconfiança",
+      description:
+        "Você soma seu Carisma na Defesa, limitado pelo seu nível. Você não pode usar esta habilidade se estiver usando armadura pesada ou escudo.",
+    },
+    {
+      id: "espolio",
+      name: "Espólio",
+      description:
+        "Você começa com um item à sua escolha com preço de até T$ 2.000.",
+    },
+    {
+      id: "orgulho",
+      name: "Orgulho",
+      description:
+        "Você pode gastar 2 PM para somar seu Carisma em um teste de perícia. Você não pode usar esta habilidade em testes de ataque ou em perícias que já recebam seu Carisma.",
+      pmCost: 2,
+    },
+  ],
 
-  paladino:[],
-  
+  paladino: [
+    {
+      id: "abençoado",
+      name: "Abençoado",
+      description:
+        "Você soma seu Carisma no seu total de pontos de mana no 1º nível. Além disso, torna-se devoto de uma divindade disponível para paladinos (ou pode ser um paladino do bem, sem Poder Concedido).",
+    },
+    {
+      id: "codigo-do-heroi",
+      name: "Código do Herói",
+      description:
+        "Você deve sempre manter sua palavra e nunca pode recusar um pedido de ajuda de alguém inocente. Nunca pode mentir, trapacear ou roubar. Se violar o código, perde todos os seus PM e só pode recuperá-los a partir do próximo dia.",
+    },
+    {
+      id: "golpe-divino",
+      name: "Golpe Divino",
+      description:
+        "Quando faz um ataque corpo a corpo, você pode gastar 2 PM para desferir um golpe destruidor: soma seu Carisma no teste de ataque e +1d8 na rolagem de dano.",
+      pmCost: 2,
+    },
+  ],
 };
 
 // ─── Acesso direto a tradição (sem escolha de escolas) ─────────
 // Conjuradores cujo acesso é a lista INTEIRA de uma tradição.
-// (Bardo/Druida NÃO entram: o acesso deles flui pelo choice de escolas.)
+//
+// SÓ Clérigo e Arcanista entram aqui, e isto NÃO é omissão: as demais
+// classes com magia acessam via outro caminho —
+//   • Bardo/Druida: escolhem 3 ESCOLAS (choice "spell-schools" em CLASS_ABILITIES),
+//     não a tradição inteira → não usam este mapa.
+//   • Paladino/Caçador/Bárbaro etc.: não têm a habilidade "Magias" de classe;
+//     magia neles vem de PODERES avulsos (Orar, Elo com a Natureza, Totem…),
+//     cada um concedendo sua própria magia. Logo, nada a listar aqui.
 export const CLASS_SPELL_TRADITIONS: Record<string, SpellTradition[]> = {
   clerigo: ["divina"],
   arcanista: ["arcana"],

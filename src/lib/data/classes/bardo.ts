@@ -32,6 +32,7 @@ export const BARDO: ClassDef = {
 
   grantsByLevel: {
     1: [
+      { type: "ability", abilityId: "inspiracao-bardo" },
       {
         type: "choice",
         choiceId: "bardo-escolas",
@@ -43,7 +44,6 @@ export const BARDO: ClassDef = {
         })),
       },
     ],
-    // Fora do escopo desta fatia: Inspiração de Bardo e demais habilidades.
   },
 
   isCaster: true,

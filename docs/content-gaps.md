@@ -32,7 +32,10 @@
 | `constants/companions.ts` | Cavalo de Guerra | `grants` (skillBonus Intimidação) | mecânico | média | bônus é decisão de design própria, não vem do livro (mantido de propósito) |
 | `constants/companions.ts` | Carroça, Bote | `price` | descritivo | baixa | preço não afeta nenhum cálculo hoje |
 | `constants/companions.ts` | Carroça, Bote | `cargoCapacity` | mecânico | **alta** | mesmo motivo das montarias |
-| `constants/origins.ts` | Capanga, Escravo, Fazendeiro, Forasteiro, Gladiador, Trabalhador | `grantedItems` (arma/ferramenta abstrata) | mecânico | média | não resolve a um `Item` real — **escopo da Tarefa 3** desta sessão, não duplicado aqui |
+| `constants/origins.ts` | Escravo | `grantedItems` ("arma simples aprimorada") | mecânico | média | **resolvido parcialmente na Tarefa 3** (Item ganhou `quality`), mas nenhuma arma "aprimorada" existe no catálogo — modelar o bônus de obra-prima exigiria inventar valor não conferido aqui |
+| `constants/origins.ts` | Fazendeiro | `grantedItems` ("ferramenta de trabalho aprimorada") | mecânico | média | mesmo motivo do Escravo, mais a ambiguidade de qual Ofício associar (perícia sem sub-especialização, ver `docs/deuses-origens-gaps-engine.md` #9) |
+| `constants/items.ts` | Traje de Sacerdote, Traje Típico, Uniforme Militar, Insígnia Militar, Avental, Panela, Joia de Família, Baralho, Três Bolas Coloridas, Kit de Fogo, Bússola, Anel de Sinete, Manto Cerimonial, Rolo de Macarrão, Martelo de Carne, Peitoral de Bronze, Armadura de Gladiador, Adereço de Gangue | `weight`, `price` | descritivo | baixa | itens citados pelas origens que o livro lista sem tabela própria; valores seguem o análogo mais próximo do catálogo e só entram na carga; `completeness:"partial"` (ver `docs/inventario-origens-pendingchoices.md`) |
+| `constants/companions.ts` | Cão Vira-Lata, Gato, Rato, Pombo, Pássaro Canoro, Esquilo | `price`, `grants` | descritivo | baixa | bichos de estimação das origens Pivete/Selvagem; sem bônus de propósito (o livro não dá) e sem preço de tabela; tag `animal_estimacao` os mantém fora das queries de parceiro/montaria; `completeness:"partial"` |
 | `classes/lutador.ts`, `cavaleiro.ts`, `ladino.ts`, `inventor.ts`, `barbaro.ts`, `clerigo.ts` | `ClassDef` (nível 1 apenas) | `grantsByLevel` | mecânico | baixa | catálogo `ClassDef.grantsByLevel` **não é lido** por `classGrants()`/`character.ts` (caminho legado `CLASS_ABILITIES` é quem alimenta o personagem de verdade hoje — ver decisão de cutover em `classes/index.ts`); `completeness:"partial"` |
 
 ## Fora desta tabela (já rastreados em docs próprios, não duplicados)
@@ -44,6 +47,10 @@
   ver `docs/itens-gaps-engine.md`.
 - Magias divinas não cadastradas — **resolvido na Tarefa 1** desta sessão
   (ver `docs/magias-gaps-engine.md` para o histórico anterior).
+- Itens abstratos em grants de origem (Capanga, Forasteiro, Gladiador,
+  Trabalhador) — **resolvidos na Tarefa 3** desta sessão via o novo grant
+  `itemChoice` (`filter` + `lib/engine/itemChoice.ts::resolveItemChoice`).
+  Escravo e Fazendeiro ficaram de fora (ver linhas acima).
 - Comentários `// TODO:` em `spells.ts:122,148` e `abilities.ts:13,28` são
   notas de **schema** (sobre o campo em si, não sobre uma entrada de dado) —
   não são pendência de conteúdo, ficam como estão.

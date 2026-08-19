@@ -9,8 +9,10 @@
 //      situacional → exposto sem somar) e soma de resistências entre fontes.
 
 import { describe, it, expect } from "vitest";
-import { deriveCharacter, derivePoC, arcanePathGrants, type DeriveInput, type ArmorPiece } from "./character";
+import { deriveCharacter, derivePoC, arcanePathGrants, collectGrants, type DeriveInput, type ArmorPiece } from "./character";
 import type { Grant } from "../../types/grants";
+import { ALL_POWERS } from "../data/powers";
+import type { CreationItemDef } from "../constants/items";
 
 function input(over: Partial<DeriveInput> = {}): DeriveInput {
   return {
@@ -195,6 +197,40 @@ describe("bônus tipado consumido na ficha (Fase 4)", () => {
   });
 });
 
+// ─── Item equipado (paper-doll) → grants → ficha ────────────────
+// Cobre a cadeia completa: CreationItemDef.grants → creationItemGrants →
+// collectGrants({ equippedCreationItems }) → deriveCharacter. Sem isso,
+// itens de vestuário/ferramentas/esotéricos cadastrados no catálogo do
+// livro (Tabardo +1 Diplomacia, Coleção de Livros +1 Religião etc.) não
+// teriam efeito mecânico algum — só a `description`.
+describe("item equipado (paper-doll) alimenta os grants finais", () => {
+  const tabardo: CreationItemDef = {
+    name: "Tabardo", category: "gear", weight: 0.5, price: "10 TO",
+    equipSlot: "body", spaces: 1,
+    description: "Concede +1 em testes de Diplomacia.",
+    grants: [{ type: "skillBonus", skill: "Diplomacia", value: 1 }],
+  };
+
+  it("grants de um item equipado chegam ao skillModifiers final", () => {
+    const semItem = deriveCharacter(input({ grants: collectGrants({}) }));
+    const comItem = deriveCharacter(input({
+      grants: collectGrants({ equippedCreationItems: [tabardo] }),
+    }));
+    expect(comItem.skillModifiers["Diplomacia"] - semItem.skillModifiers["Diplomacia"]).toBe(1);
+  });
+
+  it("item equipado sem `grants` não quebra o pipeline (grants ausente → [])", () => {
+    const semGrants: CreationItemDef = {
+      name: "Traje de Viajante", category: "armor", weight: 1, price: "10 TO",
+      defenseBonus: 0, armorPenalty: 0, equipSlot: "body",
+      description: "Sem grants.",
+    };
+    expect(() =>
+      deriveCharacter(input({ grants: collectGrants({ equippedCreationItems: [semGrants] }) }))
+    ).not.toThrow();
+  });
+});
+
 // ─── Bônus de atributo tipado consumido na ficha ────────────────
 describe("bônus de atributo tipado consumido na ficha", () => {
   it("attribute com bonusType soma no atributo final (e mesmo tipo não acumula)", () => {
@@ -307,5 +343,76 @@ describe("caminho do Arcanista — override de chave", () => {
     expect(arcanePathGrants("mago")).toContainEqual({
       type: "castingAttrOverride", scope: "arcana", attr: "int",
     });
+  });
+});
+
+// ─── P0/P1 (poderes-gaps-engine.md): escalonamento Tormenta, Carisma, swap ──
+describe("Scaled.porOutroPoderDaCategoria — escalonamento por contagem de poderes", () => {
+  it("Antenas: +1 base com 1 poder Tormenta, +2 com 3 poderes Tormenta", () => {
+    const um = deriveCharacter(input({
+      grants: [{ type: "ability", abilityId: "antenas" }],
+      powerCatalog: ALL_POWERS,
+    }));
+    const tres = deriveCharacter(input({
+      grants: [
+        { type: "ability", abilityId: "antenas" },
+        { type: "ability", abilityId: "carapaca" },
+        { type: "ability", abilityId: "anatomia-insana" },
+      ],
+      powerCatalog: ALL_POWERS,
+    }));
+    expect(tres.skillModifiers["Iniciativa"] - um.skillModifiers["Iniciativa"]).toBe(1);
+  });
+});
+
+describe("Perda de Carisma por poderes da Tormenta", () => {
+  it("3 poderes Tormenta (sem Afinidade): –2 Carisma", () => {
+    const sem = deriveCharacter(input({}));
+    const com = deriveCharacter(input({
+      grants: [
+        { type: "ability", abilityId: "antenas" },
+        { type: "ability", abilityId: "carapaca" },
+        { type: "ability", abilityId: "anatomia-insana" },
+      ],
+      powerCatalog: ALL_POWERS,
+    }));
+    expect(sem.finalAttributes.cha - com.finalAttributes.cha).toBe(2);
+    expect(com.tormentaCharismaPenalty).toBe(2);
+  });
+
+  it("Afinidade com a Tormenta isenta o primeiro poder da contagem", () => {
+    const comAfinidade = deriveCharacter(input({
+      grants: [
+        { type: "ability", abilityId: "aharadak-afinidade-com-tormenta" },
+        { type: "ability", abilityId: "antenas" },
+      ],
+    }));
+    expect(comAfinidade.tormentaCharismaPenalty).toBe(0);
+  });
+});
+
+describe("Grant 'attributeSwap'", () => {
+  it("troca o atributo de uma perícia (Acrobático: Atletismo usa Destreza)", () => {
+    const d = deriveCharacter(input({
+      baseScores: { str: 18, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, // For +4, Des 0
+      grants: [{ type: "attributeSwap", scope: { kind: "skill", skill: "Atletismo" }, from: "str", to: "dex" }],
+    }));
+    const semSwap = deriveCharacter(input({
+      baseScores: { str: 18, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    }));
+    expect(semSwap.skillModifiers["Atletismo"] - d.skillModifiers["Atletismo"]).toBe(4);
+  });
+
+  it("troca o atributo usado no cálculo de PV (Dom da Esperança: PV usa Sabedoria)", () => {
+    const d = deriveCharacter(input({
+      baseScores: { str: 10, dex: 10, con: 18, int: 10, wis: 14, cha: 10 }, // Con +4, Sab +2
+      pvClasses: [{ pvBase: 10, pvPerLevel: 2, level: 1 }],
+      grants: [{ type: "attributeSwap", scope: { kind: "pv" }, from: "con", to: "wis" }],
+    }));
+    const semSwap = deriveCharacter(input({
+      baseScores: { str: 10, dex: 10, con: 18, int: 10, wis: 14, cha: 10 },
+      pvClasses: [{ pvBase: 10, pvPerLevel: 2, level: 1 }],
+    }));
+    expect(semSwap.maxPv - d.maxPv).toBe(2); // Con+4 → Sab+2: -2 PV
   });
 });

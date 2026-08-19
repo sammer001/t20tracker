@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Sword, Shield, Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import { useCharacterStats } from "../../hooks/useCharacterStats";
 import { useDerivedCharacter, type DerivedCharacter } from "../../lib/engine/character";
@@ -13,7 +14,10 @@ import {
 } from "../../lib/constants/spells";
 import { SpellDetailPopover, SpellDetailHint } from "./SpellDetailPopover";
 import { SkillsRollPanel, type RollEntry } from "./SkillsRollPanel";
+import { FloatingRollDock } from "./FloatingRollDock";
 import { GRANTED_POWERS } from "../../lib/data/grantedPowers";
+import { ORIGIN_BY_ID } from "../../lib/constants/origins";
+import { originBenefits } from "../../lib/ui/originSummary";
 import { getDivindade } from "../../lib/data/divindades";
 import { BEM_DEVOTION_ID, PANTEAO_DEVOTION_ID } from "../../types/devotion";
 import { SaveCharacterButton } from "./SaveCharacterButton";
@@ -22,7 +26,7 @@ import { ClassAbilitiesManager } from "./ClassAbilitiesManager";
 import { ProficiencyList } from "./ProficiencyList";
 import { PendingChoicesDrawer } from "./PendingChoicesDrawer";
 import type { Grant, AttrKey } from "../../types/grants";
-import type { AttributeKey } from "../../types/index";
+import type { AttributeKey, Attributes } from "../../types/index";
 
 // ─── Tipos e utilitários locais ───────────────────────────
 
@@ -43,28 +47,49 @@ const ATTR_ABBR: Record<AttrKey, string> = {
   str: "FOR", dex: "DES", con: "CON", int: "INT", wis: "SAB", cha: "CAR",
 };
 
-function describeGrant(g: Grant, level: number): string {
+// Bônus de ataque/dano: fonte fixa (flat) ou modificador de atributo (attr).
+function bonusSourceLabel(source: { flat: number } | { attr: AttrKey }, mods: Attributes): string {
+  const n = "flat" in source ? source.flat : mods[source.attr];
+  return formatModifier(n);
+}
+
+function describeGrant(
+  g: Grant, level: number, mods: Attributes, categoryCounts: Record<string, number>
+): string {
   switch (g.type) {
-    case "defense":     return `+${resolveScaled(g.value, level)} Defesa`;
-    case "resistance":  return `+${resolveScaled(g.value, level)} resist. a ${g.damageType}`;
+    case "defense":     return `+${resolveScaled(g.value, level, categoryCounts)} Defesa`;
+    case "resistance":  return g.damageType === "geral"
+      ? `RD ${resolveScaled(g.value, level, categoryCounts)}`
+      : `+${resolveScaled(g.value, level, categoryCounts)} resist. a ${g.damageType}`;
     case "attribute":   return `${formatModifier(g.value)} ${ATTR_ABBR[g.attr]}`;
     case "skill":       return `treinado em ${g.skill}`;
-    case "pv":          return `+${g.value !== undefined ? resolveScaled(g.value, level) : g.base ?? 0} PV`;
-    case "pm":          return `+${g.value !== undefined ? resolveScaled(g.value, level) : g.base ?? 0} PM`;
+    case "pv":          return `+${g.value !== undefined ? resolveScaled(g.value, level, categoryCounts) : g.base ?? 0} PV`;
+    case "pm":          return `+${g.value !== undefined ? resolveScaled(g.value, level, categoryCounts) : g.base ?? 0} PM`;
     case "proficiency": return `proficiência: ${g.proficiencyId}`;
+    case "attackBonus": return `${bonusSourceLabel(g.source, mods)} ataque`;
+    case "damageBonus": return `${bonusSourceLabel(g.source, mods)} dano`;
     default:            return g.type;
   }
 }
 
-function describeGrants(grants: Grant[], level: number): string {
-  return grants.map((g) => describeGrant(g, level)).join(" · ");
+function describeGrants(
+  grants: Grant[], level: number, mods: Attributes, categoryCounts: Record<string, number>
+): string {
+  return grants.map((g) => describeGrant(g, level, mods, categoryCounts)).join(" · ");
 }
 
-function situationalValue(grants: Grant[], level: number): number {
+// Soma um valor representativo do bônus situacional (para descartar linhas
+// vazias). Cobre os grants que a ficha sabe descrever numericamente.
+function situationalValue(
+  grants: Grant[], level: number, mods: Attributes, categoryCounts: Record<string, number>
+): number {
   let total = 0;
   for (const g of grants) {
     if (g.type === "attribute") total += g.value;
-    else if (g.type === "defense" || g.type === "resistance") total += resolveScaled(g.value, level);
+    else if (g.type === "defense" || g.type === "resistance")
+      total += resolveScaled(g.value, level, categoryCounts);
+    else if (g.type === "attackBonus" || g.type === "damageBonus")
+      total += "flat" in g.source ? g.source.flat : mods[g.source.attr];
   }
   return total;
 }
@@ -75,6 +100,8 @@ const SITUATIONAL_LABEL: Record<string, string> = {
   "terreno-dificil": "em terreno difícil",
   flanqueando: "flanqueando",
   "alvo-indefeso": "vs. alvo indefeso",
+  "alvo-vulneravel": "vs. alvo caído/desprevenido/flanqueado/indefeso",
+  "proprio-vulneravel": "quando caído/desprevenido/flanqueado",
 };
 const TYPE_LABEL: Record<string, string> = {
   "morto-vivo": "mortos-vivos",
@@ -108,12 +135,28 @@ export function CharacterSheetView() {
   const character = useCharacterStore((s) => s.character);
   const devotion = useCharacterStore((s) => s.devotion);
   const knownSpells = useCharacterStore((s) => s.knownSpells);
+  const updateLevel = useCharacterStore((s) => s.updateLevel);
   const stats = useCharacterStats();
   const derived = useDerivedCharacter();
   const reduceMotion = useReducedMotion();
 
   const [sheetTab, setSheetTab] = useState<SheetTab>("overview");
   const [rollHistory, setRollHistory] = useState<RollEntry[]>([]);
+
+  // Hooks nunca depois de um early return (Rules of Hooks) — character/derived
+  // podem estar null por um render (ficha hidratada do banco monta antes do
+  // useEffect de hydrateFromDb rodar), então o guard fica DENTRO do useMemo,
+  // não antes dele.
+  const situationalOptions = useMemo(() => {
+    if (!character || !derived) return [];
+    return (derived.situationalBonuses ?? [])
+      .map((sb) => ({
+        when: humanizeCondition(sb.when),
+        label: describeGrants(sb.grants, character.level, derived.modifiers, derived.categoryCounts),
+        value: situationalValue(sb.grants, character.level, derived.modifiers, derived.categoryCounts),
+      }))
+      .filter((o) => o.value !== 0);
+  }, [character, derived]);
 
   if (!character || !stats) return null;
 
@@ -125,37 +168,36 @@ export function CharacterSheetView() {
     (f) => !/^Habilidade de Classe/i.test(f)
   );
 
-  const situationalOptions = useMemo(
-    () =>
-      (derived?.situationalBonuses ?? [])
-        .map((sb) => ({
-          when: humanizeCondition(sb.when),
-          label: describeGrants(sb.grants, character.level),
-          value: situationalValue(sb.grants, character.level),
-        }))
-        .filter((o) => o.value !== 0),
-    [derived, character.level]
-  );
-
   const pushRoll = (entry: RollEntry) =>
     setRollHistory((history) => [entry, ...history].slice(0, 5));
 
   return (
     <div className="min-h-screen bg-canvas text-ink font-serif">
-      <header className="border-b border-line bg-surface px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-brand tracking-wide">{character.name}</h1>
-            <p className="text-sm text-inkSoft mt-0.5">
-              {character.race.name} ·{" "}
-              {character.classes.map((c) => `${c.class.name} ${c.classLevel}`).join(" / ")} · Nível{" "}
-              {character.level}
-              {deityName && <span className="text-ink"> · {deityName}</span>}
-            </p>
+      <div className="h-1 bg-gradient-to-r from-brandDark via-brand to-brandDark" aria-hidden />
+      <header className="border-b border-line bg-surface px-6 py-5">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-3xl md:text-4xl font-bold text-brand tracking-wide truncate">
+              {character.name}
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <HeaderBadge>{character.race.name}</HeaderBadge>
+              {character.classes.map((c) => (
+                <HeaderBadge key={c.id}>
+                  {c.class.name} {c.classLevel}
+                </HeaderBadge>
+              ))}
+              {deityName && <HeaderBadge tone="deity">{deityName}</HeaderBadge>}
+            </div>
           </div>
           <div className="flex items-center gap-4">
             <SaveCharacterButton />
-            <LevelBadge level={character.level} profBonus={stats.proficiencyBonus} />
+            <LevelBadge
+              level={character.level}
+              profBonus={stats.proficiencyBonus}
+              onLevelDown={character.level > 1 ? () => updateLevel(character.level - 1) : undefined}
+              onLevelUp={character.level < 20 ? () => updateLevel(character.level + 1) : undefined}
+            />
           </div>
         </div>
       </header>
@@ -163,7 +205,12 @@ export function CharacterSheetView() {
       <main className="max-w-7xl mx-auto px-4 py-6">
         <SheetTabs active={sheetTab} onChange={setSheetTab} />
 
-        <AnimatePresence mode="wait" initial={false}>
+        {/* mode="wait" REMOVIDO de propósito: com prefers-reduced-motion, o
+            AnimatePresence "wait" só monta a nova aba após o onAnimationComplete
+            da SAÍDA da aba anterior — e sob reduced-motion esse evento não dispara
+            de forma confiável, travando a ficha na primeira aba (mesmo bug já
+            corrigido no CharacterWizard). Sem "wait", a aba nova monta na hora. */}
+        <AnimatePresence initial={false}>
           <motion.div
             key={sheetTab}
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
@@ -182,7 +229,7 @@ export function CharacterSheetView() {
               <div className="space-y-5">
                 <VitalsStrip
                   currentHp={character.currentHp}
-                  maxHp={stats.calculatedMaxHp}
+                  maxHp={derived?.maxPv ?? stats.calculatedMaxHp}
                   maxPm={stats.maxMana}
                   derived={derived}
                 />
@@ -220,7 +267,7 @@ export function CharacterSheetView() {
                         <div className="bg-surface border border-line rounded-lg p-3 space-y-1">
                           {levelFeatures.map((feat) => (
                             <p key={feat} className="text-xs text-ink flex items-start gap-2">
-                              <span className="text-brand mt-0.5">⚔</span>
+                              <Sword className="mt-0.5 h-3 w-3 shrink-0 text-brand" strokeWidth={1.5} aria-hidden />
                               {feat}
                             </p>
                           ))}
@@ -245,8 +292,15 @@ export function CharacterSheetView() {
                     <ClassAbilitiesManager />
                   </div>
                   <div>
+                    <SectionTitle>Origem</SectionTitle>
+                    <OriginBlock />
+                  </div>
+                  <div>
                     <SectionTitle>Poderes da Devoção</SectionTitle>
                     <DevotionPowersBlock />
+                    <div className="mt-3">
+                      <ObligationBlock />
+                    </div>
                   </div>
                 </div>
 
@@ -281,6 +335,79 @@ export function CharacterSheetView() {
       </main>
 
       <PendingChoicesDrawer />
+      <FloatingRollDock
+        skillModifiers={derived?.skillModifiers ?? {}}
+        situationalOptions={situationalOptions}
+        knownSpells={knownSpells}
+        derived={derived}
+        sheetIsCaster={sheetIsCaster}
+        history={rollHistory}
+        pushRoll={pushRoll}
+      />
+    </div>
+  );
+}
+
+// ─── Origem e o que ela concedeu (ficha final) ────────────
+// A origem já vive no motor como grants (itens fixos + um choice de 2
+// benefícios, + choices próprios de algumas origens). Aqui só EXIBIMOS o
+// que foi resolvido — nada é recalculado nem re-escolhido.
+
+function OriginBlock() {
+  const originId = useCharacterStore((s) => s.origin);
+  const resolvedChoices = useCharacterStore((s) => s.resolvedChoices);
+
+  const origin = originId ? ORIGIN_BY_ID[originId] : null;
+  const chosen = originBenefits(originId, resolvedChoices);
+
+  if (!origin) {
+    return <p className="text-[11px] font-sans text-inkSoft px-1">Personagem sem origem.</p>;
+  }
+
+  return (
+    <div className="space-y-2">
+      {/* Identidade: nome + itens fixos numa linha só. Sem card e sem eyebrow
+          — o SectionTitle "Origem" já emoldura o bloco. */}
+      <p className="text-[12px] font-serif font-semibold text-ink px-1">
+        {origin.name}
+        {origin.grantedItems.length > 0 && (
+          <span className="font-sans font-normal text-inkSoft">
+            {" · "}
+            {origin.grantedItems.join(", ")}
+          </span>
+        )}
+      </p>
+
+      {chosen.length === 0 ? (
+        <p className="text-[11px] font-sans text-inkSoft px-1">
+          Nenhum benefício escolhido ainda.
+        </p>
+      ) : (
+        // Mesmo vocabulário do bloco vizinho (Poderes da Devoção): card +
+        // nome em serif + descrição apagada. Nada além disso.
+        chosen.map((c, i) => (
+          <div key={`${c.title}-${i}`} className="bg-surface border border-line rounded-lg px-3 py-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-[12px] font-serif font-semibold text-ink">
+                {/* A sub-escolha completa o nome ("Herança: Adaga") — é um fato
+                    só, não um filho; inline mata um nível de aninhamento. */}
+                {c.title}
+                {c.subChoices && c.subChoices.length > 0 && (
+                  <span className="text-inkSoft">
+                    : {c.subChoices.map((s) => s.title).join(", ")}
+                  </span>
+                )}
+              </p>
+              <span className="text-[9px] font-sans text-inkSoft shrink-0">{c.tag}</span>
+            </div>
+            {c.desc && (
+              <p className="text-[10px] font-sans text-inkSoft leading-relaxed mt-0.5 whitespace-pre-line">
+                {c.desc}
+              </p>
+            )}
+          </div>
+        ))
+      )}
     </div>
   );
 }
@@ -316,6 +443,57 @@ function DevotionPowersBlock() {
           );
         })
       )}
+    </div>
+  );
+}
+
+// ─── Obrigação da Devoção (violação/recuperação) ──────────
+// Motor já tinha violateObligation/recoverObligation (zeram/liberam PM via
+// devotion.pmBlocked) sem nenhum gatilho de UI — campo morto. Este bloco
+// mostra o texto da Obrigação e os dois botões que faltavam.
+function ObligationBlock() {
+  const devotion = useCharacterStore((s) => s.devotion);
+  const violateObligation = useCharacterStore((s) => s.violateObligation);
+  const recoverObligation = useCharacterStore((s) => s.recoverObligation);
+
+  if (!devotion) return null;
+  const god = getDivindade(devotion.godId);
+  if (!god?.obrigacoes) return null;
+
+  const blocked = !!devotion.pmBlocked;
+
+  return (
+    <div className="bg-surface border border-line rounded-lg px-3 py-2.5 space-y-2">
+      <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold">
+        Obrigação
+      </p>
+      <p className="text-[11px] font-sans text-ink leading-relaxed whitespace-pre-line">
+        {god.obrigacoes}
+      </p>
+      <div className="flex items-center gap-2 pt-0.5">
+        {blocked ? (
+          <>
+            <span className="text-[10px] font-sans font-semibold text-pv">
+              PM bloqueado até o próximo dia
+            </span>
+            <button
+              type="button"
+              onClick={recoverObligation}
+              className="ml-auto text-[10px] font-sans font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border border-line text-inkSoft hover:border-brand hover:text-brand transition-colors"
+            >
+              Recuperar (novo dia)
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={violateObligation}
+            className="text-[10px] font-sans font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border border-pv/40 text-pv hover:bg-pv/10 transition-colors"
+          >
+            Violei a Obrigação
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -363,6 +541,26 @@ function SheetTabs({ active, onChange }: { active: SheetTab; onChange: (t: Sheet
 
 // ─── Utilitários de layout ────────────────────────────────
 
+function HeaderBadge({
+  children,
+  tone = "default",
+}: {
+  children: React.ReactNode;
+  tone?: "default" | "deity";
+}) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-sans font-semibold ${
+        tone === "deity"
+          ? "border-accentGold/50 bg-accentGold/10 text-ink"
+          : "border-line bg-canvas text-inkSoft"
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
     <h2 className="text-xs uppercase tracking-widest text-inkSoft font-sans font-semibold border-b border-line pb-1 mb-2">
@@ -371,12 +569,42 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-function LevelBadge({ level, profBonus }: { level: number; profBonus: number }) {
+function LevelBadge({
+  level,
+  profBonus,
+  onLevelDown,
+  onLevelUp,
+}: {
+  level: number;
+  profBonus: number;
+  onLevelDown?: () => void;
+  onLevelUp?: () => void;
+}) {
   return (
-    <div className="text-center bg-surface border border-line rounded-lg px-4 py-2">
-      <div className="text-3xl font-bold text-brand">{level}</div>
-      <div className="text-xs text-inkSoft">Nível</div>
-      <div className="text-xs text-ink mt-1">Proficiência +{profBonus}</div>
+    <div className="flex items-center gap-2 bg-surface border border-line rounded-lg px-3 py-2">
+      <button
+        type="button"
+        onClick={onLevelDown}
+        disabled={!onLevelDown}
+        aria-label="Descer de nível"
+        className="w-6 h-6 flex items-center justify-center rounded border border-line text-inkSoft hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed"
+      >
+        −
+      </button>
+      <div className="text-center px-1">
+        <div className="text-3xl font-bold text-brand leading-none">{level}</div>
+        <div className="text-xs text-inkSoft">Nível</div>
+        <div className="text-xs text-ink mt-1">Proficiência +{profBonus}</div>
+      </div>
+      <button
+        type="button"
+        onClick={onLevelUp}
+        disabled={!onLevelUp}
+        aria-label="Subir de nível"
+        className="w-6 h-6 flex items-center justify-center rounded border border-line text-inkSoft hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed"
+      >
+        +
+      </button>
     </div>
   );
 }
@@ -395,12 +623,13 @@ function AttributeCard({
   itemBonus: number;
 }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
+  const hasBreakdown = raceBonus !== 0 || itemBonus !== 0;
 
   return (
     <div
-      className="bg-surface border border-line rounded-lg p-3 text-center cursor-pointer hover:border-brand/50 transition-colors relative"
-      onClick={() => setShowBreakdown((prev) => !prev)}
-      title="Clique para ver detalhamento"
+      className="relative bg-surface border border-line rounded-lg p-3 text-center cursor-pointer hover:border-brand/50 transition-colors"
+      onClick={() => hasBreakdown && setShowBreakdown((prev) => !prev)}
+      title={hasBreakdown ? "Clique para ver detalhamento" : undefined}
     >
       <div className="text-[10px] uppercase tracking-wider text-inkSoft font-sans mb-1">
         {label}
@@ -409,13 +638,44 @@ function AttributeCard({
       <div className={`text-sm font-semibold mt-0.5 ${modifier >= 0 ? "text-ok" : "text-pv"}`}>
         {modifier >= 0 ? "+" : ""}{modifier}
       </div>
-      {showBreakdown && (raceBonus !== 0 || itemBonus !== 0) && (
-        <div className="absolute -bottom-20 left-0 right-0 z-10 bg-canvas border border-line rounded p-2 text-[10px] text-inkSoft font-sans">
-          <div>Base: {value - raceBonus - itemBonus}</div>
-          {raceBonus !== 0 && <div>Raça: +{raceBonus}</div>}
-          {itemBonus !== 0 && <div>Itens: +{itemBonus}</div>}
-        </div>
-      )}
+
+      {/* Anchored a card-height below (top-full), not a magic offset — never
+          overlaps the next grid row, same pattern as DefenseInset's tooltip. */}
+      <AnimatePresence>
+        {showBreakdown && hasBreakdown && (
+          <motion.div
+            initial={{ opacity: 0, y: 6, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 6, filter: "blur(4px)" }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="absolute z-50 top-full left-1/2 -translate-x-1/2 mt-2 w-36 pointer-events-none
+                       rounded-lg border border-line bg-surface shadow-xl shadow-ink/10 p-2.5"
+          >
+            <span
+              aria-hidden
+              className="absolute bottom-full left-1/2 -translate-x-1/2 border-[5px] border-transparent border-b-surface"
+            />
+            <div className="space-y-0.5 text-[10px] font-sans">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-inkSoft">Base</span>
+                <span className="text-ink font-semibold tabular-nums">{value - raceBonus - itemBonus}</span>
+              </div>
+              {raceBonus !== 0 && (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-inkSoft">Raça</span>
+                  <span className="text-ok font-semibold tabular-nums">+{raceBonus}</span>
+                </div>
+              )}
+              {itemBonus !== 0 && (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-inkSoft">Itens</span>
+                  <span className="text-ok font-semibold tabular-nums">+{itemBonus}</span>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -545,7 +805,7 @@ function DefenseInset({ derived }: { derived: DerivedCharacter | null }) {
       onMouseLeave={() => setHover(false)}
     >
       <div className="text-[10px] uppercase tracking-widest text-insetSoft font-sans flex items-center gap-1">
-        <span aria-hidden>🛡</span> Defesa
+        <Shield className="h-3 w-3" strokeWidth={1.5} aria-hidden /> Defesa
       </div>
       {/* Aço = insetInk (neutro claro), não carmesim/ciano. */}
       <div className="text-4xl font-bold font-serif text-insetInk leading-none mt-1 tabular-nums">
@@ -618,7 +878,7 @@ function VitalBar({
       <div className="flex items-center justify-between mb-1.5">
         <span className="text-[10px] uppercase tracking-widest text-insetSoft font-sans">
           {label}
-          {blocked && <span className="ml-1">🔒</span>}
+          {blocked && <Lock className="ml-1 inline h-2.5 w-2.5" strokeWidth={2} aria-hidden />}
         </span>
         <span className="text-sm font-serif text-insetInk tabular-nums">
           {current} <span className="text-insetSoft">/ {max}</span>

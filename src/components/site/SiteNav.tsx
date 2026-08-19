@@ -1,56 +1,52 @@
 "use client";
 
-// ============================================================
-// SITENAV — navbar do T20 Tracker (sticky, dropdowns, mobile)
-// ============================================================
-// Desktop: 3 dropdowns (hover abre, clique alterna, Escape/clique-fora
-// fecha). Mobile: hambúrguer → acordeão com as mesmas seções.
-// Sessão chega como prop (lida server-side no layout).
-
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import {
+  Sword, ScrollText, Map, Dna, Shield, BookOpen,
+  Flame, Wrench, Package, Menu, type LucideIcon,
+} from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 
-type MenuItem = { href: string; title: string; description: string; icon: string };
-type Menu = { id: string; label: string; items: MenuItem[]; bigCards?: boolean };
+type MenuItem  = { href: string; title: string; description: string; Icon: LucideIcon; badge?: string };
+type MenuGroup = { id: string; label: string; items: MenuItem[]; bigCards?: boolean };
 
-const MENUS: Menu[] = [
+const MENUS: MenuGroup[] = [
   {
     id: "jogar",
     label: "Jogar Agora",
     bigCards: true,
     items: [
-      { href: "/personagens/criar", title: "Criar Personagem", icon: "⚔️", description: "Do atributo à magia, com as regras derivando tudo." },
-      { href: "/personagens", title: "Meus Personagens", icon: "📜", description: "Sua biblioteca de fichas, salva na nuvem." },
-      { href: "/mesas", title: "Campanhas", icon: "🗺️", description: "Crie a mesa, convide o grupo, jogue em tempo real." },
+      { href: "/personagens/criar", title: "Criar Personagem", Icon: Sword,      description: "Do atributo à magia, com as regras derivando tudo." },
+      { href: "/personagens",       title: "Meus Personagens", Icon: ScrollText, description: "Sua biblioteca de fichas, salva na nuvem." },
+      { href: "/mesas",             title: "Campanhas",        Icon: Map,        description: "Crie a mesa, convide o grupo, jogue em tempo real." },
     ],
   },
   {
     id: "regras",
     label: "Regras",
     items: [
-      { href: "/regras/racas", title: "Raças", icon: "🧬", description: "As heranças de Arton, com seus bônus." },
-      { href: "/regras/classes", title: "Classes", icon: "🛡️", description: "As 14 classes do Livro Básico." },
-      { href: "/regras", title: "Regras Gerais", icon: "📖", description: "Testes, combate e magia — em construção." },
+      { href: "/regras/racas",   title: "Raças",         Icon: Dna,      description: "As heranças de Arton, com seus bônus." },
+      { href: "/regras/classes", title: "Classes",       Icon: Shield,   description: "As 14 classes do Livro Básico." },
+      { href: "/regras",         title: "Regras Gerais", Icon: BookOpen, description: "Testes, combate e magia — em construção." },
     ],
   },
   {
     id: "comunidade",
     label: "Comunidade",
     items: [
-      { href: "/forja", title: "Explorar a Forja", icon: "🔥", description: "Conteúdo criado pela comunidade." },
-      { href: "/forja/criar", title: "Forjar Conteúdo", icon: "🛠️", description: "Crie raças, classes e poderes homebrew." },
-      { href: "/forja/minha", title: "Minha Forja", icon: "📦", description: "Suas criações, num lugar só." },
+      { href: "/forja",        title: "Explorar a Forja", Icon: Flame,   description: "Conteúdo criado pela comunidade.", badge: "Em breve" },
+      { href: "/forja/criar",  title: "Forjar Conteúdo",  Icon: Wrench,  description: "Crie raças, classes e poderes homebrew.", badge: "Em breve" },
+      { href: "/forja/minha",  title: "Minha Forja",      Icon: Package, description: "Suas criações, num lugar só.", badge: "Em breve" },
     ],
   },
 ];
 
 export function SiteNav({ userEmail }: { userEmail: string | null }) {
-  const [open, setOpen] = useState<string | null>(null);   // dropdown desktop
+  const [open, setOpen]           = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
 
-  // Fecha com Escape e com clique fora.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") { setOpen(null); setMobileOpen(false); }
@@ -96,9 +92,22 @@ export function SiteNav({ userEmail }: { userEmail: string | null }) {
                       onClick={() => setOpen(null)}
                       className={`block rounded-xl border border-transparent p-3 transition-colors hover:border-line hover:bg-surface2 ${menu.bigCards ? "" : "flex items-start gap-3"}`}
                     >
-                      <span className="text-lg" aria-hidden>{item.icon}</span>
+                      {menu.bigCards ? (
+                        <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-canvas">
+                          <item.Icon className="h-4 w-4 text-brand" strokeWidth={1.5} aria-hidden />
+                        </div>
+                      ) : (
+                        <item.Icon className="mt-0.5 h-4 w-4 shrink-0 text-inkSoft" strokeWidth={1.5} aria-hidden />
+                      )}
                       <span className="block">
-                        <span className="block font-serif text-sm font-bold text-ink">{item.title}</span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="font-serif text-sm font-bold text-ink">{item.title}</span>
+                          {item.badge && (
+                            <span className="rounded-full border border-line bg-canvas px-1.5 py-0.5 font-sans text-[9px] font-semibold uppercase tracking-wide text-inkSoft">
+                              {item.badge}
+                            </span>
+                          )}
+                        </span>
                         <span className="mt-0.5 block font-sans text-[11px] leading-snug text-inkSoft">{item.description}</span>
                       </span>
                     </Link>
@@ -125,7 +134,7 @@ export function SiteNav({ userEmail }: { userEmail: string | null }) {
               {open === "user" && (
                 <div className="absolute right-0 top-full w-56 space-y-1 rounded-2xl border border-line bg-surface p-2 shadow-xl shadow-ink/10">
                   <p className="truncate px-3 py-1 font-sans text-[11px] text-inkSoft">{userEmail}</p>
-                  <Link href="/mesas" onClick={() => setOpen(null)} className="block rounded-lg px-3 py-2 font-sans text-sm text-ink hover:bg-surface2">Minhas Campanhas</Link>
+                  <Link href="/mesas"       onClick={() => setOpen(null)} className="block rounded-lg px-3 py-2 font-sans text-sm text-ink hover:bg-surface2">Minhas Campanhas</Link>
                   <Link href="/personagens" onClick={() => setOpen(null)} className="block rounded-lg px-3 py-2 font-sans text-sm text-ink hover:bg-surface2">Meus Personagens</Link>
                   <form action="/auth/signout" method="post">
                     <button type="submit" className="w-full rounded-lg px-3 py-2 text-left font-sans text-sm text-brand hover:bg-surface2">Sair</button>
@@ -146,9 +155,9 @@ export function SiteNav({ userEmail }: { userEmail: string | null }) {
           aria-label="Abrir menu"
           aria-expanded={mobileOpen}
           onClick={() => setMobileOpen((m) => !m)}
-          className="rounded-lg border border-line px-3 py-2 font-sans text-sm text-ink md:hidden"
+          className="rounded-lg border border-line p-2 text-ink md:hidden"
         >
-          ☰
+          <Menu className="h-4 w-4" strokeWidth={1.5} aria-hidden />
         </button>
       </div>
 
@@ -159,8 +168,19 @@ export function SiteNav({ userEmail }: { userEmail: string | null }) {
             <div key={menu.id} className="mb-3">
               <p className="mb-1 font-sans text-[10px] font-semibold uppercase tracking-widest text-inkSoft">{menu.label}</p>
               {menu.items.map((item) => (
-                <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className="block rounded-lg px-2 py-2 font-serif text-sm text-ink hover:bg-surface2">
-                  <span aria-hidden className="mr-2">{item.icon}</span>{item.title}
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 rounded-lg px-2 py-2 font-serif text-sm text-ink hover:bg-surface2"
+                >
+                  <item.Icon className="h-3.5 w-3.5 shrink-0 text-inkSoft" strokeWidth={1.5} aria-hidden />
+                  {item.title}
+                  {item.badge && (
+                    <span className="rounded-full border border-line px-1.5 py-0.5 font-sans text-[9px] font-semibold uppercase tracking-wide text-inkSoft">
+                      {item.badge}
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>

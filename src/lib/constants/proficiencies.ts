@@ -80,9 +80,20 @@ export function getProficiencies(ids: string[]): Proficiency[] {
 // ─── Proficiências por classe (mock, indexado pelo slug do nome) ──
 // As classes "mockadas" referenciam apenas IDs — nada de regra hardcoded.
 export const CLASS_PROFICIENCIES: Record<string, string[]> = {
+  arcanista: ["simple-weapons", "light-armor"],
+  barbaro: ["simple-weapons", "light-armor", "martial-weapons", "shields"],
+  bardo: ["simple-weapons", "light-armor", "martial-weapons"],
+  bucaneiro: ["simple-weapons", "light-armor", "martial-weapons"],
+  cacador: ["simple-weapons", "light-armor", "martial-weapons", "shields"],
+  cavaleiro: ["simple-weapons", "light-armor", "martial-weapons", "heavy-armor", "shields"],
+  clerigo: ["simple-weapons", "light-armor", "heavy-armor", "shields"],
+  druida: ["simple-weapons", "light-armor", "shields"],
   guerreiro: ["simple-weapons", "martial-weapons", "light-armor", "heavy-armor", "shields"],
-  ladino:    ["simple-weapons", "light-armor"],
-  arcanista: ["simple-weapons"],
+  inventor: ["simple-weapons", "light-armor"],
+  ladino: ["simple-weapons", "light-armor"],
+  lutador: ["simple-weapons", "light-armor"],
+  nobre: ["simple-weapons", "light-armor"],
+  paladino: ["simple-weapons", "light-armor", "martial-weapons", "heavy-armor", "shields"],
 };
 
 export function getClassProficiencyIds(className: string | undefined): string[] {
