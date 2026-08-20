@@ -11,7 +11,7 @@ const prisma = new PrismaClient();
 // Bônus fixos refletem os modificadores de atributo diretos do livro.
 // flexibleAttrCount: quantos atributos o jogador escolhe (+1 cada).
 // restrictedAttrs: atributos proibidos na escolha flexível.
-const RACES = [
+export const RACES = [
   {
     name: "Humano",
     description:
@@ -248,7 +248,7 @@ const RACES = [
 // hpPerLevel/manaPerLevel batem com o catálogo vivo (src/lib/data/classes/*.ts —
 // getClassDef) e com CLASS_ABILITIES; initialEquipment só usa nomes existentes
 // em src/lib/constants/items.ts (indexação por nome exato).
-const CLASSES = [
+export const CLASSES = [
   {
     name: "Arcanista",
     description: "O grande mestre da magia — lança feitiços arcanos através de um dos três caminhos: Bruxo, Feiticeiro ou Mago.",
@@ -438,6 +438,8 @@ async function main() {
           flexibleAttrCount: race.flexibleAttrCount,
           restrictedAttrs: race.restrictedAttrs,
           specialAbilities: race.specialAbilities,
+          supplementSource: "Livro Básico",
+          isActive: true,
         },
         create: {
           name: race.name,
@@ -476,6 +478,8 @@ async function main() {
           initialEquipment: cls.initialEquipment as string[],
           proficiencies: cls.proficiencies,
           levelFeatures: cls.levelFeatures,
+          supplementSource: "Livro Básico",
+          isActive: true,
         },
         create: {
           name: cls.name,
@@ -497,6 +501,22 @@ async function main() {
       })
     )
   );
+
+  // ── Poda: o que saiu do catálogo sai de circulação ────────
+  // O upsert sozinho só ADICIONA — linha semeada por uma versão antiga do
+  // catálogo (Mago, Monge, Patrulheiro…) ficava no banco para sempre. Desativa
+  // em vez de apagar: personagem antigo pode referenciar a linha por FK, e as
+  // queries de catálogo já filtram por isActive.
+  const [racasPodadas, classesPodadas] = await Promise.all([
+    prisma.race.updateMany({
+      where: { name: { notIn: RACES.map((r) => r.name) }, isActive: true },
+      data: { isActive: false },
+    }),
+    prisma.class.updateMany({
+      where: { name: { notIn: CLASSES.map((c) => c.name) }, isActive: true },
+      data: { isActive: false },
+    }),
+  ]);
 
   // ── Itens básicos ─────────────────────────────────────────
   await Promise.all([
@@ -568,8 +588,17 @@ async function main() {
 
   console.log("✅ Seed completo!");
   console.log(`   ${raceResults.length} raças | ${classResults.length} classes | 5 itens`);
+  if (racasPodadas.count || classesPodadas.count) {
+    console.log(
+      `   podadas: ${racasPodadas.count} raças | ${classesPodadas.count} classes (isActive=false)`
+    );
+  }
 }
 
-main()
-  .catch(console.error)
-  .finally(() => prisma.$disconnect());
+// So semeia quando executado direto (npm run db:seed). Importar o modulo — para
+// gerar SQL a partir do catalogo, ou num teste — nao pode disparar escrita.
+if (process.argv[1]?.includes("seed.ts")) {
+  main()
+    .catch(console.error)
+    .finally(() => prisma.$disconnect());
+}
