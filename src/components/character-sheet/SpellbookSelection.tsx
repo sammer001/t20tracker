@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
+import { Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import {
   SPELLS,
@@ -186,7 +187,7 @@ export function SpellbookSelection({ onConfirm }: SpellbookSelectionProps) {
                         : "bg-canvas border border-line text-inkSoft hover:border-brand/50 hover:text-ink"
                     }`}
                   >
-                    {locked ? "🔒" : c}
+                    {locked ? <Lock className="w-3.5 h-3.5" aria-hidden /> : c}
                   </button>
                 );
               })}

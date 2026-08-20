@@ -13,6 +13,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
+import { Lock } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
@@ -328,7 +329,7 @@ function SlotDropZone({
           {EQUIP_SLOT_LABEL[slot]}
         </p>
         <div className="flex-1 flex flex-col items-center justify-center text-center gap-1">
-          <span className="text-base leading-none text-inkSoft" aria-hidden>🔒</span>
+          <Lock className="w-4 h-4 text-inkSoft" strokeWidth={1.5} aria-hidden />
           <p className="text-[9px] font-sans italic text-inkSoft leading-tight px-1">
             Ocupado por
             <br />

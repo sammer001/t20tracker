@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import { useCharacterStats } from "../../hooks/useCharacterStats";
 import { useCharacterStore } from "../../store/character-store";
 import type { AttributeKey } from "../../types";
@@ -234,7 +235,7 @@ function StatCard({
     >
       <div className="text-[10px] uppercase tracking-wider text-inkSoft font-sans mb-1">
         {label}
-        {blocked && <span className="ml-1 text-pv">🔒</span>}
+        {blocked && <Lock className="inline w-3 h-3 ml-1 text-pv" aria-hidden />}
       </div>
       <div className={`text-2xl font-bold font-serif ${blocked ? "text-inkSoft" : color}`}>
         {value}

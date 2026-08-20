@@ -1,5 +1,6 @@
 "use client";
 
+import { Caravan, Dog, PawPrint, type LucideIcon } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import { EQUIP_SLOT_LABEL } from "../../lib/constants/items";
 import type { EquipSlot } from "../../lib/constants/items";
@@ -8,10 +9,13 @@ import type { EquipSlot } from "../../lib/constants/items";
 const SPECIAL_SLOTS = ["companion", "mount", "vehicle"] as const;
 type SpecialSlot = (typeof SPECIAL_SLOTS)[number];
 
-const PLACEHOLDER: Record<SpecialSlot, string> = {
-  companion: "🐾",
-  mount:     "🐴",
-  vehicle:   "🛞",
+// Ícone do slot vazio. `Caravan` é literalmente o conteúdo do slot (carroça,
+// carruagem). Para Montaria o lucide não tem cavalo — `PawPrint` fica como
+// "animal de montaria" genérico; o rótulo acima do ícone já diz qual é o slot.
+const PLACEHOLDER: Record<SpecialSlot, LucideIcon> = {
+  companion: Dog,
+  mount:     PawPrint,
+  vehicle:   Caravan,
 };
 
 // ─── Componente principal ─────────────────────────────────────────────────────
@@ -28,6 +32,7 @@ export function CompanionSlots() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {SPECIAL_SLOTS.map((slot) => {
           const item = equipped[slot as EquipSlot];
+          const Placeholder = PLACEHOLDER[slot];
           return (
             <div
               key={slot}
@@ -51,7 +56,11 @@ export function CompanionSlots() {
                   ) : null}
                 </div>
               ) : (
-                <p className="text-2xl opacity-40 mt-1">{PLACEHOLDER[slot]}</p>
+                <Placeholder
+                  className="w-6 h-6 mt-1 text-inkSoft opacity-40"
+                  strokeWidth={1.5}
+                  aria-hidden
+                />
               )}
             </div>
           );
