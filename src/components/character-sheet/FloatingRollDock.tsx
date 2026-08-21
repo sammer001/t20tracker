@@ -19,7 +19,13 @@ import { SPELLS, SCHOOL_COLORS, type SpellDef } from "../../lib/constants/spells
 import type { DerivedCharacter } from "../../lib/engine/character";
 import type { AttrKey } from "../../types/grants";
 import { rollFormula } from "../../lib/dice";
-import { damageModifiers, sumDamageModifiers } from "../../lib/engine/weaponDamage";
+import { effectiveWeaponRange } from "../../lib/engine/itemChoice";
+import {
+  attackModifiers,
+  critProfile,
+  damageModifiers,
+  sumDamageModifiers,
+} from "../../lib/engine/weaponBonuses";
 import { useCharacterStore } from "../../store/character-store";
 import type { CreationItem } from "../../lib/constants/items";
 
@@ -120,8 +126,16 @@ export function FloatingRollDock({
           filter={(name) => ATTACK_SKILLS.has(name)}
           restLabel="Acerto"
         >
-          {/* Dentro do painel: divide o campo de resultado com o teste de acerto. */}
-          <WeaponDamagePicker derived={derived} pushRoll={pushRoll} />
+          {/* Dentro do painel: divide o campo de resultado, e recebe o bônus
+              situacional ativo para o ataque por arma bater com o genérico. */}
+          {({ situational }) => (
+            <WeaponRollPicker
+              derived={derived}
+              skillModifiers={skillModifiers}
+              situational={situational}
+              pushRoll={pushRoll}
+            />
+          )}
         </SkillsRollPanel>
       </SelectionDrawer>
 
@@ -180,16 +194,23 @@ function DockButton({
   );
 }
 
-// ─── Ataque Físico: dano das armas equipadas ─────────────────────────────
-// Luta/Pontaria testam o ACERTO; aqui rola o DANO. O resultado vai para o
-// mesmo campo/histórico da perícia (pushRoll) em vez de um textinho embaixo
-// de cada arma — quem joga só quer saber "quanto deu a última rolagem".
-// Mesma altura de botão da linha de perícia: um não vale mais que o outro.
-function WeaponDamagePicker({
+// ─── Ataque Físico: as armas equipadas ───────────────────────────────────
+// Cada arma rola ACERTO (1d20 + perícia + attackBonus) e DANO (dado + Força
+// + damageBonus), nos dois botões da linha. Os dois caem no mesmo campo de
+// resultado do painel, junto com o teste genérico de Luta/Pontaria.
+//
+// O acerto por arma existe porque os bônus de poder são escopados por arma:
+// "+2 em ataques com machados" não cabe no modificador da perícia, que é o
+// mesmo para tudo.
+function WeaponRollPicker({
   derived,
+  skillModifiers,
+  situational,
   pushRoll,
 }: {
   derived: DerivedCharacter | null;
+  skillModifiers: Record<string, number>;
+  situational: number;
   pushRoll: (e: RollEntry) => void;
 }) {
   const equippedItems = useCharacterStore((s) => s.equippedItems);
@@ -197,11 +218,41 @@ function WeaponDamagePicker({
     (item): item is CreationItem => !!item?.damage
   );
 
-  function roll(item: CreationItem) {
+  // Corpo a corpo testa Luta; à distância (inclusive arremesso) testa Pontaria.
+  const skillOf = (item: CreationItem) =>
+    effectiveWeaponRange(item) === "ranged" ? "Pontaria" : "Luta";
+
+  function rollAttack(item: CreationItem) {
+    const skill = skillOf(item);
+    const modifier = skillModifiers[skill] ?? 0;
+    const mods = attackModifiers(
+      item,
+      derived?.modifiers ?? {},
+      derived?.resolved.attackBonuses ?? []
+    );
+    const extra = sumDamageModifiers(mods);
+    const { margin } = critProfile(item, derived?.resolved.critModifiers ?? []);
+    const d20 = 1 + Math.floor(Math.random() * 20);
+    // Ameaça de crítico usa a margem EFETIVA da arma (com os critModifier de
+    // poder), não um 20 fixo.
+    const nat = d20 >= margin ? "crit" : d20 === 1 ? "fail" : null;
+    pushRoll({
+      kind: "d20",
+      id: rollId(item.name),
+      label: `${item.name} · ${skill}`,
+      d20,
+      modifier: modifier + extra,
+      situational,
+      total: d20 + modifier + extra + situational,
+      nat,
+    });
+  }
+
+  function rollDamage(item: CreationItem) {
     const [dicePart, ...typeParts] = item.damage!.split(" ");
     const detail = typeParts.join(" ") || "dano";
     // Força (corpo a corpo/arremesso) + damageBonus de poder — ver
-    // engine/weaponDamage.ts. Vale por rolagem, não por metade da notação.
+    // engine/weaponBonuses.ts. Vale por rolagem, não por metade da notação.
     const mods = damageModifiers(
       item,
       derived?.modifiers ?? {},
@@ -231,7 +282,7 @@ function WeaponDamagePicker({
   return (
     <div>
       <h3 className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
-        Dano da arma equipada
+        Armas equipadas
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
         {weapons.map((item) => {
@@ -242,24 +293,58 @@ function WeaponDamagePicker({
           );
           const extra = sumDamageModifiers(mods);
           const dado = item.damage!.split(" ")[0];
+          const skill = skillOf(item);
+          const atkMods = attackModifiers(
+            item,
+            derived?.modifiers ?? {},
+            derived?.resolved.attackBonuses ?? []
+          );
+          const atk = (skillModifiers[skill] ?? 0) + sumDamageModifiers(atkMods) + situational;
+          const { margin, multiplier } = critProfile(
+            item,
+            derived?.resolved.critModifiers ?? []
+          );
           return (
             <div
               key={item.instanceId}
-              className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-1.5"
+              className="rounded-lg border border-line bg-surface px-3 py-1.5"
             >
-              <span className="text-[12px] font-sans text-ink truncate min-w-0">{item.name}</span>
-              <button
-                type="button"
-                onClick={() => roll(item)}
-                aria-label={`Rolar dano de ${item.name}`}
-                title={`Rolar ${item.damage}${
-                  mods.length ? ` ${mods.map((m) => `${fmtMod(m.value)} ${m.label}`).join(" ")}` : ""
-                } (dado crítico não incluso)`}
-                className="inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-pmInk/40 bg-pmInk/5 px-2.5 font-sans text-[11px] font-semibold text-pmInk transition-colors hover:bg-pmInk hover:text-surface motion-safe:active:scale-95"
-              >
-                {dado}
-                {extra !== 0 ? fmtMod(extra) : ""}
-              </button>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-sans text-ink truncate min-w-0">{item.name}</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => rollAttack(item)}
+                    aria-label={`Rolar ataque com ${item.name} (${skill})`}
+                    title={`1d20 ${fmtMod(atk)} — ${skill}${
+                      atkMods.length
+                        ? `, inclui ${atkMods.map((m) => `${fmtMod(m.value)} ${m.label}`).join(" ")}`
+                        : ""
+                    }. Ameaça a partir de ${margin}`}
+                    className="inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-brand/40 bg-brand/5 px-2.5 font-sans text-[11px] font-semibold text-brand transition-colors hover:bg-brand hover:text-surface motion-safe:active:scale-95"
+                  >
+                    {fmtMod(atk)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => rollDamage(item)}
+                    aria-label={`Rolar dano de ${item.name}`}
+                    title={`Rolar ${item.damage}${
+                      mods.length
+                        ? ` ${mods.map((m) => `${fmtMod(m.value)} ${m.label}`).join(" ")}`
+                        : ""
+                    } (dado crítico não incluso)`}
+                    className="inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-pmInk/40 bg-pmInk/5 px-2.5 font-sans text-[11px] font-semibold text-pmInk transition-colors hover:bg-pmInk hover:text-surface motion-safe:active:scale-95"
+                  >
+                    {dado}
+                    {extra !== 0 ? fmtMod(extra) : ""}
+                  </button>
+                </div>
+              </div>
+              {/* Mesmo formato do resto da ficha (formatCritProfile): margem/×mult. */}
+              <p className="mt-0.5 text-[9px] font-sans text-inkSoft">
+                {skill} · crítico {margin}/×{multiplier}
+              </p>
             </div>
           );
         })}

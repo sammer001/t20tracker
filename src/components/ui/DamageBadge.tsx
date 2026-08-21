@@ -9,8 +9,13 @@ function critDamage(damage: string, mult: number): string {
 
 export function DamageBadge({
   item,
+  crit,
 }: {
   item: { damage?: string; critMargin?: number; critMultiplier?: number };
+  // Perfil de crítico já resolvido (item + critModifier de poder). Sem ele o
+  // badge cai no perfil cru do item — é o caso da criação, onde ainda não há
+  // poder nenhum. Ver engine/weaponBonuses.ts::critProfile.
+  crit?: { margin: number; multiplier: number };
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -33,8 +38,8 @@ export function DamageBadge({
 
   if (!item.damage) return null;
 
-  const margin = item.critMargin ?? 20;
-  const mult = item.critMultiplier ?? 2;
+  const margin = crit?.margin ?? item.critMargin ?? 20;
+  const mult = crit?.multiplier ?? item.critMultiplier ?? 2;
   const diceOnly = item.damage.split(" ")[0];
 
   return (

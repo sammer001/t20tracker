@@ -20,6 +20,7 @@ import { useDerivedCharacter } from "../../lib/engine/character";
 import { CATEGORY_LABEL, EQUIP_SLOT_LABEL, TIER_META } from "../../lib/constants/items";
 import { DamageBadge } from "../ui/DamageBadge";
 import { CompanionSlots } from "../inventory/CompanionSlots";
+import { critProfile } from "../../lib/engine/weaponBonuses";
 import type {
   CreationItem,
   EquipSlot,
@@ -453,6 +454,10 @@ function GripToggle({
 // ─── Item equipado no slot (draggable para desacolhoar) ───────
 
 function SlottedItemCard({ item }: { item: CreationItem }) {
+  // Perfil de crítico com os critModifier de poder aplicados — o badge mostrava
+  // só o valor cru do item, divergindo da margem que a rolagem de ataque usa.
+  const derived = useDerivedCharacter();
+  const crit = critProfile(item, derived?.resolved.critModifiers ?? []);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: item.instanceId,
   });
@@ -481,7 +486,7 @@ function SlottedItemCard({ item }: { item: CreationItem }) {
         // e <div> dentro de <p> é HTML inválido — o parser fecha o <p> sozinho
         // e a hidratação do React quebra.
         <div className="text-[9px] font-sans text-inkSoft mt-0.5 flex items-center gap-1">
-          <DamageBadge item={item} />
+          <DamageBadge item={item} crit={crit} />
           {item.damage.replace(/^\S+\s*/, "")}
         </div>
       )}
@@ -559,6 +564,8 @@ function BackpackItemCard({
   };
 
   const canEquip = item.equipSlot !== "none";
+  const derived = useDerivedCharacter();
+  const crit = critProfile(item, derived?.resolved.critModifiers ?? []);
 
   return (
     <div
@@ -589,7 +596,7 @@ function BackpackItemCard({
                 <span className={TIER_META[item.tier].text}> · {TIER_META[item.tier].label}</span>
               )}
             </span>
-            {item.damage && <DamageBadge item={item} />}
+            {item.damage && <DamageBadge item={item} crit={crit} />}
           </div>
           <TraitBadges traits={item.traits} />
         </div>

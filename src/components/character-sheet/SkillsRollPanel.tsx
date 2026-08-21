@@ -92,9 +92,11 @@ export function SkillsRollPanel({
   // Rótulo da seção das perícias filtradas — no drawer de ataque o que está
   // ali é o teste de acerto, não "perícias" no sentido geral.
   restLabel?: string;
-  // Conteúdo extra DENTRO do painel (ex.: dano da arma no drawer de ataque),
-  // para que ele compartilhe o mesmo campo de resultado lá de cima.
-  children?: React.ReactNode;
+  // Conteúdo extra DENTRO do painel (ex.: as armas no drawer de ataque), para
+  // compartilhar o campo de resultado lá de cima. Recebe o bônus situacional
+  // ativo: sem isso o ataque com arma ignoraria os chips que o teste genérico
+  // de Luta/Pontaria soma, e as duas rolagens discordariam.
+  children?: (ctx: { situational: number }) => React.ReactNode;
 }) {
   const reduce = useReducedMotion();
   const [activeSit, setActiveSit] = useState<Set<number>>(new Set());
@@ -203,7 +205,7 @@ export function SkillsRollPanel({
         </div>
       )}
 
-      {children}
+      {children?.({ situational: sitSum })}
     </div>
   );
 }
@@ -226,7 +228,14 @@ function ResultCard({ latest, reduce }: { latest: RollEntry | null; reduce: bool
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-serif font-bold text-ink truncate">{latest.label}</span>
-              {latest.kind === "d20" && latest.nat === "crit" && <Badge tone="crit">20 natural!</Badge>}
+              {/* Ataque com margem alargada (Katana Ancestral, Adaga…) crita
+                  abaixo de 20 — o rótulo mostra o dado real, senão um 19 que
+                  ameaçou apareceria como "20 natural". */}
+              {latest.kind === "d20" && latest.nat === "crit" && (
+                <Badge tone="crit">
+                  {latest.d20 === 20 ? "20 natural!" : `${latest.d20} — ameaça!`}
+                </Badge>
+              )}
               {latest.kind === "d20" && latest.nat === "fail" && <Badge tone="fail">1 natural</Badge>}
               {latest.kind === "dano" && (
                 <span className="text-[9px] font-sans font-bold uppercase tracking-wider text-pmInk shrink-0">

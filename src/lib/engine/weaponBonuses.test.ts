@@ -1,13 +1,19 @@
 // ============================================================
-// TESTES — modificadores de dano de arma
+// TESTES — bônus de arma (ataque, dano e crítico)
 // ============================================================
 // A rolagem de dano somava só a notação da arma: um Bárbaro FOR +4 com Machado
 // Grande rolava 1d12 cru. Estes testes fixam a regra de T20 (corpo a corpo e
-// arremesso somam Força; arco e besta não somam nada) e o escopo dos
-// damageBonus de poder por weaponGroup.
+// arremesso somam Força; arco e besta não somam nada), o escopo dos grants por
+// weaponGroup, e o perfil de crítico com os critModifier aplicados.
 
 import { describe, it, expect } from "vitest";
-import { addsStrengthToDamage, damageModifiers, sumDamageModifiers } from "./weaponDamage";
+import {
+  addsStrengthToDamage,
+  attackModifiers,
+  critProfile,
+  damageModifiers,
+  sumDamageModifiers,
+} from "./weaponBonuses";
 import { CREATION_ITEMS } from "../constants/items";
 
 const arma = (nome: string) => {
@@ -83,5 +89,68 @@ describe("damageModifiers", () => {
     ]);
     expect(sumDamageModifiers(mods)).toBe(6);
     expect(mods.map((m) => m.label)).toEqual(["For", "poder"]);
+  });
+});
+
+describe("attackModifiers", () => {
+  // Ataque nao tem regra base: o atributo ja vem pela pericia (Luta/Pontaria).
+  // Forca NAO pode vazar para ca, senao o teste de acerto conta duas vezes.
+  it("nao soma Forca sozinho — so os grants", () => {
+    expect(attackModifiers(arma("Machado Grande"), MODS)).toEqual([]);
+  });
+
+  it("soma o attackBonus escopado no grupo da arma", () => {
+    const mods = attackModifiers(arma("Machado Grande"), MODS, [
+      { source: { flat: 2 }, weaponGroup: "axes-and-hammers" },
+    ]);
+    expect(mods).toEqual([{ label: "poder", value: 2 }]);
+  });
+
+  it("ignora attackBonus de grupo que a arma nao tem", () => {
+    const mods = attackModifiers(arma("Espada Longa"), MODS, [
+      { source: { flat: 2 }, weaponGroup: "axes-and-hammers" },
+    ]);
+    expect(mods).toEqual([]);
+  });
+});
+
+describe("critProfile", () => {
+  it("sem grants, devolve o perfil do proprio item", () => {
+    expect(critProfile(arma("Katana"))).toEqual({ margin: 19, multiplier: 2 });
+    expect(critProfile(arma("Maça"))).toEqual({ margin: 20, multiplier: 2 });
+    // Perfil de fogo: margem 19 E multiplicador 3, os dois vindos do item.
+    expect(critProfile(arma("Pistola"))).toEqual({ margin: 19, multiplier: 3 });
+  });
+
+  // "margem de ameaca aumenta em +1" ALARGA a faixa: o numero cai.
+  it("rangeBonus alarga a margem (19 -> 18), nao aumenta o numero", () => {
+    const p = critProfile(arma("Katana"), [{ rangeBonus: 1, weaponGroup: "katana" }]);
+    expect(p.margin).toBe(18);
+    expect(p.multiplier).toBe(2);
+  });
+
+  it("multiplierBonus soma no multiplicador", () => {
+    const p = critProfile(arma("Azagaia"), [
+      { multiplierBonus: 1, weaponGroup: "azagaias-lancas-tridentes" },
+    ]);
+    expect(p.multiplier).toBe(3);
+  });
+
+  it("ignora critModifier de outro grupo", () => {
+    const p = critProfile(arma("Maça"), [{ rangeBonus: 1, weaponGroup: "katana" }]);
+    expect(p).toEqual({ margin: 20, multiplier: 2 });
+  });
+
+  it("acumula varios grants na mesma arma", () => {
+    const p = critProfile(arma("Machadinha"), [
+      { rangeBonus: 1 },
+      { rangeBonus: 1, weaponGroup: "axes-and-hammers" },
+      { multiplierBonus: 1 },
+    ]);
+    expect(p).toEqual({ margin: 18, multiplier: 4 });
+  });
+
+  it("a margem nunca desce de 2 — um 1 natural sempre falha", () => {
+    expect(critProfile(arma("Katana"), [{ rangeBonus: 30 }]).margin).toBe(2);
   });
 });

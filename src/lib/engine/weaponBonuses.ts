@@ -1,15 +1,16 @@
 // ============================================================
-// MODIFICADORES DE DANO DE ARMA — resolvedor puro
+// BÔNUS DE ARMA — resolvedor puro (ataque, dano e crítico)
 // ============================================================
-// Até aqui a rolagem de dano somava só o que estava escrito na notação da arma
-// ("2d8+2" → +2). Faltavam duas coisas:
+// O motor de grants coletava `attackBonuses`, `damageBonuses` e `critModifiers`
+// e ninguém os resolvia numa rolagem: o poder aparecia na ficha como texto e a
+// rolagem ignorava. Aqui eles viram número, escopados por `weaponGroup`.
 //
-//   1. a regra base de T20 — dano corpo a corpo e de arremesso soma o
-//      modificador de Força (arco e besta não somam atributo nenhum);
-//   2. os `damageBonus` vindos de poderes, que o motor de grants já coletava
-//      em `ResolvedGrants.damageBonuses` mas ninguém resolvia numa rolagem.
+// Além dos grants, o dano carrega a regra base de T20 — corpo a corpo e
+// arremesso somam Força; arco e besta não somam atributo nenhum. Ataque não
+// tem regra base própria: o teste é a perícia (Luta/Pontaria), que já traz o
+// atributo pelo motor de perícias.
 //
-// Puro: recebe a arma, os modificadores finais e os bônus coletados, devolve
+// Puro: recebe a arma, os modificadores finais e os grants coletados, devolve
 // as parcelas. Quem rola soma; quem exibe mostra a conta.
 
 import type { AttrKey, BonusSource } from "../../types/grants";
@@ -17,13 +18,20 @@ import type { CreationItemDef } from "../constants/items";
 import { ATTR_ABBR } from "../constants/skills";
 import { effectiveWeaponRange } from "./itemChoice";
 
+// Uma parcela somada à rolagem, já rotulada para aparecer na conta.
 export interface DamageModifier {
-  label: string; // "FOR", "SAB", "poder"
+  label: string; // "For", "Sab", "poder"
   value: number;
 }
 
 export interface DamageBonusGrant {
   source: BonusSource;
+  weaponGroup?: string;
+}
+
+export interface CritModifierGrant {
+  rangeBonus?: number;      // "margem de ameaça +1" → o NÚMERO diminui (20 → 19)
+  multiplierBonus?: number; // "multiplicador +1" → ×2 → ×3
   weaponGroup?: string;
 }
 
@@ -75,6 +83,27 @@ function bonusApplies(bonus: DamageBonusGrant, item: CreationItemDef): boolean {
   return !bonus.weaponGroup || weaponInGroup(item, bonus.weaponGroup);
 }
 
+// Resolve a lista de grants em parcelas. Ataque e dano usam grants de mesmo
+// formato ({ source, weaponGroup }), então a resolução é uma só.
+function bonusParts(
+  item: CreationItemDef,
+  modifiers: Partial<Record<AttrKey, number>>,
+  bonuses: DamageBonusGrant[]
+): DamageModifier[] {
+  const out: DamageModifier[] = [];
+  for (const bonus of bonuses) {
+    if (!bonusApplies(bonus, item)) continue;
+    const value =
+      "flat" in bonus.source ? bonus.source.flat : modifiers[bonus.source.attr] ?? 0;
+    if (value === 0) continue;
+    out.push({
+      label: "flat" in bonus.source ? "poder" : ATTR_ABBR[bonus.source.attr],
+      value,
+    });
+  }
+  return out;
+}
+
 export function damageModifiers(
   item: CreationItemDef,
   modifiers: Partial<Record<AttrKey, number>>,
@@ -86,21 +115,41 @@ export function damageModifiers(
     const forca = modifiers.str ?? 0;
     if (forca !== 0) out.push({ label: ATTR_ABBR.str, value: forca });
   }
-
-  for (const bonus of bonuses) {
-    if (!bonusApplies(bonus, item)) continue;
-    const value =
-      "flat" in bonus.source ? bonus.source.flat : modifiers[bonus.source.attr] ?? 0;
-    if (value === 0) continue;
-    out.push({
-      label: "flat" in bonus.source ? "poder" : ATTR_ABBR[bonus.source.attr],
-      value,
-    });
-  }
+  out.push(...bonusParts(item, modifiers, bonuses));
 
   return out;
 }
 
+// Ataque não tem regra base própria aqui: o teste é a perícia (Luta/Pontaria),
+// que o motor de perícias já resolve com o atributo. Sobram os grants.
+export function attackModifiers(
+  item: CreationItemDef,
+  modifiers: Partial<Record<AttrKey, number>>,
+  bonuses: DamageBonusGrant[] = []
+): DamageModifier[] {
+  return bonusParts(item, modifiers, bonuses);
+}
+
 export function sumDamageModifiers(mods: DamageModifier[]): number {
   return mods.reduce((total, m) => total + m.value, 0);
+}
+
+// ─── Perfil de crítico com os grants aplicados ────────────────
+// A arma traz a margem/multiplicador base; os `critModifier` de poder mexem
+// nos dois. Atenção ao sinal: "margem de ameaça aumenta em +1" alarga a faixa,
+// ou seja, o NÚMERO cai (20 → 19). O piso é 2 — um 1 natural nunca ameaça.
+export function critProfile(
+  item: CreationItemDef,
+  mods: CritModifierGrant[] = []
+): { margin: number; multiplier: number } {
+  let margin = item.critMargin ?? 20;
+  let multiplier = item.critMultiplier ?? 2;
+
+  for (const m of mods) {
+    if (m.weaponGroup && !weaponInGroup(item, m.weaponGroup)) continue;
+    margin -= m.rangeBonus ?? 0;
+    multiplier += m.multiplierBonus ?? 0;
+  }
+
+  return { margin: Math.max(2, margin), multiplier };
 }

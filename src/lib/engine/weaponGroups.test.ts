@@ -8,7 +8,7 @@
 // (unarmed/natural, que não são itens) ficam declaradas aqui.
 
 import { describe, it, expect } from "vitest";
-import { weaponInGroup } from "./weaponDamage";
+import { weaponInGroup } from "./weaponBonuses";
 import { CREATION_ITEMS } from "../constants/items";
 import type { CreationItemDef } from "../constants/items";
 import { ALL_POWERS } from "../data/powers";
