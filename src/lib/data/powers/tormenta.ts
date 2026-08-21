@@ -108,8 +108,11 @@ export const TORMENTA_POWERS: Power[] = [
       "Você recebe uma arma natural de mordida (dano 1d4, crítico x2, corte). Uma vez por rodada, ao usar a ação agredir com outra arma, pode gastar 1 PM para um ataque corpo a corpo extra com a mordida.",
     category: "tormenta",
     prerequisites: [],
-    // ponytail: arma natural + ataque extra ativo — sem grant type de arma natural; flag.
-    grants: [{ type: "ability", abilityId: "dentes-afiados" }],
+    // ponytail: o ataque extra por 1 PM continua sem grant type — fica na flag.
+    grants: [
+      { type: "naturalWeapon", name: "Mordida", damage: "1d4 cort", critMultiplier: 2 },
+      { type: "ability", abilityId: "dentes-afiados" },
+    ],
   },
   {
     id: "desprezar-a-realidade",
@@ -189,7 +192,12 @@ export const TORMENTA_POWERS: Power[] = [
       "Você possui duas armas naturais de patas insetoides (dano 1d4, crítico x2, corte). Uma vez por rodada, ao agredir com outra arma, pode gastar 2 PM para um ataque extra com cada pata. Com Ambidestria/Estilo de Duas Armas, pode empunhar armas leves nas patas (ainda 2 PM, –2 em todos os ataques).",
     category: "tormenta",
     prerequisites: [{ type: "categoryCount", category: "tormenta", min: 4 }],
-    grants: [{ type: "ability", abilityId: "membros-extras" }],
+    // Duas patas, mas uma entrada só: o ataque extra com cada uma custa PM e
+    // não tem grant type — quem rola escolhe quantas vezes clicar.
+    grants: [
+      { type: "naturalWeapon", name: "Patas Insetoides", damage: "1d4 cort", critMultiplier: 2 },
+      { type: "ability", abilityId: "membros-extras" },
+    ],
   },
   {
     id: "mente-aberrante",

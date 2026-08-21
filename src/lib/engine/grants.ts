@@ -71,6 +71,10 @@ export interface ResolvedGrants {
   // resolvedor de rolagem de ataque/manobra ainda).
   critModifiers: { rangeBonus?: number; multiplierBonus?: number; weaponGroup?: string }[];
   maneuverBonuses: { maneuver: "derrubar" | "desarmar" | "quebrar"; value: number }[];
+  // Dados de dano desarmado declarados por poderes; o maior vence (weaponBonuses).
+  unarmedDamageDice: string[];
+  // Armas naturais concedidas (mordida, patas). Viram alvo de rolagem no dock.
+  naturalWeapons: { name: string; damage: string; critMargin?: number; critMultiplier?: number }[];
   // Trocas de atributo aplicadas pelo pipeline (character.ts) a perícia/PV
   // específicos — ver Grant 'attributeSwap'.
   attributeSwaps: { scope: { kind: "skill"; skill: string } | { kind: "pv" }; from: AttrKey; to: AttrKey }[];
@@ -145,6 +149,8 @@ function emptyResolved(): ResolvedGrants {
     damageBonuses: [],
     critModifiers: [],
     maneuverBonuses: [],
+    unarmedDamageDice: [],
+    naturalWeapons: [],
     attributeSwaps: [],
     conditionals: [],
     pendingChoices: [],
@@ -479,6 +485,17 @@ export function resolveGrants(
           weaponGroup: g.weaponGroup,
         });
         break;
+      case "unarmedDamage":
+        out.unarmedDamageDice.push(g.dice);
+        break;
+      case "naturalWeapon":
+        out.naturalWeapons.push({
+          name: g.name,
+          damage: g.damage,
+          critMargin: g.critMargin,
+          critMultiplier: g.critMultiplier,
+        });
+        break;
       case "maneuverBonus":
         out.maneuverBonuses.push({ maneuver: g.maneuver, value: g.value });
         break;
@@ -558,6 +575,8 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     out.damageBonuses.push(...p.damageBonuses);
     out.critModifiers.push(...p.critModifiers);
     out.maneuverBonuses.push(...p.maneuverBonuses);
+    out.unarmedDamageDice.push(...p.unarmedDamageDice);
+    out.naturalWeapons.push(...p.naturalWeapons);
     out.attributeSwaps.push(...p.attributeSwaps);
     out.conditionals.push(...p.conditionals);
     out.pendingChoices.push(...p.pendingChoices);

@@ -25,7 +25,9 @@ import {
   critProfile,
   damageModifiers,
   maneuverModifier,
+  naturalWeaponItems,
   sumDamageModifiers,
+  unarmedWeapon,
   type Maneuver,
 } from "../../lib/engine/weaponBonuses";
 import { useCharacterStore } from "../../store/character-store";
@@ -224,9 +226,14 @@ function WeaponRollPicker({
   pushRoll: (e: RollEntry) => void;
 }) {
   const equippedItems = useCharacterStore((s) => s.equippedItems);
-  const weapons = Object.values(equippedItems).filter(
-    (item): item is CreationItem => !!item?.damage
-  );
+  // Punho e armas naturais entram junto das equipadas: não são item de
+  // catálogo, mas rolam igual. É o que faz os grants de grupo "unarmed"
+  // (Lutador) e "natural" (Druida, poderes da Tormenta) terem onde casar.
+  const weapons: CreationItem[] = [
+    ...Object.values(equippedItems).filter((item): item is CreationItem => !!item?.damage),
+    unarmedWeapon(derived?.resolved.unarmedDamageDice ?? []),
+    ...naturalWeaponItems(derived?.resolved.naturalWeapons ?? []),
+  ];
 
   // Corpo a corpo testa Luta; à distância (inclusive arremesso) testa Pontaria.
   const skillOf = (item: CreationItem) =>
@@ -287,12 +294,11 @@ function WeaponRollPicker({
     }
   }
 
-  if (weapons.length === 0) return null;
-
+  // Sem early-return: o punho está sempre na lista, então nunca fica vazia.
   return (
     <div>
       <h3 className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
-        Armas equipadas
+        Armas
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
         {weapons.map((item) => {

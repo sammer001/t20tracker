@@ -181,6 +181,12 @@ export type Grant =
   // Aprimorado). T20 não tem perícia própria de manobra — usa Luta/Atletismo
   // opostos — por isso não cabe em skillBonus.
   | { type: "maneuverBonus"; maneuver: "derrubar" | "desarmar" | "quebrar"; value: number }
+  // Sobrescreve o dado do ataque desarmado (Estilo Desarmado, Briga do
+  // Lutador). Vence o maior dado entre os grants — ver weaponBonuses.ts.
+  | { type: "unarmedDamage"; dice: string }
+  // Arma natural concedida por poder/raça (mordida, patas, chifre). Não é item
+  // de catálogo: não se compra nem se equipa, mas rola ataque e dano como arma.
+  | { type: "naturalWeapon"; name: string; damage: string; critMargin?: number; critMultiplier?: number }
   // Troca o atributo usado em um cálculo específico (perícia ou PV). scope
   // fecha o conjunto de casos hoje computados pelo pipeline (character.ts);
   // ataque/dano ainda não têm resolvedor de rolagem para trocar (ver docs).

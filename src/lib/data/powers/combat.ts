@@ -280,8 +280,10 @@ export const COMBAT_POWERS: Power[] = [
       "Seus ataques desarmados causam 1d6 pontos de dano e podem causar dano letal ou não letal, sem penalidades.",
     category: "combat",
     prerequisites: [{ type: "skill", skillId: "Luta" }],
-    // ponytail: sobrescrever o dado de dano desarmado — sem grant type; flag.
-    grants: [{ type: "ability", abilityId: "estilo-desarmado" }],
+    grants: [
+      { type: "unarmedDamage", dice: "1d6" },
+      { type: "ability", abilityId: "estilo-desarmado" },
+    ],
   },
   {
     id: "fanatico",

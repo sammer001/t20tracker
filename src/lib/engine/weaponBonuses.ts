@@ -134,6 +134,74 @@ export function sumDamageModifiers(mods: DamageModifier[]): number {
   return mods.reduce((total, m) => total + m.value, 0);
 }
 
+// ─── Armas que não são item de catálogo ───────────────────────
+// Punho e arma natural não se compram nem se equipam, mas rolam ataque e dano
+// como qualquer arma. Sintetizá-las como CreationItem deixa o dock, os
+// resolvedores de bônus e o weaponInGroup funcionarem sem caso especial.
+
+// Base de T20 para um ataque desarmado sem nenhum poder. Poderes que melhoram
+// o golpe (Estilo Desarmado, Briga do Lutador) declaram `unarmedDamage`.
+export const BASE_UNARMED_DICE = "1d3";
+
+// Maior dado entre os declarados: mais faces vence; empate, mais dados.
+// (Estilo Desarmado 1d6 supera a base 1d3.)
+export function bestDice(dice: string[]): string {
+  return dice.reduce((melhor, atual) => {
+    const p = (d: string) => {
+      const m = d.match(/^(\d*)d(\d+)/i);
+      return m ? { count: m[1] ? Number(m[1]) : 1, sides: Number(m[2]) } : { count: 0, sides: 0 };
+    };
+    const a = p(atual);
+    const b = p(melhor);
+    if (a.sides !== b.sides) return a.sides > b.sides ? atual : melhor;
+    return a.count > b.count ? atual : melhor;
+  }, BASE_UNARMED_DICE);
+}
+
+function pseudoWeapon(
+  name: string,
+  damage: string,
+  groups: string[],
+  extra: Partial<CreationItemDef> = {}
+): CreationItemDef & { instanceId: string } {
+  return {
+    name,
+    category: "weapon",
+    weight: 0,
+    price: "—",
+    equipSlot: "none",
+    damage,
+    groups,
+    spaces: 0,
+    description: "",
+    ...extra,
+    instanceId: `virtual-${name}`,
+  };
+}
+
+// `melee` para somar Força (regra base de dano), `unarmed` para casar os
+// grants do Lutador.
+export function unarmedWeapon(declaredDice: string[] = []) {
+  return pseudoWeapon(
+    "Desarmado",
+    `${bestDice(declaredDice)} impacto`,
+    ["melee", "unarmed"],
+    { description: "Soco, chute, joelhada. Sempre disponível." }
+  );
+}
+
+export function naturalWeaponItems(
+  naturals: { name: string; damage: string; critMargin?: number; critMultiplier?: number }[] = []
+) {
+  return naturals.map((n) =>
+    pseudoWeapon(n.name, n.damage, ["melee", "natural"], {
+      critMargin: n.critMargin,
+      critMultiplier: n.critMultiplier,
+      description: "Arma natural concedida por poder.",
+    })
+  );
+}
+
 // ─── Manobras de combate ──────────────────────────────────────
 // Derrubar/desarmar/quebrar são TESTES DE ATAQUE em T20 ("+2 em testes de
 // ataque para derrubar"), então a rolagem é a mesma do acerto — Luta mais o
