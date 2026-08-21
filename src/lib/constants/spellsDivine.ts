@@ -64,6 +64,7 @@ export const SPELLS_DIVINE = [
     target: "Você",
     duration: "Cena",
     cost: 1,
+    damage: { dice: "2d6", type: "variável (tipo da arma)" },
     enhancements: [
       { custoPm: 1, descricao: "Além do normal, a arma o protege. Você recebe +1 na Defesa." },
       { custoPm: 2, descricao: "Aumenta o bônus na Defesa em +1." },
@@ -227,6 +228,7 @@ export const SPELLS_DIVINE = [
     target: "1 criatura",
     duration: "Instantânea",
     cost: 1,
+    damage: { dice: "2d8+2", type: "cura" },
     enhancements: [
       { custoPm: 1, descricao: "Aumenta a cura em +1d8+1." },
       { custoPm: 2, descricao: "Também remove uma condição de fadiga do alvo." },
@@ -249,6 +251,7 @@ export const SPELLS_DIVINE = [
     duration: "Instantânea",
     save: { skill: "Fortitude", effect: "parcial (reduz o dano à metade e evita o atordoamento); Reflexos anula quando o alvo é um objeto ou construto (dano dobrado, ignora RD)" },
     cost: 1,
+    damage: { dice: "1d8+2", type: "impacto" },
     enhancements: [
       { custoPm: 2, descricao: "Aumenta o dano em +1d8+2." },
       { custoPm: 2, descricao: "Muda o alvo para objeto mundano Médio.", prereq: "2º círculo" },
@@ -314,6 +317,7 @@ export const SPELLS_DIVINE = [
     duration: "Instantânea",
     save: { skill: "Fortitude", effect: "reduz à metade" },
     cost: 1,
+    damage: { dice: "2d8+2", type: "trevas" },
     enhancements: [
       { custoPm: 1, descricao: "Além do normal, se falhar na resistência, o alvo fica fraco pela cena." },
       { custoPm: 2, descricao: "Aumenta o dano em 1d8+1." },
@@ -555,6 +559,7 @@ export const SPELLS_DIVINE = [
     duration: "Sustentada",
     save: { skill: "Fortitude", effect: "Reduz o dano à metade." },
     cost: 2,
+    damage: { dice: "2d12", type: "corte" },
     enhancements: [
       { custoPm: 2, descricao: "Aumenta o dano em +1d12." },
       { custoPm: 3, descricao: "Muda a resistência para Reflexos reduz à metade e o enxame para criaturas maiores, como gatos, guaxinins, compsognatos ou kobolds. Ele causa 3d12 pontos de dano (a sua escolha entre corte, impacto ou perfuração). O resto da magia segue normal." },
@@ -641,6 +646,7 @@ export const SPELLS_DIVINE = [
     duration: "Instantânea",
     save: { skill: "Fortitude", effect: "Reduz o dano à metade e evita a condição enjoado." },
     cost: 2,
+    damage: { dice: "5d6", type: "ácido" },
     enhancements: [
       { custoPm: 0, descricao: "(Truque) Muda o alcance para toque, a área para alvo (1 criatura com 0 PV ou menos), a duração para instantânea, a resistência para Fortitude anula e adiciona componente material (pó de ônix no valor de T$ 10). Em vez do normal, você canaliza o Miasma contra uma vítima. Se falhar na resistência, ela morre e você recebe +2 na CD de suas magias por 1 dia. Se passar, fica imune a este truque por um dia." },
       { custoPm: 2, descricao: "Aumenta o dano em +1d6." },
@@ -707,6 +713,7 @@ export const SPELLS_DIVINE = [
     duration: "Instantânea",
     save: { skill: "Reflexos", effect: "Reduz o dano à metade e evita a condição ofuscado." },
     cost: 2,
+    damage: { dice: "4d8", type: "luz" },
     enhancements: [
       { custoPm: 0, descricao: "(Truque) Muda a duração para cena e a resistência para nenhuma. Em vez do normal, cria um facho de luz que ilumina a área da magia. Uma vez por rodada, você pode mudar a direção do facho como uma ação livre." },
       { custoPm: 2, descricao: "Aumenta o dano ou cura em +1d8 (ou +1d12 em mortos-vivos)." },
@@ -1008,6 +1015,7 @@ export const SPELLS_DIVINE = [
     save: { skill: "Fortitude", effect: "veja texto" },
     execution: "Ação Padrão",
     cost: 5,
+    damage: { dice: "2d8+8", type: "trevas" },
     enhancements: [
       { custoPm: 2, descricao: "Aumenta o dano em 1d8+4." },
     ],
@@ -1123,6 +1131,7 @@ export const SPELLS_DIVINE = [
     duration: "Instantânea",
     save: { skill: "Reflexos", effect: "parcial" },
     cost: 10,
+    damage: { dice: "10d6", type: "fogo" },
     enhancements: [
       { custoPm: 2, descricao: "Aumenta o dano em +2d6 (+2d8 contra mortos-vivos)." },
       { custoPm: 2, descricao: "Aumenta a área em +6m de raio." },

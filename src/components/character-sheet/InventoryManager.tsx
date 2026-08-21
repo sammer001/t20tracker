@@ -13,6 +13,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useCharacterStore } from "../../store/character-store";
 import { CREATION_ITEMS, CATEGORY_LABEL } from "../../lib/constants/items";
 import type { CreationItem } from "../../lib/constants/items";
+import { DamageBadge } from "../ui/DamageBadge";
 
 interface InventoryManagerProps {
   onConfirm: () => void;
@@ -242,10 +243,13 @@ function DraggableItemCard({
           >
             {item.name}
           </p>
-          <p className="text-[10px] font-sans text-inkSoft mt-0.5">
-            {CATEGORY_LABEL[item.category]}
-            {item.damage ? ` · ${item.damage}` : ""}
-            {item.defenseBonus !== undefined ? ` · +${item.defenseBonus} DEF` : ""}
+          <p className="text-[10px] font-sans text-inkSoft mt-0.5 flex items-center flex-wrap gap-1">
+            <span>
+              {CATEGORY_LABEL[item.category]}
+              {item.damage ? ` · ${item.damage.replace(/^\S+\s*/, "")}` : ""}
+              {item.defenseBonus !== undefined ? ` · +${item.defenseBonus} DEF` : ""}
+            </span>
+            {item.damage && <DamageBadge item={item} />}
           </p>
         </div>
         <div className="text-right shrink-0">

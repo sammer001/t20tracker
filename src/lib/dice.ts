@@ -1,0 +1,11 @@
+// Rola uma fórmula simples de dados T20: "NdM", "NdM+K" ou "NdM-K".
+export function rollFormula(formula: string): { rolls: number[]; flat: number; total: number } {
+  const m = formula.trim().match(/^(\d*)d(\d+)\s*(?:([+-])\s*(\d+))?$/i);
+  if (!m) return { rolls: [], flat: 0, total: 0 };
+  const count = m[1] ? parseInt(m[1], 10) : 1;
+  const sides = parseInt(m[2], 10);
+  const flat = m[3] ? parseInt(m[4], 10) * (m[3] === "-" ? -1 : 1) : 0;
+  const rolls = Array.from({ length: count }, () => 1 + Math.floor(Math.random() * sides));
+  const total = rolls.reduce((s, r) => s + r, 0) + flat;
+  return { rolls, flat, total };
+}

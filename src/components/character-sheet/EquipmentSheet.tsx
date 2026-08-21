@@ -17,7 +17,8 @@ import { Lock } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
-import { CATEGORY_LABEL, EQUIP_SLOT_LABEL, TIER_META, formatCritProfile } from "../../lib/constants/items";
+import { CATEGORY_LABEL, EQUIP_SLOT_LABEL, TIER_META } from "../../lib/constants/items";
+import { DamageBadge } from "../ui/DamageBadge";
 import { CompanionSlots } from "../inventory/CompanionSlots";
 import type {
   CreationItem,
@@ -99,6 +100,24 @@ function preferredSlots(item: CreationItem): EquipSlot[] {
   return out;
 }
 
+// ─── Slot escolhido por um toque na mochila ───────────────────
+// 1º slot livre e compatível; se TODOS os compatíveis estiverem ocupados,
+// devolve o 1º da ordem de preferência — o toque então TROCA o que está
+// equipado. Sem esse fallback, tocar numa arma com a mão cheia não fazia
+// nada, e o drag (pouco confiável no toque) virava o único jeito de trocar.
+// null = item não equipável em lugar nenhum.
+export function slotForClick(
+  item: CreationItem,
+  equipped: Partial<Record<EquipSlot, CreationItem>>,
+  twoHandBlocked: boolean
+): EquipSlot | null {
+  if (item.equipSlot === "none") return null;
+  const compativeis = preferredSlots(item).filter((slot) =>
+    isCompatibleWithSlot(item, slot, twoHandBlocked)
+  );
+  return compativeis.find((slot) => !equipped[slot]) ?? compativeis[0] ?? null;
+}
+
 // ─── Componente principal ─────────────────────────────────────
 export function EquipmentSheet() {
   const creationInventory = useCharacterStore((s) => s.creationInventory);
@@ -172,16 +191,12 @@ export function EquipmentSheet() {
   }
 
   // ─── Click handlers (alternativa ao drag) ─────────────────
-  // Equipa no 1º slot da ordem de preferência que esteja livre E compatível
-  // (a compatibilidade inclui o bloqueio por arma de duas mãos).
+  // `equipItem` já cuida da substituição quando o slot está ocupado: devolve o
+  // item anterior à mochila, derrama a carga de montaria/veículo e reajusta a
+  // empunhadura. Ver slotForClick para a escolha do slot.
   function handleBackpackClick(item: CreationItem) {
-    if (item.equipSlot === "none") return;
-    for (const slot of preferredSlots(item)) {
-      if (!equippedItems[slot] && isCompatibleWithSlot(item, slot, offHandBlocked)) {
-        equipItem(item, slot);
-        return;
-      }
-    }
+    const alvo = slotForClick(item, equippedItems, offHandBlocked);
+    if (alvo) equipItem(item, alvo);
   }
 
   function handleSlotClick(slot: EquipSlot) {
@@ -462,10 +477,9 @@ function SlottedItemCard({ item }: { item: CreationItem }) {
         <span className="truncate">{item.name}</span>
       </p>
       {item.damage && (
-        <p className="text-[9px] font-sans text-inkSoft mt-0.5">
-          {item.damage}
-          {/* Perfil de crítico T20 (margem/×mult) junto do dano. */}
-          <span className="text-pmInk"> · {formatCritProfile(item)}</span>
+        <p className="text-[9px] font-sans text-inkSoft mt-0.5 flex items-center gap-1">
+          <DamageBadge item={item} />
+          {item.damage.replace(/^\S+\s*/, "")}
         </p>
       )}
       {item.defenseBonus !== undefined && item.defenseBonus > 0 && (
@@ -562,15 +576,17 @@ function BackpackItemCard({
             <TierDot tier={item.tier} />
             <span className="truncate">{item.name}</span>
           </p>
-          <p className="text-[9px] font-sans text-inkSoft">
-            {CATEGORY_LABEL[item.category]}
-            {item.damage   ? ` · ${item.damage}` : ""}
-            {item.damage   ? ` · ${formatCritProfile(item)}` : ""}
-            {item.defenseBonus  ? ` · +${item.defenseBonus} DEF` : ""}
-            {!canEquip     ? " · só mochila" : ""}
-            {item.tier && (
-              <span className={TIER_META[item.tier].text}> · {TIER_META[item.tier].label}</span>
-            )}
+          <p className="text-[9px] font-sans text-inkSoft flex items-center flex-wrap gap-1">
+            <span>
+              {CATEGORY_LABEL[item.category]}
+              {item.damage ? ` · ${item.damage.replace(/^\S+\s*/, "")}` : ""}
+              {item.defenseBonus ? ` · +${item.defenseBonus} DEF` : ""}
+              {!canEquip ? " · só mochila" : ""}
+              {item.tier && (
+                <span className={TIER_META[item.tier].text}> · {TIER_META[item.tier].label}</span>
+              )}
+            </span>
+            {item.damage && <DamageBadge item={item} />}
           </p>
           <TraitBadges traits={item.traits} />
         </div>

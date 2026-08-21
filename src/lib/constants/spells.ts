@@ -210,6 +210,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Vontade", effect: "parcial (metade do dano, evita atordoamento)" },
     cost: 1,
+    damage: { dice: "2d6", type: "psíquico" },
     enhancements: [
       { custoPm: 1, descricao: "Você lança a magia sem gesticular ou pronunciar palavras (o que permite lançá-la de armadura) e a adaga se torna invisível; se o alvo falhar na resistência, não percebe que você lançou uma magia contra ele." },
       { custoPm: 2, descricao: "Muda a duração para 1 dia. Além do normal, você \"finca\" a adaga na mente do alvo; enquanto a magia durar, você sabe a direção e localização do alvo, desde que ele esteja no mesmo mundo." },
@@ -497,6 +498,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Reflexos", effect: "reduz à metade" },
     cost: 1,
+    damage: { dice: "2d6", type: "fogo" },
     enhancements: [
       { custoPm: 1, descricao: "Aumenta o dano em +1d6." },
       { custoPm: 1, descricao: "Muda a resistência para Reflexos parcial: se passar, a criatura reduz o dano à metade; se falhar, fica em chamas." },
@@ -708,6 +710,7 @@ export const SPELLS_ARCANE = [
     target: "Até 2 criaturas",
     duration: "Instantânea",
     cost: 1,
+    damage: { dice: "1d4+1", type: "essência" },
     enhancements: [
       { custoPm: 2, descricao: "Muda as setas para lanças de energia que surgem e caem do céu, cada uma causando 1d8+1 pontos de dano de essência.", prereq: "2º círculo" },
       { custoPm: 2, descricao: "Muda o número de setas/lanças para três." },
@@ -772,6 +775,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Fortitude", effect: "reduz à metade" },
     cost: 1,
+    damage: { dice: "2d8+2", type: "eletricidade" },
     enhancements: [
       { custoPm: 1, descricao: "Aumenta o dano em 1d8+1." },
       { custoPm: 2, descricao: "Muda a resistência para nenhum. Como parte da execução da magia, você faz um ataque corpo a corpo contra o alvo; se acertar, causa o dano do ataque e da magia." },
@@ -916,6 +920,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Reflexos", effect: "Reduz o dano à metade." },
     cost: 2,
+    damage: { dice: "6d6", type: "fogo" },
     enhancements: [
       { custoPm: 2, descricao: "Aumenta o dano em +2d6." },
       { custoPm: 2, descricao: "Muda a área para efeito de esfera flamejante com tamanho Médio e a duração para cena. Em vez do normal, cria uma esfera flamejante com 1,5m de diâmetro que causa 3d6 pontos de dano a qualquer criatura no mesmo espaço. Você pode gastar uma ação de movimento para fazer a esfera voar 9m em qualquer direção. Ela é imune a dano, mas pode ser apagada com água. Uma criatura só pode sofrer dano da esfera uma vez por rodada." },
@@ -1056,6 +1061,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Reflexos", effect: "Evita o muco ácido contínuo (dano inicial é sofrido normalmente)." },
     cost: 2,
+    damage: { dice: "4d6", type: "ácido" },
     enhancements: [
       { custoPm: 1, descricao: "Além do normal, se o alvo coberto pelo muco ácido estiver usando armadura ou escudo, o item é corroído. Isso reduz o bônus na Defesa do item em 1 ponto permanentemente. O item pode ser consertado, restaurando seu bônus." },
       { custoPm: 2, descricao: "Aumenta a redução na Defesa em +1." },
@@ -1201,6 +1207,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Reflexos", effect: "Reduz o dano à metade." },
     cost: 2,
+    damage: { dice: "6d6", type: "eletricidade" },
     enhancements: [
       { custoPm: 2, descricao: "Aumenta o dano em +2d6." },
       { custoPm: 3, descricao: "Muda a área para alvo (criaturas escolhidas). Em vez do normal, você dispara vários relâmpagos, um para cada alvo escolhido, causando 6d6 pontos de dano de eletricidade.", prereq: "Requer 3º círculo." },
@@ -1221,6 +1228,7 @@ export const SPELLS_ARCANE = [
     duration: "Permanente até ser descarregada",
     save: { skill: "Reflexos", effect: "Reduz o dano à metade (apenas para criaturas que não ativaram a runa)." },
     cost: 2,
+    damage: { dice: "6d6", type: "variável (escolhido ao lançar)" },
     components: [
       { tipo: "material", descricao: "Pó de diamante no valor de T$ 200, com o qual o conjurador desenha a runa, que brilha por alguns instantes e depois se torna praticamente invisível.", consumido: true },
     ],
@@ -1285,6 +1293,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Fortitude", effect: "Reduz o dano à metade e evita ficar caído e ser empurrado." },
     cost: 2,
+    damage: { dice: "4d6", type: "frio" },
     enhancements: [
       { custoPm: 2, descricao: "Aumenta o dano de frio em +2d6." },
       { custoPm: 3, descricao: "Aumenta o tamanho máximo das criaturas afetadas em uma categoria.", prereq: "Requer 3º círculo." },
@@ -1328,6 +1337,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Fortitude", effect: "Reduz o dano à metade." },
     cost: 2,
+    damage: { dice: "6d6", type: "trevas" },
     enhancements: [
       { custoPm: 1, descricao: "Muda a resistência para nenhuma; como parte da execução da magia, você pode fazer um ataque corpo a corpo contra o alvo. Se acertar, causa o dano do ataque e da magia, e recupera pontos de vida iguais à metade do dano da magia." },
       { custoPm: 2, descricao: "Aumenta o dano em +2d6." },
@@ -1391,6 +1401,7 @@ export const SPELLS_ARCANE = [
     save: { skill: "Reflexos", effect: "parcial" },
     execution: "Ação Padrão",
     cost: 5,
+    damage: { dice: "6d6", type: "variável (por esfera)" },
     enhancements: [
       { custoPm: 5, descricao: "Aumenta o dano de cada esfera em +2d6." },
       { custoPm: 5, descricao: "Muda o tipo de dano de todas as esferas para essência (mas elas ainda causam os outros efeitos como se seu tipo de dano não mudasse)." },
@@ -1449,6 +1460,7 @@ export const SPELLS_ARCANE = [
     save: { skill: "Reflexos", effect: "reduz à metade" },
     execution: "Ação Padrão",
     cost: 5,
+    damage: { dice: "4d12", type: "ácido" },
     enhancements: [
       { custoPm: 1, descricao: "Além do normal, uma criatura que falhe no teste de Reflexos fica agarrada (o enxame escala e cobre o corpo dela). A criatura pode gastar uma ação padrão e fazer um teste de Acrobacia ou Atletismo para escapar. Se você mover o enxame, a criatura fica livre." },
       { custoPm: 2, descricao: "Aumenta o dano em +1d12." },
@@ -1512,6 +1524,7 @@ export const SPELLS_ARCANE = [
     save: { skill: "Vontade", effect: "anula" },
     execution: "Ação Padrão",
     cost: 5,
+    damage: { dice: "3d6", type: "psíquico" },
     enhancements: [
       { custoPm: 3, descricao: "Aumenta o dano em +2d6." },
       { custoPm: 4, descricao: "Muda a área para um cubo de 90m.", prereq: "Requer 4º círculo." },
@@ -1729,6 +1742,7 @@ export const SPELLS_ARCANE = [
     duration: "Cena",
     execution: "Ação Padrão",
     cost: 5,
+    damage: { dice: "4d6", type: "trevas" },
     enhancements: [
       { custoPm: 2, descricao: "Aumenta o raio da área em +3m." },
       { custoPm: 2, descricao: "Aumenta o dano dos tentáculos em +2d6." },
@@ -1842,6 +1856,7 @@ export const SPELLS_ARCANE = [
     duration: "Cena, até ser descarregada",
     save: { skill: "Vontade", effect: "anula; Fortitude parcial" },
     cost: 10,
+    damage: { dice: "6d6", type: "trevas" },
   },
   {
     id: "campo-antimagia",
@@ -1907,6 +1922,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Fortitude", effect: "parcial" },
     cost: 10,
+    damage: { dice: "10d12", type: "essência" },
     enhancements: [
       { custoPm: 4, descricao: "Aumenta o dano total em +2d12 e o dano mínimo em +1d12." },
     ],
@@ -1999,6 +2015,7 @@ export const SPELLS_ARCANE = [
     target: "mão gigante de energia",
     duration: "Sustentada",
     cost: 10,
+    damage: { dice: "2d6+12", type: "impacto" },
     enhancements: [
       { custoPm: 3, descricao: "Aumenta o bônus dos testes em +5 e o dano de impacto em +1d6+6." },
     ],
@@ -2034,6 +2051,7 @@ export const SPELLS_ARCANE = [
     duration: "Cena",
     save: { skill: "Reflexos", effect: "evita ficar preso" },
     cost: 10,
+    damage: { dice: "4d8", type: "corte" },
     enhancements: [
       { custoPm: 3, descricao: "Aumenta o comprimento em +15m e a altura em +3m." },
       { custoPm: 5, descricao: "O muro é feito de uma massa de esqueletos animados. Sempre que uma criatura iniciar seu turno adjacente ou escalando a muralha, deve fazer um teste de Reflexos. Se falhar fica agarrada, sofrendo os efeitos normais de estar agarrada pela magia." },
@@ -2054,6 +2072,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Fortitude", effect: "parcial" },
     cost: 10,
+    damage: { dice: "10d8", type: "frio" },
     enhancements: [
       { custoPm: 3, descricao: "Aumenta o dano em +2d8." },
       { custoPm: 5, descricao: "Muda o alvo para área de esfera com 6m de raio. Em vez de um raio, você dispara uma bola de gelo que explode, causando o efeito da magia em todas as criaturas na área." },
@@ -2112,6 +2131,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Fortitude", effect: "parcial" },
     cost: 10,
+    damage: { dice: "8d8", type: "corte" },
     enhancements: [
       { custoPm: 2, descricao: "Aumenta o dano em +2d8." },
       { custoPm: 2, descricao: "Muda o alvo para você e a duração para sustentada. Uma vez por rodada, como uma ação padrão, você pode disparar uma lâmina de ar contra um alvo em alcance médio, causando 6d8 pontos de dano de corte (Fortitude reduz à metade)." },
@@ -2349,6 +2369,7 @@ export const SPELLS_ARCANE = [
     duration: "Instantânea",
     save: { skill: "Reflexos", effect: "reduz à metade" },
     cost: 15,
+    damage: { dice: "20d12", type: "essência" },
     enhancements: [
       { custoPm: 1, descricao: "Aumenta o dano em 1d12." },
     ],
