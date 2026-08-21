@@ -168,7 +168,7 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
   "Lança": {
     name: "Lança", category: "weapon", weaponCategory: "simples", weight: 1.5, price: "2 TO",
     damage: "1d6 perf", equipSlot: "mainHand", traits: ["arremesso"],
-    groups: ["melee"], spaces: 1, tags: ["ferramenta-pesada"],
+    groups: ["melee", "azagaias-lancas-tridentes"], spaces: 1, tags: ["ferramenta-pesada"],
     description: "Haste de madeira com ponta afiada, natural ou metálica. Comum entre orcs, kobolds e trogloditas. Pode ser arremessada.",
   },
   "Maça": {
@@ -201,7 +201,7 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     // distância SENDO arremessada — e por isso soma Força no dano, ao contrário
     // de arco/besta/funda. Ver engine/weaponDamage.ts.
     damage: "1d6 perf", equipSlot: "mainHand", traits: ["distancia", "arremesso"],
-    groups: ["ranged"], spaces: 1,
+    groups: ["ranged", "azagaias-lancas-tridentes"], spaces: 1,
     description: "Lança leve e flexível própria para arremesso, alcance médio. Pode ser usada corpo a corpo, mas sofre –5 no teste de ataque.",
   },
   "Besta Leve": {
@@ -274,7 +274,7 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
   "Tridente": {
     name: "Tridente", category: "weapon", weaponCategory: "marcial", weight: 2, price: "15 TO",
     damage: "1d8 perf", equipSlot: "mainHand", traits: ["versatil", "arremesso"],
-    groups: ["melee"], spaces: 1,
+    groups: ["melee", "azagaias-lancas-tridentes"], spaces: 1,
     description: "Lança de três pontas, favorita de povos marinhos e gladiadores, própria para prender as pernas do oponente. Versátil: +2 para derrubar. Pode ser arremessado.",
   },
   "Alabarda": {
@@ -344,7 +344,7 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     name: "Katana", category: "weapon", weight: 1.5, price: "100 TO",
     weaponCategory: "exotica",
     damage: "1d8/1d10 cort", critMargin: 19, equipSlot: "mainHand", traits: ["adaptavel", "finesse"],
-    groups: ["melee", "finesse"], spaces: 1,
+    groups: ["melee", "finesse", "katana"], spaces: 1,
     description: "Espada tradicional do samurai, lâmina levemente curva e um só gume. Adaptável e ágil; grande demais para uma mão sem treinamento especial (por isso exótica), mas pode ser usada como arma marcial de duas mãos.",
   },
   "Machado Anão": {
@@ -380,14 +380,14 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     name: "Pistola", category: "weapon", weight: 1.5, price: "250 TO",
     weaponCategory: "fogo",
     damage: "2d6 perf", critMargin: 19, critMultiplier: 3, equipSlot: "mainHand", traits: ["leve", "distancia"],
-    groups: ["ranged"], spaces: 1,
+    groups: ["ranged", "firearms"], spaces: 1,
     description: "A arma de fogo mais comum. Recarregar é uma ação padrão.",
   },
   "Mosquete": {
     name: "Mosquete", category: "weapon", weight: 4.5, price: "500 TO",
     weaponCategory: "fogo",
     damage: "2d8 perf", critMargin: 19, critMultiplier: 3, equipSlot: "rangedWeapon", traits: ["duas-maos", "distancia"],
-    groups: ["ranged"], spaces: 2,
+    groups: ["ranged", "firearms"], spaces: 2,
     description: "Arma de fogo de uso difícil, mas com poder devastador. Recarregar é uma ação padrão.",
   },
 

@@ -27,23 +27,52 @@ export interface DamageBonusGrant {
   weaponGroup?: string;
 }
 
-// A arma soma Força no dano? Corpo a corpo sempre; à distância só se for
-// arremessada (azagaia, lança). Arco e besta ficam de fora.
-export function addsStrengthToDamage(item: CreationItemDef): boolean {
-  if (item.category !== "weapon") return false;
-  return effectiveWeaponRange(item) === "melee" || !!item.traits?.includes("arremesso");
+const isMelee = (i: CreationItemDef) => effectiveWeaponRange(i) === "melee";
+const isThrown = (i: CreationItemDef) => !!i.traits?.includes("arremesso");
+
+// ─── Grupos DERIVADOS ─────────────────────────────────────────
+// Metade dos grupos que os poderes miram já é fato registrado em `traits`
+// ("leve", "finesse", "arremesso", "duas-maos") ou em `groups` ("melee",
+// "ranged"). Repetir isso arma por arma criaria duas verdades para o mesmo
+// dado — muda o trait, o grupo apodrece calado. Então esses são calculados
+// aqui; o item só escreve o que é taxonomia de verdade e não dá para deduzir
+// ("azagaias-lancas-tridentes", "katana", "firearms", "axes-and-hammers").
+const DERIVED_GROUPS: Record<string, (item: CreationItemDef) => boolean> = {
+  // Esgrimista: "arma corpo a corpo leve ou ágil".
+  "light-melee": (i) =>
+    isMelee(i) && !!(i.traits?.includes("leve") || i.traits?.includes("finesse")),
+  // Crítico Brutal: "armas corpo a corpo e de arremesso".
+  "melee-thrown": (i) => isMelee(i) || isThrown(i),
+  // Estilo de Arremesso.
+  arremesso: isThrown,
+  // Ataque Poderoso a duas mãos.
+  "duas-maos": (i) => !!i.traits?.includes("duas-maos"),
+  // Estilo de Disparo: arma que DISPARA (arco, besta, funda, arma de fogo) —
+  // arremessar não é disparar, então a azagaia fica de fora.
+  disparo: (i) => effectiveWeaponRange(i) === "ranged" && !isThrown(i),
+};
+
+// A arma pertence ao grupo? Derivados primeiro; o resto lê `groups` do item.
+export function weaponInGroup(item: CreationItemDef, group: string): boolean {
+  const derived = DERIVED_GROUPS[group];
+  return derived ? derived(item) : !!item.groups?.includes(group);
 }
 
-// Bônus de poder vale para esta arma? Sem `weaponGroup` vale para todas; com
-// grupo, só se a arma declarar esse grupo em `groups`.
+// A arma soma Força no dano? Corpo a corpo sempre; à distância só se for
+// arremessada (azagaia). Arco, besta e funda ficam de fora — é o mesmo
+// conjunto do grupo "melee-thrown".
+export function addsStrengthToDamage(item: CreationItemDef): boolean {
+  return item.category === "weapon" && weaponInGroup(item, "melee-thrown");
+}
+
+// Bônus de poder vale para esta arma? Sem `weaponGroup` vale para todas.
 //
-// ponytail: hoje o catálogo só usa os grupos melee/ranged/axes-and-hammers/
-// finesse, mas vários poderes miram grupos que nenhuma arma declara
-// ("unarmed", "firearms", "light-melee", "azagaias-lancas-tridentes"). Esses
-// bônus simplesmente não casam — é lacuna de conteúdo no catálogo, não desta
-// função; preencher `groups` nas armas liga cada um deles sem tocar aqui.
+// ponytail: "unarmed" (Lutador) e "natural" (forma selvagem do Druida) não
+// casam com arma nenhuma de propósito — não são itens de catálogo, são modos
+// de combate. Ligá-los pede um alvo de rolagem que não existe ainda, não um
+// grupo novo aqui.
 function bonusApplies(bonus: DamageBonusGrant, item: CreationItemDef): boolean {
-  return !bonus.weaponGroup || !!item.groups?.includes(bonus.weaponGroup);
+  return !bonus.weaponGroup || weaponInGroup(item, bonus.weaponGroup);
 }
 
 export function damageModifiers(

@@ -1,0 +1,113 @@
+// ============================================================
+// TESTES — cobertura dos grupos de arma usados por poderes
+// ============================================================
+// Um `weaponGroup` que nenhuma arma satisfaz é um bônus morto: o poder aparece
+// na ficha, promete "+2 com armas de fogo", e a rolagem ignora. Estes testes
+// varrem cada grant do catálogo de poderes e exigem que todo grupo
+// referenciado case com pelo menos uma arma — as duas exceções conhecidas
+// (unarmed/natural, que não são itens) ficam declaradas aqui.
+
+import { describe, it, expect } from "vitest";
+import { weaponInGroup } from "./weaponDamage";
+import { CREATION_ITEMS } from "../constants/items";
+import type { CreationItemDef } from "../constants/items";
+import { ALL_POWERS } from "../data/powers";
+import { GRANTED_POWERS } from "../data/grantedPowers";
+import { ABILITY_DEFS } from "../data/abilities";
+import type { Grant } from "../../types/grants";
+
+const WEAPONS: CreationItemDef[] = Object.values(CREATION_ITEMS).filter(
+  (i) => i.category === "weapon"
+);
+
+const armasNo = (grupo: string) => WEAPONS.filter((w) => weaponInGroup(w, grupo)).map((w) => w.name);
+
+// Modos de combate, não equipamento: não existe item de catálogo para eles.
+// Ligá-los exige um alvo de rolagem próprio (ataque desarmado / forma
+// selvagem), não um grupo de arma.
+const SEM_ITEM = new Set(["unarmed", "natural"]);
+
+// Coleta recursiva de todo weaponGroup citado em grants de poder/habilidade.
+function coletaGrupos(grants: Grant[] | undefined, out: Set<string>): void {
+  for (const g of grants ?? []) {
+    if ("weaponGroup" in g && typeof g.weaponGroup === "string") out.add(g.weaponGroup);
+    if (g.type === "grantBundle") coletaGrupos(g.grants, out);
+    if (g.type === "conditional") coletaGrupos(g.grants, out);
+    if (g.type === "choice") coletaGrupos(g.options, out);
+  }
+}
+
+const GRUPOS_USADOS = (() => {
+  const out = new Set<string>();
+  for (const p of ALL_POWERS) coletaGrupos(p.grants, out);
+  for (const p of GRANTED_POWERS) coletaGrupos(p.grants, out);
+  for (const a of Object.values(ABILITY_DEFS)) coletaGrupos(a.grants, out);
+  return [...out].sort();
+})();
+
+describe("grupos de arma referenciados por poderes", () => {
+  it("existe pelo menos um grupo em uso (a varredura não voltou vazia)", () => {
+    expect(GRUPOS_USADOS.length).toBeGreaterThan(5);
+  });
+
+  for (const grupo of GRUPOS_USADOS) {
+    if (SEM_ITEM.has(grupo)) continue;
+    it(`"${grupo}" casa com pelo menos uma arma`, () => {
+      expect(armasNo(grupo), `nenhuma arma no grupo "${grupo}"`).not.toEqual([]);
+    });
+  }
+});
+
+describe("grupos derivados", () => {
+  it("light-melee = corpo a corpo leve ou ágil, sem armas à distância", () => {
+    const nomes = armasNo("light-melee");
+    expect(nomes).toContain("Adaga");
+    expect(nomes).toContain("Espada Curta"); // leve
+    expect(nomes).toContain("Florete"); // ágil
+    expect(nomes).not.toContain("Pistola"); // leve, mas à distância
+    expect(nomes).not.toContain("Montante");
+  });
+
+  it("melee-thrown inclui a azagaia (arremessada) e exclui arco/besta", () => {
+    const nomes = armasNo("melee-thrown");
+    expect(nomes).toContain("Azagaia");
+    expect(nomes).toContain("Espada Longa");
+    expect(nomes).not.toContain("Arco Longo");
+    expect(nomes).not.toContain("Besta Pesada");
+  });
+
+  it("disparo é o oposto: arco/besta/funda/fogo, sem arremesso", () => {
+    const nomes = armasNo("disparo");
+    expect(nomes).toEqual(
+      expect.arrayContaining(["Arco Curto", "Arco Longo", "Besta Leve", "Funda", "Mosquete"])
+    );
+    expect(nomes).not.toContain("Azagaia");
+    expect(nomes).not.toContain("Lança");
+  });
+
+  it("duas-maos vem do trait, não de uma lista paralela", () => {
+    expect(armasNo("duas-maos")).toContain("Montante");
+    expect(armasNo("duas-maos")).not.toContain("Adaga");
+  });
+});
+
+describe("grupos escritos no item", () => {
+  it("azagaias-lancas-tridentes tem exatamente as três armas nomeadas pelo poder", () => {
+    expect(armasNo("azagaias-lancas-tridentes").sort()).toEqual(["Azagaia", "Lança", "Tridente"]);
+  });
+
+  it("firearms tem as duas armas de fogo", () => {
+    expect(armasNo("firearms").sort()).toEqual(["Mosquete", "Pistola"]);
+  });
+
+  it("katana só a katana", () => {
+    expect(armasNo("katana")).toEqual(["Katana"]);
+  });
+
+  it("axes-and-hammers cobre machados, martelos e picareta", () => {
+    const nomes = armasNo("axes-and-hammers");
+    expect(nomes).toEqual(
+      expect.arrayContaining(["Machado Grande", "Machadinha", "Martelo de Guerra", "Picareta"])
+    );
+  });
+});
