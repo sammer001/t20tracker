@@ -143,19 +143,23 @@ export function sumDamageModifiers(mods: DamageModifier[]): number {
 // o golpe (Estilo Desarmado, Briga do Lutador) declaram `unarmedDamage`.
 export const BASE_UNARMED_DICE = "1d3";
 
-// Maior dado entre os declarados: mais faces vence; empate, mais dados.
-// (Estilo Desarmado 1d6 supera a base 1d3.)
+// Média de uma notação: NdM vale N × (M+1)/2.
+function diceAverage(d: string): number {
+  const m = d.match(/^(\d*)d(\d+)/i);
+  if (!m) return 0;
+  const count = m[1] ? Number(m[1]) : 1;
+  return count * (Number(m[2]) + 1) / 2;
+}
+
+// Maior dado entre os declarados, comparado por MÉDIA — não por faces.
+// A progressão da Briga do Lutador passa por 1d10 → 2d6: 2d6 tem menos faces
+// e mesmo assim é o passo maior (média 7 contra 5,5). Comparar faces daria a
+// resposta errada exatamente no nível 13.
 export function bestDice(dice: string[]): string {
-  return dice.reduce((melhor, atual) => {
-    const p = (d: string) => {
-      const m = d.match(/^(\d*)d(\d+)/i);
-      return m ? { count: m[1] ? Number(m[1]) : 1, sides: Number(m[2]) } : { count: 0, sides: 0 };
-    };
-    const a = p(atual);
-    const b = p(melhor);
-    if (a.sides !== b.sides) return a.sides > b.sides ? atual : melhor;
-    return a.count > b.count ? atual : melhor;
-  }, BASE_UNARMED_DICE);
+  return dice.reduce(
+    (melhor, atual) => (diceAverage(atual) > diceAverage(melhor) ? atual : melhor),
+    BASE_UNARMED_DICE
+  );
 }
 
 function pseudoWeapon(

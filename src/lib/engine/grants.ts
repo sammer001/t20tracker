@@ -485,9 +485,14 @@ export function resolveGrants(
           weaponGroup: g.weaponGroup,
         });
         break;
-      case "unarmedDamage":
-        out.unarmedDamageDice.push(g.dice);
+      case "unarmedDamage": {
+        // Faixa de maior `min` que o nível alcança.
+        const faixa = g.byLevel
+          .filter((f) => ctx.level >= f.min)
+          .sort((a, b) => b.min - a.min)[0];
+        if (faixa) out.unarmedDamageDice.push(faixa.dice);
         break;
+      }
       case "naturalWeapon":
         out.naturalWeapons.push({
           name: g.name,

@@ -182,8 +182,10 @@ export type Grant =
   // opostos — por isso não cabe em skillBonus.
   | { type: "maneuverBonus"; maneuver: "derrubar" | "desarmar" | "quebrar"; value: number }
   // Sobrescreve o dado do ataque desarmado (Estilo Desarmado, Briga do
-  // Lutador). Vence o maior dado entre os grants — ver weaponBonuses.ts.
-  | { type: "unarmedDamage"; dice: string }
+  // Lutador). Sempre uma tabela por nível — a Briga escala de 1d6 a 2d10 —,
+  // mesmo quando tem uma faixa só. Vale a faixa de maior `min` alcançada; entre
+  // grants diferentes vence o maior dado (ver weaponBonuses.ts::bestDice).
+  | { type: "unarmedDamage"; byLevel: { min: number; dice: string }[] }
   // Arma natural concedida por poder/raça (mordida, patas, chifre). Não é item
   // de catálogo: não se compra nem se equipa, mas rola ataque e dano como arma.
   | { type: "naturalWeapon"; name: string; damage: string; critMargin?: number; critMultiplier?: number }

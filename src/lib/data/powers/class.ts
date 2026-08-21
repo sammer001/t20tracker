@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // PODERES DE CLASSE — "Poder de X" (2º nível+, um a cada nível)
 // ============================================================
 // Cada classe tem sua própria lista de poderes no livro. Poderes com nome E
@@ -947,19 +947,42 @@ const DRUIDA_POWERS: Power[] = [
   {
     id: "druida-forma-selvagem", name: "Forma Selvagem", category: "class",
     description: "Pode se transformar em animais (Ágil/Feroz/Resistente/Sorrateira/Veloz).",
-    prerequisites: [], grants: [], sourceClasses: ["druida"],
+    prerequisites: [],
+    // Uma entrada por forma para a rolagem ter alvo; a forma em si é escolhida
+    // em jogo, ao gastar os PM. Só as armas — atributo/Defesa/RD/tamanho de
+    // cada forma pedem um sistema de transformação que ainda não existe.
+    grants: [
+      { type: "naturalWeapon", name: "Forma Ágil (garras)", damage: "1d6", critMargin: 19 },
+      { type: "naturalWeapon", name: "Forma Feroz", damage: "1d8" },
+      { type: "naturalWeapon", name: "Forma Resistente", damage: "1d6" },
+      { type: "naturalWeapon", name: "Forma Sorrateira", damage: "1d4" },
+      { type: "naturalWeapon", name: "Forma Veloz", damage: "1d6" },
+    ],
+    sourceClasses: ["druida"],
   },
   {
     id: "druida-forma-selvagem-aprimorada", name: "Forma Selvagem Aprimorada", category: "class",
     description: "Forma Selvagem pode gastar 6 PM ao todo para assumir uma forma aprimorada.",
     prerequisites: [{ type: "power", powerId: "druida-forma-selvagem" }, { type: "level", min: 6 }],
-    grants: [], sourceClasses: ["druida"],
+    // Sorrateira e Veloz nao trocam de arma na forma aprimorada — o livro so
+    // muda atributo/tamanho nelas, e o que nao e mencionado nao muda.
+    grants: [
+      { type: "naturalWeapon", name: "Forma Ágil aprimorada (garras)", damage: "1d8", critMargin: 19 },
+      { type: "naturalWeapon", name: "Forma Feroz aprimorada", damage: "2d6" },
+      { type: "naturalWeapon", name: "Forma Resistente aprimorada", damage: "1d8" },
+    ],
+    sourceClasses: ["druida"],
   },
   {
     id: "druida-forma-selvagem-superior", name: "Forma Selvagem Superior", category: "class",
     description: "Forma Selvagem pode gastar 10 PM ao todo para assumir uma forma superior.",
     prerequisites: [{ type: "power", powerId: "druida-forma-selvagem" }, { type: "level", min: 10 }],
-    grants: [], sourceClasses: ["druida"],
+    grants: [
+      { type: "naturalWeapon", name: "Forma Ágil superior (garras)", damage: "1d10", critMargin: 19 },
+      { type: "naturalWeapon", name: "Forma Feroz superior", damage: "4d6" },
+      { type: "naturalWeapon", name: "Forma Resistente superior", damage: "2d6" },
+    ],
+    sourceClasses: ["druida"],
   },
   {
     id: "druida-liberdade-da-pradaria", name: "Liberdade da Pradaria", category: "class",

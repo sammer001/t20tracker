@@ -769,8 +769,17 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
     id:"briga",
     name:"Briga",
     type:"passive",
-    // ponytail: sobrescrever o dado de dano desarmado (1d6→2d10 por nível) — sem grant type.
-    grants:[],
+    // Progressão do livro (Briga, 1º nível): a cada quatro níveis o dado sobe.
+    grants:[
+      { type:"unarmedDamage", byLevel:[
+        { min:1,  dice:"1d6"  },
+        { min:5,  dice:"1d8"  },
+        { min:9,  dice:"1d10" },
+        { min:13, dice:"2d6"  },
+        { min:17, dice:"2d8"  },
+        { min:20, dice:"2d10" },
+      ] },
+    ],
     description:"Seus ataques desarmados causam 1d6 pontos de dano (escala até 2d10 no 20º nível) e podem causar dano letal ou não letal, sem penalidades.",
   },
   "golpe-relampago":{

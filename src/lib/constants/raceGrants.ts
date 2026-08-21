@@ -101,6 +101,8 @@ export const LEFOU_GRANTS: Grant[] = [
 
 // ─── Minotauro ──────────────────────────────────────────────
 export const MINOTAURO_GRANTS: Grant[] = [
+  // Chifrada: o ataque extra por 1 PM continua sem grant type (é ação ativa).
+  { type: "naturalWeapon", name: "Chifres", damage: "1d6 perf", critMultiplier: 2 },
   { type: "attribute", attr: "str", value: 2 },
   { type: "attribute", attr: "con", value: 1 },
   { type: "attribute", attr: "wis", value: -1 },
@@ -214,6 +216,8 @@ export const SURAGGEL_SULFURE_GRANTS: Grant[] = [
 
 // ─── Trog ───────────────────────────────────────────────────
 export const TROG_GRANTS: Grant[] = [
+  // Mordida: idem — o ataque extra por 1 PM é ação ativa, sem grant type.
+  { type: "naturalWeapon", name: "Mordida", damage: "1d6 perf", critMultiplier: 2 },
   { type: "attribute", attr: "con", value: 2 },
   { type: "attribute", attr: "str", value: 1 },
   { type: "attribute", attr: "int", value: -1 },

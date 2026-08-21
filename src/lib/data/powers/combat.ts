@@ -281,7 +281,7 @@ export const COMBAT_POWERS: Power[] = [
     category: "combat",
     prerequisites: [{ type: "skill", skillId: "Luta" }],
     grants: [
-      { type: "unarmedDamage", dice: "1d6" },
+      { type: "unarmedDamage", byLevel: [{ min: 1, dice: "1d6" }] },
       { type: "ability", abilityId: "estilo-desarmado" },
     ],
   },
