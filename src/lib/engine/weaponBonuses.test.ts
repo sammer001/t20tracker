@@ -12,6 +12,7 @@ import {
   attackModifiers,
   critProfile,
   damageModifiers,
+  maneuverModifier,
   sumDamageModifiers,
 } from "./weaponBonuses";
 import { CREATION_ITEMS } from "../constants/items";
@@ -152,5 +153,38 @@ describe("critProfile", () => {
 
   it("a margem nunca desce de 2 — um 1 natural sempre falha", () => {
     expect(critProfile(arma("Katana"), [{ rangeBonus: 30 }]).margin).toBe(2);
+  });
+});
+
+describe("maneuverModifier", () => {
+  const BONUSES = [
+    { maneuver: "derrubar" as const, value: 2 },
+    { maneuver: "desarmar" as const, value: 2 },
+  ];
+
+  it("soma so o bonus da manobra pedida", () => {
+    expect(maneuverModifier("derrubar", BONUSES)).toBe(2);
+    expect(maneuverModifier("desarmar", BONUSES)).toBe(2);
+  });
+
+  it("manobra sem bonus devolve 0", () => {
+    expect(maneuverModifier("quebrar", BONUSES)).toBe(0);
+    expect(maneuverModifier("derrubar")).toBe(0);
+  });
+
+  it("acumula bonus repetidos da mesma manobra", () => {
+    expect(
+      maneuverModifier("quebrar", [
+        { maneuver: "quebrar", value: 2 },
+        { maneuver: "quebrar", value: 1 },
+        { maneuver: "derrubar", value: 5 },
+      ])
+    ).toBe(3);
+  });
+
+  // Nobre "Imponente" registra a manobra com value 0 (a troca For->Car nao tem
+  // grant proprio). Somar zero nao pode virar NaN nem quebrar a conta.
+  it("tolera o marcador de value 0", () => {
+    expect(maneuverModifier("derrubar", [{ maneuver: "derrubar", value: 0 }])).toBe(0);
   });
 });

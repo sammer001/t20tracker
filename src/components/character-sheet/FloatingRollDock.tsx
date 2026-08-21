@@ -24,7 +24,9 @@ import {
   attackModifiers,
   critProfile,
   damageModifiers,
+  maneuverModifier,
   sumDamageModifiers,
+  type Maneuver,
 } from "../../lib/engine/weaponBonuses";
 import { useCharacterStore } from "../../store/character-store";
 import type { CreationItem } from "../../lib/constants/items";
@@ -129,12 +131,20 @@ export function FloatingRollDock({
           {/* Dentro do painel: divide o campo de resultado, e recebe o bônus
               situacional ativo para o ataque por arma bater com o genérico. */}
           {({ situational }) => (
-            <WeaponRollPicker
-              derived={derived}
-              skillModifiers={skillModifiers}
-              situational={situational}
-              pushRoll={pushRoll}
-            />
+            <>
+              <WeaponRollPicker
+                derived={derived}
+                skillModifiers={skillModifiers}
+                situational={situational}
+                pushRoll={pushRoll}
+              />
+              <ManeuverPicker
+                derived={derived}
+                skillModifiers={skillModifiers}
+                situational={situational}
+                pushRoll={pushRoll}
+              />
+            </>
           )}
         </SkillsRollPanel>
       </SelectionDrawer>
@@ -349,6 +359,91 @@ function WeaponRollPicker({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+// ─── Manobras de combate ─────────────────────────────────────────────────
+// Derrubar/desarmar/quebrar são testes de ATAQUE em T20, então a rolagem é a
+// mesma do acerto — Luta + o que a arma da mão principal somar — com o
+// maneuverBonus por cima. As três aparecem sempre: são ações básicas de
+// combate; o que muda com os poderes é o bônus.
+const MANEUVERS: { id: Maneuver; label: string }[] = [
+  { id: "derrubar", label: "Derrubar" },
+  { id: "desarmar", label: "Desarmar" },
+  { id: "quebrar", label: "Quebrar" },
+];
+
+function ManeuverPicker({
+  derived,
+  skillModifiers,
+  situational,
+  pushRoll,
+}: {
+  derived: DerivedCharacter | null;
+  skillModifiers: Record<string, number>;
+  situational: number;
+  pushRoll: (e: RollEntry) => void;
+}) {
+  const equippedItems = useCharacterStore((s) => s.equippedItems);
+  // A manobra é feita com a arma empunhada — daí o attackBonus dela contar.
+  const mainHand = equippedItems.mainHand;
+  const armaMods = mainHand?.damage
+    ? attackModifiers(mainHand, derived?.modifiers ?? {}, derived?.resolved.attackBonuses ?? [])
+    : [];
+  const armaExtra = sumDamageModifiers(armaMods);
+  const luta = skillModifiers["Luta"] ?? 0;
+
+  function roll(maneuver: Maneuver, label: string) {
+    const bonus = maneuverModifier(maneuver, derived?.resolved.maneuverBonuses ?? []);
+    const modifier = luta + armaExtra + bonus;
+    const d20 = 1 + Math.floor(Math.random() * 20);
+    const nat = d20 === 20 ? "crit" : d20 === 1 ? "fail" : null;
+    pushRoll({
+      kind: "d20",
+      id: rollId(label),
+      label: mainHand ? `${label} · ${mainHand.name}` : label,
+      d20,
+      modifier,
+      situational,
+      total: d20 + modifier + situational,
+      nat,
+    });
+  }
+
+  return (
+    <div>
+      <h3 className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
+        Manobras
+      </h3>
+      <div className="grid grid-cols-3 gap-1.5">
+        {MANEUVERS.map(({ id, label }) => {
+          const bonus = maneuverModifier(id, derived?.resolved.maneuverBonuses ?? []);
+          const total = luta + armaExtra + bonus + situational;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => roll(id, label)}
+              aria-label={`Rolar manobra ${label}`}
+              title={`1d20 ${fmtMod(total)} — teste de ataque para ${label.toLowerCase()}${
+                bonus !== 0 ? `, inclui ${fmtMod(bonus)} do poder` : ""
+              }`}
+              className="inline-flex h-11 flex-col items-center justify-center rounded-lg border border-line bg-surface px-1 font-sans transition-colors hover:border-brand/50 motion-safe:active:scale-95"
+            >
+              <span className="text-[10px] text-ink leading-none">{label}</span>
+              <span className="text-[11px] font-semibold text-brand tabular-nums leading-none mt-0.5">
+                {fmtMod(total)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {!mainHand && (
+        <p className="mt-1 text-[9px] font-sans text-inkSoft italic">
+          Sem arma na mão principal — só o modificador de Luta.
+        </p>
+      )}
     </div>
   );
 }

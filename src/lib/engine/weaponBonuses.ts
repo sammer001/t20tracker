@@ -134,6 +134,27 @@ export function sumDamageModifiers(mods: DamageModifier[]): number {
   return mods.reduce((total, m) => total + m.value, 0);
 }
 
+// ─── Manobras de combate ──────────────────────────────────────
+// Derrubar/desarmar/quebrar são TESTES DE ATAQUE em T20 ("+2 em testes de
+// ataque para derrubar"), então a rolagem é a mesma do acerto — Luta mais o
+// que a arma somar — com este bônus por cima. Diferente de attack/damage,
+// `maneuverBonus` não tem weaponGroup: o escopo é a manobra, não a arma.
+export type Maneuver = "derrubar" | "desarmar" | "quebrar";
+
+export interface ManeuverBonusGrant {
+  maneuver: Maneuver;
+  value: number;
+}
+
+export function maneuverModifier(
+  maneuver: Maneuver,
+  bonuses: ManeuverBonusGrant[] = []
+): number {
+  return bonuses
+    .filter((b) => b.maneuver === maneuver)
+    .reduce((total, b) => total + b.value, 0);
+}
+
 // ─── Perfil de crítico com os grants aplicados ────────────────
 // A arma traz a margem/multiplicador base; os `critModifier` de poder mexem
 // nos dois. Atenção ao sinal: "margem de ameaça aumenta em +1" alarga a faixa,
