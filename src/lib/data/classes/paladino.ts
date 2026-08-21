@@ -22,6 +22,10 @@ export const PALADINO: ClassDef = {
             { type: "ability", abilityId: "golpe-divino" },
             { type: "ability", abilityId: "abençoado" },
             { type: "ability", abilityId: "codigo-do-heroi" },
+            // 2º nível no livro; o catálogo só declara a faixa de nível 1,
+            // então entra aqui — a habilidade se protege sozinha, porque a
+            // tabela de cura dela começa no 2º.
+            { type: "ability", abilityId: "cura-pelas-maos" },
         ],
     },
     // Devoto OBRIGATÓRIO (escolhe um deus), porém SEM acesso a magias:

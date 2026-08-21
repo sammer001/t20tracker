@@ -177,6 +177,17 @@ export type Grant =
   // damageBonus, que soma um valor. Tabela por nivel como unarmedDamage —
   // a faixa de maior `min` alcancada vence.
   | { type: "damageDice"; byLevel: { min: number; dice: string }[]; weaponGroup?: string }
+  // ─── Cura ───────────────────────────────────────────────────
+  // Somado UMA VEZ ao total curado (Cura Gentil: "soma seu Carisma aos PV
+  // restaurados"). `magicalOnly` reflete o "habilidades magicas de cura" do
+  // livro — cura mundana (pericia Cura, item) nao recebe.
+  | { type: "healBonus"; source: BonusSource; magicalOnly?: boolean }
+  // Somado POR DADO rolado (Aura Restauradora: "+1 PV por dado"). Escala com
+  // o tamanho da cura, por isso nao cabe em healBonus.
+  | { type: "healPerDie"; value: number }
+  // Efeito de cura proprio, rolavel (Cura pelas Maos do Paladino). Tabela por
+  // nivel como damageDice: a faixa de maior `min` alcancada vence.
+  | { type: "healing"; name: string; byLevel: { min: number; dice: string }[]; pmCost?: number }
   // Bônus de margem de ameaça / multiplicador de crítico (ex.: Ataque Preciso,
   // Tradição de Lin-Wu). Coletado em ResolvedGrants.critModifiers — mesmo nível
   // de exibição que attackBonus/damageBonus (sem resolvedor de ataque ainda).

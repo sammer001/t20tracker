@@ -31,6 +31,7 @@ import {
   unarmedWeapon,
   type Maneuver,
 } from "../../lib/engine/weaponBonuses";
+import { healModifiers, sumHealModifiers } from "../../lib/engine/healing";
 import { useCharacterStore } from "../../store/character-store";
 import { ABILITY_DEFS } from "../../lib/data/abilities";
 import type { CreationItem } from "../../lib/constants/items";
@@ -155,6 +156,10 @@ export function FloatingRollDock({
       </SelectionDrawer>
 
       <SelectionDrawer open={drawer === "spell"} onClose={() => setDrawer(null)} title="Grimório">
+        {/* Habilidade de cura (Cura pelas Maos) nao e magia, mas e a mesma
+            gaveta de "coisa que eu conjuro/invoco" — e o Paladino nao teria
+            onde rolar de outro jeito. */}
+        <HealingAbilityPicker derived={derived} pushRoll={pushRoll} />
         <SpellRollPicker
           knownSpells={knownSpells}
           derived={derived}
@@ -209,6 +214,74 @@ function DockButton({
   );
 }
 
+// ─── Habilidades de cura roláveis ────────────────────────────────────────
+// Cura pelas Mãos e afins: um dado próprio, que ninguém tinha onde rolar.
+// Os bônus de cura (Cura Gentil, Aura Restauradora) entram aqui igual entram
+// nas magias — é o mesmo resolvedor.
+function HealingAbilityPicker({
+  derived,
+  pushRoll,
+}: {
+  derived: DerivedCharacter | null;
+  pushRoll: (e: RollEntry) => void;
+}) {
+  const curas = derived?.resolved.healingAbilities ?? [];
+  if (curas.length === 0) return null;
+
+  function roll(cura: { name: string; dice: string; pmCost?: number }) {
+    const { rolls, flat, total } = rollFormula(cura.dice);
+    const mods = healModifiers(
+      cura.dice,
+      derived?.modifiers ?? {},
+      derived?.resolved.healBonuses ?? [],
+      derived?.resolved.healPerDie ?? 0,
+      true
+    );
+    pushRoll({
+      kind: "dano",
+      id: rollId(cura.name),
+      label: cura.name,
+      dice: cura.dice,
+      rolls,
+      flat,
+      mods,
+      total: total + sumHealModifiers(mods),
+      detail: "cura",
+    });
+  }
+
+  return (
+    <div className="mb-4">
+      <h3 className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
+        Cura
+      </h3>
+      <div className="space-y-1.5">
+        {curas.map((cura) => (
+          <div
+            key={cura.name}
+            className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-1.5"
+          >
+            <div className="min-w-0">
+              <span className="text-[12px] font-sans text-ink truncate">{cura.name}</span>
+              {cura.pmCost ? (
+                <span className="text-[9px] font-sans text-inkSoft ml-1.5">{cura.pmCost} PM</span>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={() => roll(cura)}
+              aria-label={`Rolar ${cura.name}`}
+              title={`Rolar ${cura.dice} de cura`}
+              className="inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-ok/40 bg-ok/5 px-2.5 font-sans text-[11px] font-semibold text-ok transition-colors hover:bg-ok hover:text-surface motion-safe:active:scale-95"
+            >
+              {cura.dice}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 // ─── Habilidades ativas de combate ───────────────────────────────────────
 // Golpe Divino e afins são gastos de PM que valem por UM ataque. O motor já
 // sabia represá-las (`activeToggles` em ResolveContext: habilidade "active" só
@@ -563,6 +636,18 @@ function SpellRollPicker({
   function rollDamage(sp: SpellDef) {
     if (!sp.damage) return;
     const { rolls, flat, total } = rollFormula(sp.damage.dice);
+    // Magia de cura soma os bonus de cura (Cura Gentil, Aura Restauradora);
+    // magia de dano nao. Magia e sempre habilidade magica, entao magical=true.
+    const mods =
+      sp.damage.type === "cura"
+        ? healModifiers(
+            sp.damage.dice,
+            derived?.modifiers ?? {},
+            derived?.resolved.healBonuses ?? [],
+            derived?.resolved.healPerDie ?? 0,
+            true
+          )
+        : [];
     pushRoll({
       kind: "dano",
       id: rollId(sp.name),
@@ -570,7 +655,8 @@ function SpellRollPicker({
       dice: sp.damage.dice,
       rolls,
       flat,
-      total,
+      mods,
+      total: total + sumHealModifiers(mods),
       detail: sp.damage.type,
     });
   }

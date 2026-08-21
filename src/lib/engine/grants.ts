@@ -68,6 +68,10 @@ export interface ResolvedGrants {
   damageBonuses: { source: BonusSource; weaponGroup?: string }[];
   // Dados extras de dano ja resolvidos pelo nivel (Golpe Divino).
   damageDiceBonuses: { dice: string; weaponGroup?: string }[];
+  // Cura: bonus somado uma vez, bonus por dado, e efeitos proprios rolaveis.
+  healBonuses: { source: BonusSource; magicalOnly?: boolean }[];
+  healPerDie: number;
+  healingAbilities: { name: string; dice: string; pmCost?: number }[];
   // Bônus de margem de ameaça/multiplicador de crítico e de manobra —
   // mesmo nível de exibição que attackBonuses/damageBonuses (coletados, sem
   // resolvedor de rolagem de ataque/manobra ainda).
@@ -150,6 +154,9 @@ function emptyResolved(): ResolvedGrants {
     attackBonuses: [],
     damageBonuses: [],
     damageDiceBonuses: [],
+    healBonuses: [],
+    healPerDie: 0,
+    healingAbilities: [],
     critModifiers: [],
     maneuverBonuses: [],
     unarmedDamageDice: [],
@@ -485,6 +492,19 @@ export function resolveGrants(
         if (faixa) out.damageDiceBonuses.push({ dice: faixa.dice, weaponGroup: g.weaponGroup });
         break;
       }
+      case "healBonus":
+        out.healBonuses.push({ source: g.source, magicalOnly: g.magicalOnly });
+        break;
+      case "healPerDie":
+        out.healPerDie += g.value;
+        break;
+      case "healing": {
+        const faixa = g.byLevel
+          .filter((f) => ctx.level >= f.min)
+          .sort((a, b) => b.min - a.min)[0];
+        if (faixa) out.healingAbilities.push({ name: g.name, dice: faixa.dice, pmCost: g.pmCost });
+        break;
+      }
       case "damageBonus":
         out.damageBonuses.push({ source: g.source, weaponGroup: g.weaponGroup });
         break;
@@ -589,6 +609,9 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     out.attackBonuses.push(...p.attackBonuses);
     out.damageBonuses.push(...p.damageBonuses);
     out.damageDiceBonuses.push(...p.damageDiceBonuses);
+    out.healBonuses.push(...p.healBonuses);
+    out.healPerDie += p.healPerDie;
+    out.healingAbilities.push(...p.healingAbilities);
     out.critModifiers.push(...p.critModifiers);
     out.maneuverBonuses.push(...p.maneuverBonuses);
     out.unarmedDamageDice.push(...p.unarmedDamageDice);

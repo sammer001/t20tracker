@@ -308,6 +308,13 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
         "Você deve sempre manter sua palavra e nunca pode recusar um pedido de ajuda de alguém inocente. Nunca pode mentir, trapacear ou roubar. Se violar o código, perde todos os seus PM e só pode recuperá-los a partir do próximo dia.",
     },
     {
+      id: "cura-pelas-maos",
+      name: "Cura pelas Mãos",
+      description:
+        "Ação de movimento + 1 PM para curar 1d8+1 pontos de vida de um alvo em alcance corpo a corpo (incluindo você). A cada quatro níveis pode gastar +1 PM para curar +1d8+1.",
+      pmCost: 1,
+    },
+    {
       id: "golpe-divino",
       name: "Golpe Divino",
       description:

@@ -647,6 +647,34 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
     description:"Uma vez por rodada, você pode gastar uma ação de movimento para inspirar um aliado que possa ouvi-lo. O aliado recebe um bônus em uma rolagem de sua escolha; o tipo de bônus depende do subtipo de Inspiração que você possuir. O número de usos por dia é igual ao seu modificador de Carisma.",
   },
 
+  // ── Lena: cura ───────────────────────────────────────────────
+  // As tres sao passivas (sem custo de PM), entao valem sempre.
+  "lena-cura-gentil":{
+    id:"lena-cura-gentil",
+    name:"Cura Gentil",
+    type:"passive",
+    // "habilidades MAGICAS de cura" — a pericia Cura fica de fora.
+    grants:[{ type:"healBonus", source:{ attr:"cha" }, magicalOnly:true }],
+    description:"Voce soma seu Carisma aos PV restaurados por suas habilidades magicas de cura.",
+  },
+  "lena-aura-restauradora":{
+    id:"lena-aura-restauradora",
+    name:"Aura Restauradora",
+    type:"passive",
+    // Vale para voce e aliados em alcance curto; a ficha so calcula a sua.
+    grants:[{ type:"healPerDie", value:1 }],
+    description:"Efeitos de cura usados por voce e seus aliados em alcance curto recuperam +1 PV por dado.",
+  },
+  "lena-curandeira-perfeita":{
+    id:"lena-curandeira-perfeita",
+    name:"Curandeira Perfeita",
+    type:"passive",
+    // Entra so o +2 com a maleta comum. O "sempre escolher 10" e o +5 da
+    // maleta aprimorada dependem de vocabulario que nao existe (regra de
+    // rolagem e qualidade de item).
+    grants:[{ type:"skillBonus", skill:"Cura", value:2 }],
+    description:"Sempre pode escolher 10 em testes de Cura, nao sofre penalidade sem maleta e recebe +2 com ela (+5 se aprimorada).",
+  },
   // ── Poderes concedidos (divindades) ──────────────────────────
   // Os GRANTED_POWERS delegam para uma habilidade por id, mas estas quatro
   // nao existiam aqui — o { type:"ability" } deles nao resolvia nada. Todas
@@ -698,7 +726,24 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
     description:"1 PM: seus dentes viram presas afiadas ate o fim da cena — arma natural de mordida (1d6, critico x2, perfuracao).",
   },
   // ── Paladino ────────────────────────────────────────────────
-  "golpe-divino":{
+  "cura-pelas-maos":{
+    id:"cura-pelas-maos",
+    name:"Cura pelas Maos",
+    type:"active",
+    pmCost:1,
+    // Tabela do livro (2o nivel). Como no Golpe Divino, os PM extras sao
+    // opcionais em jogo: a faixa e o maximo do nivel.
+    grants:[
+      { type:"healing", name:"Cura pelas Maos", pmCost:1, byLevel:[
+        { min:2,  dice:"1d8+1" },
+        { min:6,  dice:"2d8+2" },
+        { min:10, dice:"3d8+3" },
+        { min:14, dice:"4d8+4" },
+        { min:18, dice:"5d8+5" },
+      ] },
+    ],
+    description:"Acao de movimento + 1 PM: cura 1d8+1 PV de um alvo em alcance corpo a corpo (o dado aumenta a cada quatro niveis, gastando +1 PM).",
+  },  "golpe-divino":{
     id:"golpe-divino",
     name:"Golpe Divino",
     type:"active",
