@@ -20,7 +20,13 @@ import {
   ATTR_ABBR,
 } from "../../lib/constants/skills";
 
-export interface RollEntry {
+// Uma rolagem no log. `kind` separa o TESTE (1d20 + modificador) do DADO DE
+// DANO/CURA da arma ou magia — os dois dividem o mesmo campo de resultado e o
+// mesmo histórico, porque para quem joga é tudo "a última coisa que rolei".
+export type RollEntry = D20Roll | DamageRoll;
+
+export interface D20Roll {
+  kind: "d20";
   id: string;
   label: string;      // nome da perícia (cobre Luta/Pontaria/resistências)
   d20: number;        // valor cru do dado (1..20)
@@ -28,6 +34,25 @@ export interface RollEntry {
   situational: number; // soma dos bônus situacionais marcados
   total: number;
   nat: "crit" | "fail" | null; // 20 / 1 natural
+}
+
+export interface DamageRoll {
+  kind: "dano";
+  id: string;
+  label: string;    // nome da arma ou magia
+  dice: string;     // notação rolada, ex. "1d8" (versátil vira duas entradas)
+  rolls: number[];  // cada dado individual, para mostrar a conta
+  flat: number;     // modificador fixo da fórmula ("2d8+2" → 2)
+  // Parcelas somadas por fora da notação: Força no corpo a corpo/arremesso e
+  // os damageBonus de poder (ver engine/weaponDamage.ts). Magia não tem.
+  mods?: { label: string; value: number }[];
+  total: number;    // dados + flat + mods
+  detail: string;   // tipo de dano/cura, ex. "cort", "fogo", "cura"
+}
+
+// Id de rolagem — só precisa ser único dentro do log da sessão.
+export function rollId(label: string): string {
+  return `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export interface SituationalOption {
@@ -54,6 +79,8 @@ export function SkillsRollPanel({
   history,
   pushRoll,
   filter,
+  restLabel = "Perícias",
+  children,
 }: {
   skillModifiers: Record<string, number>;
   situationalOptions: SituationalOption[];
@@ -62,6 +89,12 @@ export function SkillsRollPanel({
   // Restringe quais perícias aparecem (dock flutuante de rolagem rápida —
   // ex.: só Luta/Pontaria no drawer de ataque). Sem filtro = tudo (aba Perícias).
   filter?: (skillName: string) => boolean;
+  // Rótulo da seção das perícias filtradas — no drawer de ataque o que está
+  // ali é o teste de acerto, não "perícias" no sentido geral.
+  restLabel?: string;
+  // Conteúdo extra DENTRO do painel (ex.: dano da arma no drawer de ataque),
+  // para que ele compartilhe o mesmo campo de resultado lá de cima.
+  children?: React.ReactNode;
 }) {
   const reduce = useReducedMotion();
   const [activeSit, setActiveSit] = useState<Set<number>>(new Set());
@@ -85,15 +118,7 @@ export function SkillsRollPanel({
     const d20 = rollD20();
     const total = d20 + modifier + sitSum;
     const nat = d20 === 20 ? "crit" : d20 === 1 ? "fail" : null;
-    pushRoll({
-      id: `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      label,
-      d20,
-      modifier,
-      situational: sitSum,
-      total,
-      nat,
-    });
+    pushRoll({ kind: "d20", id: rollId(label), label, d20, modifier, situational: sitSum, total, nat });
   }
 
   const latest = history[0] ?? null;
@@ -163,7 +188,7 @@ export function SkillsRollPanel({
       {/* Todas as perícias (inclui Luta/Pontaria = ataques, salvo se filtradas) */}
       {rest.length > 0 && (
         <div>
-          <SectionLabel>Perícias</SectionLabel>
+          <SectionLabel>{restLabel}</SectionLabel>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {rest.map((s) => (
               <SkillRow
@@ -177,6 +202,8 @@ export function SkillsRollPanel({
           </div>
         </div>
       )}
+
+      {children}
     </div>
   );
 }
@@ -199,21 +226,50 @@ function ResultCard({ latest, reduce }: { latest: RollEntry | null; reduce: bool
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-serif font-bold text-ink truncate">{latest.label}</span>
-              {latest.nat === "crit" && <Badge tone="crit">20 natural!</Badge>}
-              {latest.nat === "fail" && <Badge tone="fail">1 natural</Badge>}
+              {latest.kind === "d20" && latest.nat === "crit" && <Badge tone="crit">20 natural!</Badge>}
+              {latest.kind === "d20" && latest.nat === "fail" && <Badge tone="fail">1 natural</Badge>}
+              {latest.kind === "dano" && (
+                <span className="text-[9px] font-sans font-bold uppercase tracking-wider text-pmInk shrink-0">
+                  {latest.detail === "cura" ? "cura" : `dano · ${latest.detail}`}
+                </span>
+              )}
             </div>
             <div className="mt-1 flex items-baseline gap-2 flex-wrap">
               <span
                 className={`text-4xl font-bold font-serif tabular-nums leading-none ${
-                  latest.nat === "crit" ? "text-ok" : latest.nat === "fail" ? "text-alert2" : "text-brand"
+                  latest.kind === "dano"
+                    ? "text-pmInk"
+                    : latest.nat === "crit"
+                    ? "text-ok"
+                    : latest.nat === "fail"
+                    ? "text-alert2"
+                    : "text-brand"
                 }`}
               >
                 {latest.total}
               </span>
               <span className="text-[11px] font-sans text-inkSoft">
-                d20 <span className="text-ink font-semibold tabular-nums">{latest.d20}</span>{" "}
-                {fmtMod(latest.modifier)} mod
-                {latest.situational !== 0 ? ` ${fmtMod(latest.situational)} sit.` : ""}
+                {latest.kind === "d20" ? (
+                  <>
+                    d20 <span className="text-ink font-semibold tabular-nums">{latest.d20}</span>{" "}
+                    {fmtMod(latest.modifier)} mod
+                    {latest.situational !== 0 ? ` ${fmtMod(latest.situational)} sit.` : ""}
+                  </>
+                ) : (
+                  <>
+                    {latest.dice}{" "}
+                    <span className="text-ink font-semibold tabular-nums">
+                      {latest.rolls.join(" + ")}
+                    </span>
+                    {latest.flat !== 0 ? ` ${fmtMod(latest.flat)}` : ""}
+                    {latest.mods?.map((m) => (
+                      <span key={m.label} className="text-pmInk">
+                        {" "}
+                        {fmtMod(m.value)} {m.label}
+                      </span>
+                    ))}
+                  </>
+                )}
               </span>
             </div>
           </motion.div>
@@ -238,14 +294,24 @@ function HistoryList({ history }: { history: RollEntry[] }) {
             <li key={h.id} className="flex items-center justify-between gap-2 text-[10px] font-sans">
               <span className="text-inkSoft truncate">{h.label}</span>
               <span className="tabular-nums shrink-0">
-                <span
-                  className={
-                    h.nat === "crit" ? "text-ok font-bold" : h.nat === "fail" ? "text-alert2 font-bold" : "text-inkSoft"
-                  }
-                >
-                  {h.d20}
-                </span>
-                <span className="text-inkSoft"> {fmtMod(h.modifier + h.situational)} = </span>
+                {h.kind === "d20" ? (
+                  <>
+                    <span
+                      className={
+                        h.nat === "crit"
+                          ? "text-ok font-bold"
+                          : h.nat === "fail"
+                          ? "text-alert2 font-bold"
+                          : "text-inkSoft"
+                      }
+                    >
+                      {h.d20}
+                    </span>
+                    <span className="text-inkSoft"> {fmtMod(h.modifier + h.situational)} = </span>
+                  </>
+                ) : (
+                  <span className="text-pmInk">{h.dice} = </span>
+                )}
                 <span className="text-ink font-semibold">{h.total}</span>
               </span>
             </li>

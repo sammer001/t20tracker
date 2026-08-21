@@ -243,14 +243,16 @@ function DraggableItemCard({
           >
             {item.name}
           </p>
-          <p className="text-[10px] font-sans text-inkSoft mt-0.5 flex items-center flex-wrap gap-1">
+          {/* <div>, não <p>: DamageBadge tem raiz <div> e <div> dentro de <p>
+              é HTML inválido (quebra a hidratação do React). */}
+          <div className="text-[10px] font-sans text-inkSoft mt-0.5 flex items-center flex-wrap gap-1">
             <span>
               {CATEGORY_LABEL[item.category]}
               {item.damage ? ` · ${item.damage.replace(/^\S+\s*/, "")}` : ""}
               {item.defenseBonus !== undefined ? ` · +${item.defenseBonus} DEF` : ""}
             </span>
             {item.damage && <DamageBadge item={item} />}
-          </p>
+          </div>
         </div>
         <div className="text-right shrink-0">
           <p className="text-[10px] font-sans text-inkSoft">{item.weight} kg</p>

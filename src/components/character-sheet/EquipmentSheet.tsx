@@ -477,10 +477,13 @@ function SlottedItemCard({ item }: { item: CreationItem }) {
         <span className="truncate">{item.name}</span>
       </p>
       {item.damage && (
-        <p className="text-[9px] font-sans text-inkSoft mt-0.5 flex items-center gap-1">
+        // <div>, não <p>: o DamageBadge tem raiz <div> (com o tooltip dentro),
+        // e <div> dentro de <p> é HTML inválido — o parser fecha o <p> sozinho
+        // e a hidratação do React quebra.
+        <div className="text-[9px] font-sans text-inkSoft mt-0.5 flex items-center gap-1">
           <DamageBadge item={item} />
           {item.damage.replace(/^\S+\s*/, "")}
-        </p>
+        </div>
       )}
       {item.defenseBonus !== undefined && item.defenseBonus > 0 && (
         <p className="text-[9px] font-sans text-ok mt-0.5">+{item.defenseBonus} DEF</p>
@@ -576,7 +579,7 @@ function BackpackItemCard({
             <TierDot tier={item.tier} />
             <span className="truncate">{item.name}</span>
           </p>
-          <p className="text-[9px] font-sans text-inkSoft flex items-center flex-wrap gap-1">
+          <div className="text-[9px] font-sans text-inkSoft flex items-center flex-wrap gap-1">
             <span>
               {CATEGORY_LABEL[item.category]}
               {item.damage ? ` · ${item.damage.replace(/^\S+\s*/, "")}` : ""}
@@ -587,7 +590,7 @@ function BackpackItemCard({
               )}
             </span>
             {item.damage && <DamageBadge item={item} />}
-          </p>
+          </div>
           <TraitBadges traits={item.traits} />
         </div>
         <div className="text-right shrink-0">

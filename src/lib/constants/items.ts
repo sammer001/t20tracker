@@ -197,7 +197,10 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
   },
   "Azagaia": {
     name: "Azagaia", category: "weapon", weaponCategory: "simples", weight: 1, price: "1 TO",
-    damage: "1d6 perf", equipSlot: "mainHand", traits: ["distancia"],
+    // `arremesso` junto de `distancia`: é a única arma do catálogo que ataca à
+    // distância SENDO arremessada — e por isso soma Força no dano, ao contrário
+    // de arco/besta/funda. Ver engine/weaponDamage.ts.
+    damage: "1d6 perf", equipSlot: "mainHand", traits: ["distancia", "arremesso"],
     groups: ["ranged"], spaces: 1,
     description: "Lança leve e flexível própria para arremesso, alcance médio. Pode ser usada corpo a corpo, mas sofre –5 no teste de ataque.",
   },

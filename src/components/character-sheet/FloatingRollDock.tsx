@@ -14,11 +14,12 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Dices, Swords, WandSparkles, ListChecks, X } from "lucide-react";
 import { SelectionDrawer } from "../ui/SelectionDrawer";
-import { SkillsRollPanel, type RollEntry, type SituationalOption } from "./SkillsRollPanel";
+import { SkillsRollPanel, rollId, type RollEntry, type SituationalOption } from "./SkillsRollPanel";
 import { SPELLS, SCHOOL_COLORS, type SpellDef } from "../../lib/constants/spells";
 import type { DerivedCharacter } from "../../lib/engine/character";
 import type { AttrKey } from "../../types/grants";
 import { rollFormula } from "../../lib/dice";
+import { damageModifiers, sumDamageModifiers } from "../../lib/engine/weaponDamage";
 import { useCharacterStore } from "../../store/character-store";
 import type { CreationItem } from "../../lib/constants/items";
 
@@ -117,8 +118,11 @@ export function FloatingRollDock({
           history={compactHistory}
           pushRoll={pushRoll}
           filter={(name) => ATTACK_SKILLS.has(name)}
-        />
-        <WeaponDamagePicker />
+          restLabel="Acerto"
+        >
+          {/* Dentro do painel: divide o campo de resultado com o teste de acerto. */}
+          <WeaponDamagePicker derived={derived} pushRoll={pushRoll} />
+        </SkillsRollPanel>
       </SelectionDrawer>
 
       <SelectionDrawer open={drawer === "spell"} onClose={() => setDrawer(null)} title="Grimório">
@@ -176,63 +180,90 @@ function DockButton({
   );
 }
 
-// ─── Ataque Físico: dano das armas equipadas (Luta/Pontaria só testam o
-// acerto; o dado de dano da arma nunca era rolado em lugar nenhum). ──────
-function WeaponDamagePicker() {
+// ─── Ataque Físico: dano das armas equipadas ─────────────────────────────
+// Luta/Pontaria testam o ACERTO; aqui rola o DANO. O resultado vai para o
+// mesmo campo/histórico da perícia (pushRoll) em vez de um textinho embaixo
+// de cada arma — quem joga só quer saber "quanto deu a última rolagem".
+// Mesma altura de botão da linha de perícia: um não vale mais que o outro.
+function WeaponDamagePicker({
+  derived,
+  pushRoll,
+}: {
+  derived: DerivedCharacter | null;
+  pushRoll: (e: RollEntry) => void;
+}) {
   const equippedItems = useCharacterStore((s) => s.equippedItems);
   const weapons = Object.values(equippedItems).filter(
     (item): item is CreationItem => !!item?.damage
   );
 
-  const [result, setResult] = useState<
-    Record<string, { dice: string; rolls: number[]; total: number }[]>
-  >({});
-
   function roll(item: CreationItem) {
     const [dicePart, ...typeParts] = item.damage!.split(" ");
-    void typeParts;
-    const parts = dicePart.split("/").map((dice) => {
-      const { rolls, total } = rollFormula(dice);
-      return { dice, rolls, total };
-    });
-    setResult((prev) => ({ ...prev, [item.instanceId]: parts }));
+    const detail = typeParts.join(" ") || "dano";
+    // Força (corpo a corpo/arremesso) + damageBonus de poder — ver
+    // engine/weaponDamage.ts. Vale por rolagem, não por metade da notação.
+    const mods = damageModifiers(
+      item,
+      derived?.modifiers ?? {},
+      derived?.resolved.damageBonuses ?? []
+    );
+    const extra = sumDamageModifiers(mods);
+    // Versátil/dupla ("1d6/1d8", "2d4/2d4"): cada metade é uma rolagem própria,
+    // porque são empunhaduras/golpes distintos, não uma soma.
+    for (const dice of dicePart.split("/")) {
+      const { rolls, flat, total } = rollFormula(dice);
+      pushRoll({
+        kind: "dano",
+        id: rollId(item.name),
+        label: item.name,
+        dice,
+        rolls,
+        flat,
+        mods,
+        total: total + extra,
+        detail,
+      });
+    }
   }
 
   if (weapons.length === 0) return null;
 
   return (
-    <div className="mt-4 pt-4 border-t border-line space-y-1.5">
-      <h3 className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-1">
+    <div>
+      <h3 className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
         Dano da arma equipada
       </h3>
-      {weapons.map((item) => {
-        const type = item.damage!.split(" ").slice(1).join(" ");
-        const parts = result[item.instanceId];
-        return (
-          <div key={item.instanceId} className="rounded-lg border border-line bg-surface px-3 py-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-sans text-ink truncate">{item.name}</span>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+        {weapons.map((item) => {
+          const mods = damageModifiers(
+            item,
+            derived?.modifiers ?? {},
+            derived?.resolved.damageBonuses ?? []
+          );
+          const extra = sumDamageModifiers(mods);
+          const dado = item.damage!.split(" ")[0];
+          return (
+            <div
+              key={item.instanceId}
+              className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-1.5"
+            >
+              <span className="text-[12px] font-sans text-ink truncate min-w-0">{item.name}</span>
               <button
                 type="button"
                 onClick={() => roll(item)}
                 aria-label={`Rolar dano de ${item.name}`}
-                title={`Rolar ${item.damage} (dado crítico não incluso)`}
-                className="inline-flex h-9 items-center justify-center rounded-md border border-pmInk/40 bg-pmInk/5 px-2 font-sans text-[10px] font-semibold text-pmInk transition-colors hover:bg-pmInk hover:text-surface motion-safe:active:scale-95"
+                title={`Rolar ${item.damage}${
+                  mods.length ? ` ${mods.map((m) => `${fmtMod(m.value)} ${m.label}`).join(" ")}` : ""
+                } (dado crítico não incluso)`}
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-pmInk/40 bg-pmInk/5 px-2.5 font-sans text-[11px] font-semibold text-pmInk transition-colors hover:bg-pmInk hover:text-surface motion-safe:active:scale-95"
               >
-                {item.damage}
+                {dado}
+                {extra !== 0 ? fmtMod(extra) : ""}
               </button>
             </div>
-            {parts && (
-              <p className="mt-1 text-[10px] font-sans text-inkSoft">
-                Dano ({type}):{" "}
-                {parts
-                  .map((p) => `${p.dice}: ${p.rolls.join("+")} = ${p.total}`)
-                  .join(" | ")}
-              </p>
-            )}
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -269,14 +300,20 @@ function SpellRollPicker({
     .filter((s): s is SpellDef => !!s)
     .sort((a, b) => a.circle - b.circle || a.name.localeCompare(b.name, "pt-BR"));
 
-  const [damageResult, setDamageResult] = useState<
-    Record<string, { rolls: number[]; flat: number; total: number; type: string }>
-  >({});
-
+  // Mesmo destino do teste de conjuração: o campo de resultado lá em cima.
   function rollDamage(sp: SpellDef) {
     if (!sp.damage) return;
     const { rolls, flat, total } = rollFormula(sp.damage.dice);
-    setDamageResult((prev) => ({ ...prev, [sp.id]: { rolls, flat, total, type: sp.damage!.type } }));
+    pushRoll({
+      kind: "dano",
+      id: rollId(sp.name),
+      label: sp.name,
+      dice: sp.damage.dice,
+      rolls,
+      flat,
+      total,
+      detail: sp.damage.type,
+    });
   }
 
   function roll(sp: SpellDef) {
@@ -285,15 +322,7 @@ function SpellRollPicker({
     const d20 = 1 + Math.floor(Math.random() * 20);
     const total = d20 + modifier;
     const nat = d20 === 20 ? "crit" : d20 === 1 ? "fail" : null;
-    pushRoll({
-      id: `${sp.name}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      label: sp.name,
-      d20,
-      modifier,
-      situational: 0,
-      total,
-      nat,
-    });
+    pushRoll({ kind: "d20", id: rollId(sp.name), label: sp.name, d20, modifier, situational: 0, total, nat });
   }
 
   if (!sheetIsCaster) {
@@ -312,7 +341,6 @@ function SpellRollPicker({
             const colors = SCHOOL_COLORS[sp.school];
             const keyAttr = spellKeyAttrFor(sp, derived);
             const mod = derived?.modifiers[keyAttr] ?? 0;
-            const dmg = damageResult[sp.id];
             return (
               <div
                 key={sp.id}
@@ -347,13 +375,6 @@ function SpellRollPicker({
                     )}
                   </div>
                 </div>
-                {dmg && (
-                  <p className="mt-1 text-[10px] font-sans text-inkSoft">
-                    {dmg.type === "cura" ? "Cura" : "Dano"} ({dmg.type}): {dmg.rolls.join(" + ")}
-                    {dmg.flat !== 0 ? ` ${fmtMod(dmg.flat)}` : ""} ={" "}
-                    <span className="text-ink font-semibold">{dmg.total}</span>
-                  </p>
-                )}
               </div>
             );
           })}
@@ -377,7 +398,13 @@ function CompactResult({ latest, history }: { latest: RollEntry | null; history:
           <span className="text-sm font-serif font-bold text-ink truncate">{latest.label}</span>
           <span
             className={`text-2xl font-bold font-serif tabular-nums ${
-              latest.nat === "crit" ? "text-ok" : latest.nat === "fail" ? "text-alert2" : "text-brand"
+              latest.kind === "dano"
+                ? "text-pmInk"
+                : latest.nat === "crit"
+                ? "text-ok"
+                : latest.nat === "fail"
+                ? "text-alert2"
+                : "text-brand"
             }`}
           >
             {latest.total}
