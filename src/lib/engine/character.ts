@@ -248,6 +248,10 @@ export interface DeriveInput {
   classSpellTradition?: SpellTradition;
   // Catálogo de poderes injetado externamente (Tarefa 3): expandido em abilityDefs.
   powerCatalog?: Power[];
+  // Habilidades ATIVAS ligadas agora (Golpe Divino, etc.). Estado efêmero de
+  // jogo, não de ficha: enquanto ligado, os grants da habilidade entram na
+  // derivação e aparecem nas rolagens. Ausente = nenhuma ligada.
+  activeToggles?: string[];
 }
 
 export interface DerivedCharacter {
@@ -337,13 +341,14 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // abilityDefs → expansão recursiva de `ability` (Parte A); trainedSkills →
   // filtragem de colisão de perícia em choices (Parte F).
   const powerAbilityDefs = Object.fromEntries(
-    (input.powerCatalog ?? []).map((p) => [p.id, { grants: p.grants }])
+    (input.powerCatalog ?? []).map((p) => [p.id, { grants: p.grants, type: p.activation }])
   );
   const categoryCounts = countPowerCategories(input.grants, input.resolvedChoices ?? {});
   const resolveCtx = {
     level: input.level,
     resolvedChoices: input.resolvedChoices,
     abilityDefs: { ...ABILITY_DEFS, ...powerAbilityDefs },
+    activeToggles: input.activeToggles,
     trainedSkills: input.trainedSkills,
     powerCatalog: input.powerCatalog,
     itemCatalog: CREATION_ITEMS,
@@ -628,6 +633,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
   const equippedItems = useCharacterStore((s) => s.equippedItems);
   const resolvedChoices = useCharacterStore((s) => s.resolvedChoices);
   const devotion = useCharacterStore((s) => s.devotion);
+  const activeToggles = useCharacterStore((s) => s.activeToggles);
   const allTrained = useAllTrainedSkills();
 
   return useMemo(() => {
@@ -701,8 +707,9 @@ export function useDerivedCharacter(): DerivedCharacter | null {
         ? CLASS_SPELL_TRADITIONS[classSlug(primaryClass.name)]?.[0]
         : undefined,
       powerCatalog: ALL_POWERS,
+      activeToggles,
     });
-  }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, allTrained]);
+  }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, allTrained]);
 }
 
 // ============================================================

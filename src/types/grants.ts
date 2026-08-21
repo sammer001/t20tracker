@@ -173,6 +173,10 @@ export type Grant =
   // weaponGroup: tag de grupo de arma (ex: "melee", "axes-and-hammers"); ausente = todas.
   | { type: "attackBonus"; source: BonusSource; weaponGroup?: string }
   | { type: "damageBonus"; source: BonusSource; weaponGroup?: string }
+  // DADOS extras de dano (Golpe Divino: "+1d8 na rolagem"), diferente de
+  // damageBonus, que soma um valor. Tabela por nivel como unarmedDamage —
+  // a faixa de maior `min` alcancada vence.
+  | { type: "damageDice"; byLevel: { min: number; dice: string }[]; weaponGroup?: string }
   // Bônus de margem de ameaça / multiplicador de crítico (ex.: Ataque Preciso,
   // Tradição de Lin-Wu). Coletado em ResolvedGrants.critModifiers — mesmo nível
   // de exibição que attackBonus/damageBonus (sem resolvedor de ataque ainda).

@@ -505,7 +505,13 @@ const BUCANEIRO_POWERS: Power[] = [
   {
     id: "bucaneiro-en-garde", name: "En Garde", category: "class",
     description: "Ação de movimento + 1 PM: até o fim da cena, +2 na margem de ameaça e +2 na Defesa com armas leves/ágeis.",
-    prerequisites: [{ type: "power", powerId: "classe-esgrimista" }], grants: [], sourceClasses: ["bucaneiro"],
+    activation: "active",
+    prerequisites: [{ type: "power", powerId: "classe-esgrimista" }],
+    grants: [
+      { type: "critModifier", rangeBonus: 2, weaponGroup: "light-melee" },
+      { type: "defense", value: 2 },
+    ],
+    sourceClasses: ["bucaneiro"],
   },
   {
     id: "bucaneiro-flagelo-dos-mares", name: "Flagelo dos Mares", category: "class",
@@ -708,7 +714,9 @@ const CAVALEIRO_POWERS: Power[] = [
   {
     id: "cavaleiro-investida-destruidora", name: "Investida Destruidora", category: "class",
     description: "Numa investida, gasta 2 PM para +2d8 de dano (antes de rolar o ataque).",
-    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
+    activation: "active",
+    prerequisites: [], grants: [{ type: "damageDice", byLevel: [{ min: 1, dice: "2d8" }] }],
+    sourceClasses: ["cavaleiro"],
   },
   {
     id: "cavaleiro-montaria-corajosa", name: "Montaria Corajosa", category: "class",
@@ -1419,7 +1427,10 @@ const LUTADOR_POWERS: Power[] = [
   {
     id: "lutador-lutador-de-chao", name: "Lutador de Chão", category: "class",
     description: "+2 em testes de ataque para agarrar e derrubar; ao agarrar, 1 PM para derrubar como ação livre.",
-    prerequisites: [], grants: [], sourceClasses: ["lutador"],
+    // Passivo. `agarrar` não está no enum de manobra (só derrubar/desarmar/
+    // quebrar), então só a metade modelável entra.
+    prerequisites: [], grants: [{ type: "maneuverBonus", maneuver: "derrubar", value: 2 }],
+    sourceClasses: ["lutador"],
   },
   {
     id: "lutador-nome-na-arena", name: "Nome na Arena", category: "class",
@@ -1654,7 +1665,15 @@ const PALADINO_POWERS: Power[] = [
   {
     id: "paladino-julgamento-vindicacao", name: "Julgamento Divino: Vindicação", category: "class",
     description: "2 PM: marca um inimigo que causou dano; +1 ataque e +1d8 dano contra ele, mas –5 em ataque contra outros alvos.",
-    prerequisites: [], grants: [], sourceClasses: ["paladino"],
+    activation: "active",
+    // O –5 contra OUTROS alvos não entra: depende de quem é o alvo, e a
+    // rolagem não sabe. Ligar o toggle é declarar que se ataca o marcado.
+    prerequisites: [],
+    grants: [
+      { type: "attackBonus", source: { flat: 1 } },
+      { type: "damageDice", byLevel: [{ min: 1, dice: "1d8" }] },
+    ],
+    sourceClasses: ["paladino"],
   },
   {
     id: "paladino-julgamento-zelo", name: "Julgamento Divino: Zelo", category: "class",

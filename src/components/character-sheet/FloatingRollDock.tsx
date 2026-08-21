@@ -23,6 +23,7 @@ import { effectiveWeaponRange } from "../../lib/engine/itemChoice";
 import {
   attackModifiers,
   critProfile,
+  damageDiceFor,
   damageModifiers,
   maneuverModifier,
   naturalWeaponItems,
@@ -31,6 +32,7 @@ import {
   type Maneuver,
 } from "../../lib/engine/weaponBonuses";
 import { useCharacterStore } from "../../store/character-store";
+import { ABILITY_DEFS } from "../../lib/data/abilities";
 import type { CreationItem } from "../../lib/constants/items";
 
 type DrawerId = "attack" | "spell" | "skills" | null;
@@ -134,6 +136,7 @@ export function FloatingRollDock({
               situacional ativo para o ataque por arma bater com o genérico. */}
           {({ situational }) => (
             <>
+              <ActiveAbilityToggles derived={derived} />
               <WeaponRollPicker
                 derived={derived}
                 skillModifiers={skillModifiers}
@@ -203,6 +206,64 @@ function DockButton({
     >
       <Icon className="h-5 w-5 text-surface" strokeWidth={1.75} aria-hidden />
     </motion.button>
+  );
+}
+
+// ─── Habilidades ativas de combate ───────────────────────────────────────
+// Golpe Divino e afins são gastos de PM que valem por UM ataque. O motor já
+// sabia represá-las (`activeToggles` em ResolveContext: habilidade "active" só
+// expande grants se estiver ligada) mas nada preenchia essa lista — os grants
+// nunca chegavam a lugar nenhum. Ligar aqui refaz a derivação, então os
+// números nos botões de arma já mudam antes de rolar.
+//
+// Só entram habilidades cujos grants tocam ataque/dano/crítico: uma ativa de
+// cura ou deslocamento não tem o que fazer num drawer de ataque.
+const COMBAT_GRANTS = new Set(["attackBonus", "damageBonus", "damageDice", "critModifier"]);
+
+function ActiveAbilityToggles({ derived }: { derived: DerivedCharacter | null }) {
+  const activeToggles = useCharacterStore((s) => s.activeToggles);
+  const toggleAbility = useCharacterStore((s) => s.toggleAbility);
+
+  const candidatas = [...(derived?.resolved.abilities ?? [])]
+    .map((id) => ({ id, def: ABILITY_DEFS[id] }))
+    .filter(
+      ({ def }) =>
+        def?.type === "active" && (def.grants ?? []).some((g) => COMBAT_GRANTS.has(g.type))
+    );
+
+  if (candidatas.length === 0) return null;
+
+  return (
+    <div>
+      <h3 className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
+        Habilidades ativas
+      </h3>
+      <div className="flex flex-wrap gap-1.5">
+        {candidatas.map(({ id, def }) => {
+          const on = activeToggles.includes(id);
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => toggleAbility(id)}
+              aria-pressed={on}
+              title={def.description}
+              className={`text-[11px] font-sans rounded-full border px-2.5 py-1 transition-colors ${
+                on
+                  ? "bg-pmInk/15 border-pmInk text-pmInk font-semibold"
+                  : "border-line text-inkSoft hover:text-ink"
+              }`}
+            >
+              {def.name}
+              {def.pmCost ? ` · ${def.pmCost} PM` : ""}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-1 text-[9px] font-sans text-inkSoft italic">
+        Ligada, entra nas rolagens abaixo. O gasto de PM é seu — a ficha não desconta.
+      </p>
+    </div>
   );
 }
 
@@ -276,6 +337,14 @@ function WeaponRollPicker({
       derived?.resolved.damageBonuses ?? []
     );
     const extra = sumDamageModifiers(mods);
+    // Dados extras de habilidade ligada (Golpe Divino "+1d8"): rolados, nao
+    // somados — por isso viram parcela propria, com o resultado do dado.
+    const extraDice = damageDiceFor(item, derived?.resolved.damageDiceBonuses ?? []);
+    const extraParts = extraDice.map((d) => {
+      const r = rollFormula(d);
+      return { label: d, value: r.total };
+    });
+    const extraDiceTotal = sumDamageModifiers(extraParts);
     // Versátil/dupla ("1d6/1d8", "2d4/2d4"): cada metade é uma rolagem própria,
     // porque são empunhaduras/golpes distintos, não uma soma.
     for (const dice of dicePart.split("/")) {
@@ -287,8 +356,8 @@ function WeaponRollPicker({
         dice,
         rolls,
         flat,
-        mods,
-        total: total + extra,
+        mods: [...mods, ...extraParts],
+        total: total + extra + extraDiceTotal,
         detail,
       });
     }
@@ -309,6 +378,9 @@ function WeaponRollPicker({
           );
           const extra = sumDamageModifiers(mods);
           const dado = item.damage!.split(" ")[0];
+          // Dados extras de habilidade ligada entram no rotulo do botao: sem
+          // isso o ataque subia com o toggle e o dano parecia nao ter mudado.
+          const extraDados = damageDiceFor(item, derived?.resolved.damageDiceBonuses ?? []);
           const skill = skillOf(item);
           const atkMods = attackModifiers(
             item,
@@ -353,6 +425,7 @@ function WeaponRollPicker({
                     className="inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-pmInk/40 bg-pmInk/5 px-2.5 font-sans text-[11px] font-semibold text-pmInk transition-colors hover:bg-pmInk hover:text-surface motion-safe:active:scale-95"
                   >
                     {dado}
+                    {extraDados.map((d) => `+${d}`).join("")}
                     {extra !== 0 ? fmtMod(extra) : ""}
                   </button>
                 </div>

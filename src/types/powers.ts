@@ -52,6 +52,11 @@ export interface Power {
   category: PowerCategory;
   prerequisites: Prerequisite[];
   grants: Grant[];
+  // "active" = custa PM / exige uma ação, então os grants só valem enquanto
+  // o jogador liga o toggle (ver ResolveContext.activeToggles). Ausente =
+  // passivo: os grants valem sempre. Sem isto, um poder de 2 PM aplicaria o
+  // bonus o tempo todo — pior que a lacuna.
+  activation?: "active";
   // undefined = acessível a todos. Definido = restrito às classes listadas.
   // Inclua variantes de multiclasse explicitamente (ex: ["bardo", "multiclasse-bardo"]).
   sourceClasses?: string[];

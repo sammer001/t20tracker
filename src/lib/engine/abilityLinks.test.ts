@@ -1,0 +1,118 @@
+// ============================================================
+// TESTES — integridade dos links de habilidade
+// ============================================================
+// `{ type: "ability", abilityId: "x" }` para um `x` que não existe resolve
+// para o VAZIO, sem erro: o poder aparece na ficha com a descrição bonita e
+// não faz nada. Foi assim que 40 dos 72 poderes concedidos ficaram inertes
+// sem ninguém notar — e um erro de digitação no id tem exatamente o mesmo
+// sintoma (nenhum).
+//
+// O conjunto que resolve de verdade é o que `deriveCharacter` monta:
+// ABILITY_DEFS + o id de todo poder (powerAbilityDefs).
+
+import { describe, it, expect } from "vitest";
+import { ALL_POWERS } from "../data/powers";
+import { GRANTED_POWERS } from "../data/grantedPowers";
+import { ABILITY_DEFS } from "../data/abilities";
+import { RACE_GRANTS } from "../constants/raceGrants";
+import { ORIGINS } from "../constants/origins";
+import type { Grant } from "../../types/grants";
+
+const CONHECIDOS = new Set([...Object.keys(ABILITY_DEFS), ...ALL_POWERS.map((p) => p.id)]);
+
+// Marcador intencional: `foco-em-arma:<arma>` registra QUAL arma o jogador
+// escolheu. Não tem definição própria de propósito — o efeito mora no poder.
+const MARCADOR = /^foco-em-arma:/;
+
+// Poderes concedidos cuja habilidade nunca foi escrita. Cada linha aqui é um
+// poder que a ficha exibe e o motor ignora. A lista SÓ PODE DIMINUIR: se
+// alguém adicionar um id novo sem definição, o teste falha e aponta o nome.
+// Ver docs/content-gaps.md — a maioria espera vocabulário que ainda não
+// existe (cura, invocação, imunidade, reação, aura, transformação).
+const PENDENTES = new Set([
+  "aharadak-afinidade-com-tormenta", "aharadak-percepcao-temporal",
+  "aharadak-rejeicao-divina", "allihanna-descanso-natural",
+  "allihanna-voz-da-natureza", "almejar-o-impossivel", "armas-da-ambicao",
+  "arsenal-conjurar-arma", "arsenal-fe-guerreira", "ataque-piedoso",
+  "azgher-fulgor-solar", "azgher-habitante-do-deserto",
+  "azgher-inimigo-de-tenebra", "coragem-total", "extase-da-loucura",
+  "hyninn-apostar-com-o-trapaceiro", "hyninn-forma-de-macaco",
+  "kallyadranoch-aura-de-medo", "kallyadranoch-servos-do-dragao",
+  "khalmyr-dom-da-verdade", "khalmyr-espada-justiceira",
+  "khalmyr-reparar-injustica", "lena-aura-restauradora", "lena-cura-gentil",
+  "lena-curandeira-perfeita", "linwu-kiai-divino", "marah-aura-de-paz",
+  "marah-dom-da-esperanca", "megalokk-voz-dos-monstros", "nimb-poder-oculto",
+  "nimb-sorte-dos-loucos", "oceano-anfibio", "oceano-mestre-dos-mares",
+  "oceano-sopro-do-mar", "sszzaas-familiar-ofidico", "sszzaas-presas-venenosas",
+  "sszzaas-sangue-ofidico", "tannatoh-pesquisa-abencoada",
+  "tenebra-caricia-sombria", "tenebra-zumbificar", "thwor-tropas-duyshidakk",
+  "thyatis-dom-da-imortalidade", "thyatis-dom-da-profecia",
+  "thyatis-dom-da-ressurreicao", "valkaria-liberdade-divina",
+  "wynna-bencao-do-mana", "wynna-escudo-magico", "wynna-teurgista-mistico",
+]);
+
+// Coleta recursiva: choice/conditional/grantBundle também carregam grants.
+function coletaIds(grants: Grant[] | undefined, out: Set<string>): void {
+  for (const g of grants ?? []) {
+    if (g.type === "ability") out.add(g.abilityId);
+    if (g.type === "grantBundle" || g.type === "conditional") coletaIds(g.grants, out);
+    if (g.type === "choice") coletaIds(g.options, out);
+  }
+}
+
+const FONTES: Record<string, Grant[][]> = {
+  poderes: ALL_POWERS.map((p) => p.grants ?? []),
+  concedidos: GRANTED_POWERS.map((p) => p.grants ?? []),
+  habilidades: Object.values(ABILITY_DEFS).map((a) => a.grants ?? []),
+  racas: Object.values(RACE_GRANTS),
+  origens: ORIGINS.map((o) => o.grants ?? []),
+};
+
+function idsDe(fonte: string): string[] {
+  const out = new Set<string>();
+  for (const grants of FONTES[fonte]) coletaIds(grants, out);
+  return [...out];
+}
+
+const TODOS = Object.keys(FONTES).flatMap(idsDe);
+
+describe("links de habilidade", () => {
+  it("a varredura acha referências (não passou vazia por acidente)", () => {
+    expect(TODOS.length).toBeGreaterThan(100);
+  });
+
+  for (const fonte of Object.keys(FONTES)) {
+    it(`${fonte}: nenhum abilityId novo sem definição`, () => {
+      const quebrados = idsDe(fonte)
+        .filter((id) => !CONHECIDOS.has(id))
+        .filter((id) => !MARCADOR.test(id))
+        .filter((id) => !PENDENTES.has(id));
+
+      expect(
+        quebrados,
+        `abilityId sem definição em ${fonte}. Ou escreva a habilidade em ` +
+          `ABILITY_DEFS, ou (se for um id de poder) confira a grafia. ` +
+          `Adicionar a PENDENTES só é aceitável para poder concedido que ` +
+          `espera vocabulário novo — e a lista deveria estar encolhendo.`
+      ).toEqual([]);
+    });
+  }
+});
+
+describe("a lista de pendentes reflete a realidade", () => {
+  it("todo pendente ainda está de fato sem definição", () => {
+    // Guarda contra lista podre: ao escrever a habilidade, o id tem que sair
+    // daqui, senão o teste para de proteger justamente aquele caso.
+    const jaResolvidos = [...PENDENTES].filter((id) => CONHECIDOS.has(id));
+    expect(
+      jaResolvidos,
+      "estes ids já têm definição — remova-os de PENDENTES"
+    ).toEqual([]);
+  });
+
+  it("todo pendente ainda é referenciado por alguém", () => {
+    const referenciados = new Set(TODOS);
+    const orfaos = [...PENDENTES].filter((id) => !referenciados.has(id));
+    expect(orfaos, "ninguém referencia mais estes ids — remova-os").toEqual([]);
+  });
+});

@@ -134,6 +134,17 @@ export function sumDamageModifiers(mods: DamageModifier[]): number {
   return mods.reduce((total, m) => total + m.value, 0);
 }
 
+// Dados EXTRAS de dano que valem para esta arma (Golpe Divino: "+1d8"). Vêm
+// separados dos modificadores porque são rolados, não somados.
+export function damageDiceFor(
+  item: CreationItemDef,
+  bonuses: { dice: string; weaponGroup?: string }[] = []
+): string[] {
+  return bonuses
+    .filter((b) => !b.weaponGroup || weaponInGroup(item, b.weaponGroup))
+    .map((b) => b.dice);
+}
+
 // ─── Armas que não são item de catálogo ───────────────────────
 // Punho e arma natural não se compram nem se equipam, mas rolam ataque e dano
 // como qualquer arma. Sintetizá-las como CreationItem deixa o dock, os

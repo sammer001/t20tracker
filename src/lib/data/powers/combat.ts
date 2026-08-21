@@ -357,11 +357,16 @@ export const COMBAT_POWERS: Power[] = [
     description:
       "Quando usa a ação mirar, você recebe +2 em testes de ataque à distância e +2 na margem de ameaça com ataques à distância, até o fim do turno.",
     category: "combat",
+    activation: "active",
     prerequisites: [
       { type: "attribute", attr: "wis", min: 1 },
       { type: "power", powerId: "disparo-preciso" },
     ],
-    grants: [{ type: "ability", abilityId: "mira-apurada" }],
+    grants: [
+      { type: "attackBonus", source: { flat: 2 }, weaponGroup: "ranged" },
+      { type: "critModifier", rangeBonus: 2, weaponGroup: "ranged" },
+      { type: "ability", abilityId: "mira-apurada" },
+    ],
   },
   {
     id: "piqueiro",

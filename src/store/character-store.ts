@@ -98,6 +98,11 @@ interface CharacterState {
   equipItem: (item: CreationItem, slot: EquipSlot) => void;
   unequipItem: (slot: EquipSlot) => void;
 
+  // Habilidades ATIVAS ligadas (Golpe Divino, etc.). Efêmero: é estado de
+  // jogo, não de ficha — não é persistido, some ao recarregar.
+  activeToggles: string[];
+  toggleAbility: (abilityId: string) => void;
+
   // Origem do personagem
   origin: string | null;
   setOrigin: (id: string | null) => void;
@@ -175,6 +180,7 @@ export const useCharacterStore = create<CharacterState>()(
     classTrainedSkills: [],
     intTrainedSkills: [],
     creationInventory: [],
+    activeToggles: [],
     equippedItems: {},
     vehicleStorage: {},
     origin: null,
@@ -568,6 +574,13 @@ export const useCharacterStore = create<CharacterState>()(
         }
         delete state.equippedItems[slot];
         if (slot === "mainHand") state.mainHandGrip = "1H";
+      }),
+
+    toggleAbility: (abilityId) =>
+      set((state) => {
+        const i = state.activeToggles.indexOf(abilityId);
+        if (i >= 0) state.activeToggles.splice(i, 1);
+        else state.activeToggles.push(abilityId);
       }),
 
     setOrigin: (id) =>

@@ -647,16 +647,77 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
     description:"Uma vez por rodada, você pode gastar uma ação de movimento para inspirar um aliado que possa ouvi-lo. O aliado recebe um bônus em uma rolagem de sua escolha; o tipo de bônus depende do subtipo de Inspiração que você possuir. O número de usos por dia é igual ao seu modificador de Carisma.",
   },
 
+  // ── Poderes concedidos (divindades) ──────────────────────────
+  // Os GRANTED_POWERS delegam para uma habilidade por id, mas estas quatro
+  // nao existiam aqui — o { type:"ability" } deles nao resolvia nada. Todas
+  // sao "active" (custam PM), entao so agem com o toggle ligado.
+  "thwor-furia-divina":{
+    id:"thwor-furia-divina",
+    name:"Furia Divina",
+    type:"active",
+    pmCost:2,
+    grants:[
+      { type:"attackBonus", source:{ flat:2 }, weaponGroup:"melee" },
+      { type:"damageBonus", source:{ flat:2 }, weaponGroup:"melee" },
+    ],
+    description:"2 PM: ate o fim da cena, +2 em ataques e dano corpo a corpo, mas nao pode usar Furtividade nem lancar magias.",
+  },
+  "arsenal-sangue-de-ferro":{
+    id:"arsenal-sangue-de-ferro",
+    name:"Sangue de Ferro",
+    type:"active",
+    pmCost:3,
+    grants:[
+      { type:"damageBonus", source:{ flat:2 } },
+      { type:"resistance", damageType:"geral", value:5 },
+    ],
+    description:"3 PM: +2 em rolagens de dano e reducao de dano 5 ate o fim da cena.",
+  },
+  "azgher-espada-solar":{
+    id:"azgher-espada-solar",
+    name:"Espada Solar",
+    type:"active",
+    pmCost:1,
+    // O livro pede arma de CORTE; o catalogo nao tem grupo por tipo de dano,
+    // entao o escopo fica em corpo a corpo — mais amplo que a regra.
+    grants:[
+      { type:"damageDice", weaponGroup:"melee", byLevel:[{ min:1, dice:"1d6" }] },
+    ],
+    description:"1 PM: uma arma corpo a corpo de corte empunhada causa +1d6 de dano de fogo ate o fim da cena.",
+  },
+  "presas-primordiais":{
+    id:"presas-primordiais",
+    name:"Presas Primordiais",
+    type:"active",
+    pmCost:1,
+    // O ataque extra por 1 PM e o "dois passos se ja tiver mordida" ficam de
+    // fora: acao ativa e progressao relativa, sem grant type.
+    grants:[
+      { type:"naturalWeapon", name:"Presas", damage:"1d6 perf", critMultiplier:2 },
+    ],
+    description:"1 PM: seus dentes viram presas afiadas ate o fim da cena — arma natural de mordida (1d6, critico x2, perfuracao).",
+  },
   // ── Paladino ────────────────────────────────────────────────
   "golpe-divino":{
     id:"golpe-divino",
     name:"Golpe Divino",
     type:"active",
     pmCost:2,
+    // O livro: Carisma no TESTE DE ATAQUE e +1d8 no DANO (o dado antigo aqui
+    // somava Carisma no dano, que é outra coisa). A tabela por nível é o
+    // máximo — gastar os PM extras é opcional em jogo, então o toggle vale
+    // pelo custo cheio do nível.
     grants:[
-      { type:"damageBonus", source:{ attr:"cha" } },
+      { type:"attackBonus", source:{ attr:"cha" }, weaponGroup:"melee" },
+      { type:"damageDice", weaponGroup:"melee", byLevel:[
+        { min:1,  dice:"1d8" },
+        { min:5,  dice:"2d8" },
+        { min:9,  dice:"3d8" },
+        { min:13, dice:"4d8" },
+        { min:17, dice:"5d8" },
+      ] },
     ],
-    description:"Ao acertar um ataque corpo a corpo, você pode gastar 2 PM para adicionar seu modificador de Carisma ao dano da jogada.",
+    description:"Quando faz um ataque corpo a corpo, você pode gastar 2 PM para somar seu Carisma no teste de ataque e +1d8 na rolagem de dano (o dado aumenta a cada quatro níveis, gastando +1 PM).",
   },
   "abençoado":{
     id:"abençoado",

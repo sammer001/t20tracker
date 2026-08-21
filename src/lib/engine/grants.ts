@@ -66,6 +66,8 @@ export interface ResolvedGrants {
   // Resolvidos em display-time: source.attr → modificador do atributo final.
   attackBonuses: { source: BonusSource; weaponGroup?: string }[];
   damageBonuses: { source: BonusSource; weaponGroup?: string }[];
+  // Dados extras de dano ja resolvidos pelo nivel (Golpe Divino).
+  damageDiceBonuses: { dice: string; weaponGroup?: string }[];
   // Bônus de margem de ameaça/multiplicador de crítico e de manobra —
   // mesmo nível de exibição que attackBonuses/damageBonuses (coletados, sem
   // resolvedor de rolagem de ataque/manobra ainda).
@@ -147,6 +149,7 @@ function emptyResolved(): ResolvedGrants {
     hasDivineSpellcasting: false,
     attackBonuses: [],
     damageBonuses: [],
+    damageDiceBonuses: [],
     critModifiers: [],
     maneuverBonuses: [],
     unarmedDamageDice: [],
@@ -475,6 +478,13 @@ export function resolveGrants(
       case "attackBonus":
         out.attackBonuses.push({ source: g.source, weaponGroup: g.weaponGroup });
         break;
+      case "damageDice": {
+        const faixa = g.byLevel
+          .filter((f) => ctx.level >= f.min)
+          .sort((a, b) => b.min - a.min)[0];
+        if (faixa) out.damageDiceBonuses.push({ dice: faixa.dice, weaponGroup: g.weaponGroup });
+        break;
+      }
       case "damageBonus":
         out.damageBonuses.push({ source: g.source, weaponGroup: g.weaponGroup });
         break;
@@ -578,6 +588,7 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     out.hasDivineSpellcasting = out.hasDivineSpellcasting || p.hasDivineSpellcasting;
     out.attackBonuses.push(...p.attackBonuses);
     out.damageBonuses.push(...p.damageBonuses);
+    out.damageDiceBonuses.push(...p.damageDiceBonuses);
     out.critModifiers.push(...p.critModifiers);
     out.maneuverBonuses.push(...p.maneuverBonuses);
     out.unarmedDamageDice.push(...p.unarmedDamageDice);
