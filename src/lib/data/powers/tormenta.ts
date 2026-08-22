@@ -90,7 +90,13 @@ export const TORMENTA_POWERS: Power[] = [
       "Crostas vermelhas tornam seus ataques mais perigosos: seu dano desarmado aumenta em um passo, mais um passo para cada quatro outros poderes da Tormenta que possui.",
     category: "tormenta",
     prerequisites: [{ type: "categoryCount", category: "tormenta", min: 1 }],
-    grants: [{ type: "ability", abilityId: "corpo-aberrante" }],
+    // Passivo, e escala pela contagem de poderes da Tormenta — o mesmo Scaled
+    // que outros poderes da categoria ja usam. base 1, +1 a cada 4 outros.
+    grants: [
+      { type: "damageStep", weaponGroup: "unarmed",
+        value: { porOutroPoderDaCategoria: { category: "tormenta", per: 4, value: 1, base: 1 } } },
+      { type: "ability", abilityId: "corpo-aberrante" },
+    ],
   },
   {
     id: "cuspir-enxame",

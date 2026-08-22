@@ -69,6 +69,8 @@ export interface ResolvedGrants {
   // Dados extras de dano ja resolvidos pelo nivel (Golpe Divino).
   damageDiceBonuses: { dice: string; weaponGroup?: string }[];
   // Cura: bonus somado uma vez, bonus por dado, e efeitos proprios rolaveis.
+  // Passos de dano ja resolvidos (Scaled -> numero), por grupo de arma.
+  damageSteps: { value: number; weaponGroup?: string }[];
   healBonuses: { source: BonusSource; magicalOnly?: boolean }[];
   healPerDie: number;
   healingAbilities: { name: string; dice: string; pmCost?: number }[];
@@ -154,6 +156,7 @@ function emptyResolved(): ResolvedGrants {
     attackBonuses: [],
     damageBonuses: [],
     damageDiceBonuses: [],
+    damageSteps: [],
     healBonuses: [],
     healPerDie: 0,
     healingAbilities: [],
@@ -492,6 +495,11 @@ export function resolveGrants(
         if (faixa) out.damageDiceBonuses.push({ dice: faixa.dice, weaponGroup: g.weaponGroup });
         break;
       }
+      case "damageStep": {
+        const passos = resolveScaled(g.value, ctx.level, ctx.categoryCounts);
+        if (passos !== 0) out.damageSteps.push({ value: passos, weaponGroup: g.weaponGroup });
+        break;
+      }
       case "healBonus":
         out.healBonuses.push({ source: g.source, magicalOnly: g.magicalOnly });
         break;
@@ -609,6 +617,7 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     out.attackBonuses.push(...p.attackBonuses);
     out.damageBonuses.push(...p.damageBonuses);
     out.damageDiceBonuses.push(...p.damageDiceBonuses);
+    out.damageSteps.push(...p.damageSteps);
     out.healBonuses.push(...p.healBonuses);
     out.healPerDie += p.healPerDie;
     out.healingAbilities.push(...p.healingAbilities);

@@ -177,6 +177,11 @@ export type Grant =
   // damageBonus, que soma um valor. Tabela por nivel como unarmedDamage —
   // a faixa de maior `min` alcancada vence.
   | { type: "damageDice"; byLevel: { min: number; dice: string }[]; weaponGroup?: string }
+  // Move o dano da arma na tabela de Passos de Dano do livro ("aumenta o
+  // dano em um passo"). NAO e o mesmo que damageDice: aquele ADICIONA dados,
+  // este TROCA o dado por outro degrau. value e Scaled porque ha poder que
+  // escala por quantidade de outros poderes da categoria (Corpo Aberrante).
+  | { type: "damageStep"; value: Scaled; weaponGroup?: string }
   // ─── Cura ───────────────────────────────────────────────────
   // Somado UMA VEZ ao total curado (Cura Gentil: "soma seu Carisma aos PV
   // restaurados"). `magicalOnly` reflete o "habilidades magicas de cura" do

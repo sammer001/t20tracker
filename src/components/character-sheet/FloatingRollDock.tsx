@@ -25,12 +25,14 @@ import {
   critProfile,
   damageDiceFor,
   damageModifiers,
+  damageStepsFor,
   maneuverModifier,
   naturalWeaponItems,
   sumDamageModifiers,
   unarmedWeapon,
   type Maneuver,
 } from "../../lib/engine/weaponBonuses";
+import { stepDamage } from "../../lib/engine/damageSteps";
 import { healModifiers, sumHealModifiers } from "../../lib/engine/healing";
 import { useCharacterStore } from "../../store/character-store";
 import { ABILITY_DEFS } from "../../lib/data/abilities";
@@ -402,6 +404,9 @@ function WeaponRollPicker({
   function rollDamage(item: CreationItem) {
     const [dicePart, ...typeParts] = item.damage!.split(" ");
     const detail = typeParts.join(" ") || "dano";
+    // Passo TROCA o dado (1d8 -> 1d10), nao adiciona: por isso aplica na
+    // notacao antes de rolar, e nao como parcela somada depois.
+    const passos = damageStepsFor(item, derived?.resolved.damageSteps ?? []);
     // Força (corpo a corpo/arremesso) + damageBonus de poder — ver
     // engine/weaponBonuses.ts. Vale por rolagem, não por metade da notação.
     const mods = damageModifiers(
@@ -420,7 +425,8 @@ function WeaponRollPicker({
     const extraDiceTotal = sumDamageModifiers(extraParts);
     // Versátil/dupla ("1d6/1d8", "2d4/2d4"): cada metade é uma rolagem própria,
     // porque são empunhaduras/golpes distintos, não uma soma.
-    for (const dice of dicePart.split("/")) {
+    for (const cru of dicePart.split("/")) {
+      const dice = stepDamage(cru, passos);
       const { rolls, flat, total } = rollFormula(dice);
       pushRoll({
         kind: "dano",
@@ -450,7 +456,12 @@ function WeaponRollPicker({
             derived?.resolved.damageBonuses ?? []
           );
           const extra = sumDamageModifiers(mods);
-          const dado = item.damage!.split(" ")[0];
+          const passos = damageStepsFor(item, derived?.resolved.damageSteps ?? []);
+          const dado = item
+            .damage!.split(" ")[0]
+            .split("/")
+            .map((d) => stepDamage(d, passos))
+            .join("/");
           // Dados extras de habilidade ligada entram no rotulo do botao: sem
           // isso o ataque subia com o toggle e o dano parecia nao ter mudado.
           const extraDados = damageDiceFor(item, derived?.resolved.damageDiceBonuses ?? []);

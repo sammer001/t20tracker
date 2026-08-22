@@ -134,6 +134,16 @@ export function sumDamageModifiers(mods: DamageModifier[]): number {
   return mods.reduce((total, m) => total + m.value, 0);
 }
 
+// Quantos passos a arma sobe/desce na tabela do livro (ver damageSteps.ts).
+export function damageStepsFor(
+  item: CreationItemDef,
+  steps: { value: number; weaponGroup?: string }[] = []
+): number {
+  return steps
+    .filter((s) => !s.weaponGroup || weaponInGroup(item, s.weaponGroup))
+    .reduce((total, s) => total + s.value, 0);
+}
+
 // Dados EXTRAS de dano que valem para esta arma (Golpe Divino: "+1d8"). Vêm
 // separados dos modificadores porque são rolados, não somados.
 export function damageDiceFor(

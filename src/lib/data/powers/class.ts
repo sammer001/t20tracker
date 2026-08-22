@@ -560,8 +560,13 @@ const BUCANEIRO_POWERS: Power[] = [
   {
     id: "bucaneiro-touche", name: "Touché", category: "class",
     description: "Ao se aproximar e atacar com arma leve/ágil no mesmo turno, gasta 2 PM para +1 passo de dano e +5 na margem de ameaça.",
+    activation: "active",
     prerequisites: [{ type: "power", powerId: "classe-esgrimista" }, { type: "level", min: 10 }],
-    grants: [], sourceClasses: ["bucaneiro"],
+    grants: [
+      { type: "damageStep", value: 1, weaponGroup: "light-melee" },
+      { type: "critModifier", rangeBonus: 5, weaponGroup: "light-melee" },
+    ],
+    sourceClasses: ["bucaneiro"],
   },
 ];
 
@@ -1390,7 +1395,11 @@ const LUTADOR_POWERS: Power[] = [
       { type: "power", powerId: "lutador-lutador-de-chao" },
       { type: "level", min: 4 },
     ],
-    grants: [], sourceClasses: ["lutador"],
+    // Ativo na pratica: so vale enquanto se esta agarrando. O toggle e a
+    // declaracao de que a condicao vale agora.
+    activation: "active",
+    grants: [{ type: "damageStep", value: 1, weaponGroup: "unarmed" }],
+    sourceClasses: ["lutador"],
   },
   {
     id: "lutador-confianca-dos-ringues", name: "Confiança dos Ringues", category: "class",
