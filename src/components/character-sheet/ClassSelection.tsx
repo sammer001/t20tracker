@@ -30,7 +30,11 @@ export function ClassSelection({
     onConfirm();
   }
 
-  const items: ChoiceListItem[] = classes.map((c) => ({ id: c.id, title: c.name }));
+  const items: ChoiceListItem[] = classes.map((c) => ({
+    id: c.id,
+    title: c.name,
+    group: c.supplementSource || "Livro Básico",
+  }));
 
   return (
     <SelectionStepLayout
@@ -55,6 +59,8 @@ export function ClassSelection({
           onSelect={(id) => setDraftClass(id)}
           searchPlaceholder="buscar classe…"
           emptyHint="Nenhuma classe encontrada."
+          groupOrder={["Livro Básico", "Heróis de Arton"]}
+          placeholderGroups={[{ label: "Ameaças de Arton", note: "Classes deste suplemento ainda não foram adicionadas." }]}
         />
       }
       detail={

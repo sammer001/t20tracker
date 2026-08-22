@@ -12,24 +12,28 @@ vi.mock("@/lib/supabase/server", () => ({
 
 const { entitledBooks, CORE_BOOK } = await import("./entitlements");
 
+// "Heróis de Arton" está temporariamente liberado pra todo mundo (ver
+// DEV_UNLOCKED_BOOKS em entitlements.ts) enquanto o suplemento está em dev.
+const DEV_BOOK = "Heróis de Arton";
+
 describe("entitledBooks", () => {
   beforeEach(() => {
     mockUser = null;
     mockRows = [];
   });
 
-  it("visitante deslogado vê só o core", async () => {
-    expect(await entitledBooks()).toEqual([CORE_BOOK]);
+  it("visitante deslogado vê o core + livros liberados em dev", async () => {
+    expect(await entitledBooks()).toEqual([CORE_BOOK, DEV_BOOK]);
   });
 
-  it("logado sem compras vê só o core", async () => {
+  it("logado sem compras vê o core + livros liberados em dev", async () => {
     mockUser = { id: "u1" };
-    expect(await entitledBooks()).toEqual([CORE_BOOK]);
+    expect(await entitledBooks()).toEqual([CORE_BOOK, DEV_BOOK]);
   });
 
-  it("logado com compra vê o core mais o livro comprado", async () => {
+  it("logado com compra vê o core, os liberados em dev e o livro comprado", async () => {
     mockUser = { id: "u1" };
     mockRows = [{ book: "Ameaças de Arton" }];
-    expect(await entitledBooks()).toEqual([CORE_BOOK, "Ameaças de Arton"]);
+    expect(await entitledBooks()).toEqual([CORE_BOOK, DEV_BOOK, "Ameaças de Arton"]);
   });
 });

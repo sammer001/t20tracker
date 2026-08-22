@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useCharacterStore } from "../../store/character-store";
 import { useCharacterStats } from "../../hooks/useCharacterStats";
-import { SKILLS, ATTR_ABBR } from "../../lib/constants/skills";
+import { SKILLS, ATTR_ABBR, skillSummary } from "../../lib/constants/skills";
 
 interface SkillSelectionProps {
   onConfirm: () => void;
@@ -153,6 +153,7 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
                   name={skill.name}
                   attrAbbr={ATTR_ABBR[skill.attr]}
                   untrained={skill.untrained}
+                  description={skillSummary(skill)}
                   state={
                     isFixed      ? "fixed"
                     : isSelected ? "selected"
@@ -200,6 +201,7 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
                     name={skill.name}
                     attrAbbr={ATTR_ABBR[skill.attr]}
                     untrained={skill.untrained}
+                    description={skillSummary(skill)}
                     state={
                       byClass      ? "classTrained"
                       : isSelected ? "selected"
@@ -307,11 +309,12 @@ interface SkillCardProps {
   name: string;
   attrAbbr: string;
   untrained: boolean;
+  description?: string;
   state: CardState;
   onClick: () => void;
 }
 
-function SkillCard({ name, attrAbbr, untrained, state, onClick }: SkillCardProps) {
+function SkillCard({ name, attrAbbr, untrained, description, state, onClick }: SkillCardProps) {
   const styles: Record<CardState, string> = {
     fixed: "bg-surface2 border-ok cursor-default shadow-[0_0_0_1px_#2a6b3540]",
     selected: "bg-surface2 border-pmInk cursor-pointer shadow-[0_0_0_1px_#6b5fd440] hover:border-pmInk",
@@ -347,6 +350,7 @@ function SkillCard({ name, attrAbbr, untrained, state, onClick }: SkillCardProps
     <button
       onClick={onClick}
       disabled={isDisabled}
+      title={description}
       className={`group w-full text-left rounded-xl border px-4 py-3 transition-all duration-150 ${styles[state]}`}
     >
       <div className="flex items-center justify-between gap-2">

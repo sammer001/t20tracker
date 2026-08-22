@@ -3,6 +3,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 /** Conteúdo core: visível para todo mundo, inclusive visitante deslogado. */
 export const CORE_BOOK = "Livro Básico";
 
+// ponytail: Heróis de Arton ainda está em dev — liberado pra todo mundo até
+// o conteúdo (raças/origens/classes) estar completo e a compra existir de
+// verdade. Tirar daqui quando o suplemento for lançado (ver PROBLEMS.md).
+const DEV_UNLOCKED_BOOKS = ["Heróis de Arton"];
+
 /**
  * Livros que o usuário atual pode ver, para usar como
  * `where: { supplementSource: { in: await entitledBooks() } }`.
@@ -16,9 +21,9 @@ export async function entitledBooks(): Promise<string[]> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return [CORE_BOOK];
+  if (!user) return [CORE_BOOK, ...DEV_UNLOCKED_BOOKS];
 
   // RLS já restringe a linhas do próprio usuário — sem .eq() redundante.
   const { data } = await supabase.from("user_entitlements").select("book");
-  return [CORE_BOOK, ...(data ?? []).map((e) => e.book as string)];
+  return [CORE_BOOK, ...DEV_UNLOCKED_BOOKS, ...(data ?? []).map((e) => e.book as string)];
 }

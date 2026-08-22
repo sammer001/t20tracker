@@ -1,7 +1,7 @@
 // src/lib/ui/pickerOptions.ts
 import type { Grant, PendingChoice } from "../../types/grants";
 import { resolveEntityQuery, type QueryCatalogs } from "../engine/queryResolver";
-import { ATTR_ABBR } from "../constants/skills";
+import { ATTR_ABBR, skillSummary } from "../constants/skills";
 import type { PowerCategory } from "../../types/powers";
 
 // Agrupamento amplo p/ filtro da UI. Poderes de combate/destino/magia/
@@ -75,7 +75,7 @@ function grantView(
     case "skill": {
       const def = catalogs.skills?.[g.skill];
       const label = def ? `Perícia · ${ATTR_ABBR[def.attr]}` : "Perícia";
-      return { id: g.skill, title: g.skill, description: cleanDesc(def?.description), typeTag: { label, tone: "skill" }, group: "pericia" };
+      return { id: g.skill, title: g.skill, description: cleanDesc(def && skillSummary(def)), typeTag: { label, tone: "skill" }, group: "pericia" };
     }
     default:
       return { id: grantKey(g), title: grantKey(g) };

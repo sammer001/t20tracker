@@ -21,6 +21,9 @@ export interface OriginDef {
   description: string;
   grantedItems: string[];
   grants?: Grant[];
+  // Ausente = "Livro Básico" (mesma convenção de Race.supplementSource /
+  // ClassDef.supplementSource — ver lib/entitlements.ts CORE_BOOK).
+  supplementSource?: string;
 }
 
 export const ORIGINS: OriginDef[] = [

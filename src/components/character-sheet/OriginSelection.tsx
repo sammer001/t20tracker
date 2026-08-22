@@ -33,7 +33,11 @@ export function OriginSelection({ onConfirm }: OriginSelectionProps) {
   const benefitCount = selectedGrants.length;
   const isComplete = !!origin && benefitCount === MAX_BENEFITS;
 
-  const items: ChoiceListItem[] = ORIGINS.map((o) => ({ id: o.id, title: o.name }));
+  const items: ChoiceListItem[] = ORIGINS.map((o) => ({
+    id: o.id,
+    title: o.name,
+    group: o.supplementSource || "Livro Básico",
+  }));
 
   // grant escolhido → id (perícia: nome; poder: abilityId) — casa com OptionVM.id.
   const selectedIds = selectedGrants.map((g) =>
@@ -97,6 +101,8 @@ export function OriginSelection({ onConfirm }: OriginSelectionProps) {
           onSelect={(id) => setOrigin(id)}
           searchPlaceholder="buscar origem…"
           emptyHint="Nenhuma origem encontrada."
+          groupOrder={["Livro Básico", "Heróis de Arton"]}
+          placeholderGroups={[{ label: "Ameaças de Arton", note: "Origens deste suplemento ainda não foram adicionadas." }]}
         />
       }
       detail={

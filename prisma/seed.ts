@@ -438,7 +438,7 @@ async function main() {
           flexibleAttrCount: race.flexibleAttrCount,
           restrictedAttrs: race.restrictedAttrs,
           specialAbilities: race.specialAbilities,
-          supplementSource: "Livro Básico",
+          supplementSource: (race as { supplementSource?: string }).supplementSource ?? "Livro Básico",
           isActive: true,
         },
         create: {
@@ -453,7 +453,7 @@ async function main() {
           flexibleAttrCount: race.flexibleAttrCount,
           restrictedAttrs: race.restrictedAttrs,
           specialAbilities: race.specialAbilities,
-          supplementSource: "Livro Básico",
+          supplementSource: (race as { supplementSource?: string }).supplementSource ?? "Livro Básico",
         },
       })
     )
@@ -478,7 +478,7 @@ async function main() {
           initialEquipment: cls.initialEquipment as string[],
           proficiencies: cls.proficiencies,
           levelFeatures: cls.levelFeatures,
-          supplementSource: "Livro Básico",
+          supplementSource: (cls as { supplementSource?: string }).supplementSource ?? "Livro Básico",
           isActive: true,
         },
         create: {
@@ -496,7 +496,7 @@ async function main() {
           initialEquipment: cls.initialEquipment as string[],
           proficiencies: cls.proficiencies,
           levelFeatures: cls.levelFeatures,
-          supplementSource: "Livro Básico",
+          supplementSource: (cls as { supplementSource?: string }).supplementSource ?? "Livro Básico",
         },
       })
     )

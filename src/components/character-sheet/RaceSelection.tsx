@@ -43,7 +43,7 @@ export function RaceSelection({
   const items: ChoiceListItem[] = races.map((r) => ({
     id: r.id,
     title: r.name,
-    badge: r.supplementSource !== "Livro Básico" ? r.supplementSource : undefined,
+    group: r.supplementSource || "Livro Básico",
   }));
 
   const traits = selected ? raceTraits(selected.name) : [];
@@ -66,6 +66,8 @@ export function RaceSelection({
           onSelect={(id) => setDraftRace(id)}
           searchPlaceholder="buscar raça…"
           emptyHint="Nenhuma raça encontrada."
+          groupOrder={["Livro Básico", "Heróis de Arton"]}
+          placeholderGroups={[{ label: "Ameaças de Arton", note: "Raças deste suplemento ainda não foram adicionadas." }]}
         />
       }
       detail={
