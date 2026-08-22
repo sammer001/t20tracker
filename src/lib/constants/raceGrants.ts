@@ -227,6 +227,103 @@ export const TROG_GRANTS: Grant[] = [
   ability("sangue-frio"),
 ];
 
+// ─── Duende (Heróis de Arton) ─────────────────────────────────
+// Raça altamente modular: o livro pede escolhas de Natureza (Passo 1),
+// Tamanho (Passo 2), Dons (Passo 3) e Presentes (Passo 4) na criação, além
+// das Limitações fixas (Passo 5). Tamanho variável NÃO é modelável pelo
+// campo único `Race.size` do schema atual — ver docs/superpowers/plans/
+// herois-arton-races-draft.md, Known gaps #6.
+export const DUENDE_GRANTS: Grant[] = [
+  { type: "choice", choiceId: "race:duende:natureza", pick: 1, options: [
+    { type: "grantBundle", label: "Animal", grants: [
+      { type: "attributeChoice", choiceId: "race:duende:natureza:animal", value: 1, count: 1 },
+    ] },
+    { type: "grantBundle", label: "Vegetal", grants: [
+      ability("natureza-vegetal"),
+      ability("florescer-ferico"),
+    ] },
+    { type: "grantBundle", label: "Mineral", grants: [
+      ability("corpo-mineral"),
+    ] },
+  ] },
+  { type: "choice", choiceId: "race:duende:tamanho", pick: 1, options: [
+    { type: "grantBundle", label: "Minúsculo", grants: [
+      { type: "movement", mode: "walk", value: 6 },
+      { type: "attribute", attr: "str", value: -1 },
+    ] },
+    { type: "grantBundle", label: "Pequeno", grants: [
+      { type: "movement", mode: "walk", value: 6 },
+    ] },
+    { type: "grantBundle", label: "Médio", grants: [
+      { type: "movement", mode: "walk", value: 9 },
+    ] },
+    { type: "grantBundle", label: "Grande", grants: [
+      { type: "movement", mode: "walk", value: 9 },
+      { type: "attribute", attr: "dex", value: -1 },
+    ] },
+  ] },
+  { type: "attributeChoice", choiceId: "race:duende:dons", value: 1, count: 2 },
+  { type: "choice", choiceId: "race:duende:presentes", pick: 3, options: [
+    ability("afinidade-elemental"),
+    ability("encantar-objetos"),
+    ability("enfeiticar-fada"),
+    ability("invisibilidade-fada"),
+    ability("lingua-da-natureza"),
+    ability("maldicao-duende"),
+    ability("mais-la-do-que-aqui"),
+    ability("metamorfose-animal-duende"),
+    ability("sonhos-profeticos"),
+    ability("velocidade-do-pensamento"),
+    ability("visao-ferica"),
+    ability("voo-fadico"),
+  ] },
+  ability("aversao-a-ferro"),
+  ability("aversao-a-sinos"),
+  ability("tabu-duende"),
+];
+
+// ─── Eiradaan (Heróis de Arton) ────────────────────────────────
+export const EIRADAAN_GRANTS: Grant[] = [
+  { type: "attribute", attr: "wis", value: 2 },
+  { type: "attribute", attr: "cha", value: 1 },
+  { type: "attribute", attr: "str", value: -1 },
+  ability("essencia-ferica"),
+  ability("magia-instintiva"),
+  ability("sentidos-misticos"),
+  ability("cancao-da-melancolia"),
+];
+
+// ─── Galokk (Heróis de Arton) ──────────────────────────────────
+export const GALOKK_GRANTS: Grant[] = [
+  { type: "attribute", attr: "str", value: 1 },
+  { type: "attribute", attr: "con", value: 1 },
+  { type: "attribute", attr: "cha", value: -1 },
+  { type: "attributeChoice", choiceId: "race:galokk:boost", value: 1, count: 1 },
+  ability("forca-dos-titas"),
+  ability("meio-gigante"),
+  ability("infancia-entre-os-pequenos"),
+];
+
+// ─── Meio-Elfo (Heróis de Arton) ───────────────────────────────
+export const MEIO_ELFO_GRANTS: Grant[] = [
+  { type: "attribute", attr: "int", value: 1 },
+  { type: "attributeChoice", choiceId: "race:meio-elfo:boost", value: 1, count: 2, exclude: ["con"] },
+  ability("ambicao-herdada"),
+  ability("entre-dois-mundos"),
+  ability("sangue-elfico"),
+];
+
+// ─── Sátiro (Heróis de Arton) ──────────────────────────────────
+export const SATIRO_GRANTS: Grant[] = [
+  { type: "attribute", attr: "cha", value: 2 },
+  { type: "attribute", attr: "dex", value: 1 },
+  { type: "attribute", attr: "wis", value: -1 },
+  ability("festeiro-ferico"),
+  ability("instrumentista-magico"),
+  ability("marrada"),
+  ability("pernas-caprinas"),
+];
+
 // Registro por slug. classSlug() só normaliza acento/caixa — preserva
 // espaços/barras, então a chave precisa bater com classSlug(race.name) do
 // banco (ex.: "Sereia/Tritão" → "sereia/tritão" sem acento).
@@ -249,6 +346,12 @@ export const RACE_GRANTS: Record<string, Grant[]> = {
   "suraggel aggelus": SURAGGEL_AGGELUS_GRANTS,
   "suraggel sulfure": SURAGGEL_SULFURE_GRANTS,
   trog: TROG_GRANTS,
+  // ── Heróis de Arton ──
+  duende: DUENDE_GRANTS,
+  eiradaan: EIRADAAN_GRANTS,
+  galokk: GALOKK_GRANTS,
+  "meio-elfo": MEIO_ELFO_GRANTS,
+  satiro: SATIRO_GRANTS,
 };
 
 // Exportado para getRaceGrants legado (usado em RaceSelection.tsx).

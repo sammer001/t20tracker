@@ -925,6 +925,481 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
     grants:[],
     description:"Você pode gastar 2 PM para somar seu Carisma em um teste de perícia. Você não pode usar esta habilidade em testes de ataque ou em perícias que já recebam seu Carisma.",
   },
+
+  // ============================================================
+  // Heróis de Arton — Duende
+  // ============================================================
+
+  "natureza-vegetal": {
+    id: "natureza-vegetal",
+    name: "Natureza Vegetal",
+    type: "passive",
+    // Imunidade a atordoamento/metamorfose; vulnerável a efeitos "planta
+    // monstruosa" (sem TR concede direito a Fortitude) — sem Grant type para
+    // imunidade a condição específica nem para "ganha TR quando não haveria" —
+    // ver docs/superpowers/plans/herois-arton-races-draft.md Known gaps.
+    grants: [],
+    description: "Você é imune a atordoamento e metamorfose, mas é afetado por efeitos que afetam plantas monstruosas — se o efeito não tiver um teste de resistência, você tem direito a um teste de Fortitude.",
+  },
+  "florescer-ferico": {
+    id: "florescer-ferico",
+    name: "Florescer Feérico",
+    type: "active",
+    execution: "livre, uma vez por rodada",
+    grants: [],
+    description: "Uma vez por rodada, você pode gastar uma quantidade de PM limitada pela sua Constituição para curar 2d8 PV por PM gasto no início do seu próximo turno.",
+  },
+  "corpo-mineral": {
+    id: "corpo-mineral",
+    name: "Corpo Mineral",
+    type: "passive",
+    grants: [
+      { type: "resistance", damageType: "corte", value: 5 },
+      { type: "resistance", damageType: "fogo", value: 5 },
+      { type: "resistance", damageType: "perfuracao", value: 5 },
+    ],
+    description: "Você é feito de material inorgânico (argila, rocha, cristal ou vidro). Você é imune a efeitos de metabolismo e recebe redução de corte, fogo e perfuração 5, mas não se beneficia de itens da categoria alimentação.",
+  },
+  "afinidade-elemental": {
+    id: "afinidade-elemental",
+    name: "Afinidade Elemental",
+    type: "passive",
+    grants: [
+      { type: "choice", choiceId: "duende-afinidade-elemental", pick: 1, options: [
+        { type: "grantBundle", label: "Água", grants: [
+          { type: "movement", mode: "swim", value: 9 },
+          { type: "spell", spellId: "criar-elementos", castingAttr: "cha" },
+          { type: "spell", spellId: "nevoa", castingAttr: "cha" },
+        ] },
+        { type: "grantBundle", label: "Fogo", grants: [
+          { type: "resistance", damageType: "fogo", value: 5 },
+          { type: "spell", spellId: "criar-elementos", castingAttr: "cha" },
+          { type: "spell", spellId: "explosao-de-chamas", castingAttr: "cha" },
+        ] },
+        { type: "grantBundle", label: "Vegetação", grants: [
+          { type: "spell", spellId: "armamento-da-natureza", castingAttr: "cha" },
+          { type: "spell", spellId: "controlar-plantas", castingAttr: "cha" },
+        ] },
+      ] },
+    ],
+    description: "Você possui ligação com um tipo de elemento do mundo natural, entre água, fogo ou vegetação (escolha uma). Seu atributo-chave para as magias desse elemento é Carisma. Água: desloc. de natação igual ao deslocamento base, Criar Elementos (só água) e Névoa. Fogo: redução de fogo 5, Criar Elementos (só fogo) e Explosão de Chamas. Vegetação: atravessa terreno difícil natural sem penalidade, Armamento da Natureza e Controlar Plantas.",
+  },
+  "encantar-objetos": {
+    id: "encantar-objetos",
+    name: "Encantar Objetos",
+    type: "active",
+    pmCost: 3,
+    execution: "ação de movimento",
+    grants: [],
+    description: "Você pode gastar uma ação de movimento e 3 PM para tocar um item e colocar nele um encanto pertinente a sua escolha. O encanto não pode ter pré-requisitos e dura até o fim da cena ou até você usar este poder novamente.",
+  },
+  "enfeiticar-fada": {
+    id: "enfeiticar-fada",
+    name: "Enfeitiçar (Presente Feérico)",
+    type: "active",
+    grants: [
+      { type: "spell", spellId: "enfeiticar", castingAttr: "cha" },
+    ],
+    description: "Suas feições feéricas podem deslumbrar outros seres. Você pode lançar Enfeitiçar e usar seus aprimoramentos como se tivesse acesso aos mesmos círculos de magia que um arcanista de seu nível.",
+  },
+  "invisibilidade-fada": {
+    id: "invisibilidade-fada",
+    name: "Invisibilidade (Presente Feérico)",
+    type: "active",
+    grants: [
+      // Livro cita "Invisibilidade" de 1º círculo; catálogo só tem
+      // invisibilidade-2 (2º círculo) — mesma família de efeito, referenciada
+      // aqui até a de 1º círculo entrar no catálogo. Ver PROBLEMS.md.
+      { type: "spell", spellId: "invisibilidade-2", castingAttr: "cha" },
+    ],
+    description: "Você pode lançar Invisibilidade e usar seus aprimoramentos como se tivesse acesso aos mesmos círculos de magia que um arcanista de seu nível.",
+  },
+  "lingua-da-natureza": {
+    id: "lingua-da-natureza",
+    name: "Língua da Natureza",
+    type: "passive",
+    grants: [
+      { type: "skillBonus", skill: "Adestramento", value: 2 },
+      { type: "skillBonus", skill: "Sobrevivência", value: 2 },
+    ],
+    description: "Você recebe +2 em Adestramento e Sobrevivência, e pode falar com animais e plantas (como o efeito da magia Voz Divina).",
+  },
+  "maldicao-duende": {
+    id: "maldicao-duende",
+    name: "Maldição",
+    type: "active",
+    pmCost: 3,
+    execution: "ação padrão",
+    grants: [],
+    description: "Você pode gastar uma ação padrão e 3 PM para amaldiçoar uma criatura em alcance curto (TR Fortitude ou Vontade, à sua escolha na criação, CD Car). Escolha também o efeito entre Apatia Profunda, Coração de Geleia, Envelhecimento Súbito, Loucura do Verão, Mil Verrugas ou Ruína do Corpo. Só pode manter uma maldição por vez.",
+  },
+  "mais-la-do-que-aqui": {
+    id: "mais-la-do-que-aqui",
+    name: "Mais Lá do que Aqui",
+    type: "active",
+    pmCost: 2,
+    execution: "ação padrão",
+    grants: [
+      { type: "skillBonus", skill: "Furtividade", value: 5 },
+    ],
+    description: "Você pode gastar uma ação padrão e 2 PM para fazer seu corpo, exceto por uma parte, desaparecer pela cena. Nesse estado, recebe camuflagem leve e +5 em Furtividade.",
+  },
+  "metamorfose-animal-duende": {
+    id: "metamorfose-animal-duende",
+    name: "Metamorfose Animal",
+    type: "active",
+    pmCost: 3,
+    execution: "ação completa",
+    grants: [],
+    description: "Você pode se transformar em um tipo de animal (escolha uma forma selvagem do druida, como ágil ou veloz, na criação). Gasta uma ação completa e 3 PM para assumir a forma, recebendo todos seus modificadores. Ao contrário de um druida, pode falar e lançar magias na forma selvagem, mas só assume a forma escolhida, em sua versão básica.",
+  },
+  "sonhos-profeticos": {
+    id: "sonhos-profeticos",
+    name: "Sonhos Proféticos",
+    type: "active",
+    pmCost: 3,
+    execution: "livre, uma vez por cena",
+    grants: [],
+    description: "Uma vez por cena, você pode gastar 3 PM para ter uma visão. Role 1d20. Até o fim da cena, pode substituir o resultado do d20 de um teste realizado por uma criatura em alcance curto pelo resultado desse dado.",
+  },
+  "velocidade-do-pensamento": {
+    id: "velocidade-do-pensamento",
+    name: "Velocidade do Pensamento",
+    type: "active",
+    pmCost: 2,
+    execution: "livre, no primeiro turno de cada cena",
+    grants: [],
+    description: "Em seu primeiro turno em cada cena, você pode gastar 2 PM para realizar uma ação padrão adicional. Se fizer isso, pula seu turno na segunda rodada.",
+  },
+  "visao-ferica": {
+    id: "visao-ferica",
+    name: "Visão Feérica",
+    type: "passive",
+    grants: [
+      { type: "sense", sense: "lowlight" },
+      { type: "spell", spellId: "visao-mistica" },
+    ],
+    description: "Você recebe visão na penumbra e está permanentemente sob efeito da magia Visão Mística com o aprimoramento de enxergar criaturas e objetos invisíveis.",
+  },
+  "voo-fadico": {
+    id: "voo-fadico",
+    name: "Voo",
+    type: "passive",
+    grants: [
+      { type: "movement", mode: "fly", value: 9 },
+    ],
+    description: "Você possui asas ou fonte de voo mágico. Flutua 1,5m acima do chão com deslocamento igual ao seu deslocamento base +3m, ignorando terreno difícil e imune a dano por queda (a menos que inconsciente). Também pode voar gastando 1 PM por rodada, com deslocamento igual ao deslocamento base +6m.",
+  },
+  "aversao-a-ferro": {
+    id: "aversao-a-ferro",
+    name: "Aversão a Ferro",
+    type: "passive",
+    grants: [],
+    description: "Você sofre 1 ponto de dano adicional por dado de dano de ataques com armas de ferro (ou aço) e sofre 1d6 pontos de dano por rodada se estiver empunhando ou vestindo um item de ferro/aço.",
+  },
+  "aversao-a-sinos": {
+    id: "aversao-a-sinos",
+    name: "Aversão a Sinos",
+    type: "passive",
+    grants: [],
+    description: "Se você escutar o badalar de um sino, fica alquebrado e esmorecido até o fim da cena. No início de qualquer cena em ambiente urbano com igreja(s)/templo(s), role 1d6; em um resultado 1, você escuta um sino badalando.",
+  },
+  "tabu-duende": {
+    id: "tabu-duende",
+    name: "Tabu",
+    type: "passive",
+    grants: [
+      { type: "choice", choiceId: "duende-tabu-pericia", pick: 1, options: [
+        { type: "skillBonus", skill: "Diplomacia", value: -5 },
+        { type: "skillBonus", skill: "Iniciativa", value: -5 },
+        { type: "skillBonus", skill: "Luta", value: -5 },
+        { type: "skillBonus", skill: "Percepção", value: -5 },
+      ] },
+    ],
+    description: "Você possui um tabu — algo que nunca pode fazer (ou deixar de fazer), criado com o mestre. Isso impõe –5 em Diplomacia, Iniciativa, Luta ou Percepção, à sua escolha. Desrespeitar o tabu causa fatigado (1º dia), exausto (2º dia) e morte (3º dia) — consequência narrativa.",
+  },
+
+  // ============================================================
+  // Heróis de Arton — Eiradaan
+  // ============================================================
+
+  "essencia-ferica": {
+    id: "essencia-ferica",
+    name: "Essência Feérica",
+    type: "passive",
+    grants: [
+      { type: "sense", sense: "lowlight" },
+    ],
+    description: "Você é uma criatura do tipo espírito, recebe visão na penumbra e pode falar com animais livremente.",
+  },
+  "magia-instintiva": {
+    id: "magia-instintiva",
+    name: "Magia Instintiva",
+    type: "passive",
+    grants: [
+      { type: "castingAttrOverride", scope: "arcana", attr: "wis" },
+      { type: "attributeSwap", scope: { kind: "skill", skill: "Misticismo" }, from: "int", to: "wis" },
+    ],
+    description: "Você pode usar Sabedoria no lugar de seu atributo-chave de magias arcanas e Misticismo. Além disso, quando lança uma magia, você recebe +1 PM para gastar em seus aprimoramentos (não cumulativo com outros efeitos que fornecem PM para aprimoramentos, como bolsa de pó).",
+  },
+  "sentidos-misticos": {
+    id: "sentidos-misticos",
+    name: "Sentidos Místicos",
+    type: "passive",
+    grants: [
+      { type: "spell", spellId: "visao-mistica" },
+    ],
+    description: "Você está sempre sob o efeito básico da magia Visão Mística.",
+  },
+  "cancao-da-melancolia": {
+    id: "cancao-da-melancolia",
+    name: "Canção da Melancolia",
+    type: "passive",
+    grants: [],
+    description: "Quando faz um teste de Vontade contra efeitos mentais, você rola dois dados e usa o pior resultado.",
+  },
+
+  // ============================================================
+  // Heróis de Arton — Galokk
+  // ============================================================
+
+  "forca-dos-titas": {
+    id: "forca-dos-titas",
+    name: "Força dos Titãs",
+    type: "active",
+    pmCost: 1,
+    execution: "livre, ao acertar um ataque corpo a corpo ou de arremesso",
+    grants: [],
+    description: "Quando acerta um ataque corpo a corpo ou de arremesso, você pode gastar 1 PM. Se fizer isso, sempre que rolar o resultado máximo em um dado de dano da arma, role um dado extra, até um limite de dados extras igual à sua Força.",
+  },
+  "meio-gigante": {
+    id: "meio-gigante",
+    name: "Meio-Gigante",
+    type: "passive",
+    grants: [
+      { type: "attributeSwap", scope: { kind: "skill", skill: "Intimidação" }, from: "cha", to: "str" },
+    ],
+    description: "Você é uma criatura do tipo humanoide (gigante). Seu tamanho é Grande e você pode usar Força como atributo-chave de Intimidação.",
+  },
+  "infancia-entre-os-pequenos": {
+    id: "infancia-entre-os-pequenos",
+    name: "Infância entre os Pequenos",
+    type: "passive",
+    grants: [
+      { type: "choice", choiceId: "galokk-infancia-pericia", pick: 1, options: [], query: { entity: "skill" } },
+    ],
+    description: "Você se torna treinado em uma perícia a sua escolha.",
+  },
+
+  // ============================================================
+  // Heróis de Arton — Meio-Elfo
+  // ============================================================
+
+  "ambicao-herdada": {
+    id: "ambicao-herdada",
+    name: "Ambição Herdada",
+    type: "passive",
+    grants: [
+      { type: "choice", choiceId: "meio-elfo-ambicao-herdada", pick: 1, options: [],
+        query: { entity: "power", category: ["combat", "destiny", "magic", "tormenta", "granted"] } },
+    ],
+    description: "Você recebe um poder geral ou poder único de origem a sua escolha.",
+  },
+  "entre-dois-mundos": {
+    id: "entre-dois-mundos",
+    name: "Entre Dois Mundos",
+    type: "passive",
+    grants: [
+      { type: "skillBonus", skill: "Adestramento", value: 1 },
+      { type: "skillBonus", skill: "Atuação", value: 1 },
+      { type: "skillBonus", skill: "Diplomacia", value: 1 },
+      { type: "skillBonus", skill: "Enganação", value: 1 },
+      { type: "skillBonus", skill: "Intimidação", value: 1 },
+      { type: "skillBonus", skill: "Jogatina", value: 1 },
+    ],
+    description: "Você recebe +1 em perícias baseadas em Carisma.",
+  },
+  "sangue-elfico": {
+    id: "sangue-elfico",
+    name: "Sangue Élfico",
+    type: "passive",
+    grants: [
+      { type: "sense", sense: "lowlight" },
+      { type: "pm", base: 1, perLevel: 0.5 },
+    ],
+    description: "Você recebe visão na penumbra e +1 ponto de mana a cada nível ímpar (incluindo o 1º). Além disso, é considerado um elfo para efeitos relacionados a raça.",
+  },
+
+  // ============================================================
+  // Heróis de Arton — Sátiro
+  // ============================================================
+
+  "festeiro-ferico": {
+    id: "festeiro-ferico",
+    name: "Festeiro Feérico",
+    type: "passive",
+    grants: [
+      { type: "sense", sense: "lowlight" },
+      { type: "skillBonus", skill: "Atuação", value: 2 },
+      { type: "skillBonus", skill: "Fortitude", value: 2 },
+    ],
+    description: "Você é uma criatura do tipo espírito, recebe visão na penumbra e +2 em Atuação e Fortitude.",
+  },
+  "instrumentista-magico": {
+    id: "instrumentista-magico",
+    name: "Instrumentista Mágico",
+    type: "active",
+    grants: [
+      { type: "spell", spellId: "amedrontar", castingAttr: "cha" },
+      { type: "spell", spellId: "enfeiticar", castingAttr: "cha" },
+      { type: "spell", spellId: "hipnotismo", castingAttr: "cha" },
+      { type: "spell", spellId: "sono", castingAttr: "cha" },
+    ],
+    description: "Se estiver empunhando um instrumento musical, você pode lançar as magias Amedrontar, Enfeitiçar, Hipnotismo e Sono (atributo-chave Carisma).",
+  },
+  "marrada": {
+    id: "marrada",
+    name: "Marrada",
+    type: "active",
+    grants: [],
+    description: "Você possui uma arma natural de marrada (dano 1d6, crítico x2, impacto). Uma vez por rodada, quando usa a ação agredir para atacar com outra arma, pode gastar 1 PM para fazer um ataque corpo a corpo extra com a marrada.",
+  },
+  "pernas-caprinas": {
+    id: "pernas-caprinas",
+    name: "Pernas Caprinas",
+    type: "passive",
+    grants: [
+      { type: "movement", mode: "walk", value: 12 },
+      { type: "attributeSwap", scope: { kind: "skill", skill: "Atletismo" }, from: "str", to: "dex" },
+    ],
+    description: "Seu deslocamento é 12m e você pode usar Destreza como atributo-chave de Atletismo (em vez de Força).",
+  },
+
+  // ============================================================
+  // Heróis de Arton — habilidades de 1º nível das 15 classes novas
+  // (Treinador + 14 variantes). Progressão de nível 2+ de cada classe
+  // NÃO está modelada ainda — ver PROBLEMS.md.
+  // ============================================================
+
+  "direcionar": {
+    id: "direcionar",
+    name: "Direcionar",
+    type: "active",
+    pmCost: 2,
+    grants: [],
+    description: "Se o seu melhor amigo estiver em alcance curto e fizer um teste de perícia, você pode gastar 2 PM para somar seu Carisma no teste dele.",
+  },
+  "laboratorio-pessoal": {
+    id: "laboratorio-pessoal",
+    name: "Laboratório Pessoal",
+    type: "passive",
+    grants: [],
+    description: "Você começa o jogo com instrumentos de alquimista aprimorados e 10 itens alquímicos com preço total de até T$ 300.",
+  },
+  "facanha-atletica": {
+    id: "facanha-atletica",
+    name: "Façanha Atlética",
+    type: "active",
+    grants: [],
+    description: "Quando faz um teste de perícia, você pode gastar uma quantidade de PM a sua escolha (limitada pela sua Força). Para cada PM que gastar, recebe +2 no teste.",
+  },
+  "meios-de-producao": {
+    id: "meios-de-producao",
+    name: "Meios de Produção",
+    type: "passive",
+    grants: [],
+    description: "No início de cada aventura, você recebe T$ 100 em dinheiro, itens mundanos ou poções a sua escolha. Esse valor aumenta para T$ 300 no patamar veterano, T$ 600 no campeão e T$ 1.000 no lenda.",
+  },
+  "duelo": {
+    id: "duelo",
+    name: "Duelo",
+    type: "active",
+    pmCost: 2,
+    grants: [],
+    description: "Você pode gastar 2 PM para escolher um oponente em alcance curto e receber +2 em testes de ataque e rolagens de dano contra ele até o fim da cena. Se atacar outro oponente, o bônus termina. A cada cinco níveis, você pode gastar +1 PM para aumentar o bônus em +1.",
+  },
+  "empatia-selvagem-ermitao": {
+    id: "empatia-selvagem-ermitao",
+    name: "Empatia Selvagem (Ermitão)",
+    type: "passive",
+    grants: [],
+    description: "Como a Empatia Selvagem do druida básico, mas você também pode se comunicar com criaturas vegetais não inteligentes (Int –4 ou –5) e espíritos.",
+  },
+  "do-bom-e-do-melhor": {
+    id: "do-bom-e-do-melhor",
+    name: "Do Bom e do Melhor",
+    type: "passive",
+    grants: [
+      { type: "itemChoice", choiceId: "inovador-equipamento-superior", filter: { quality: "improved" }, quantity: 1, label: "Arma, armadura ou escudo superior (até T$ 500)" },
+    ],
+    description: "Você começa o jogo com uma arma, armadura ou escudo superior a sua escolha, de até T$ 500. Entretanto, você é considerado não proficiente em qualquer arma, armadura ou escudo que não seja superior ou mágico.",
+  },
+  "machado-de-pedra": {
+    id: "machado-de-pedra",
+    name: "Machado de Pedra",
+    type: "passive",
+    grants: [
+      { type: "attackBonus", source: { flat: 1 }, weaponNames: ["Adaga", "Azagaia", "Clava", "Funda", "Lança", "Machadinha", "Tacape"] },
+      { type: "damageBonus", source: { flat: 1 }, weaponNames: ["Adaga", "Azagaia", "Clava", "Funda", "Lança", "Machadinha", "Tacape"] },
+    ],
+    description: "Você não recebe proficiência com armas simples. Você sabe usar apenas adaga, azagaia, clava, funda, lança, machadinha e tacape. No 9° nível, aprende a usar uma arma simples ou marcial a sua escolha. Entretanto, quando ataca com uma arma natural, um ataque desarmado ou uma dessas armas, você recebe +1 no teste de ataque e na rolagem de dano.",
+  },
+  "magimarcialista-cadencia-marcial": {
+    id: "magimarcialista-cadencia-marcial",
+    name: "Cadência Magimarcial",
+    type: "passive",
+    grants: [],
+    description: "Sempre que lança uma magia de bardo você recebe uma carga arcana e, sempre que faz a ação agredir, recebe uma carga marcial. Você pode acumular um máximo de cargas de cada tipo igual ao seu Carisma e elas duram até o fim da cena. Se tiver pelo menos 1 carga arcana e 1 carga marcial, você recebe +2 em testes de ataque e rolagens de dano e é considerado sob Inspiração para efeitos baseados nisso (a cada cinco níveis o bônus aumenta em +1).",
+  },
+  "necromante-caminho-da-morte": {
+    id: "necromante-caminho-da-morte",
+    name: "Caminho do Necromante",
+    type: "passive",
+    grants: [
+      { type: "spellAccess", traditions: ["arcana"] },
+    ],
+    description: "Você lança magias por meio de uma conexão com a morte, não pelo Caminho do Arcanista. Pode aprender magias de necromancia divinas como se fossem arcanas, mas não pode aprender magias de encantamento, e pelo menos metade de suas magias conhecidas devem ser de necromancia. Para lançar magias, gasta uma quantidade de PV igual ao círculo máximo desejado (até seu círculo máximo de acesso); a conexão dura até o fim da cena. Atributo-chave: Inteligência.",
+  },
+  "santo-ladainha-de-combate": {
+    id: "santo-ladainha-de-combate",
+    name: "Ladainha de Combate",
+    type: "active",
+    pmCost: 2,
+    grants: [],
+    description: "Ação padrão e 2 PM: gera uma aura de 9m de raio (duração sustentada). Você e aliados na aura recebem +1 em testes de ataque, rolagens de dano e na Defesa. A cada quatro níveis, pode gastar +2 PM para aumentar esses bônus em +1. Conta como Aura Sagrada para pré-requisitos e efeitos de poderes de paladino. No 5º nível, +1d8 de dano de luz contra devotos de energia negativa e criaturas malignas. No 9º nível, encanto veloz para as armas na aura.",
+  },
+  "seteiro-tiro-de-supressao": {
+    id: "seteiro-tiro-de-supressao",
+    name: "Tiro de Supressão",
+    type: "passive",
+    grants: [],
+    description: "Sempre que você causa dano com um arco ou besta em uma criatura sob efeito de sua Marca da Presa, essa criatura sofre uma penalidade cumulativa de –1 em rolagens de dano, até um valor igual à quantidade de PM gasta em Marca da Presa, até o fim da cena.",
+  },
+  "usurpador-usurpar": {
+    id: "usurpador-usurpar",
+    name: "Usurpar",
+    type: "active",
+    grants: [
+      { type: "spellAccess", traditions: ["divina"] },
+    ],
+    description: "Você pode lançar qualquer magia divina de um círculo a que tenha acesso, sem aprendê-la previamente. Para isso, faça um teste de Enganação (CD 15 + custo em PM da magia); se falhar, a magia é perdida mas os PM são gastos mesmo assim. Você não pode escolher 10 nesse teste (mesmo com habilidades que permitiriam) e sofre penalidade de armadura nele; –5 adicional em local com símbolo sagrado visível.",
+  },
+  "vassalo-suserano": {
+    id: "vassalo-suserano",
+    name: "Suserano",
+    type: "passive",
+    grants: [],
+    description: "Escolha um membro da nobreza aprovado pelo mestre. Você serve a esse nobre, sendo oficialmente reconhecido como parte de sua corte. Como regra geral, recebe +5 em testes de Diplomacia e Intimidação ao lidar com vassalos de nível inferior ao seu do mesmo suserano, e pode obter alojamento e alimentação sem custo nas terras dele. Se deixar de servir a seu suserano, perde todos os PM e só os recupera após ser aceito por outro suserano.",
+  },
+  "ventanista-truques-do-oficio": {
+    id: "ventanista-truques-do-oficio",
+    name: "Truques do Ofício",
+    type: "passive",
+    grants: [
+      { type: "spellAccess", traditions: ["arcana"], schools: ["Encantamento", "Ilusão"] },
+    ],
+    description: "Você pode lançar magias arcanas de 1º círculo, apenas de Encantamento e Ilusão (não é uma habilidade mágica — provém da sua capacidade de enganar). À medida que sobe de nível, lança magias de círculos maiores (2º no 6º nível, 3º no 10º, 4º no 14º). Começa com duas magias de 1º círculo e aprende uma nova a cada nível par. Pode lançar essas magias vestindo armaduras leves sem testes de Misticismo. Atributo-chave: Inteligência.",
+  },
 };
 
 // ─── Escolhas de arma, geradas ───────────────────────────────

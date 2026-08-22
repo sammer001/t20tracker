@@ -322,6 +322,118 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
       pmCost: 2,
     },
   ],
+
+  // ── Heróis de Arton — só a habilidade de 1º nível de cada classe. As
+  // demais habilidades (2º nível em diante) ainda não estão registradas —
+  // ver PROBLEMS.md, "Classes: só o 1º nível está modelado".
+  treinador: [
+    {
+      id: "direcionar",
+      name: "Direcionar",
+      description: "Se o seu melhor amigo estiver em alcance curto e fizer um teste de perícia, você pode gastar 2 PM para somar seu Carisma no teste dele.",
+      pmCost: 2,
+    },
+  ],
+  alquimista: [
+    {
+      id: "laboratorio-pessoal",
+      name: "Laboratório Pessoal",
+      description: "Você começa o jogo com instrumentos de alquimista aprimorados e 10 itens alquímicos com preço total de até T$ 300.",
+    },
+  ],
+  atleta: [
+    {
+      id: "facanha-atletica",
+      name: "Façanha Atlética",
+      description: "Quando faz um teste de perícia, você pode gastar uma quantidade de PM a sua escolha (limitada pela sua Força). Para cada PM que gastar, recebe +2 no teste.",
+    },
+  ],
+  burgues: [
+    {
+      id: "meios-de-producao",
+      name: "Meios de Produção",
+      description: "No início de cada aventura, você recebe T$ 100 em dinheiro, itens mundanos ou poções a sua escolha. Esse valor aumenta para T$ 300 no patamar veterano, T$ 600 no campeão e T$ 1.000 no lenda.",
+    },
+  ],
+  duelista: [
+    {
+      id: "duelo",
+      name: "Duelo",
+      description: "Você pode gastar 2 PM para escolher um oponente em alcance curto e receber +2 em testes de ataque e rolagens de dano contra ele até o fim da cena. Se atacar outro oponente, o bônus termina.",
+      pmCost: 2,
+    },
+  ],
+  ermitao: [
+    {
+      id: "empatia-selvagem-ermitao",
+      name: "Empatia Selvagem (Ermitão)",
+      description: "Como a Empatia Selvagem do druida básico, mas você também pode se comunicar com criaturas vegetais não inteligentes e espíritos.",
+    },
+  ],
+  inovador: [
+    {
+      id: "do-bom-e-do-melhor",
+      name: "Do Bom e do Melhor",
+      description: "Você começa o jogo com uma arma, armadura ou escudo superior a sua escolha, de até T$ 500. Entretanto, é considerado não proficiente em qualquer arma, armadura ou escudo que não seja superior ou mágico.",
+    },
+  ],
+  "machado de pedra": [
+    {
+      id: "machado-de-pedra",
+      name: "Machado de Pedra",
+      description: "Você só sabe usar adaga, azagaia, clava, funda, lança, machadinha e tacape (nenhuma outra arma simples). No 9º nível aprende mais uma arma. Recebe +1 no teste de ataque e na rolagem de dano com arma natural, desarmado ou com essas armas.",
+    },
+  ],
+  magimarcialista: [
+    {
+      id: "magimarcialista-cadencia-marcial",
+      name: "Cadência Magimarcial",
+      description: "Sempre que lança uma magia de bardo, você recebe uma carga arcana; sempre que faz a ação agredir, recebe uma carga marcial (máximo = Carisma, duram até o fim da cena). Com pelo menos 1 de cada, recebe +2 em testes de ataque e rolagens de dano.",
+    },
+  ],
+  necromante: [
+    {
+      id: "necromante-caminho-da-morte",
+      name: "Caminho do Necromante",
+      description: "Você lança magias por uma conexão com a morte, não pelo Caminho do Arcanista. Pode aprender magias divinas de necromancia como arcanas, mas não pode aprender magias de encantamento; pelo menos metade de suas magias conhecidas devem ser de necromancia.",
+    },
+  ],
+  santo: [
+    {
+      id: "santo-ladainha-de-combate",
+      name: "Ladainha de Combate",
+      description: "Ação padrão e 2 PM: gera uma aura de 9m de raio. Você e aliados na aura recebem +1 em testes de ataque, rolagens de dano e na Defesa.",
+      pmCost: 2,
+    },
+  ],
+  seteiro: [
+    {
+      id: "seteiro-tiro-de-supressao",
+      name: "Tiro de Supressão",
+      description: "Sempre que causa dano com um arco ou besta em uma criatura sob efeito de sua Marca da Presa, ela sofre penalidade cumulativa de –1 em rolagens de dano, até um valor igual ao PM gasto em Marca da Presa, até o fim da cena.",
+    },
+  ],
+  usurpador: [
+    {
+      id: "usurpador-usurpar",
+      name: "Usurpar",
+      description: "Você pode lançar qualquer magia divina de um círculo a que tenha acesso, sem aprendê-la previamente, com um teste de Enganação (CD 15 + custo em PM da magia). Se falhar, a magia é perdida mas os PM são gastos mesmo assim.",
+    },
+  ],
+  vassalo: [
+    {
+      id: "vassalo-suserano",
+      name: "Suserano",
+      description: "Escolha um membro da nobreza aprovado pelo mestre a quem você serve. Recebe +5 em Diplomacia e Intimidação com vassalos de nível inferior do mesmo suserano, e alojamento/alimentação sem custo nas terras dele.",
+    },
+  ],
+  ventanista: [
+    {
+      id: "ventanista-truques-do-oficio",
+      name: "Truques do Ofício",
+      description: "Você pode lançar magias arcanas de 1º círculo, apenas de Encantamento e Ilusão (não é uma habilidade mágica). Começa com duas magias de 1º círculo e aprende uma nova a cada nível par.",
+    },
+  ],
 };
 
 // ─── Acesso direto a tradição (sem escolha de escolas) ─────────

@@ -35,6 +35,21 @@ import { LADINO } from "./ladino";
 import { LUTADOR } from "./lutador";
 import { NOBRE } from "./nobre";
 import { PALADINO } from "./paladino";
+import { TREINADOR } from "./treinador";
+import { ALQUIMISTA_VARIANTE } from "./alquimista-variante";
+import { ATLETA_VARIANTE } from "./atleta-variante";
+import { BURGUES_VARIANTE } from "./burgues-variante";
+import { DUELISTA_VARIANTE } from "./duelista-variante";
+import { ERMITAO_VARIANTE } from "./ermitao-variante";
+import { INOVADOR_VARIANTE } from "./inovador-variante";
+import { MACHADO_PEDRA_VARIANTE } from "./machado-pedra-variante";
+import { MAGIMARCIALISTA_VARIANTE } from "./magimarcialista-variante";
+import { NECROMANTE_VARIANTE } from "./necromante-variante";
+import { SANTO_VARIANTE } from "./santo-variante";
+import { SETEIRO_VARIANTE } from "./seteiro-variante";
+import { USURPADOR_VARIANTE } from "./usurpador-variante";
+import { VASSALO_VARIANTE } from "./vassalo-variante";
+import { VENTANISTA_VARIANTE } from "./ventanista-variante";
 
 export type { ClassDef } from "./types";
 
@@ -53,6 +68,25 @@ export const CLASS_DEFS: Record<string, ClassDef> = {
   lutador: LUTADOR,
   nobre: NOBRE,
   paladino: PALADINO,
+  // ── Heróis de Arton ──
+  // Chaves = classSlug(name) — mesma convenção do resto do registro (nome
+  // exibido, não o nome do arquivo/const). "-variante" só existe no arquivo,
+  // para não colidir com um eventual arquivo futuro de mesmo nome.
+  treinador: TREINADOR,
+  alquimista: ALQUIMISTA_VARIANTE,
+  atleta: ATLETA_VARIANTE,
+  burgues: BURGUES_VARIANTE,
+  duelista: DUELISTA_VARIANTE,
+  ermitao: ERMITAO_VARIANTE,
+  inovador: INOVADOR_VARIANTE,
+  "machado de pedra": MACHADO_PEDRA_VARIANTE,
+  magimarcialista: MAGIMARCIALISTA_VARIANTE,
+  necromante: NECROMANTE_VARIANTE,
+  santo: SANTO_VARIANTE,
+  seteiro: SETEIRO_VARIANTE,
+  usurpador: USURPADOR_VARIANTE,
+  vassalo: VASSALO_VARIANTE,
+  ventanista: VENTANISTA_VARIANTE,
 };
 
 export function getClassDef(className: string | undefined): ClassDef | undefined {
