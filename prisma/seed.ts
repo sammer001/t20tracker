@@ -708,7 +708,7 @@ export const CLASSES = [
   },
 ] as const;
 
-async function main() {
+export async function main() {
   console.log("🌱 Seedando banco de dados Tormenta20...");
 
   // ── Raças ─────────────────────────────────────────────────
@@ -725,7 +725,7 @@ async function main() {
           wisBonus: race.wisBonus,
           chaBonus: race.chaBonus,
           flexibleAttrCount: race.flexibleAttrCount,
-          restrictedAttrs: race.restrictedAttrs,
+          restrictedAttrs: [...race.restrictedAttrs],
           specialAbilities: race.specialAbilities,
           supplementSource: (race as { supplementSource?: string }).supplementSource ?? "Livro Básico",
           creatureType: (race as { creatureType?: string }).creatureType ?? "Humanoide",
@@ -742,7 +742,7 @@ async function main() {
           wisBonus: race.wisBonus,
           chaBonus: race.chaBonus,
           flexibleAttrCount: race.flexibleAttrCount,
-          restrictedAttrs: race.restrictedAttrs,
+          restrictedAttrs: [...race.restrictedAttrs],
           specialAbilities: race.specialAbilities,
           supplementSource: (race as { supplementSource?: string }).supplementSource ?? "Livro Básico",
           creatureType: (race as { creatureType?: string }).creatureType ?? "Humanoide",
@@ -765,10 +765,10 @@ async function main() {
           hpPerLevel: cls.hpPerLevel,
           initialMana: cls.initialMana,
           manaPerLevel: cls.manaPerLevel,
-          fixedSkills: cls.fixedSkills as string[],
-          classSkills: cls.classSkills as string[],
+          fixedSkills: [...cls.fixedSkills],
+          classSkills: [...cls.classSkills],
           flexibleSkillChoices: cls.flexibleSkillChoices,
-          initialEquipment: cls.initialEquipment as string[],
+          initialEquipment: [...cls.initialEquipment],
           proficiencies: cls.proficiencies,
           levelFeatures: cls.levelFeatures,
           supplementSource: (cls as { supplementSource?: string }).supplementSource ?? "Livro Básico",
@@ -783,10 +783,10 @@ async function main() {
           hpPerLevel: cls.hpPerLevel,
           initialMana: cls.initialMana,
           manaPerLevel: cls.manaPerLevel,
-          fixedSkills: cls.fixedSkills as string[],
-          classSkills: cls.classSkills as string[],
+          fixedSkills: [...cls.fixedSkills],
+          classSkills: [...cls.classSkills],
           flexibleSkillChoices: cls.flexibleSkillChoices,
-          initialEquipment: cls.initialEquipment as string[],
+          initialEquipment: [...cls.initialEquipment],
           proficiencies: cls.proficiencies,
           levelFeatures: cls.levelFeatures,
           supplementSource: (cls as { supplementSource?: string }).supplementSource ?? "Livro Básico",
