@@ -3,7 +3,8 @@
 import { useMemo } from "react";
 import { useCharacterStore } from "../../store/character-store";
 import { useCharacterStats } from "../../hooks/useCharacterStats";
-import { SKILLS, ATTR_ABBR, skillSummary } from "../../lib/constants/skills";
+import { SKILLS, ATTR_ABBR, skillSummary, type SkillDef } from "../../lib/constants/skills";
+import { SkillDetailPopover } from "./SkillDetailPopover";
 
 interface SkillSelectionProps {
   onConfirm: () => void;
@@ -150,10 +151,7 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
               return (
                 <SkillCard
                   key={`class-${skill.name}`}
-                  name={skill.name}
-                  attrAbbr={ATTR_ABBR[skill.attr]}
-                  untrained={skill.untrained}
-                  description={skillSummary(skill)}
+                  skill={skill}
                   state={
                     isFixed      ? "fixed"
                     : isSelected ? "selected"
@@ -198,10 +196,7 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
                 return (
                   <SkillCard
                     key={`int-${skill.name}`}
-                    name={skill.name}
-                    attrAbbr={ATTR_ABBR[skill.attr]}
-                    untrained={skill.untrained}
-                    description={skillSummary(skill)}
+                    skill={skill}
                     state={
                       byClass      ? "classTrained"
                       : isSelected ? "selected"
@@ -306,15 +301,14 @@ function SkillBlock({
 type CardState = "fixed" | "selected" | "available" | "locked" | "classTrained";
 
 interface SkillCardProps {
-  name: string;
-  attrAbbr: string;
-  untrained: boolean;
-  description?: string;
+  skill: SkillDef;
   state: CardState;
   onClick: () => void;
 }
 
-function SkillCard({ name, attrAbbr, untrained, description, state, onClick }: SkillCardProps) {
+function SkillCard({ skill, state, onClick }: SkillCardProps) {
+  const { name, untrained } = skill;
+  const attrAbbr = ATTR_ABBR[skill.attr];
   const styles: Record<CardState, string> = {
     fixed: "bg-surface2 border-ok cursor-default shadow-[0_0_0_1px_#2a6b3540]",
     selected: "bg-surface2 border-pmInk cursor-pointer shadow-[0_0_0_1px_#6b5fd440] hover:border-pmInk",
@@ -347,49 +341,57 @@ function SkillCard({ name, attrAbbr, untrained, description, state, onClick }: S
   const isDisabled = state === "fixed" || state === "locked" || state === "classTrained";
 
   return (
-    <button
-      onClick={onClick}
-      disabled={isDisabled}
-      title={description}
-      className={`group w-full text-left rounded-xl border px-4 py-3 transition-all duration-150 ${styles[state]}`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {iconEl}
-          <span className={`text-sm font-serif font-semibold truncate ${nameColor}`}>
-            {name}
-          </span>
+    // Wrapper = região de hover (desktop) + âncora do ⓘ/painel, mesmo padrão do
+    // grimório (SpellDetailPopover). Clique no botão SELECIONA; o ⓘ (irmão, no
+    // canto inferior livre) só abre o detalhe completo — sem colisão de toque.
+    <SkillDetailPopover skill={skill} className="h-full" triggerClassName="bottom-2.5 right-2.5">
+      <button
+        onClick={onClick}
+        disabled={isDisabled}
+        className={`group w-full h-full text-left rounded-xl border px-4 pt-3 pb-8 transition-all duration-150 ${styles[state]}`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {iconEl}
+            <span className={`text-sm font-serif font-semibold truncate ${nameColor}`}>
+              {name}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {state === "fixed" && (
+              <span className="text-[8px] font-sans uppercase tracking-wider bg-surface2 text-ok border border-line px-1.5 py-0.5 rounded">
+                Fixa
+              </span>
+            )}
+            {state === "classTrained" && (
+              <span className="text-[8px] font-sans uppercase tracking-wider bg-surface2 text-ok border border-line px-1.5 py-0.5 rounded whitespace-nowrap">
+                Treinada pela Classe
+              </span>
+            )}
+            {untrained && state !== "fixed" && state !== "classTrained" && (
+              <span className="text-[8px] font-sans uppercase tracking-wider text-inkSoft border border-line px-1.5 py-0.5 rounded">
+                Livre
+              </span>
+            )}
+            <span
+              className={`text-[10px] font-sans font-semibold px-2 py-0.5 rounded border ${
+                state === "fixed"
+                  ? "bg-surface2 text-ok border-line"
+                  : state === "selected"
+                  ? "bg-surface2 text-pmInk border-pmInk"
+                  : "bg-canvas text-inkSoft border-line"
+              }`}
+            >
+              {attrAbbr}
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {state === "fixed" && (
-            <span className="text-[8px] font-sans uppercase tracking-wider bg-surface2 text-ok border border-line px-1.5 py-0.5 rounded">
-              Fixa
-            </span>
-          )}
-          {state === "classTrained" && (
-            <span className="text-[8px] font-sans uppercase tracking-wider bg-surface2 text-ok border border-line px-1.5 py-0.5 rounded whitespace-nowrap">
-              Treinada pela Classe
-            </span>
-          )}
-          {untrained && state !== "fixed" && state !== "classTrained" && (
-            <span className="text-[8px] font-sans uppercase tracking-wider text-inkSoft border border-line px-1.5 py-0.5 rounded">
-              Livre
-            </span>
-          )}
-          <span
-            className={`text-[10px] font-sans font-semibold px-2 py-0.5 rounded border ${
-              state === "fixed"
-                ? "bg-surface2 text-ok border-line"
-                : state === "selected"
-                ? "bg-surface2 text-pmInk border-pmInk"
-                : "bg-canvas text-inkSoft border-line"
-            }`}
-          >
-            {attrAbbr}
-          </span>
-        </div>
-      </div>
-    </button>
+        <p className="text-[10px] font-sans text-inkSoft leading-snug line-clamp-2 mt-1.5">
+          {skillSummary(skill)}
+        </p>
+      </button>
+    </SkillDetailPopover>
   );
 }
