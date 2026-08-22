@@ -20,9 +20,11 @@ import type { Grant } from "../../types/grants";
 
 const CONHECIDOS = new Set([...Object.keys(ABILITY_DEFS), ...ALL_POWERS.map((p) => p.id)]);
 
-// Marcador intencional: `foco-em-arma:<arma>` registra QUAL arma o jogador
-// escolheu. Não tem definição própria de propósito — o efeito mora no poder.
-const MARCADOR = /^foco-em-arma:/;
+// Nada de marcador aqui: eu tinha classificado `foco-em-arma:<arma>` como
+// "intencional, o efeito mora no poder" — e estava errado. O poder só emitia
+// a escolha, sem bônus nenhum, então o efeito não morava em lugar algum.
+// Hoje esses ids têm definição gerada (ver abilities.ts::ESCOLHAS_DE_ARMA) e
+// entram na varredura normal, como todo o resto.
 
 // Poderes concedidos cuja habilidade nunca foi escrita. Cada linha aqui é um
 // poder que a ficha exibe e o motor ignora. A lista SÓ PODE DIMINUIR: se
@@ -84,7 +86,6 @@ describe("links de habilidade", () => {
     it(`${fonte}: nenhum abilityId novo sem definição`, () => {
       const quebrados = idsDe(fonte)
         .filter((id) => !CONHECIDOS.has(id))
-        .filter((id) => !MARCADOR.test(id))
         .filter((id) => !PENDENTES.has(id));
 
       expect(

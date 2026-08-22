@@ -13,6 +13,7 @@
 // Conteúdo de livro fica como TODO — esta entrega é só schema/motor.
 
 import type { Grant, Scaled } from "../../types/grants";
+import { WEAPON_FAMILIES, weaponFamilyLabel } from "../constants/weaponFamilies";
 import type { Aprimoramento } from "../constants/spells";
 import { skillBonus } from "../engine/grants";
 
@@ -30,7 +31,7 @@ export interface AbilityDef {
 
 // Registro por id. Entradas abaixo são ESTRUTURAIS (ilustram o schema +
 // exercitam a expansão recursiva); o conteúdo textual entra depois.
-export const ABILITY_DEFS: Record<string, AbilityDef> = {
+const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
 
   // Humano
   "versatil":{
@@ -924,6 +925,44 @@ export const ABILITY_DEFS: Record<string, AbilityDef> = {
     grants:[],
     description:"Você pode gastar 2 PM para somar seu Carisma em um teste de perícia. Você não pode usar esta habilidade em testes de ataque ou em perícias que já recebam seu Carisma.",
   },
+};
+
+// ─── Escolhas de arma, geradas ───────────────────────────────
+// Foco em Arma e Especializacao em Arma emitem um `choice` cujas opcoes sao
+// `{ type:"ability", abilityId:"foco-em-arma:<slug>" }`. A escolha ja era
+// gravada, mas esses ids nao tinham definicao: o bonus nao existia em lugar
+// nenhum. Uma entrada por slug, com o bonus escopado nos nomes da familia.
+const ESCOLHAS_DE_ARMA: Record<string, AbilityDef> = Object.fromEntries(
+  Object.entries(WEAPON_FAMILIES).flatMap(([slug, weaponNames]) => {
+    const alvo = weaponFamilyLabel(slug);
+    return [
+      [
+        `foco-em-arma:${slug}`,
+        {
+          id: `foco-em-arma:${slug}`,
+          name: `Foco em Arma (${alvo})`,
+          type: "passive",
+          grants: [{ type: "attackBonus", source: { flat: 2 }, weaponNames }],
+          description: `Voce recebe +2 em testes de ataque com ${alvo}.`,
+        } as AbilityDef,
+      ],
+      [
+        `especializacao-em-arma:${slug}`,
+        {
+          id: `especializacao-em-arma:${slug}`,
+          name: `Especializacao em Arma (${alvo})`,
+          type: "passive",
+          grants: [{ type: "damageBonus", source: { flat: 2 }, weaponNames }],
+          description: `Voce recebe +2 em rolagens de dano com ${alvo}.`,
+        } as AbilityDef,
+      ],
+    ];
+  })
+);
+
+export const ABILITY_DEFS: Record<string, AbilityDef> = {
+  ...BASE_ABILITY_DEFS,
+  ...ESCOLHAS_DE_ARMA,
 };
 
 export function getAbilityDef(id: string): AbilityDef | undefined {

@@ -170,18 +170,20 @@ export type Grant =
   // ("você escolheu: Aggelus"). O engine expande via case "grantBundle".
   | { type: "grantBundle"; label: string; grants: Grant[] }
   // Bônus de ataque/dano por arma. source: valor fixo ou modificador de atributo.
+  // weaponNames: nomes EXATOS do catálogo, para bônus de arma ESCOLHIDA (Foco
+  // em Arma). Combina com weaponGroup — com os dois, precisa casar os dois.
   // weaponGroup: tag de grupo de arma (ex: "melee", "axes-and-hammers"); ausente = todas.
-  | { type: "attackBonus"; source: BonusSource; weaponGroup?: string }
-  | { type: "damageBonus"; source: BonusSource; weaponGroup?: string }
+  | { type: "attackBonus"; source: BonusSource; weaponGroup?: string; weaponNames?: string[] }
+  | { type: "damageBonus"; source: BonusSource; weaponGroup?: string; weaponNames?: string[] }
   // DADOS extras de dano (Golpe Divino: "+1d8 na rolagem"), diferente de
   // damageBonus, que soma um valor. Tabela por nivel como unarmedDamage —
   // a faixa de maior `min` alcancada vence.
-  | { type: "damageDice"; byLevel: { min: number; dice: string }[]; weaponGroup?: string }
+  | { type: "damageDice"; byLevel: { min: number; dice: string }[]; weaponGroup?: string; weaponNames?: string[] }
   // Move o dano da arma na tabela de Passos de Dano do livro ("aumenta o
   // dano em um passo"). NAO e o mesmo que damageDice: aquele ADICIONA dados,
   // este TROCA o dado por outro degrau. value e Scaled porque ha poder que
   // escala por quantidade de outros poderes da categoria (Corpo Aberrante).
-  | { type: "damageStep"; value: Scaled; weaponGroup?: string }
+  | { type: "damageStep"; value: Scaled; weaponGroup?: string; weaponNames?: string[] }
   // ─── Cura ───────────────────────────────────────────────────
   // Somado UMA VEZ ao total curado (Cura Gentil: "soma seu Carisma aos PV
   // restaurados"). `magicalOnly` reflete o "habilidades magicas de cura" do
@@ -196,7 +198,7 @@ export type Grant =
   // Bônus de margem de ameaça / multiplicador de crítico (ex.: Ataque Preciso,
   // Tradição de Lin-Wu). Coletado em ResolvedGrants.critModifiers — mesmo nível
   // de exibição que attackBonus/damageBonus (sem resolvedor de ataque ainda).
-  | { type: "critModifier"; rangeBonus?: number; multiplierBonus?: number; weaponGroup?: string }
+  | { type: "critModifier"; rangeBonus?: number; multiplierBonus?: number; weaponGroup?: string; weaponNames?: string[] }
   // Bônus em testes de uma manobra específica (Derrubar/Desarmar/Quebrar
   // Aprimorado). T20 não tem perícia própria de manobra — usa Luta/Atletismo
   // opostos — por isso não cabe em skillBonus.

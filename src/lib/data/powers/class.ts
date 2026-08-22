@@ -10,6 +10,7 @@
 // usado em abilities.ts para poderes gerais/raciais.
 
 import type { Power } from "../../../types/powers";
+import { WEAPON_FAMILIES } from "../../constants/weaponFamilies";
 
 const ALL_CLASSES = [
   "arcanista", "barbaro", "bardo", "bucaneiro", "cacador", "cavaleiro",
@@ -1040,7 +1041,20 @@ const GUERREIRO_POWERS: Power[] = [
   {
     id: "guerreiro-especializacao-em-arma", name: "Especialização em Arma", category: "class",
     description: "Escolhe uma arma: +2 em rolagens de dano com ela. Repetível para armas diferentes.",
-    prerequisites: [], grants: [], sourceClasses: ["guerreiro"], // ponytail: bônus por arma específica escolhida — damageBonus não tem escopo por-arma-única (só weaponGroup); requereria uma entrada por escolha.
+    prerequisites: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "especializacao-em-arma:alvo",
+        pick: 1,
+        label: "Arma da especialização",
+        options: Object.keys(WEAPON_FAMILIES).map((slug) => ({
+          type: "ability" as const,
+          abilityId: `especializacao-em-arma:${slug}`,
+        })),
+      },
+    ],
+    sourceClasses: ["guerreiro"],
   },
   {
     id: "guerreiro-especializacao-em-armadura", name: "Especialização em Armadura", category: "class",

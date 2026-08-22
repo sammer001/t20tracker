@@ -64,20 +64,20 @@ export interface ResolvedGrants {
   hasDivineSpellcasting: boolean;
   // Bônus de ataque/dano acumulados de grants (raça, poder, classe).
   // Resolvidos em display-time: source.attr → modificador do atributo final.
-  attackBonuses: { source: BonusSource; weaponGroup?: string }[];
-  damageBonuses: { source: BonusSource; weaponGroup?: string }[];
+  attackBonuses: { source: BonusSource; weaponGroup?: string; weaponNames?: string[] }[];
+  damageBonuses: { source: BonusSource; weaponGroup?: string; weaponNames?: string[] }[];
   // Dados extras de dano ja resolvidos pelo nivel (Golpe Divino).
-  damageDiceBonuses: { dice: string; weaponGroup?: string }[];
+  damageDiceBonuses: { dice: string; weaponGroup?: string; weaponNames?: string[] }[];
   // Cura: bonus somado uma vez, bonus por dado, e efeitos proprios rolaveis.
   // Passos de dano ja resolvidos (Scaled -> numero), por grupo de arma.
-  damageSteps: { value: number; weaponGroup?: string }[];
+  damageSteps: { value: number; weaponGroup?: string; weaponNames?: string[] }[];
   healBonuses: { source: BonusSource; magicalOnly?: boolean }[];
   healPerDie: number;
   healingAbilities: { name: string; dice: string; pmCost?: number }[];
   // Bônus de margem de ameaça/multiplicador de crítico e de manobra —
   // mesmo nível de exibição que attackBonuses/damageBonuses (coletados, sem
   // resolvedor de rolagem de ataque/manobra ainda).
-  critModifiers: { rangeBonus?: number; multiplierBonus?: number; weaponGroup?: string }[];
+  critModifiers: { rangeBonus?: number; multiplierBonus?: number; weaponGroup?: string; weaponNames?: string[] }[];
   maneuverBonuses: { maneuver: "derrubar" | "desarmar" | "quebrar"; value: number }[];
   // Dados de dano desarmado declarados por poderes; o maior vence (weaponBonuses).
   unarmedDamageDice: string[];
@@ -486,18 +486,18 @@ export function resolveGrants(
         for (const ig of g.grants) apply(ig, visiting);
         break;
       case "attackBonus":
-        out.attackBonuses.push({ source: g.source, weaponGroup: g.weaponGroup });
+        out.attackBonuses.push({ source: g.source, weaponGroup: g.weaponGroup, weaponNames: g.weaponNames });
         break;
       case "damageDice": {
         const faixa = g.byLevel
           .filter((f) => ctx.level >= f.min)
           .sort((a, b) => b.min - a.min)[0];
-        if (faixa) out.damageDiceBonuses.push({ dice: faixa.dice, weaponGroup: g.weaponGroup });
+        if (faixa) out.damageDiceBonuses.push({ dice: faixa.dice, weaponGroup: g.weaponGroup, weaponNames: g.weaponNames });
         break;
       }
       case "damageStep": {
         const passos = resolveScaled(g.value, ctx.level, ctx.categoryCounts);
-        if (passos !== 0) out.damageSteps.push({ value: passos, weaponGroup: g.weaponGroup });
+        if (passos !== 0) out.damageSteps.push({ value: passos, weaponGroup: g.weaponGroup, weaponNames: g.weaponNames });
         break;
       }
       case "healBonus":
@@ -514,13 +514,14 @@ export function resolveGrants(
         break;
       }
       case "damageBonus":
-        out.damageBonuses.push({ source: g.source, weaponGroup: g.weaponGroup });
+        out.damageBonuses.push({ source: g.source, weaponGroup: g.weaponGroup, weaponNames: g.weaponNames });
         break;
       case "critModifier":
         out.critModifiers.push({
           rangeBonus: g.rangeBonus,
           multiplierBonus: g.multiplierBonus,
           weaponGroup: g.weaponGroup,
+          weaponNames: g.weaponNames,
         });
         break;
       case "unarmedDamage": {

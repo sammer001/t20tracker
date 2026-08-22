@@ -24,15 +24,29 @@ export interface DamageModifier {
   value: number;
 }
 
-export interface DamageBonusGrant {
-  source: BonusSource;
+// Escopo de um bonus: por GRUPO (todas as armas de fogo) ou por NOME (a arma
+// que o jogador escolheu no Foco em Arma). Um bonus sem escopo vale para toda
+// arma; com os dois, precisa casar os dois.
+export interface WeaponScope {
   weaponGroup?: string;
+  // Nomes exatos do catalogo. E lista porque um "slug" de escolha pode cobrir
+  // uma familia — "machado" e seis itens diferentes (ver weaponFamilies.ts).
+  weaponNames?: string[];
 }
 
-export interface CritModifierGrant {
+export function scopeMatches(item: CreationItemDef, scope: WeaponScope): boolean {
+  if (scope.weaponNames && !scope.weaponNames.includes(item.name)) return false;
+  if (scope.weaponGroup && !weaponInGroup(item, scope.weaponGroup)) return false;
+  return true;
+}
+
+export interface DamageBonusGrant extends WeaponScope {
+  source: BonusSource;
+}
+
+export interface CritModifierGrant extends WeaponScope {
   rangeBonus?: number;      // "margem de ameaça +1" → o NÚMERO diminui (20 → 19)
   multiplierBonus?: number; // "multiplicador +1" → ×2 → ×3
-  weaponGroup?: string;
 }
 
 const isMelee = (i: CreationItemDef) => effectiveWeaponRange(i) === "melee";
@@ -80,7 +94,7 @@ export function addsStrengthToDamage(item: CreationItemDef): boolean {
 // de combate. Ligá-los pede um alvo de rolagem que não existe ainda, não um
 // grupo novo aqui.
 function bonusApplies(bonus: DamageBonusGrant, item: CreationItemDef): boolean {
-  return !bonus.weaponGroup || weaponInGroup(item, bonus.weaponGroup);
+  return scopeMatches(item, bonus);
 }
 
 // Resolve a lista de grants em parcelas. Ataque e dano usam grants de mesmo
@@ -137,22 +151,18 @@ export function sumDamageModifiers(mods: DamageModifier[]): number {
 // Quantos passos a arma sobe/desce na tabela do livro (ver damageSteps.ts).
 export function damageStepsFor(
   item: CreationItemDef,
-  steps: { value: number; weaponGroup?: string }[] = []
+  steps: ({ value: number } & WeaponScope)[] = []
 ): number {
-  return steps
-    .filter((s) => !s.weaponGroup || weaponInGroup(item, s.weaponGroup))
-    .reduce((total, s) => total + s.value, 0);
+  return steps.filter((s) => scopeMatches(item, s)).reduce((t, s) => t + s.value, 0);
 }
 
 // Dados EXTRAS de dano que valem para esta arma (Golpe Divino: "+1d8"). Vêm
 // separados dos modificadores porque são rolados, não somados.
 export function damageDiceFor(
   item: CreationItemDef,
-  bonuses: { dice: string; weaponGroup?: string }[] = []
+  bonuses: ({ dice: string } & WeaponScope)[] = []
 ): string[] {
-  return bonuses
-    .filter((b) => !b.weaponGroup || weaponInGroup(item, b.weaponGroup))
-    .map((b) => b.dice);
+  return bonuses.filter((b) => scopeMatches(item, b)).map((b) => b.dice);
 }
 
 // ─── Armas que não são item de catálogo ───────────────────────
@@ -260,7 +270,7 @@ export function critProfile(
   let multiplier = item.critMultiplier ?? 2;
 
   for (const m of mods) {
-    if (m.weaponGroup && !weaponInGroup(item, m.weaponGroup)) continue;
+    if (!scopeMatches(item, m)) continue;
     margin -= m.rangeBonus ?? 0;
     multiplier += m.multiplierBonus ?? 0;
   }
