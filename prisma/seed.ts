@@ -5,7 +5,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import { DIVINDADES } from "../src/lib/data/divindades";
-const prisma = new PrismaClient();
+export const prisma = new PrismaClient();
 
 // ── Deuses ──────────────────────────────────────────────────
 // Character.godId é FK real para esta tabela, mas ela nunca tinha sido
