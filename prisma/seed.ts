@@ -4,7 +4,21 @@
 // ============================================================
 
 import { PrismaClient } from "@prisma/client";
+import { DIVINDADES } from "../src/lib/data/divindades";
 const prisma = new PrismaClient();
+
+// ── Deuses ──────────────────────────────────────────────────
+// Character.godId é FK real para esta tabela, mas ela nunca tinha sido
+// semeada — qualquer devoção com deus real (Divindade.id, ex. "thyatis")
+// falhava ao salvar (Zod exigia UUID; a linha nem existia no banco). O `id`
+// aqui usa o MESMO slug do catálogo de código (lib/data/divindades), não um
+// uuid gerado — assim o godId que o client já envia bate direto com a PK.
+const GODS = DIVINDADES.map((d) => ({
+  id: d.id,
+  name: d.nome,
+  description: d.crencas,
+  domain: d.dominio,
+}));
 
 // ── Raças T20 (17 do Livro Básico) ────────────────────────
 // Fonte: Tormenta20 Jogo do Ano, Capítulo 2 — Raças
@@ -795,18 +809,45 @@ export async function main() {
     )
   );
 
+  // ── Deuses ────────────────────────────────────────────────
+  const godResults = await Promise.all(
+    GODS.map((god) =>
+      prisma.god.upsert({
+        where: { id: god.id },
+        update: {
+          name: god.name,
+          description: god.description,
+          domain: god.domain,
+          supplementSource: "Livro Básico",
+          isActive: true,
+        },
+        create: {
+          id: god.id,
+          name: god.name,
+          description: god.description,
+          domain: god.domain,
+          supplementSource: "Livro Básico",
+        },
+      })
+    )
+  );
+
   // ── Poda: o que saiu do catálogo sai de circulação ────────
   // O upsert sozinho só ADICIONA — linha semeada por uma versão antiga do
   // catálogo (Mago, Monge, Patrulheiro…) ficava no banco para sempre. Desativa
   // em vez de apagar: personagem antigo pode referenciar a linha por FK, e as
   // queries de catálogo já filtram por isActive.
-  const [racasPodadas, classesPodadas] = await Promise.all([
+  const [racasPodadas, classesPodadas, deusesPodados] = await Promise.all([
     prisma.race.updateMany({
       where: { name: { notIn: RACES.map((r) => r.name) }, isActive: true },
       data: { isActive: false },
     }),
     prisma.class.updateMany({
       where: { name: { notIn: CLASSES.map((c) => c.name) }, isActive: true },
+      data: { isActive: false },
+    }),
+    prisma.god.updateMany({
+      where: { id: { notIn: GODS.map((g) => g.id) }, isActive: true },
       data: { isActive: false },
     }),
   ]);
@@ -880,10 +921,10 @@ export async function main() {
   ]);
 
   console.log("✅ Seed completo!");
-  console.log(`   ${raceResults.length} raças | ${classResults.length} classes | 5 itens`);
-  if (racasPodadas.count || classesPodadas.count) {
+  console.log(`   ${raceResults.length} raças | ${classResults.length} classes | ${godResults.length} deuses | 5 itens`);
+  if (racasPodadas.count || classesPodadas.count || deusesPodados.count) {
     console.log(
-      `   podadas: ${racasPodadas.count} raças | ${classesPodadas.count} classes (isActive=false)`
+      `   podadas: ${racasPodadas.count} raças | ${classesPodadas.count} classes | ${deusesPodados.count} deuses (isActive=false)`
     );
   }
 }

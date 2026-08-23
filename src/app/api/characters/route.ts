@@ -15,7 +15,9 @@ const CreateCharacterSchema = z.object({
   name:     z.string().min(1).max(100),
   raceId:   z.string().uuid(),
   classId:  z.string().uuid(),
-  godId:    z.string().uuid().optional(),
+  // Não é uuid: God.id usa o mesmo slug do catálogo de código (ex.
+  // "thyatis"), não um uuid gerado — ver prisma/seed.ts GODS.
+  godId:    z.string().min(1).optional(),
   level:    z.number().int().min(1).max(20).default(1),
   baseStr:  z.number().int().min(1).max(30).default(10),
   baseDex:  z.number().int().min(1).max(30).default(10),
