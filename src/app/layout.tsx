@@ -15,7 +15,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   try {
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
-    userEmail = user?.email ?? null;
+    // Contas por username (ver lib/auth/username.ts) têm email sintético —
+    // mostra o username de cadastro em vez do email fake nesse caso.
+    userEmail = (user?.user_metadata?.username as string | undefined) ?? user?.email ?? null;
   } catch {
     userEmail = null; // Supabase indisponível → nav deslogada (degradação graciosa)
   }

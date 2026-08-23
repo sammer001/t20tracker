@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isValidUsername, usernameToEmail } from "@/lib/auth/username";
 
-type Mode = "entrar" | "cadastrar" | "recuperar";
+type Mode = "entrar" | "cadastrar";
 
 const LABEL: Record<Mode, string> = {
   entrar: "Entrar",
   cadastrar: "Criar conta",
-  recuperar: "Enviar link de recuperação",
 };
 
 const input =
@@ -16,54 +16,19 @@ const input =
 
 export default function LoginPage() {
   const [mode, setMode] = useState<Mode>("entrar");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // O callback já existe e faz exchangeCodeForSession; só passamos o destino.
-  function callbackUrl(next?: string) {
-    const param =
-      next ?? new URLSearchParams(window.location.search).get("next") ?? "";
-    return `${window.location.origin}/auth/callback${
-      param ? `?next=${encodeURIComponent(param)}` : ""
-    }`;
+  function goNext() {
+    window.location.href =
+      new URLSearchParams(window.location.search).get("next") ?? "/mesas";
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    const supabase = createSupabaseBrowserClient();
-
-    if (mode === "entrar") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      setLoading(false);
-      if (error) return setError(error.message);
-      // Sessão vive em cookie: recarrega para os Server Components verem o user.
-      window.location.href =
-        new URLSearchParams(window.location.search).get("next") ?? "/mesas";
-      return;
-    }
-
-    if (mode === "cadastrar") {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: callbackUrl() },
-      });
-      setLoading(false);
-      if (error) return setError(error.message);
-      return setSent(`Confirme seu email em ${email} para ativar a conta.`);
-    }
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: callbackUrl("/conta/senha"),
-    });
-    setLoading(false);
-    if (error) return setError(error.message);
-    setSent(`Enviamos um link de recuperação para ${email}.`);
+  function callbackUrl() {
+    const next = new URLSearchParams(window.location.search).get("next") ?? "";
+    return `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`;
   }
 
   async function handleGoogle() {
@@ -75,15 +40,48 @@ export default function LoginPage() {
     if (error) setError(error.message);
   }
 
-  if (sent) {
-    return (
-      <main className="mx-auto flex min-h-screen max-w-sm items-center px-4 font-serif">
-        <div className="w-full rounded-2xl border border-line bg-surface p-8 text-center">
-          <p className="text-lg font-bold text-brand">Confira seu email</p>
-          <p className="mt-2 font-sans text-sm text-inkSoft">{sent}</p>
-        </div>
-      </main>
-    );
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (mode === "cadastrar" && !isValidUsername(username)) {
+      setError("Usuário deve ter 3–24 caracteres: letras minúsculas, números, _ ou -.");
+      return;
+    }
+
+    setLoading(true);
+    const supabase = createSupabaseBrowserClient();
+    const email = usernameToEmail(username);
+
+    if (mode === "entrar") {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      setLoading(false);
+      if (error) return setError("Usuário ou senha incorretos.");
+      // Sessão vive em cookie: recarrega para os Server Components verem o user.
+      goNext();
+      return;
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { username } },
+    });
+    setLoading(false);
+    if (error) {
+      if (error.message.toLowerCase().includes("already registered")) {
+        return setError("Esse usuário já existe.");
+      }
+      return setError(error.message);
+    }
+    if (!data.session) {
+      // Projeto ainda exige confirmação de email — sem email real pra confirmar,
+      // a conta fica presa. Precisa desligar "Confirm email" no Supabase.
+      return setError(
+        "Conta criada, mas o projeto exige confirmação por email. Peça para desativar essa exigência nas configurações de Auth do Supabase."
+      );
+    }
+    goNext();
   }
 
   return (
@@ -93,26 +91,24 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3">
           <input
-            type="email"
+            type="text"
             required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="seu@email.com"
+            autoComplete="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="nome de usuário"
             className={input}
           />
-          {mode !== "recuperar" && (
-            <input
-              type="password"
-              required
-              minLength={8}
-              autoComplete={mode === "entrar" ? "current-password" : "new-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="senha (mín. 8 caracteres)"
-              className={input}
-            />
-          )}
+          <input
+            type="password"
+            required
+            minLength={8}
+            autoComplete={mode === "entrar" ? "current-password" : "new-password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="senha (mín. 8 caracteres)"
+            className={input}
+          />
           <button
             type="submit"
             disabled={loading}
@@ -140,11 +136,6 @@ export default function LoginPage() {
           {mode !== "cadastrar" && (
             <button type="button" className="text-left hover:text-brand" onClick={() => setMode("cadastrar")}>
               Criar uma conta
-            </button>
-          )}
-          {mode !== "recuperar" && (
-            <button type="button" className="text-left hover:text-brand" onClick={() => setMode("recuperar")}>
-              Esqueci minha senha
             </button>
           )}
         </div>
