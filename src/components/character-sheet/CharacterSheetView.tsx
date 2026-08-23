@@ -325,6 +325,7 @@ export function CharacterSheetView() {
             {sheetTab === "skills" && (
               <SkillsRollPanel
                 skillModifiers={derived?.skillModifiers ?? {}}
+                trainedSkills={derived?.trainedSkills}
                 situationalOptions={situationalOptions}
                 history={rollHistory}
                 pushRoll={pushRoll}

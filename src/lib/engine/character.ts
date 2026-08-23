@@ -269,6 +269,10 @@ export interface DerivedCharacter {
   maxCircle: 0 | 1 | 2 | 3 | 4 | 5;
   spellsKnown: number | null;   // nº de magias conhecidas (null = sem progressão)
   skillModifiers: Record<string, number>;
+  // Perícias treinadas (classe + INT + Versátil + origem…), pré-filtragem de
+  // colisão — mesma fonte que alimenta skillModifiers. Exposta pra ficha
+  // marcar visualmente quais perícias são treinadas (bolinha dourada).
+  trainedSkills: Set<string>;
   defense: number;
   // Composição da Defesa (para o tooltip da Ficha Final).
   defenseBreakdown: {
@@ -564,6 +568,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     maxCircle: computedMaxCircle,
     spellsKnown,
     skillModifiers,
+    trainedSkills: input.trainedSkills,
     defense,
     defenseBreakdown,
     armorPenalty,

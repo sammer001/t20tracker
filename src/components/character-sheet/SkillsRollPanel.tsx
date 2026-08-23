@@ -75,6 +75,7 @@ function rollD20(): number {
 
 export function SkillsRollPanel({
   skillModifiers,
+  trainedSkills,
   situationalOptions,
   history,
   pushRoll,
@@ -83,6 +84,10 @@ export function SkillsRollPanel({
   children,
 }: {
   skillModifiers: Record<string, number>;
+  // Presença = mostra o indicador de treino (bolinha dourada) ao lado da
+  // perícia. Ausente/undefined = nenhum indicador (compat com chamadas
+  // antigas que não tinham essa info à mão).
+  trainedSkills?: Set<string>;
   situationalOptions: SituationalOption[];
   history: RollEntry[];
   pushRoll: (e: RollEntry) => void;
@@ -180,6 +185,7 @@ export function SkillsRollPanel({
                 key={name}
                 name={name}
                 mod={skillModifiers[name] ?? 0}
+                trained={trainedSkills?.has(name) ?? false}
                 onRoll={() => roll(name)}
               />
             ))}
@@ -198,6 +204,7 @@ export function SkillsRollPanel({
                 name={s.name}
                 attr={ATTR_ABBR[s.attr]}
                 mod={skillModifiers[s.name] ?? 0}
+                trained={trainedSkills?.has(s.name) ?? false}
                 onRoll={() => roll(s.name)}
               />
             ))}
@@ -331,11 +338,36 @@ function HistoryList({ history }: { history: RollEntry[] }) {
   );
 }
 
+// Bolinha dourada: indicador de perícia treinada. Mesmo elemento nos dois
+// layouts (destaque e linha) — só muda de posição.
+function TrainedDot() {
+  return (
+    <span
+      className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400 ring-1 ring-amber-500/50"
+      title="Treinada"
+      aria-label="Treinada"
+    />
+  );
+}
+
 // ─── Card destacado (resistência/iniciativa) com rolagem ──────
-function HighlightCard({ name, mod, onRoll }: { name: string; mod: number; onRoll: () => void }) {
+function HighlightCard({
+  name,
+  mod,
+  trained,
+  onRoll,
+}: {
+  name: string;
+  mod: number;
+  trained: boolean;
+  onRoll: () => void;
+}) {
   return (
     <div className="rounded-lg border border-line bg-surface p-2 text-center">
-      <div className="text-[9px] uppercase tracking-wider text-inkSoft font-sans truncate">{name}</div>
+      <div className="flex items-center justify-center gap-1 text-[9px] uppercase tracking-wider text-inkSoft font-sans truncate">
+        {trained && <TrainedDot />}
+        {name}
+      </div>
       <div className="text-lg font-bold text-ink tabular-nums leading-tight">{fmtMod(mod)}</div>
       <RollButton onClick={onRoll} block />
     </div>
@@ -347,18 +379,21 @@ function SkillRow({
   name,
   attr,
   mod,
+  trained,
   onRoll,
 }: {
   name: string;
   attr: string;
   mod: number;
+  trained: boolean;
   onRoll: () => void;
 }) {
   return (
     <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-1.5">
-      <div className="min-w-0">
+      <div className="min-w-0 flex items-center gap-1.5">
+        {trained && <TrainedDot />}
         <span className="text-[12px] font-sans text-ink">{name}</span>
-        <span className="text-[9px] font-sans text-inkSoft ml-1.5 uppercase tracking-wider">{attr}</span>
+        <span className="text-[9px] font-sans text-inkSoft uppercase tracking-wider">{attr}</span>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <span className="text-sm font-bold text-ink tabular-nums w-7 text-right">{fmtMod(mod)}</span>

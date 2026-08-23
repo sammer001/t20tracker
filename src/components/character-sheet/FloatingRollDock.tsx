@@ -129,6 +129,7 @@ export function FloatingRollDock({
       <SelectionDrawer open={drawer === "attack"} onClose={() => setDrawer(null)} title="Ataque Físico">
         <SkillsRollPanel
           skillModifiers={skillModifiers}
+          trainedSkills={derived?.trainedSkills}
           situationalOptions={situationalOptions}
           history={compactHistory}
           pushRoll={pushRoll}
@@ -174,6 +175,7 @@ export function FloatingRollDock({
       <SelectionDrawer open={drawer === "skills"} onClose={() => setDrawer(null)} title="Perícias">
         <SkillsRollPanel
           skillModifiers={skillModifiers}
+          trainedSkills={derived?.trainedSkills}
           situationalOptions={situationalOptions}
           history={compactHistory}
           pushRoll={pushRoll}
