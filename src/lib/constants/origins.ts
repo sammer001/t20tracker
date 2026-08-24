@@ -194,6 +194,7 @@ export const ORIGINS: OriginDef[] = [
         pick: 1,
         options: [],
         query: { entity: "power", category: ["tormenta"] },
+        label: "Um poder da Tormenta a sua escolha",
       },
     ],
   },
@@ -260,6 +261,7 @@ export const ORIGINS: OriginDef[] = [
         pick: 1,
         options: [],
         query: { entity: "power", category: ["combat"] },
+        label: "Um poder de combate a sua escolha",
       },
       {
         type: "itemChoice",
@@ -520,6 +522,14 @@ export const ORIGINS: OriginDef[] = [
         ],
       },
       {
+        type: "choice",
+        choiceId: "gladiador:poder-combate",
+        pick: 1,
+        options: [],
+        query: { entity: "power", category: ["combat"] },
+        label: "Um poder de combate a sua escolha",
+      },
+      {
         type: "itemChoice",
         choiceId: "gladiador:arma",
         filter: { itemCategory: ["weapon"], weaponCategory: ["marcial", "exotica"] },
@@ -564,6 +574,7 @@ export const ORIGINS: OriginDef[] = [
         pick: 1,
         options: [],
         query: { entity: "power", category: ["combat"] },
+        label: "Um poder de combate a sua escolha",
       },
       {
         type: "choice",
@@ -973,6 +984,7 @@ export const ORIGINS: OriginDef[] = [
         pick: 1,
         options: [],
         query: { entity: "power", category: ["combat"] },
+        label: "Um poder de combate a sua escolha",
       },
       {
         type: "itemChoice",

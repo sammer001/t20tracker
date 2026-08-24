@@ -51,6 +51,16 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
       g.type === "choice" && g.choiceId === `${origin}:beneficios`
   );
 
+  // Outras escolhas da origem (arma/armadura por itemChoice, poder de
+  // combate/Tormenta por choice+query) — a escolha em si só acontece depois
+  // (PendingChoicesDrawer, já com classe/atributos resolvidos), mas sem
+  // avisar aqui o jogador só descobre que "ganhou algo" depois de confirmar
+  // a origem, sem saber o quê.
+  const extraGrants = (selectedOrigin?.grants ?? []).filter(
+    (g): g is Extract<Grant, { type: "choice" | "itemChoice" }> =>
+      (g.type === "choice" && g.choiceId !== `${origin}:beneficios`) || g.type === "itemChoice"
+  );
+
   const benefitVms: OptionVM[] = beneficios
     ? buildPickerOptions(
         {
@@ -135,6 +145,27 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
                 ))}
               </div>
             </div>
+
+            {extraGrants.length > 0 && (
+              <div>
+                <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-3">
+                  Também recebe
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {extraGrants.map((g) => (
+                    <div
+                      key={g.choiceId}
+                      className="rounded-xl border border-line bg-surface px-4 py-3"
+                    >
+                      <p className="text-sm font-sans text-ink">{g.label}</p>
+                      <p className="text-[10px] font-sans text-inkSoft mt-0.5">
+                        Escolha liberada depois, na ficha do personagem
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex items-center justify-center rounded-xl bg-surface/40 min-h-[320px]">
