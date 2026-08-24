@@ -26,9 +26,10 @@ import type { OptionVM } from "../../lib/ui/pickerOptions";
 
 interface DevotionSelectionProps {
   onConfirm: () => void;
+  onBack?: () => void;
 }
 
-export function DevotionSelection({ onConfirm }: DevotionSelectionProps) {
+export function DevotionSelection({ onConfirm, onBack }: DevotionSelectionProps) {
   const character = useCharacterStore((s) => s.character);
   const devotion = useCharacterStore((s) => s.devotion);
   const creationInventory = useCharacterStore((s) => s.creationInventory);
@@ -137,6 +138,7 @@ export function DevotionSelection({ onConfirm }: DevotionSelectionProps) {
         character ? `${character.name} · ${character.race.name} · ${character.classes[0]?.class.name}` : undefined
       }
       counter={counter}
+      onBack={onBack}
       confirm={{
         label: !devotion && !isDivine ? "Seguir sem Devoção →" : "Confirmar Devoção →",
         disabled: !canProceed,

@@ -16,6 +16,7 @@ import type {
 import { ALL_SCHOOLS, SCHOOL_COLORS } from "../../lib/constants/spells";
 import type { SpellSchool } from "../../lib/constants/spells";
 import type { Grant } from "../../types/grants";
+import { DetailPopover } from "./DetailPopover";
 
 // ─── Componente principal ─────────────────────────────────────
 // Dois modos:
@@ -269,7 +270,25 @@ const LINEAGE_POPOVER: Record<string, { border: string; glow: string; title: str
   rubra:     { border: "border-red-500",      glow: "shadow-red-500/20",      title: "text-red-700"      },
 };
 
-// ── Feiticeiro: Linhagem Sobrenatural (popover premium no hover) ──
+// Conteúdo completo do popover de uma linhagem — mesmo layout dos
+// detalhes de magia/perícia (cabeçalho colorido + descrição completa).
+function LineageDetailContent({ l }: { l: (typeof ARCANE_LINEAGES)[number] }) {
+  const pop = LINEAGE_POPOVER[l.id];
+  return (
+    <div className="text-left">
+      <div className={`px-3 py-2 border-b ${pop.border} bg-surface2`}>
+        <span className={`text-sm font-serif font-bold ${pop.title}`}>{l.label}</span>
+      </div>
+      <div className="px-3 py-2.5">
+        <p className="text-[11px] font-sans text-ink leading-relaxed whitespace-pre-line">
+          {l.description}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Feiticeiro: Linhagem Sobrenatural (ⓘ com descrição completa) ──
 function LineagePicker({
   value,
   onPick,
@@ -277,8 +296,6 @@ function LineagePicker({
   value: string | null;
   onPick: (label: string) => void;
 }) {
-  const [hovered, setHovered] = useState<string | null>(null);
-
   return (
     <div className="mt-3">
       <p className="text-[9px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-1.5">
@@ -288,58 +305,28 @@ function LineagePicker({
       <div className="grid grid-cols-3 gap-2">
         {ARCANE_LINEAGES.map((l) => {
           const active = value === l.label;
-          const isHovered = hovered === l.id;
-          const pop = LINEAGE_POPOVER[l.id];
 
           return (
-            // `relative` ancora o popover absoluto a este card específico.
-            <div key={l.id} className="relative">
+            <DetailPopover
+              key={l.id}
+              ariaLabel={`Ver detalhes da linhagem ${l.label}`}
+              panel={<LineageDetailContent l={l} />}
+              triggerClassName="top-1 right-1 w-5 h-5"
+            >
               <button
                 type="button"
                 onClick={() => onPick(l.label)}
-                onMouseEnter={() => setHovered(l.id)}
-                onMouseLeave={() => setHovered((h) => (h === l.id ? null : h))}
-                onFocus={() => setHovered(l.id)}
-                onBlur={() => setHovered((h) => (h === l.id ? null : h))}
                 aria-pressed={active}
                 className={`w-full rounded-lg border px-3 py-2.5 text-left transition-all duration-150 ${l.accent} ${
                   active ? `ring-1 ${l.ring} brightness-125` : "opacity-80 hover:opacity-100"
                 }`}
               >
-                <span className="block text-[12px] font-serif font-bold text-ink">
+                <span className="block text-[12px] font-serif font-bold text-ink pr-4">
                   {l.label}
                 </span>
                 <span className="block text-[9px] font-sans text-inkSoft mt-0.5">Linhagem</span>
               </button>
-
-              {/* Popover descritivo — emerge das sombras (Framer Motion).
-                  absolute + z-50 → flutua por cima sem empurrar o layout. */}
-              <AnimatePresence>
-                {isHovered && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                    exit={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-                    transition={{ duration: 0.3, ease: "easeOut" }}
-                    className={`absolute z-50 top-full left-1/2 -translate-x-1/2 mt-2.5 w-72 pointer-events-none
-                                rounded-xl border ${pop.border} bg-surface
-                                shadow-xl ${pop.glow} p-3.5`}
-                  >
-                    {/* Seta de vidro apontando para o card */}
-                    <span
-                      aria-hidden
-                      className="absolute bottom-full left-1/2 -translate-x-1/2 border-[6px] border-transparent border-b-surface"
-                    />
-                    <p className={`text-[12px] font-serif font-bold mb-1 ${pop.title}`}>
-                      {l.label}
-                    </p>
-                    <p className="text-[11px] font-sans text-pmInk leading-relaxed">
-                      {l.description}
-                    </p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            </DetailPopover>
           );
         })}
       </div>

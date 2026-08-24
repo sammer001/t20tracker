@@ -5,12 +5,14 @@ import { useCharacterStore } from "../../store/character-store";
 import { useCharacterStats } from "../../hooks/useCharacterStats";
 import { SKILLS, ATTR_ABBR, skillSummary, type SkillDef } from "../../lib/constants/skills";
 import { SkillDetailPopover } from "./SkillDetailPopover";
+import { WizardBackButton } from "./WizardBackButton";
 
 interface SkillSelectionProps {
   onConfirm: () => void;
+  onBack?: () => void;
 }
 
-export function SkillSelection({ onConfirm }: SkillSelectionProps) {
+export function SkillSelection({ onConfirm, onBack }: SkillSelectionProps) {
   const character          = useCharacterStore((s) => s.character);
   const classTrainedSkills = useCharacterStore((s) => s.classTrainedSkills);
   const intTrainedSkills   = useCharacterStore((s) => s.intTrainedSkills);
@@ -213,13 +215,16 @@ export function SkillSelection({ onConfirm }: SkillSelectionProps) {
 
         {/* ── Botão de confirmação ──────────────────────────── */}
         <div className="sticky bottom-0 z-10 bg-canvas pt-3 pb-6 space-y-2 mt-8">
-          <button
-            onClick={onConfirm}
-            disabled={!isComplete}
-            className="w-full py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark active:scale-[0.99]"
-          >
-            Confirmar Perícias →
-          </button>
+          <div className="flex gap-3">
+            <WizardBackButton onBack={onBack} />
+            <button
+              onClick={onConfirm}
+              disabled={!isComplete}
+              className="flex-1 py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark active:scale-[0.99]"
+            >
+              Confirmar Perícias →
+            </button>
+          </div>
 
           {!isComplete && (
             <p className="text-center text-xs font-sans text-inkSoft">

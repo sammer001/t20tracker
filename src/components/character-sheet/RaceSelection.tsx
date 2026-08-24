@@ -31,9 +31,11 @@ function raceTraits(raceName: string): RaceTrait[] {
 export function RaceSelection({
   races,
   onConfirm,
+  onBack,
 }: {
   races: RaceOption[];
   onConfirm: () => void;
+  onBack?: () => void;
 }) {
   const draftRaceId = useCharacterStore((s) => s.draftRaceId);
   const setDraftRace = useCharacterStore((s) => s.setDraftRace);
@@ -53,6 +55,7 @@ export function RaceSelection({
       stageLabel="Criação · Raça"
       title="Escolha sua Raça"
       characterSummary={draftName || undefined}
+      onBack={onBack}
       confirm={{
         label: "Confirmar Raça →",
         disabled: !selected,

@@ -20,8 +20,15 @@ import {
   HEAVY_ARMOR_OPTIONS,
   weaponsByCategory,
 } from "../../lib/data/startingKit";
+import { WizardBackButton } from "./WizardBackButton";
 
-export function StartingEquipment({ onConfirm }: { onConfirm: () => void }) {
+export function StartingEquipment({
+  onConfirm,
+  onBack,
+}: {
+  onConfirm: () => void;
+  onBack?: () => void;
+}) {
   const derived = useDerivedCharacter();
   const setStartingKit = useCharacterStore((s) => s.setStartingKit);
   const profs = derived?.resolved.proficiencies;
@@ -122,12 +129,15 @@ export function StartingEquipment({ onConfirm }: { onConfirm: () => void }) {
             </div>
           )}
 
-          <button
-            onClick={onConfirm}
-            className="w-full py-3 bg-brand text-surface font-bold rounded-lg font-serif tracking-wide transition-colors hover:bg-brandDark active:bg-brandDark"
-          >
-            Confirmar equipamento
-          </button>
+          <div className="flex gap-3">
+            <WizardBackButton onBack={onBack} />
+            <button
+              onClick={onConfirm}
+              className="flex-1 py-3 bg-brand text-surface font-bold rounded-lg font-serif tracking-wide transition-colors hover:bg-brandDark active:bg-brandDark"
+            >
+              Confirmar equipamento
+            </button>
+          </div>
         </div>
 
         <p className="text-center text-inkSoft text-[11px] font-sans mt-4">

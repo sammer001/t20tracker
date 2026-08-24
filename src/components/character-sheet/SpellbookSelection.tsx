@@ -13,15 +13,17 @@ import {
 import type { SpellDef, SpellSchool } from "../../lib/constants/spells";
 import { maxCircle } from "../../lib/engine/grants";
 import { SpellDetailPopover, SpellDetailHint } from "./SpellDetailPopover";
+import { WizardBackButton } from "./WizardBackButton";
 import { useDerivedCharacter } from "../../lib/engine/character";
 import { canLearnSpell, shouldFallbackToFullList } from "../../lib/engine/spellAccess";
 import { getClassAbilities } from "../../lib/constants/classAbilities";
 
 interface SpellbookSelectionProps {
   onConfirm: () => void;
+  onBack?: () => void;
 }
 
-export function SpellbookSelection({ onConfirm }: SpellbookSelectionProps) {
+export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProps) {
   const character   = useCharacterStore((s) => s.character);
   const knownSpells = useCharacterStore((s) => s.knownSpells);
   const toggleSpell = useCharacterStore((s) => s.toggleSpell);
@@ -297,12 +299,15 @@ export function SpellbookSelection({ onConfirm }: SpellbookSelectionProps) {
 
         {/* ── Confirmar ──────────────────────────────────────── */}
         <div className="space-y-2">
-          <button
-            onClick={onConfirm}
-            className="w-full py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all hover:bg-brandDark active:scale-[0.99]"
-          >
-            {isComplete ? "Confirmar Grimório →" : "Continuar sem magias →"}
-          </button>
+          <div className="flex gap-3">
+            <WizardBackButton onBack={onBack} />
+            <button
+              onClick={onConfirm}
+              className="flex-1 py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all hover:bg-brandDark active:scale-[0.99]"
+            >
+              {isComplete ? "Confirmar Grimório →" : "Continuar sem magias →"}
+            </button>
+          </div>
           {!isComplete && (
             <p className="text-center text-xs font-sans text-inkSoft">
               {knownCount === 0

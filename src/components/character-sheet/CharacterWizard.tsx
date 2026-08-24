@@ -144,17 +144,21 @@ export function CharacterWizard({
     id: s.id, label: STEP_LABELS[s.id], status: s.status,
   }));
 
+  // Etapa anterior no trilho — a mesma reversão usada pelo clique no CreationRail.
+  // undefined na primeira etapa (nada pra voltar).
+  const onBack = stepIndex > 0 ? () => requestJump(stepIndex - 1) : undefined;
+
   function renderActiveStep() {
     switch (stepIds[stepIndex]) {
       case "identity":        return <IdentityStep onConfirm={goNext} />;
-      case "race":            return <RaceSelection races={races} onConfirm={goNext} />;
-      case "class":           return <ClassSelection races={races} classes={classes} onConfirm={goNext} />;
-      case "devotion":        return <DevotionSelection onConfirm={goNext} />;
-      case "attributes":      return <AttributeGenerator onConfirm={goNext} />;
-      case "skills":          return <SkillSelection onConfirm={goNext} />;
-      case "origin":          return <OriginSelection onConfirm={goNext} />;
-      case "inventory":       return <StartingEquipment onConfirm={goNext} />;
-      case "spellbook":       return <SpellbookSelection onConfirm={goNext} />;
+      case "race":            return <RaceSelection races={races} onConfirm={goNext} onBack={onBack} />;
+      case "class":           return <ClassSelection races={races} classes={classes} onConfirm={goNext} onBack={onBack} />;
+      case "devotion":        return <DevotionSelection onConfirm={goNext} onBack={onBack} />;
+      case "attributes":      return <AttributeGenerator onConfirm={goNext} onBack={onBack} />;
+      case "skills":          return <SkillSelection onConfirm={goNext} onBack={onBack} />;
+      case "origin":          return <OriginSelection onConfirm={goNext} onBack={onBack} />;
+      case "inventory":       return <StartingEquipment onConfirm={goNext} onBack={onBack} />;
+      case "spellbook":       return <SpellbookSelection onConfirm={goNext} onBack={onBack} />;
       default:                return null;
     }
   }

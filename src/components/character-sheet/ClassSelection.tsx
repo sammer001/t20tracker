@@ -10,10 +10,12 @@ export function ClassSelection({
   races,
   classes,
   onConfirm,
+  onBack,
 }: {
   races: RaceOption[];
   classes: ClassOption[];
   onConfirm: () => void;
+  onBack?: () => void;
 }) {
   const draftClassId = useCharacterStore((s) => s.draftClassId);
   const draftRaceId = useCharacterStore((s) => s.draftRaceId);
@@ -40,6 +42,7 @@ export function ClassSelection({
     <SelectionStepLayout
       stageLabel="Criação · Classe"
       title="Escolha sua Classe"
+      onBack={onBack}
       confirm={{
         label: "Confirmar Classe →",
         disabled: !selected || !draftRaceId || pending > 0,

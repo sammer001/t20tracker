@@ -17,27 +17,12 @@
 // no cabeçalho. Acessível por teclado (foco abre, Esc fecha) e respeita
 // prefers-reduced-motion.
 
-import { useEffect, useId, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   SCHOOL_COLORS,
   spellFull,
   type SpellDef,
 } from "../../lib/constants/spells";
-
-// ─── Detecção de hover real (mouse) vs toque ──────────────────
-// Em touch hover não existe — a feature precisa funcionar por TAP no ⓘ.
-export function useHoverCapable(): boolean {
-  const [canHover, setCanHover] = useState(true);
-  useEffect(() => {
-    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const update = () => setCanHover(mq.matches);
-    update();
-    mq.addEventListener?.("change", update);
-    return () => mq.removeEventListener?.("change", update);
-  }, []);
-  return canHover;
-}
+import { DetailPopover, useHoverCapable } from "./DetailPopover";
 
 // Glifo ⓘ consistente (usado no aviso; o botão-gatilho desenha o próprio círculo).
 function InfoGlyph({ className }: { className?: string }) {
@@ -208,10 +193,7 @@ export function SpellDetailContent({ spell }: { spell: SpellDef }) {
   );
 }
 
-// ─── Popover com gatilho ⓘ + hover + a11y ─────────────────────
-// `children` = o conteúdo visível do card (a região de hover no desktop). O
-// botão ⓘ é IRMÃO do conteúdo (nunca aninhado em outro <button>), então no
-// toque "ver detalhe" e "selecionar a magia" não colidem.
+// ─── Popover com gatilho ⓘ + hover + a11y (wrapper fino do genérico) ──
 export function SpellDetailPopover({
   spell,
   children,
@@ -227,87 +209,15 @@ export function SpellDetailPopover({
   /** Override de ancoragem/largura do painel, se necessário. */
   panelClassName?: string;
 }) {
-  const canHover = useHoverCapable();
-  const reduce = useReducedMotion();
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
-
-  // Esc fecha (e devolve o foco ao ⓘ); pointer fora do card fecha (essencial no
-  // toque). O painel é descendente do root → interagir nele não fecha.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    const onDown = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-    };
-  }, [open]);
-
   return (
-    <div
-      ref={rootRef}
-      className={`relative ${open ? "z-30" : ""} ${className ?? ""}`}
-      onMouseEnter={() => canHover && setOpen(true)}
-      onMouseLeave={() => canHover && setOpen(false)}
+    <DetailPopover
+      ariaLabel={`Ver detalhes da magia ${spell.name}`}
+      panel={<SpellDetailContent spell={spell} />}
+      className={className}
+      triggerClassName={triggerClassName}
+      panelClassName={panelClassName}
     >
       {children}
-
-      {/* Gatilho ⓘ — distinto do toque que seleciona; reforço de affordance no desktop. */}
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label={`Ver detalhes da magia ${spell.name}`}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((o) => !o);
-        }}
-        onFocus={() => canHover && setOpen(true)}
-        onBlur={() => canHover && setOpen(false)}
-        className={`absolute z-10 inline-flex items-center justify-center w-6 h-6 rounded-full border border-pmInk/50 bg-surface/90 text-pmInk shadow-sm transition-colors hover:bg-pm/15 hover:border-pmInk focus:outline-none focus-visible:ring-2 focus-visible:ring-pmInk ${
-          triggerClassName ?? "top-2 right-2"
-        }`}
-      >
-        <span aria-hidden className="text-[12px] font-serif font-bold leading-none">
-          i
-        </span>
-      </button>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id={panelId}
-            role="group"
-            aria-label={`Detalhes de ${spell.name}`}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(4px)" }}
-            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(4px)" }}
-            transition={{ duration: reduce ? 0.12 : 0.2, ease: "easeOut" }}
-            // pt-2 = "ponte" transparente: o painel é descendente do root, então
-            // levar o mouse do card até ele não dispara onMouseLeave (sem gap).
-            className={`absolute z-50 left-0 top-full pt-2 w-[min(22rem,calc(100vw-2rem))] ${
-              panelClassName ?? ""
-            }`}
-          >
-            <div className="rounded-lg border border-line bg-surface shadow-xl shadow-ink/10 max-h-[min(70vh,26rem)] overflow-y-auto">
-              <SpellDetailContent spell={spell} />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    </DetailPopover>
   );
 }

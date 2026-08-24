@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { WizardBackButton } from "./WizardBackButton";
 
 export function SelectionStepLayout({
   stageLabel,
@@ -10,6 +11,7 @@ export function SelectionStepLayout({
   list,
   detail,
   confirm,
+  onBack,
 }: {
   stageLabel?: string;
   title: string;
@@ -18,6 +20,8 @@ export function SelectionStepLayout({
   list: ReactNode;
   detail: ReactNode;
   confirm: { label: string; disabled: boolean; onConfirm: () => void; helper?: string };
+  /** Etapa anterior no trilho — omitir na primeira etapa. Botão só aparece no mobile. */
+  onBack?: () => void;
 }) {
   return (
     <div className="min-h-screen bg-canvas text-ink font-serif flex flex-col md:h-screen md:overflow-hidden">
@@ -38,6 +42,7 @@ export function SelectionStepLayout({
 
       <div className="sticky bottom-0 z-10 shrink-0 border-t border-line bg-surface">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-4">
+          <WizardBackButton onBack={onBack} />
           {counter && <div className="shrink-0">{counter}</div>}
           <div className="flex-1 text-right">
             {confirm.disabled && confirm.helper && (

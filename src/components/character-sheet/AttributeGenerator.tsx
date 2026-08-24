@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { useCharacterStore } from "../../store/character-store";
 import { CharacterStatsDisplay } from "./CharacterStatsDisplay";
+import { WizardBackButton } from "./WizardBackButton";
 import type { AttributeKey } from "../../types/index";
 
 // ─────────────────────────────────────────────────────────────
@@ -89,9 +90,10 @@ const INIT_ASS: Assignment   = { str: null, dex: null, con: null, int: null, wis
 // ─── Componente principal ─────────────────────────────────
 interface AttributeGeneratorProps {
   onConfirm: () => void;
+  onBack?: () => void;
 }
 
-export function AttributeGenerator({ onConfirm }: AttributeGeneratorProps) {
+export function AttributeGenerator({ onConfirm, onBack }: AttributeGeneratorProps) {
   const character      = useCharacterStore((s) => s.character);
   const updateAttr     = useCharacterStore((s) => s.updateBaseAttribute);
 
@@ -253,13 +255,16 @@ export function AttributeGenerator({ onConfirm }: AttributeGeneratorProps) {
 
         {/* Botão de confirmação + avisos */}
         <div className="sticky bottom-0 z-10 bg-canvas pt-3 pb-6 mt-6 space-y-2">
-          <button
-            onClick={handleConfirm}
-            disabled={!canConfirm}
-            className="w-full py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark active:scale-[0.99]"
-          >
-            Confirmar Atributos →
-          </button>
+          <div className="flex gap-3">
+            <WizardBackButton onBack={onBack} />
+            <button
+              onClick={handleConfirm}
+              disabled={!canConfirm}
+              className="flex-1 py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark active:scale-[0.99]"
+            >
+              Confirmar Atributos →
+            </button>
+          </div>
 
           {mode === "buy" && remaining > 0 && (
             <p className="text-center text-xs font-sans text-inkSoft">

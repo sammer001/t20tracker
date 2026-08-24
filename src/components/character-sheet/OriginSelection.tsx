@@ -17,9 +17,10 @@ const CATALOGS: QueryCatalogs = { items: CREATION_ITEMS as never, powers: ALL_PO
 
 interface OriginSelectionProps {
   onConfirm: () => void;
+  onBack?: () => void;
 }
 
-export function OriginSelection({ onConfirm }: OriginSelectionProps) {
+export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
   const character = useCharacterStore((s) => s.character);
   const origin = useCharacterStore((s) => s.origin);
   const resolvedChoices = useCharacterStore((s) => s.resolvedChoices);
@@ -86,6 +87,7 @@ export function OriginSelection({ onConfirm }: OriginSelectionProps) {
         character ? `${character.name} · ${character.race.name} · ${character.classes[0]?.class.name}` : undefined
       }
       counter={counter}
+      onBack={onBack}
       confirm={{
         label: "Confirmar Origem →",
         disabled: !isComplete,
