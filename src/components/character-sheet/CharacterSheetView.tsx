@@ -134,7 +134,7 @@ function powerDescription(d: string): string | null {
 
 // ─── Componente principal ─────────────────────────────────
 
-export function CharacterSheetView() {
+export function CharacterSheetView({ readOnly = false }: { readOnly?: boolean }) {
   const character = useCharacterStore((s) => s.character);
   const devotion = useCharacterStore((s) => s.devotion);
   const knownSpells = useCharacterStore((s) => s.knownSpells);
@@ -194,12 +194,12 @@ export function CharacterSheetView() {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <SaveCharacterButton />
+            {!readOnly && <SaveCharacterButton />}
             <LevelBadge
               level={character.level}
               profBonus={stats.proficiencyBonus}
-              onLevelDown={character.level > 1 ? () => updateLevel(character.level - 1) : undefined}
-              onLevelUp={character.level < 20 ? () => updateLevel(character.level + 1) : undefined}
+              onLevelDown={!readOnly && character.level > 1 ? () => updateLevel(character.level - 1) : undefined}
+              onLevelUp={!readOnly && character.level < 20 ? () => updateLevel(character.level + 1) : undefined}
             />
           </div>
         </div>
@@ -329,9 +329,11 @@ export function CharacterSheetView() {
 
             {sheetTab === "skills" && (
               <div className="space-y-3">
-                <div className="flex justify-end">
-                  <EditTrainedSkillsButton />
-                </div>
+                {!readOnly && (
+                  <div className="flex justify-end">
+                    <EditTrainedSkillsButton />
+                  </div>
+                )}
                 <SkillsRollPanel
                   skillModifiers={derived?.skillModifiers ?? {}}
                   trainedSkills={derived?.trainedSkills}

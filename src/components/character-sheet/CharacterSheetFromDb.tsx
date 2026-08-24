@@ -14,10 +14,12 @@ export function CharacterSheetFromDb({
   character,
   resolvedChoices,
   creationState,
+  readOnly = false,
 }: {
   character: Character;
   resolvedChoices: Record<string, Grant[]>;
   creationState: unknown;
+  readOnly?: boolean;
 }) {
   const hydrateFromDb = useCharacterStore((s) => s.hydrateFromDb);
 
@@ -26,5 +28,5 @@ export function CharacterSheetFromDb({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hidrata 1x por personagem carregado, não a cada render
   }, [character.id]);
 
-  return <CharacterSheetView />;
+  return <CharacterSheetView readOnly={readOnly} />;
 }
