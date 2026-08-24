@@ -412,6 +412,22 @@ describe("hydrateFromDb", () => {
     );
     expect(S().devotion).toBeNull();
   });
+
+  // Regressão: classTrainedSkills/intTrainedSkills eram sempre zeradas aqui,
+  // então toda perícia escolhida no passo Perícias (fora das fixedSkills)
+  // perdia o treino — bolinha E bônus numérico — assim que a ficha salva
+  // era recarregada (useAllTrainedSkills só lê essas duas listas).
+  it("restaura classTrainedSkills/intTrainedSkills do creationState salvo", () => {
+    S().hydrateFromDb(
+      fakeCharacter(),
+      {},
+      { origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0, mainHandGrip: "1H",
+        creationInventory: [], equippedItems: {}, devotion: null,
+        classTrainedSkills: ["Intimidação", "Atuação"], intTrainedSkills: ["Percepção"] } as never
+    );
+    expect(S().classTrainedSkills).toEqual(["Intimidação", "Atuação"]);
+    expect(S().intTrainedSkills).toEqual(["Percepção"]);
+  });
 });
 
 // ─── Itens concedidos: origem + escolhas do picker ──────────────

@@ -38,6 +38,13 @@ export interface CreationStateBlob {
   creationInventory: CreationItemRef[];
   equippedItems: Partial<Record<EquipSlot, CreationItemRef>>;
   devotion: CreationDevotionRef | null;
+  // Perícias treinadas escolhidas no passo Perícias (Bloco 1 = classe, Bloco
+  // 2 = bônus de INT). Sem persistir isso, hydrateFromDb tinha que zerar as
+  // duas listas (só fazem sentido durante a criação viva) — e a ficha salva
+  // perdia tanto a bolinha de treino quanto o bônus numérico dessas perícias
+  // (useAllTrainedSkills/trainedSkills não tinham de onde vir depois do reload).
+  classTrainedSkills: string[];
+  intTrainedSkills: string[];
 }
 
 // Store slice → blob persistível (perde a def completa do item, guarda só a
@@ -51,6 +58,8 @@ export interface CreationStateSource {
   creationInventory: CreationItem[];
   equippedItems: Partial<Record<EquipSlot, CreationItem>>;
   devotion: { godId: string; chosenPowers: string[]; energyChoice?: ChosenEnergy; pmBlocked?: boolean } | null;
+  classTrainedSkills: string[];
+  intTrainedSkills: string[];
 }
 
 const toRef = (it: CreationItem): CreationItemRef => ({
@@ -72,6 +81,8 @@ export function serializeCreationState(s: CreationStateSource): CreationStateBlo
     mainHandGrip: s.mainHandGrip,
     creationInventory: s.creationInventory.map(toRef),
     equippedItems,
+    classTrainedSkills: s.classTrainedSkills,
+    intTrainedSkills: s.intTrainedSkills,
     devotion: s.devotion
       ? {
           godId: s.devotion.godId,
@@ -101,6 +112,8 @@ const EMPTY_STATE: CreationStateBlob = {
   creationInventory: [],
   equippedItems: {},
   devotion: null,
+  classTrainedSkills: [],
+  intTrainedSkills: [],
 };
 
 // Json do banco → blob tipado. Defensivo: campo ausente/malformado cai pro
@@ -117,6 +130,8 @@ export function parseCreationStateBlob(raw: unknown): CreationStateBlob {
     creationInventory: Array.isArray(r.creationInventory) ? r.creationInventory : [],
     equippedItems: r.equippedItems ?? {},
     devotion: r.devotion && typeof r.devotion.godId === "string" ? r.devotion : null,
+    classTrainedSkills: Array.isArray(r.classTrainedSkills) ? r.classTrainedSkills : [],
+    intTrainedSkills: Array.isArray(r.intTrainedSkills) ? r.intTrainedSkills : [],
   };
 }
 

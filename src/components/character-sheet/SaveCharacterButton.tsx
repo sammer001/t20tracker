@@ -21,6 +21,8 @@ export function SaveCharacterButton() {
   const creationInventory = useCharacterStore((s) => s.creationInventory);
   const equippedItems = useCharacterStore((s) => s.equippedItems);
   const devotion = useCharacterStore((s) => s.devotion);
+  const classTrainedSkills = useCharacterStore((s) => s.classTrainedSkills);
+  const intTrainedSkills = useCharacterStore((s) => s.intTrainedSkills);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
   const [needLogin, setNeedLogin] = useState(false);
@@ -41,6 +43,8 @@ export function SaveCharacterButton() {
         creationInventory,
         equippedItems,
         devotion,
+        classTrainedSkills,
+        intTrainedSkills,
       });
       const res = await fetch("/api/characters", {
         method: "POST",

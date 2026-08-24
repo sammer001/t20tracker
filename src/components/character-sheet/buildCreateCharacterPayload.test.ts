@@ -36,6 +36,8 @@ function mockCreation(over: Partial<CreationStateSource> = {}): CreationStateSou
     creationInventory: [],
     equippedItems: {},
     devotion: null,
+    classTrainedSkills: [],
+    intTrainedSkills: [],
     ...over,
   };
 }
@@ -64,6 +66,8 @@ describe("buildCreateCharacterPayload", () => {
         creationInventory: [],
         equippedItems: {},
         devotion: null,
+        classTrainedSkills: [],
+        intTrainedSkills: [],
       },
     });
   });
