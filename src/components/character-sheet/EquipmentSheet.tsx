@@ -473,7 +473,6 @@ function SlottedItemCard({ item }: { item: CreationItem }) {
       style={style}
       {...listeners}
       {...attributes}
-      onClick={(e) => e.stopPropagation()}
       className="cursor-grab active:cursor-grabbing select-none flex-1"
       title="Arraste para a mochila ou clique no slot para desacolhoar"
     >

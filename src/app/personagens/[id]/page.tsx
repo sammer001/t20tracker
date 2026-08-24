@@ -38,7 +38,10 @@ export default async function PersonagemPage({ params }: { params: Promise<{ id:
 
   return (
     <main className="min-h-screen bg-canvas">
-      <div className="fixed right-4 top-4 z-50">
+      {/* Em flow normal (não fixed): um `fixed top-4 right-4` cai bem em cima
+          do botão de menu do SiteNav (sticky top-0, mesmo canto, mesmo
+          z-50) no mobile — os dois brigando pelo mesmo pixel. */}
+      <div className="max-w-5xl mx-auto px-4 pt-3 flex justify-end">
         <DeleteCharacterButton
           characterId={character.id}
           characterName={character.name}

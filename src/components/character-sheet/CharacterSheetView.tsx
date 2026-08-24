@@ -17,6 +17,8 @@ import { SkillsRollPanel, type RollEntry } from "./SkillsRollPanel";
 import { FloatingRollDock } from "./FloatingRollDock";
 import { GRANTED_POWERS } from "../../lib/data/grantedPowers";
 import { ORIGIN_BY_ID } from "../../lib/constants/origins";
+import { getRaceGrants } from "../../lib/constants/raceGrants";
+import { getAbilityDef } from "../../lib/data/abilities";
 import { originBenefits } from "../../lib/ui/originSummary";
 import { getDivindade } from "../../lib/data/divindades";
 import { BEM_DEVOTION_ID, PANTEAO_DEVOTION_ID } from "../../types/devotion";
@@ -287,6 +289,10 @@ export function CharacterSheetView() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="space-y-5">
                   <div>
+                    <SectionTitle>Traços Raciais</SectionTitle>
+                    <RaceTraitsBlock />
+                  </div>
+                  <div>
                     <SectionTitle>Habilidades de Classe</SectionTitle>
                     <ClassAbilitiesManager />
                   </div>
@@ -357,6 +363,46 @@ export function CharacterSheetView() {
 // A origem já vive no motor como grants (itens fixos + um choice de 2
 // benefícios, + choices próprios de algumas origens). Aqui só EXIBIMOS o
 // que foi resolvido — nada é recalculado nem re-escolhido.
+
+// ─── Traços raciais (ficha final) ──────────────────────────
+// Mesmo dado/resolução da tela de criação (RaceSelection): RACE_GRANTS →
+// grants `{type:"ability"}` → descrição de cada ABILITY_DEF. Raça ainda não
+// cadastrada em RACE_GRANTS → lista vazia (bloco só mostra o aviso).
+
+function RaceTraitsBlock() {
+  const character = useCharacterStore((s) => s.character);
+  if (!character) return null;
+
+  const traits = (getRaceGrants(character.race.name) ?? [])
+    .filter((g): g is Extract<Grant, { type: "ability" }> => g.type === "ability")
+    .map((g) => {
+      const def = getAbilityDef(g.abilityId);
+      const desc = def?.description?.trim();
+      const usable = desc && !desc.startsWith("//") && !desc.startsWith("TODO") ? desc : undefined;
+      return { id: g.abilityId, name: def?.name ?? g.abilityId, description: usable };
+    });
+
+  if (traits.length === 0) {
+    return (
+      <p className="text-[11px] font-sans text-inkSoft px-1">
+        Nenhum traço racial cadastrado pra {character.race.name}.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {traits.map((t) => (
+        <div key={t.id} className="bg-surface border border-line rounded-lg px-3 py-2">
+          <p className="text-[12px] font-serif font-semibold text-ink">{t.name}</p>
+          {t.description && (
+            <p className="text-[10px] font-sans text-inkSoft leading-relaxed mt-0.5">{t.description}</p>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function OriginBlock() {
   const originId = useCharacterStore((s) => s.origin);
