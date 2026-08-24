@@ -242,10 +242,8 @@ export function CharacterSheetView() {
                           <AttributeCard
                             key={attr}
                             label={ATTRIBUTE_LABELS[attr]}
-                            value={stats.attributes[attr]}
-                            modifier={stats.modifiers[attr]}
-                            raceBonus={stats.bonusBreakdown.fromRace[attr] ?? 0}
-                            itemBonus={stats.bonusBreakdown.fromItems[attr] ?? 0}
+                            base={derived?.baseAttributes[attr] ?? stats.modifiers[attr]}
+                            final={derived?.finalAttributes[attr] ?? stats.modifiers[attr]}
                           />
                         ))}
                       </div>
@@ -610,21 +608,21 @@ function LevelBadge({
   );
 }
 
+// Em T20 o atributo É o modificador (escala 0, não a pontuação 10-base do
+// D&D) — mesma convenção já usada no wizard (CharacterStatsDisplay). `base`
+// é o modificador antes de bônus de raça/itens/grants; `final` já os inclui.
 function AttributeCard({
   label,
-  value,
-  modifier,
-  raceBonus,
-  itemBonus,
+  base,
+  final,
 }: {
   label: string;
-  value: number;
-  modifier: number;
-  raceBonus: number;
-  itemBonus: number;
+  base: number;
+  final: number;
 }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
-  const hasBreakdown = raceBonus !== 0 || itemBonus !== 0;
+  const bonus = final - base;
+  const hasBreakdown = bonus !== 0;
 
   return (
     <div
@@ -635,9 +633,8 @@ function AttributeCard({
       <div className="text-[10px] uppercase tracking-wider text-inkSoft font-sans mb-1">
         {label}
       </div>
-      <div className="text-2xl font-bold text-ink">{value}</div>
-      <div className={`text-sm font-semibold mt-0.5 ${modifier >= 0 ? "text-ok" : "text-pv"}`}>
-        {modifier >= 0 ? "+" : ""}{modifier}
+      <div className={`text-2xl font-bold ${final >= 0 ? "text-ink" : "text-pv"}`}>
+        {formatModifier(final)}
       </div>
 
       {/* Anchored a card-height below (top-full), not a magic offset — never
@@ -659,20 +656,12 @@ function AttributeCard({
             <div className="space-y-0.5 text-[10px] font-sans">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-inkSoft">Base</span>
-                <span className="text-ink font-semibold tabular-nums">{value - raceBonus - itemBonus}</span>
+                <span className="text-ink font-semibold tabular-nums">{formatModifier(base)}</span>
               </div>
-              {raceBonus !== 0 && (
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-inkSoft">Raça</span>
-                  <span className="text-ok font-semibold tabular-nums">+{raceBonus}</span>
-                </div>
-              )}
-              {itemBonus !== 0 && (
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-inkSoft">Itens</span>
-                  <span className="text-ok font-semibold tabular-nums">+{itemBonus}</span>
-                </div>
-              )}
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-inkSoft">Bônus</span>
+                <span className="text-ok font-semibold tabular-nums">{formatModifier(bonus)}</span>
+              </div>
             </div>
           </motion.div>
         )}
