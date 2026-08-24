@@ -513,11 +513,17 @@ export const ORIGINS: OriginDef[] = [
     name: "Gladiador",
     description:
       "A arena foi seu lar. Para sobreviver, você precisou lutar para o entretenimento das massas, derramando sangue na areia em combates brutais. Diferente dos soldados, você aprendeu a lutar não por honra ou tática, mas para fazer um bom espetáculo. Quer você fosse um escravo lutando por liberdade, ou um profissional em busca de fama e ouro, suas feridas contam a história de inúmeros combates.",
-    // "Peitoral de bronze ou armadura de gladiador" continua abstrato — nenhum
-    // dos dois nomes existe no catálogo de armaduras (ver docs/itens-gaps-engine.md).
     grantedItems: [],
 
     grants: [
+      // Peitoral de Bronze / Armadura de Gladiador são leves, mas o
+      // personagem pode não ter proficiência em armadura leve (ex.:
+      // Arcanista) — a origem concede a proficiência de qualquer forma,
+      // já que "lutar na arena vestido assim" é o ponto do origem, não
+      // algo que devesse penalizar quem não é guerreiro. Grant amplo (toda
+      // armadura leve, não só as duas concedidas) — não existe um Grant
+      // "proficiência só com ESTE item" no motor.
+      { type: "proficiency", proficiencyId: "light-armor" },
       {
         type: "choice",
         choiceId: "gladiador:beneficios",

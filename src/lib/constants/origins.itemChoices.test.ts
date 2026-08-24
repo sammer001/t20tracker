@@ -134,6 +134,19 @@ describe("itens exclusivos", () => {
   });
 });
 
+describe("Gladiador — proficiência com a própria armadura concedida", () => {
+  it("dá proficiência em armadura leve (Peitoral de Bronze/Armadura de Gladiador são leves)", () => {
+    const r = resolveGrants(originGrants(ORIGINS.find((o) => o.id === "gladiador")!), {
+      level: 1,
+      resolvedChoices: {},
+      itemCatalog: CREATION_ITEMS,
+      powerCatalog: ALL_POWERS,
+      skills: SKILL_BY_NAME,
+    });
+    expect(r.proficiencies.has("light-armor")).toBe(true);
+  });
+});
+
 describe("trajes concedidos por origem", () => {
   it("são todos equipáveis (nenhum preso na mochila)", () => {
     const trajes = ORIGINS.flatMap((o) => o.grantedItems)
