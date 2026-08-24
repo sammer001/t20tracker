@@ -28,6 +28,25 @@ describe("buildPickerOptions", () => {
     expect(vms[0]).toMatchObject({ id: "Furtividade", title: "Furtividade", typeTag: { tone: "skill" } });
   });
 
+  // Regressão: query costumava SUBSTITUIR options em vez de somar — uma
+  // origem com "escolha 2: perícia X, perícia Y, ou um poder de categoria Z"
+  // (ver heroi-campones/guarda/soldado em constants/origins.ts) perdia as
+  // opções fixas na tela, só a query aparecia. O motor real (engine/grants.ts)
+  // já soma os dois; o picker da UI tinha que fazer o mesmo.
+  it("options estáticas + query somam (não substitui)", () => {
+    const vms = buildPickerOptions(
+      choice({
+        options: [{ type: "skill", skill: "Furtividade" }],
+        query: { entity: "item", weaponCategory: "marcial" },
+      }),
+      catalogs,
+      []
+    );
+    const ids = vms.map((v) => v.id);
+    expect(ids).toContain("Furtividade");
+    expect(ids).toContain("Espada Longa");
+  });
+
   it("ao atingir o pick, não-selecionados ficam lockedLimit com motivo", () => {
     const vms = buildPickerOptions(
       choice({ pick: 1, options: [{ type: "skill", skill: "Furtividade" }, { type: "skill", skill: "Sobrevivência" }] }),

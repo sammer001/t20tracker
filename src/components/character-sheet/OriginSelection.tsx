@@ -51,11 +51,14 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
       g.type === "choice" && g.choiceId === `${origin}:beneficios`
   );
 
-  // Outras escolhas da origem (arma/armadura por itemChoice, poder de
-  // combate/Tormenta por choice+query) — a escolha em si só acontece depois
+  // Outras escolhas da origem, ALÉM do bloco de 2 benefícios (arma/armadura
+  // por itemChoice, item por preço) — a escolha em si só acontece depois
   // (PendingChoicesDrawer, já com classe/atributos resolvidos), mas sem
   // avisar aqui o jogador só descobre que "ganhou algo" depois de confirmar
-  // a origem, sem saber o quê.
+  // a origem, sem saber o quê. Poder de combate/Tormenta à escolha NÃO cai
+  // aqui — é uma OPÇÃO dentro do próprio bloco de 2 benefícios (T20: "escolha
+  // dois: duas perícias, dois poderes, ou uma perícia e um poder"), não uma
+  // 3ª escolha à parte — ver query em `beneficios` abaixo.
   const extraGrants = (selectedOrigin?.grants ?? []).filter(
     (g): g is Extract<Grant, { type: "choice" | "itemChoice" }> =>
       (g.type === "choice" && g.choiceId !== `${origin}:beneficios`) || g.type === "itemChoice"
@@ -73,6 +76,10 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
           collidingSkills: beneficios.options
             .filter((o) => o.type === "skill" && allTrainedSkills.includes(o.skill))
             .map((o) => (o as Extract<Grant, { type: "skill" }>).skill),
+          // Origens tipo Guarda/Soldado misturam opções fixas com "ou um
+          // poder de combate à escolha" (query) no MESMO bloco de 2 — sem
+          // repassar aqui, buildPickerOptions nunca resolve a query.
+          query: beneficios.query,
         } as PendingChoice,
         CATALOGS,
         selectedIds

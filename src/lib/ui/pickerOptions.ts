@@ -99,11 +99,18 @@ export function buildPickerOptions(
   // pendingChoice foi montado), mas collidingSkills já foi filtrado por
   // grants.ts — sem excluir de novo, a perícia já treinada aparece 2x
   // (uma vinda da query "disponível", outra de `colliding` "já treinada").
-  const rawGrants: Grant[] = choice.query
+  // ADITIVO a `choice.options` (não substitui) — mesmo comportamento do
+  // resolvedor real (case "choice" em engine/grants.ts: allOptions =
+  // [...options, ...queryOptions]). Sem isso, uma origem com opções fixas
+  // + query (ex.: heroi-campones "Instrumentos de Ofício" + query de arma
+  // simples, ou "duas perícias/poderes nomeados ou um poder de categoria X
+  // à escolha") perdia as opções fixas na tela — só a query aparecia.
+  const queryGrants: Grant[] = choice.query
     ? resolveEntityQuery(choice.query, catalogs).filter(
         (g) => !(g.type === "skill" && choice.collidingSkills?.includes(g.skill))
       )
-    : choice.options;
+    : [];
+  const rawGrants: Grant[] = [...choice.options, ...queryGrants];
   const atLimit = selectedIds.length >= choice.pick;
 
   const main: OptionVM[] = rawGrants.map((g) => {

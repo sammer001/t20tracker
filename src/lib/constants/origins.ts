@@ -187,14 +187,12 @@ export const ORIGINS: OriginDef[] = [
           { type: "ability", abilityId: "esse-cheiro" },
           { type: "ability", abilityId: "veneficio" },
         ],
-      },
-      {
-        type: "choice",
-        choiceId: "assistente-de-laboratorio:poder-tormenta",
-        pick: 1,
-        options: [],
+        // "Ou um poder da Tormenta à escolha" é UMA das opções do mesmo
+        // bloco de 2 escolhas (T20: "escolha dois: duas perícias, dois
+        // poderes, ou uma perícia e um poder") — não um 3º pick separado.
+        // query some no pool de options junto dos itens estáticos (ver
+        // case "choice" em engine/grants.ts: allOptions = options+query).
         query: { entity: "power", category: ["tormenta"] },
-        label: "Um poder da Tormenta a sua escolha",
       },
     ],
   },
@@ -254,14 +252,10 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Intimidação" },
           { type: "ability", abilityId: "confissao" },
         ],
-      },
-      {
-        type: "choice",
-        choiceId: "capanga:poder-combate",
-        pick: 1,
-        options: [],
+        // Ver nota em assistente-de-laboratorio:beneficios — mesmo padrão,
+        // "ou um poder de combate" é uma opção do mesmo bloco de 2, não um
+        // 3º pick.
         query: { entity: "power", category: ["combat"] },
-        label: "Um poder de combate a sua escolha",
       },
       {
         type: "itemChoice",
@@ -520,14 +514,9 @@ export const ORIGINS: OriginDef[] = [
           { type: "ability", abilityId: "pao-e-circo" },
           { type: "ability", abilityId: "torcida" },
         ],
-      },
-      {
-        type: "choice",
-        choiceId: "gladiador:poder-combate",
-        pick: 1,
-        options: [],
+        // Ver nota em assistente-de-laboratorio:beneficios — "ou um poder
+        // de combate" é uma opção do mesmo bloco de 2, não um 3º pick.
         query: { entity: "power", category: ["combat"] },
-        label: "Um poder de combate a sua escolha",
       },
       {
         type: "itemChoice",
@@ -567,14 +556,9 @@ export const ORIGINS: OriginDef[] = [
           { type: "ability", abilityId: "detetive" },
           { type: "ability", abilityId: "investigador" },
         ],
-      },
-      {
-        type: "choice",
-        choiceId: "guarda:poder-combate",
-        pick: 1,
-        options: [],
+        // Ver nota em assistente-de-laboratorio:beneficios — "ou um poder
+        // de combate" é uma opção do mesmo bloco de 2, não um 3º pick.
         query: { entity: "power", category: ["combat"] },
-        label: "Um poder de combate a sua escolha",
       },
       {
         type: "choice",
@@ -977,14 +961,9 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Pontaria" },
           { type: "ability", abilityId: "influencia-militar" },
         ],
-      },
-      {
-        type: "choice",
-        choiceId: "soldado:poder-combate",
-        pick: 1,
-        options: [],
+        // Ver nota em assistente-de-laboratorio:beneficios — "ou um poder
+        // de combate" é uma opção do mesmo bloco de 2, não um 3º pick.
         query: { entity: "power", category: ["combat"] },
-        label: "Um poder de combate a sua escolha",
       },
       {
         type: "itemChoice",
