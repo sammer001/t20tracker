@@ -77,6 +77,15 @@ function grantView(
       const label = def ? `Perícia · ${ATTR_ABBR[def.attr]}` : "Perícia";
       return { id: g.skill, title: g.skill, description: cleanDesc(def && skillSummary(def)), typeTag: { label, tone: "skill" }, group: "pericia" };
     }
+    // Escolha ANINHADA como uma opção do bloco (ex.: origem "Guarda":
+    // "duas perícias/poderes nomeados OU um poder de combate à escolha" —
+    // a última é UM card compacto aqui; a lista real de poderes de combate
+    // só aparece depois, como pendingChoice próprio (choiceId = g.choiceId),
+    // via o mesmo mecanismo recursivo que já resolve itemChoice de arma/
+    // armadura de origem. Sem isso, espalhar a query inteira (ex.: TODOS os
+    // poderes de combate) direto nesta tela lotava a lista de escolher.
+    case "choice":
+      return { id: g.choiceId, title: g.label ?? "Escolha adicional", typeTag: { label: "Poder", tone: "power" }, group: "geral" };
     default:
       return { id: grantKey(g), title: grantKey(g) };
   }

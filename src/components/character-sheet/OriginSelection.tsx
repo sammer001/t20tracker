@@ -83,10 +83,6 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
           collidingSkills: beneficios.options
             .filter((o) => o.type === "skill" && allTrainedSkills.includes(o.skill))
             .map((o) => (o as Extract<Grant, { type: "skill" }>).skill),
-          // Origens tipo Guarda/Soldado misturam opções fixas com "ou um
-          // poder de combate à escolha" (query) no MESMO bloco de 2 — sem
-          // repassar aqui, buildPickerOptions nunca resolve a query.
-          query: beneficios.query,
         } as PendingChoice,
         CATALOGS,
         selectedIds

@@ -156,16 +156,19 @@ interface CharacterState {
 function grantKey(g: Grant): string {
   if (g.type === "skill") return `skill:${(g as { type: "skill"; skill: string }).skill}`;
   if (g.type === "ability") return `ability:${(g as { type: "ability"; abilityId: string }).abilityId}`;
+  if (g.type === "choice") return `choice:${g.choiceId}`;
   return JSON.stringify(g);
 }
 
 // Id "cru" de uma opção, idêntico ao OptionVM.id do picker (perícia→nome,
-// poder→abilityId, item→itemId) — usado p/ casar o clique do usuário, ≠ do
-// grantKey prefixado (que é só p/ dedup interno de resolvedChoices).
+// poder→abilityId, item→itemId, escolha aninhada→choiceId) — usado p/ casar
+// o clique do usuário, ≠ do grantKey prefixado (que é só p/ dedup interno
+// de resolvedChoices).
 function optionId(g: Grant): string {
   if (g.type === "skill") return g.skill;
   if (g.type === "ability") return g.abilityId;
   if (g.type === "item") return g.itemId;
+  if (g.type === "choice") return g.choiceId;
   return g.type;
 }
 
