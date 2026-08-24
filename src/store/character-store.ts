@@ -84,6 +84,7 @@ interface CharacterState {
   toggleClassSkill: (skillName: string) => void;
   toggleIntSkill: (skillName: string) => void;
   clearTrainedSkills: () => void;
+  setTrainedSkills: (classSkills: string[], intSkills: string[]) => void;
 
   // Inventário de criação
   setCreationInventory: (items: CreationItem[]) => void;
@@ -476,6 +477,15 @@ export const useCharacterStore = create<CharacterState>()(
       set((state) => {
         state.classTrainedSkills = [];
         state.intTrainedSkills = [];
+      }),
+
+    // Atribuição direta, sem passar pelos orçamentos de toggleClassSkill/
+    // toggleIntSkill — uso: restaurar um snapshot exato (ex.: cancelar uma
+    // edição de perícias na ficha já salva, ver EditTrainedSkillsPanel).
+    setTrainedSkills: (classSkills, intSkills) =>
+      set((state) => {
+        state.classTrainedSkills = classSkills;
+        state.intTrainedSkills = intSkills;
       }),
 
     setCreationInventory: (items) =>

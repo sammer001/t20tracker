@@ -21,6 +21,7 @@ import { originBenefits } from "../../lib/ui/originSummary";
 import { getDivindade } from "../../lib/data/divindades";
 import { BEM_DEVOTION_ID, PANTEAO_DEVOTION_ID } from "../../types/devotion";
 import { SaveCharacterButton } from "./SaveCharacterButton";
+import { EditTrainedSkillsButton } from "./EditTrainedSkillsPanel";
 import { EquipmentSheet } from "./EquipmentSheet";
 import { ClassAbilitiesManager } from "./ClassAbilitiesManager";
 import { ProficiencyList } from "./ProficiencyList";
@@ -321,13 +322,18 @@ export function CharacterSheetView() {
             )}
 
             {sheetTab === "skills" && (
-              <SkillsRollPanel
-                skillModifiers={derived?.skillModifiers ?? {}}
-                trainedSkills={derived?.trainedSkills}
-                situationalOptions={situationalOptions}
-                history={rollHistory}
-                pushRoll={pushRoll}
-              />
+              <div className="space-y-3">
+                <div className="flex justify-end">
+                  <EditTrainedSkillsButton />
+                </div>
+                <SkillsRollPanel
+                  skillModifiers={derived?.skillModifiers ?? {}}
+                  trainedSkills={derived?.trainedSkills}
+                  situationalOptions={situationalOptions}
+                  history={rollHistory}
+                  pushRoll={pushRoll}
+                />
+              </div>
             )}
           </motion.div>
         </AnimatePresence>
