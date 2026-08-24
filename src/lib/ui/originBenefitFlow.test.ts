@@ -52,3 +52,23 @@ describe("fluxo de benefício de origem (repro)", () => {
     expect(useCharacterStore.getState().resolvedChoices["acolito:beneficios"]).toEqual([]);
   });
 });
+
+// Amnésico: única origem com pick:1 (lista de benefício com um item só).
+// OriginSelection.tsx hardcodava MAX_BENEFITS=2 pra "isComplete" — Amnésico
+// nunca alcançava 2 escolhas (só existe 1 opção pra marcar), então o botão
+// de confirmar ficava travado pra sempre. O fix deriva o número certo do
+// próprio choice.pick; este teste trava que o pick da origem é realmente 1
+// (a peça de dado que o componente lê pra não hardcodar mais).
+describe("amnésico (pick:1 — regressão do MAX_BENEFITS fixo em 2)", () => {
+  it("choice :beneficios pede só 1, e o único grant fecha a escolha", () => {
+    const c = beneficios("amnesico");
+    expect(c.pick).toBe(1);
+
+    useCharacterStore.getState().setOrigin(null);
+    useCharacterStore.getState().setOrigin("amnesico");
+    useCharacterStore.getState().toggleOriginBenefit("lembrancas-graduais");
+
+    const chosen = useCharacterStore.getState().resolvedChoices["amnesico:beneficios"];
+    expect(chosen.length).toBe(c.pick);
+  });
+});

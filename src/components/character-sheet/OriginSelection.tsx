@@ -12,7 +12,11 @@ import { buildPickerOptions, type OptionVM } from "../../lib/ui/pickerOptions";
 import type { QueryCatalogs } from "../../lib/engine/queryResolver";
 import type { Grant, PendingChoice } from "../../types/grants";
 
-const MAX_BENEFITS = 2;
+// A maioria das origens pede 2 benefícios, mas não é universal — Amnésico,
+// por exemplo, só tem 1 opção na lista inteira (pick: 1). Fixar em 2 aqui
+// deixava a origem impossível de confirmar (nunca batia benefitCount===2).
+// Vira só o FALLBACK pra quando nenhuma origem está selecionada ainda.
+const DEFAULT_MAX_BENEFITS = 2;
 const CATALOGS: QueryCatalogs = { items: CREATION_ITEMS as never, powers: ALL_POWERS, skills: SKILL_BY_NAME };
 
 interface OriginSelectionProps {
@@ -32,7 +36,6 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
   const selectedGrants = origin ? resolvedChoices[`${origin}:beneficios`] ?? [] : [];
   const selectedOrigin = origin ? ORIGIN_BY_ID[origin] : null;
   const benefitCount = selectedGrants.length;
-  const isComplete = !!origin && benefitCount === MAX_BENEFITS;
 
   const items: ChoiceListItem[] = ORIGINS.map((o) => ({
     id: o.id,
@@ -50,6 +53,10 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
     (g): g is Extract<Grant, { type: "choice" }> =>
       g.type === "choice" && g.choiceId === `${origin}:beneficios`
   );
+
+  // pick real da origem (Amnésico: 1; a maioria: 2) — nunca um número fixo.
+  const maxBenefits = beneficios?.pick ?? DEFAULT_MAX_BENEFITS;
+  const isComplete = !!origin && benefitCount === maxBenefits;
 
   // Outras escolhas da origem, ALÉM do bloco de 2 benefícios (arma/armadura
   // por itemChoice, item por preço) — a escolha em si só acontece depois
@@ -89,10 +96,10 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
   const counter = (
     <div className="flex items-center gap-2">
       <span className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold">Benefícios</span>
-      <span className={`text-xl font-bold font-serif ${benefitCount === MAX_BENEFITS ? "text-ok" : "text-brand"}`}>
+      <span className={`text-xl font-bold font-serif ${benefitCount === maxBenefits ? "text-ok" : "text-brand"}`}>
         {benefitCount}
       </span>
-      <span className="text-inkSoft font-sans text-sm">/ {MAX_BENEFITS}</span>
+      <span className="text-inkSoft font-sans text-sm">/ {maxBenefits}</span>
     </div>
   );
 
@@ -111,7 +118,7 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
         onConfirm,
         helper: !origin
           ? "Selecione uma origem para continuar"
-          : `Escolha mais ${MAX_BENEFITS - benefitCount} benefício${MAX_BENEFITS - benefitCount !== 1 ? "s" : ""}`,
+          : `Escolha mais ${maxBenefits - benefitCount} benefício${maxBenefits - benefitCount !== 1 ? "s" : ""}`,
       }}
       list={
         <ChoiceList

@@ -59,3 +59,49 @@ describe("poder de categoria à escolha entra no bloco de 2 benefícios, não é
     });
   }
 });
+
+// ─── Auditoria geral: TODA origem no padrão ":beneficios" (livro básico —
+// as 30 "Origens Especiais" de Heróis de Arton não usam esse padrão, dão
+// treinos fixos + 1 habilidade nomeada, sem escolha de 2) ─────────────────
+// Amnésico é a ÚNICA origem cuja lista de benefícios tem um único item
+// possível (pick:1, sem 2ª opção pra escolher) — o próprio jogo modela a
+// amnésia como "menos benefício que o normal". OriginSelection.tsx deriva
+// o pick real da origem (não mais um MAX_BENEFITS fixo em 2) exatamente
+// por causa disso — antes desse fix, a origem ficava travada (o botão de
+// confirmar nunca habilitava, porque comparava contra um "2" hardcoded que
+// essa origem nunca alcança).
+const PICK_EXCEPTIONS: Record<string, number> = { amnesico: 1 };
+
+describe("todas as origens :beneficios escolhem o número certo, sem 3ª escolha escondida", () => {
+  const beneficiosOrigins = ORIGINS.filter((o) =>
+    o.grants?.some((g) => g.type === "choice" && g.choiceId === `${o.id}:beneficios`)
+  );
+
+  // Sanity: se isso cair pra 0 ou um número muito menor, o filtro acima
+  // (ou o próprio catálogo) mudou de formato e os testes abaixo estão
+  // rodando vazios, sem avisar.
+  it(`encontrou origens :beneficios pra auditar (>= 30)`, () => {
+    expect(beneficiosOrigins.length).toBeGreaterThanOrEqual(30);
+  });
+
+  for (const origin of beneficiosOrigins) {
+    const expectedPick = PICK_EXCEPTIONS[origin.id] ?? 2;
+    it(`${origin.id}: :beneficios é pick ${expectedPick}`, () => {
+      const beneficios = pendingFor(origin.id).find((p) => p.choiceId === `${origin.id}:beneficios`);
+      expect(beneficios, `${origin.id}:beneficios não apareceu em pendingChoices`).toBeDefined();
+      expect(beneficios!.pick).toBe(expectedPick);
+    });
+
+    it(`${origin.id}: nenhum outro choice pede poder de categoria fora do :beneficios`, () => {
+      // Qualquer choice (fora do :beneficios) cuja query seja de poder
+      // (combat/destiny/magic/tormenta/granted) é a mesma classe de bug que
+      // guarda/soldado/gladiador tinham: um 3º pick escondido.
+      const outros = pendingFor(origin.id).filter((p) => p.choiceId !== `${origin.id}:beneficios`);
+      const poderEscondido = outros.filter((p) => p.query?.entity === "power");
+      expect(
+        poderEscondido.map((p) => p.choiceId),
+        `${origin.id} tem poder de categoria fora do bloco de 2 benefícios`
+      ).toEqual([]);
+    });
+  }
+});
