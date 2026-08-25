@@ -38,6 +38,7 @@ function mockCreation(over: Partial<CreationStateSource> = {}): CreationStateSou
     devotion: null,
     classTrainedSkills: [],
     intTrainedSkills: [],
+    flexibleRacialBonuses: [],
     ...over,
   };
 }
@@ -68,6 +69,7 @@ describe("buildCreateCharacterPayload", () => {
         devotion: null,
         classTrainedSkills: [],
         intTrainedSkills: [],
+        flexibleRacialBonuses: [],
       },
     });
   });

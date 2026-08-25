@@ -147,6 +147,26 @@ describe("PM máximo", () => {
     }));
     expect(d.maxPm).toBe(15); // 12 + 3
   });
+
+  // A ficha mostra derived.maxPm (não stats.maxMana, que só soma classes +
+  // atributo): sem isso o PM de poderes como Poder Mágico (+1/nível) e Totem
+  // Espiritual (+SAB) some da tela, mesmo o motor já calculando certo.
+  it("soma o PM vindo de grants por cima das classes + atributo", () => {
+    const semPoder = deriveCharacter(input({
+      baseScores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 18 }, // mod CAR +4
+      pmAttr: "cha",
+      pmClasses: [{ pmPerLevel: 3, level: 1 }], // 3
+    }));
+    expect(semPoder.maxPm).toBe(7); // 3 + 4
+
+    const comPoder = deriveCharacter(input({
+      baseScores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 18 },
+      pmAttr: "cha",
+      pmClasses: [{ pmPerLevel: 3, level: 1 }],
+      grants: [{ type: "pm", value: { attr: "cha" } }],
+    }));
+    expect(comPoder.maxPm).toBe(11); // 3 + 4 (atributo-chave) + 4 (grant)
+  });
 });
 
 // ─── Carga — itens especiais fora da carga pessoal ─────────────

@@ -34,6 +34,14 @@ function dndMod(score: number): number {
   return Math.floor((score - 10) / 2);
 }
 
+// Os bônus raciais flexíveis não têm coluna própria — vivem no creationState
+// (ver lib/character/creationState.ts), igual à origem.
+function getFlexibleBonuses(creationState: unknown): string[] {
+  if (!creationState || typeof creationState !== "object") return [];
+  const raw = (creationState as { flexibleRacialBonuses?: unknown }).flexibleRacialBonuses;
+  return Array.isArray(raw) ? raw.filter((a): a is string => typeof a === "string") : [];
+}
+
 function computeMaxMana(
   character: Record<string, unknown>,
   race: Record<string, unknown>,
@@ -44,7 +52,11 @@ function computeMaxMana(
   const attr = (primary.primaryAttribute as AttributeKey) ?? "int";
   const base = Number(character[BASE_ATTR_FIELD[attr]] ?? 10);
   const raceBonus = Number(race[RACE_BONUS_FIELD[attr]] ?? 0);
-  const mod = dndMod(base + raceBonus);
+  // Bônus de raça soma ao MODIFICADOR, não à pontuação (regra T20 —
+  // useCharacterStats faz assim). dndMod(base + raceBonus) dava um número
+  // diferente do da ficha e os dois telas discordavam.
+  const flexBonus = getFlexibleBonuses(character.creationState).filter((a) => a === attr).length;
+  const mod = dndMod(base) + raceBonus + flexBonus;
   return maxPM(
     classes.map((cc) => ({
       pmPerLevel: cc.class.manaPerLevel || cc.class.initialMana,

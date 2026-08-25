@@ -233,7 +233,12 @@ export function CharacterSheetView({ readOnly = false }: { readOnly?: boolean })
                 <VitalsStrip
                   currentHp={character.currentHp}
                   maxHp={derived?.maxPv ?? stats.calculatedMaxHp}
-                  maxPm={stats.maxMana}
+                  // Espelha o PV: o número do motor é o completo (classes +
+                  // atributo-chave + PM de grants + escalas por atributo).
+                  // stats.maxMana só soma classes + atributo, então sozinho
+                  // perdia o PM de poderes como Poder Mágico (Arcanista,
+                  // +1/nível), Totem Espiritual e Elo com a Natureza (+SAB).
+                  maxPm={derived?.maxPm ?? stats.maxMana}
                   derived={derived}
                 />
                 <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">

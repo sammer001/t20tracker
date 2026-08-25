@@ -45,6 +45,13 @@ export interface CreationStateBlob {
   // (useAllTrainedSkills/trainedSkills não tinham de onde vir depois do reload).
   classTrainedSkills: string[];
   intTrainedSkills: string[];
+  // Bônus raciais flexíveis (Humano escolhe 3 atributos quaisquer; Lefou,
+  // Osteon, Duende, Meio-Elfo, Galokk, Sereia/Tritão também têm cota). NÃO
+  // existe coluna no banco pra eles — as colunas *_bonus de `races` só
+  // guardam os bônus FIXOS. Sem persistir aqui, hydrateFromDb zerava a lista
+  // e a ficha salva perdia esses pontos de atributo no reload, derrubando
+  // junto tudo que deriva deles (PM, PV, Defesa, perícias).
+  flexibleRacialBonuses: string[];
 }
 
 // Store slice → blob persistível (perde a def completa do item, guarda só a
@@ -60,6 +67,7 @@ export interface CreationStateSource {
   devotion: { godId: string; chosenPowers: string[]; energyChoice?: ChosenEnergy; pmBlocked?: boolean } | null;
   classTrainedSkills: string[];
   intTrainedSkills: string[];
+  flexibleRacialBonuses: string[];
 }
 
 const toRef = (it: CreationItem): CreationItemRef => ({
@@ -83,6 +91,7 @@ export function serializeCreationState(s: CreationStateSource): CreationStateBlo
     equippedItems,
     classTrainedSkills: s.classTrainedSkills,
     intTrainedSkills: s.intTrainedSkills,
+    flexibleRacialBonuses: s.flexibleRacialBonuses,
     devotion: s.devotion
       ? {
           godId: s.devotion.godId,
@@ -114,6 +123,7 @@ const EMPTY_STATE: CreationStateBlob = {
   devotion: null,
   classTrainedSkills: [],
   intTrainedSkills: [],
+  flexibleRacialBonuses: [],
 };
 
 // Json do banco → blob tipado. Defensivo: campo ausente/malformado cai pro
@@ -132,6 +142,12 @@ export function parseCreationStateBlob(raw: unknown): CreationStateBlob {
     devotion: r.devotion && typeof r.devotion.godId === "string" ? r.devotion : null,
     classTrainedSkills: Array.isArray(r.classTrainedSkills) ? r.classTrainedSkills : [],
     intTrainedSkills: Array.isArray(r.intTrainedSkills) ? r.intTrainedSkills : [],
+    // Fichas salvas ANTES desta persistência não têm o campo — caem no []
+    // (mesmo comportamento de antes, sem quebrar). Só uma reedição da ficha
+    // grava as escolhas de volta.
+    flexibleRacialBonuses: Array.isArray(r.flexibleRacialBonuses)
+      ? r.flexibleRacialBonuses.filter((a): a is string => typeof a === "string")
+      : [],
   };
 }
 

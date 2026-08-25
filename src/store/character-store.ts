@@ -256,7 +256,10 @@ export const useCharacterStore = create<CharacterState>()(
         const resolved = resolveCreationState(creationState);
         state.character = character;
         state.isDirty = false;
-        state.flexibleRacialBonuses = [];
+        // Restaurados do blob: zerar aqui fazia a ficha salva perder os bônus
+        // raciais flexíveis (Humano +1×3, Lefou, Osteon…) no reload, e com eles
+        // o atributo que alimenta PM/PV/Defesa/perícias.
+        state.flexibleRacialBonuses = resolved.flexibleRacialBonuses as AttributeKey[];
         state.classTrainedSkills = resolved.classTrainedSkills;
         state.intTrainedSkills = resolved.intTrainedSkills;
         state.creationInventory = resolved.creationInventory;

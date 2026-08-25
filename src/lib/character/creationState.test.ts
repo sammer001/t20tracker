@@ -19,6 +19,7 @@ describe("serializeCreationState", () => {
       devotion: { godId: "khalmyr", chosenPowers: ["p1"], energyChoice: "positiva" },
       classTrainedSkills: [],
       intTrainedSkills: [],
+      flexibleRacialBonuses: ["cha"],
     });
     expect(blob.creationInventory).toEqual([
       { name: "Adaga", instanceId: "Adaga-0" },
@@ -35,7 +36,7 @@ describe("serializeCreationState", () => {
     const blob = serializeCreationState({
       origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
       mainHandGrip: "1H", creationInventory: [], equippedItems: {}, devotion: null,
-      classTrainedSkills: [], intTrainedSkills: [],
+      classTrainedSkills: [], intTrainedSkills: [], flexibleRacialBonuses: [],
     });
     expect(blob.devotion).toBeNull();
   });
@@ -57,6 +58,7 @@ describe("parseCreationStateBlob", () => {
       devotion: null,
       classTrainedSkills: [],
       intTrainedSkills: [],
+      flexibleRacialBonuses: [],
     });
   });
 
@@ -74,6 +76,42 @@ describe("parseCreationStateBlob", () => {
     expect(blob.origin).toBe("acolito");
     expect(blob.mainHandGrip).toBe("2H");
     expect(blob.devotion).toEqual({ godId: "khalmyr", chosenPowers: ["p1"] });
+  });
+});
+
+// Regressão: os bônus raciais flexíveis (Humano +1×3, Lefou, Osteon, Duende,
+// Meio-Elfo, Galokk, Sereia/Tritão) não têm coluna no banco — as colunas
+// *_bonus de `races` só guardam os FIXOS. Antes deste campo o blob não os
+// carregava e hydrateFromDb zerava a lista, então toda ficha salva dessas
+// raças perdia os pontos de atributo escolhidos no reload — e com eles o
+// modificador que alimenta PM, PV, Defesa e perícias.
+describe("bônus raciais flexíveis sobrevivem ao round-trip", () => {
+  it("salvar → recarregar preserva as escolhas", () => {
+    const blob = serializeCreationState({
+      origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
+      mainHandGrip: "1H", creationInventory: [], equippedItems: {}, devotion: null,
+      classTrainedSkills: [], intTrainedSkills: [],
+      flexibleRacialBonuses: ["cha", "cha", "con"],
+    });
+    expect(blob.flexibleRacialBonuses).toEqual(["cha", "cha", "con"]);
+
+    const roundTripped = resolveCreationState(
+      parseCreationStateBlob(JSON.parse(JSON.stringify(blob)))
+    );
+    expect(roundTripped.flexibleRacialBonuses).toEqual(["cha", "cha", "con"]);
+  });
+
+  it("ficha salva ANTES do campo existir cai no [] em vez de quebrar", () => {
+    expect(parseCreationStateBlob({ origin: "acolito" }).flexibleRacialBonuses).toEqual([]);
+  });
+
+  it("lixo no campo é filtrado, não propagado", () => {
+    expect(
+      parseCreationStateBlob({ flexibleRacialBonuses: ["cha", 42, null] }).flexibleRacialBonuses
+    ).toEqual(["cha"]);
+    expect(
+      parseCreationStateBlob({ flexibleRacialBonuses: "nao-e-array" }).flexibleRacialBonuses
+    ).toEqual([]);
   });
 });
 
