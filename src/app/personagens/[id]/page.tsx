@@ -41,7 +41,14 @@ export default async function PersonagemPage({ params }: { params: Promise<{ id:
   const isOwner = character.userId === user.id;
   let readOnly = false;
   if (!isOwner) {
-    const { data: canView } = await supabase.rpc("can_view_character", { _character_id: id });
+    const { data: canView, error } = await supabase.rpc("can_view_character", { _character_id: id });
+    // Erro no RPC continua virando 404 (fail-closed), mas não em silêncio: a
+    // primeira vez que isso quebrou foi a função faltando no banco de produção
+    // (migrations de supabase/migrations/ NÃO rodam lá — ver prod-hardening.sql),
+    // e o sintoma era um 404 idêntico ao de "sem permissão", sem nada no log.
+    if (error) {
+      console.error("can_view_character falhou (a função existe no banco?):", error);
+    }
     if (!canView) notFound();
     readOnly = true;
   }

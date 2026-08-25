@@ -13,6 +13,14 @@
 --   harden_catalog_and_userdata_rls
 --   harden_functions_and_characters_policy
 --   revoke_anon_execute_mesa_functions
+--   can_view_character
+--
+-- ATENÇÃO ao adicionar arquivo em supabase/migrations/: ele NÃO chega em
+-- produção sozinho. Prod é aplicado à parte, pela management API. Foi assim
+-- que can_view_character ficou só no repo e o mestre levou 404 ao abrir a
+-- ficha do jogador — o RPC falhava e a página caía no notFound(), com o mesmo
+-- 404 de "sem permissão". Toda migration nova precisa ser aplicada em prod
+-- também, e registrada na lista acima.
 
 -- 1) Close the RLS-disabled hole on 6 tables.
 --    Catalog tables: public READ, writes locked (admin via service_role / Prisma).
@@ -74,3 +82,22 @@ grant  execute on function public.set_my_character(uuid, text) to authenticated;
 grant  execute on function public.is_mesa_member(uuid)         to authenticated;
 grant  execute on function public.is_mesa_mestre(uuid)         to authenticated;
 grant  execute on function public.owns_character(text)         to authenticated;
+
+-- 4) Gate de leitura da ficha pelo mestre (feature "compartilhamento de ficha").
+--    Mesmo SQL de supabase/migrations/20260824120000_can_view_character.sql —
+--    duplicado aqui porque aquele arquivo só roda no reset local.
+create or replace function public.can_view_character(_character_id text)
+returns boolean language plpgsql security definer stable
+set search_path = public as $$
+begin
+  return exists (
+    select 1
+    from public.mesa_members mm
+    join public.mesas m on m.id = mm.mesa_id
+    where mm.character_id = _character_id
+      and m.mestre_id = auth.uid()
+  );
+end;
+$$;
+revoke execute on function public.can_view_character(text) from public, anon;
+grant  execute on function public.can_view_character(text) to authenticated;
