@@ -18,9 +18,10 @@ import type {
 } from "../lib/constants/classAbilities";
 import type { Grant } from "../types/grants";
 import type { DevotionState, ChosenEnergy } from "../types/devotion";
+import { BEM_DEVOTION_ID, PANTEAO_DEVOTION_ID } from "../types/devotion";
 import { getDivindade } from "../lib/data/divindades";
 import { GRANTED_POWER_BY_ID } from "../lib/data/grantedPowers";
-import { makeDevotionContext, resolveGrantedPowerCount } from "../lib/engine/devotion";
+import { makeDevotionContext, resolveGrantedPowerCount, hasHolySymbol } from "../lib/engine/devotion";
 import { maxPM } from "../lib/engine/grants";
 import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
 import { resolveCreationState, type CreationStateBlob } from "../lib/character/creationState";
@@ -751,6 +752,20 @@ export const useCharacterStore = create<CharacterState>()(
       set((state) => {
         // Trocar de deus reinicia a canalização e os poderes escolhidos.
         state.devotion = { godId, chosenPowers: [] };
+        // Sem símbolo sagrado, os poderes concedidos ficam INATIVOS (ver
+        // engine/devotion.ts: devotionGrants não emite nada sem ele) — nada
+        // garantia esse item, então um devoto podia escolher um poder que
+        // nunca funcionaria. Deuses amplos (Bem/Panteão) não concedem poder
+        // nenhum, então não precisam do símbolo.
+        if (
+          godId !== BEM_DEVOTION_ID &&
+          godId !== PANTEAO_DEVOTION_ID &&
+          !hasHolySymbol(state.creationInventory)
+        ) {
+          state.creationInventory.push(
+            toCreationItem("Símbolo Sagrado", `devotion-${godId}-simbolo-sagrado`)
+          );
+        }
       }),
 
     clearDevotion: () =>
