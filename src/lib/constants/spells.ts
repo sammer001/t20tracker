@@ -95,6 +95,19 @@ const CLASS_SPELL_BUDGET: Record<string, number> = {
   "Bardo":      2,
   "Clérigo":    3,
   "Druida":     2,
+  // ── Heróis de Arton — variantes conjuradoras ──────────────────
+  // Sem entrada aqui, isSpellcaster() nunca era true pra elas, e o wizard
+  // pulava direto o passo de Grimório — a classe virava "conjuradora sem
+  // como escolher magia nenhuma".
+  "Ermitão":         2, // "Magias. Como o druida básico."
+  "Magimarcialista": 2, // "Magias. Como o bardo básico."
+  "Necromante":      3, // "Magias. Como o arcanista básico."
+  "Ventanista":      2, // "Você começa com duas magias de 1º círculo."
+  // Usurpador FICA DE FORA de propósito: por regra, ele nunca tem magias
+  // conhecidas (nem no início, nem ganhando nível) — lança qualquer magia
+  // divina de circulo acessível na hora, arriscando um teste de Enganação
+  // (Usurpar). Um orçamento de "magias conhecidas" misrepresentaria a
+  // classe; o grimório fixo do wizard não é o mecanismo certo pra ela.
 };
 
 export function getSpellBudget(className: string): number {

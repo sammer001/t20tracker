@@ -162,7 +162,9 @@ export function FloatingRollDock({
         {/* Habilidade de cura (Cura pelas Maos) nao e magia, mas e a mesma
             gaveta de "coisa que eu conjuro/invoco" — e o Paladino nao teria
             onde rolar de outro jeito. */}
+        <ActiveAbilityToggles derived={derived} grantTypes={HEAL_GRANTS} />
         <HealingAbilityPicker derived={derived} pushRoll={pushRoll} />
+        <UsurparPicker derived={derived} skillModifiers={skillModifiers} pushRoll={pushRoll} />
         <SpellRollPicker
           knownSpells={knownSpells}
           derived={derived}
@@ -288,6 +290,90 @@ function HealingAbilityPicker({
     </div>
   );
 }
+
+// ─── Usurpar (Usurpador) — magia divina lançada na hora, sem aprender ────
+// O Usurpador nunca tem uma lista de "magias conhecidas": ele navega a
+// lista divina inteira até o círculo que acessa e arrisca um teste de
+// Enganação (CD 15 + custo em PM da magia) a cada lançamento. Por isso não
+// passa pelo SpellbookSelection do wizard (aquilo modela magia APRENDIDA) —
+// é uma rolagem de mesa, igual à Cura pelas Mãos acima.
+function UsurparPicker({
+  derived,
+  skillModifiers,
+  pushRoll,
+}: {
+  derived: DerivedCharacter | null;
+  skillModifiers: Record<string, number>;
+  pushRoll: (e: RollEntry) => void;
+}) {
+  const podeUsurpar = derived?.resolved.abilities.has("usurpador-usurpar") ?? false;
+  if (!podeUsurpar) return null;
+
+  const maxCircle = derived?.maxCircle ?? 0;
+  const enganacao = skillModifiers["Enganação"] ?? 0;
+  const spells = SPELLS.filter(
+    (s) => s.circle >= 1 && s.circle <= maxCircle && (s.tradition === "divina" || s.tradition === "ambas")
+  ).sort((a, b) => a.circle - b.circle || a.name.localeCompare(b.name, "pt-BR"));
+
+  function roll(sp: SpellDef) {
+    const cd = 15 + sp.cost;
+    const d20 = 1 + Math.floor(Math.random() * 20);
+    const total = d20 + enganacao;
+    const nat = d20 === 20 ? "crit" : d20 === 1 ? "fail" : null;
+    pushRoll({
+      kind: "d20",
+      id: rollId(sp.name),
+      label: `Usurpar: ${sp.name} (CD ${cd})`,
+      d20,
+      modifier: enganacao,
+      situational: 0,
+      total,
+      nat,
+    });
+  }
+
+  return (
+    <div className="mb-4">
+      <h3 className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
+        Usurpar — magia divina ({maxCircle}º círculo máx.)
+      </h3>
+      <p className="mb-2 text-[9px] font-sans text-inkSoft italic">
+        Teste de Enganação (CD 15 + custo em PM). Falhou: PM gastos, magia perdida. Não pode
+        escolher 10; sofre penalidade de armadura e –5 extra perto de símbolo sagrado visível
+        (não calculado aqui).
+      </p>
+      {spells.length === 0 ? (
+        <p className="text-[11px] font-sans text-inkSoft px-1">Nenhuma magia divina de 1º círculo ou acima acessível ainda.</p>
+      ) : (
+        <div className="space-y-1.5 max-h-64 overflow-y-auto">
+          {spells.map((sp) => (
+            <div
+              key={sp.id}
+              className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-1.5"
+            >
+              <div className="min-w-0">
+                <span className="text-[12px] font-sans text-ink truncate">{sp.name}</span>
+                <span className="text-[9px] font-sans text-inkSoft ml-1.5">
+                  {sp.circle}º · {sp.cost} PM
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => roll(sp)}
+                aria-label={`Usurpar ${sp.name}`}
+                title={`Rolar 1d20 ${fmtMod(enganacao)} Enganação contra CD ${15 + sp.cost}`}
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-brand/40 bg-brand/5 px-2.5 font-sans text-[11px] font-semibold text-brand transition-colors hover:bg-brand hover:text-surface motion-safe:active:scale-95"
+              >
+                CD {15 + sp.cost}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Habilidades ativas de combate ───────────────────────────────────────
 // Golpe Divino e afins são gastos de PM que valem por UM ataque. O motor já
 // sabia represá-las (`activeToggles` em ResolveContext: habilidade "active" só
@@ -302,6 +388,11 @@ const COMBAT_GRANTS = new Set(["attackBonus", "damageBonus", "damageDice", "dama
 // não têm o que fazer no drawer de ataque — ganham o mesmo toggle na aba de
 // Perícias, onde o bônus realmente aparece.
 const SKILL_GRANTS = new Set(["skillBonus"]);
+// Cura pelas Mãos (Paladino) é uma habilidade ATIVA — sem o toggle ligado,
+// resolveGrants nunca expande o grant "healing" e o HealingAbilityPicker
+// abaixo fica vazio pra sempre. Nenhum drawer tinha esse toggle: a
+// habilidade existia na engine mas não tinha como ser ligada em lugar nenhum.
+const HEAL_GRANTS = new Set(["healing"]);
 
 function ActiveAbilityToggles({
   derived,
