@@ -11,7 +11,8 @@ import { describe, it, expect } from "vitest";
 import { resolveGrants } from "./grants";
 import { ABILITY_DEFS } from "../data/abilities";
 import { ALL_POWERS } from "../data/powers";
-import { attackModifiers, critProfile, damageDiceFor, damageModifiers } from "./weaponBonuses";
+import { attackModifiers, critProfile, damageDiceFor, damageModifiers, damageStepsFor } from "./weaponBonuses";
+import { stepDamage } from "./damageSteps";
 import { CREATION_ITEMS } from "../constants/items";
 
 const abilityDefs = {
@@ -44,6 +45,12 @@ describe("poder ativo respeita o toggle", () => {
     "arsenal-sangue-de-ferro",
     "azgher-espada-solar",
     "presas-primordiais",
+    "arsenal-conjurar-arma",
+    "khalmyr-dom-da-verdade",
+    "khalmyr-espada-justiceira",
+    "sszzaas-presas-venenosas",
+    "furia",
+    "ladino-ataque-furtivo",
   ];
 
   for (const id of ativos) {
@@ -109,6 +116,48 @@ describe("valores de cada poder ligado", () => {
     const r = resolver("paladino-julgamento-vindicacao", true);
     expect(attackModifiers(espada, MODS, r.attackBonuses)).toEqual([{ label: "poder", value: 1 }]);
     expect(damageDiceFor(espada, r.damageDiceBonuses)).toEqual(["1d8"]);
+  });
+
+  it("Conjurar Arma (Arsenal): +1 ataque e dano, corpo a corpo ou arremesso", () => {
+    const r = resolver("arsenal-conjurar-arma", true);
+    expect(attackModifiers(espada, MODS, r.attackBonuses)).toEqual([{ label: "poder", value: 1 }]);
+    // Espada Longa é corpo a corpo: soma Força (MODS.str=2) além do poder.
+    expect(damageModifiers(espada, MODS, r.damageBonuses)).toEqual([
+      { label: "For", value: 2 },
+      { label: "poder", value: 1 },
+    ]);
+    expect(attackModifiers(arco, MODS, r.attackBonuses)).toEqual([]);
+  });
+
+  it("Dom da Verdade (Khalmyr): +5 Intuição e Percepção", () => {
+    const r = resolver("khalmyr-dom-da-verdade", true);
+    expect(r.skillBonusFlat["Intuição"]).toBe(5);
+    expect(r.skillBonusFlat["Percepção"]).toBe(5);
+  });
+
+  it("Espada Justiceira (Khalmyr): dano sobe um passo no corpo a corpo", () => {
+    const r = resolver("khalmyr-espada-justiceira", true);
+    const passos = damageStepsFor(espada, r.damageSteps);
+    expect(stepDamage(espada.damage!.split(" ")[0], passos)).toBe("1d10");
+    expect(damageStepsFor(arco, r.damageSteps)).toBe(0);
+  });
+
+  it("Presas Venenosas (Sszzaas): +1d12 no corpo a corpo", () => {
+    const r = resolver("sszzaas-presas-venenosas", true);
+    expect(damageDiceFor(espada, r.damageDiceBonuses)).toEqual(["1d12"]);
+    expect(damageDiceFor(arco, r.damageDiceBonuses)).toEqual([]);
+  });
+
+  it("Fúria (Bárbaro): +2 ataque e dano corpo a corpo", () => {
+    const r = resolver("furia", true);
+    expect(attackModifiers(espada, MODS, r.attackBonuses)).toEqual([{ label: "poder", value: 2 }]);
+    expect(damageModifiers(arco, MODS, r.damageBonuses)).toEqual([]);
+  });
+
+  it("Ataque Furtivo (Ladino): progressão de +1d6 a cada 4 níveis", () => {
+    expect(damageDiceFor(espada, resolver("ladino-ataque-furtivo", true, 1).damageDiceBonuses)).toEqual(["1d6"]);
+    expect(damageDiceFor(espada, resolver("ladino-ataque-furtivo", true, 5).damageDiceBonuses)).toEqual(["2d6"]);
+    expect(damageDiceFor(espada, resolver("ladino-ataque-furtivo", true, 17).damageDiceBonuses)).toEqual(["5d6"]);
   });
 });
 

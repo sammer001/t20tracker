@@ -16,6 +16,7 @@ import { GRANTED_POWERS } from "../data/grantedPowers";
 import { ABILITY_DEFS } from "../data/abilities";
 import { RACE_GRANTS } from "../constants/raceGrants";
 import { ORIGINS } from "../constants/origins";
+import { CLASS_ABILITIES } from "../constants/classAbilities";
 import type { Grant } from "../../types/grants";
 
 const CONHECIDOS = new Set([...Object.keys(ABILITY_DEFS), ...ALL_POWERS.map((p) => p.id)]);
@@ -35,21 +36,30 @@ const PENDENTES = new Set([
   "aharadak-afinidade-com-tormenta", "aharadak-percepcao-temporal",
   "aharadak-rejeicao-divina", "allihanna-descanso-natural",
   "allihanna-voz-da-natureza", "almejar-o-impossivel", "armas-da-ambicao",
-  "arsenal-conjurar-arma", "arsenal-fe-guerreira", "ataque-piedoso",
+  "arsenal-fe-guerreira", "ataque-piedoso",
   "azgher-fulgor-solar", "azgher-habitante-do-deserto",
   "azgher-inimigo-de-tenebra", "coragem-total", "extase-da-loucura",
   "hyninn-apostar-com-o-trapaceiro", "hyninn-forma-de-macaco",
   "kallyadranoch-aura-de-medo", "kallyadranoch-servos-do-dragao",
-  "khalmyr-dom-da-verdade", "khalmyr-espada-justiceira",
   "khalmyr-reparar-injustica", "linwu-kiai-divino", "marah-aura-de-paz",
   "marah-dom-da-esperanca", "megalokk-voz-dos-monstros", "nimb-poder-oculto",
   "nimb-sorte-dos-loucos", "oceano-anfibio", "oceano-mestre-dos-mares",
-  "oceano-sopro-do-mar", "sszzaas-familiar-ofidico", "sszzaas-presas-venenosas",
+  "oceano-sopro-do-mar", "sszzaas-familiar-ofidico",
   "sszzaas-sangue-ofidico", "tannatoh-pesquisa-abencoada",
   "tenebra-caricia-sombria", "tenebra-zumbificar", "thwor-tropas-duyshidakk",
   "thyatis-dom-da-imortalidade", "thyatis-dom-da-profecia",
   "thyatis-dom-da-ressurreicao", "valkaria-liberdade-divina",
   "wynna-bencao-do-mana", "wynna-escudo-magico", "wynna-teurgista-mistico",
+  // ── Habilidades de classe nível 1 (achadas ao ligar classAbilities.ts
+  // nesta varredura — eram órfãs desde sempre, ninguém tinha notado) ──
+  // "escolha +2 ataque OU +2 dano" não tem grant de opção-no-momento-do-uso.
+  "guerreiro-ataque-especial",
+  // Bônus de Defesa REATIVO contra um ataque específico — sem grant type.
+  "guerreiro-aparar",
+  // "+2 em DUAS perícias à escolha do jogador" — a sub-escolha (hasChoices/
+  // choiceType:"skills") nunca chega ao pipeline de grants; nenhuma classe
+  // com esse padrão resolve hoje (gap de arquitetura maior, não pontual).
+  "ladino-especialista",
 ]);
 
 // Coleta recursiva: choice/conditional/grantBundle também carregam grants.
@@ -61,12 +71,25 @@ function coletaIds(grants: Grant[] | undefined, out: Set<string>): void {
   }
 }
 
+// Habilidade de classe (nível 1) → grant simples { type:"ability", abilityId }
+// (ver character.ts::classGrants). "arcane-path" e "spell-schools" NÃO passam
+// por esse caminho — viram `choice` resolvido à parte (arcane-path usa ids
+// hardcoded tipo "arcanista-caminho:bruxo" direto em character.ts; spell-schools
+// nem usa abilityId) — por isso ficam de fora da varredura aqui.
+function idsDeClasses(): string[] {
+  return Object.values(CLASS_ABILITIES)
+    .flat()
+    .filter((a) => a.choiceType !== "arcane-path" && a.choiceType !== "spell-schools")
+    .map((a) => a.id);
+}
+
 const FONTES: Record<string, Grant[][]> = {
   poderes: ALL_POWERS.map((p) => p.grants ?? []),
   concedidos: GRANTED_POWERS.map((p) => p.grants ?? []),
   habilidades: Object.values(ABILITY_DEFS).map((a) => a.grants ?? []),
   racas: Object.values(RACE_GRANTS),
   origens: ORIGINS.map((o) => o.grants ?? []),
+  classes: idsDeClasses().map((id) => [{ type: "ability", abilityId: id } as Grant]),
 };
 
 function idsDe(fonte: string): string[] {

@@ -714,6 +714,89 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
     ],
     description:"1 PM: uma arma corpo a corpo de corte empunhada causa +1d6 de dano de fogo ate o fim da cena.",
   },
+  // ── Habilidades de classe nível 1 que nunca tiveram entrada aqui ──
+  // abilityLinks.test.ts não cobria classAbilities.ts até agora — estas
+  // ids apareciam na ficha de Bárbaro/Ladino desde sempre sem fazer nada.
+  "furia":{
+    id:"furia",
+    name:"Fúria",
+    type:"active",
+    pmCost:2,
+    // "+1 PM a cada 5 níveis por +1" e a restrição de Furtividade/magia
+    // ficam de fora — mesmo padrão de thwor-furia-divina (idêntica em regra).
+    grants:[
+      { type:"attackBonus", source:{ flat:2 }, weaponGroup:"melee" },
+      { type:"damageBonus", source:{ flat:2 }, weaponGroup:"melee" },
+    ],
+    description:"2 PM: +2 em testes de ataque e rolagens de dano corpo a corpo, até parar de atacar/ser atacado por uma rodada. Não pode usar Furtividade nem lançar magias.",
+  },
+  "ladino-ataque-furtivo":{
+    id:"ladino-ataque-furtivo",
+    name:"Ataque Furtivo",
+    type:"active",
+    // Sem PM: condicional a "alvo desprevenido ou flanqueando", que a ficha
+    // não sabe detectar sozinha — o jogador liga o toggle na rodada em que
+    // a condição vale, como golpe-divino/azgher-espada-solar já fazem para
+    // condições que também não são detectáveis automaticamente.
+    grants:[
+      { type:"damageDice", byLevel:[
+        { min:1,  dice:"1d6" },
+        { min:5,  dice:"2d6" },
+        { min:9,  dice:"3d6" },
+        { min:13, dice:"4d6" },
+        { min:17, dice:"5d6" },
+      ] },
+    ],
+    description:"Contra um alvo desprevenido ou enquanto flanqueia, causa dano extra (o dado aumenta a cada quatro níveis).",
+  },
+  "arsenal-conjurar-arma":{
+    id:"arsenal-conjurar-arma",
+    name:"Conjurar Arma",
+    type:"active",
+    pmCost:1,
+    // Livro: "arma corpo a corpo ou de arremesso" == grupo derivado
+    // melee-thrown (ver weaponBonuses.ts). +1 ataque/dano representa a arma
+    // invocada; "20 munições"/"é mágica" ficam de fora, sem grant type.
+    grants:[
+      { type:"attackBonus", source:{ flat:1 }, weaponGroup:"melee-thrown" },
+      { type:"damageBonus", source:{ flat:1 }, weaponGroup:"melee-thrown" },
+    ],
+    description:"1 PM: invoca uma arma corpo a corpo ou de arremesso na mão, +1 em ataque e dano, mágica, até o fim da cena.",
+  },
+  "khalmyr-dom-da-verdade":{
+    id:"khalmyr-dom-da-verdade",
+    name:"Dom da Verdade",
+    type:"active",
+    pmCost:2,
+    // ponytail: "Percepção +5 CONTRA Enganação/Furtividade" vira +5 geral —
+    // sem escopo situacional por perícia ainda (mesma lacuna de bônus
+    // situacionais condicionais em outros poderes desta lista).
+    grants:[
+      { type:"skillBonus", skill:"Intuição", value:5 },
+      { type:"skillBonus", skill:"Percepção", value:5 },
+    ],
+    description:"2 PM: até o fim da cena, +5 em Intuição e em Percepção contra Enganação e Furtividade.",
+  },
+  "khalmyr-espada-justiceira":{
+    id:"khalmyr-espada-justiceira",
+    name:"Espada Justiceira",
+    type:"active",
+    pmCost:1,
+    // Livro pede arma de CORTE; sem grupo por tipo de dano, escopo em melee
+    // (mesma decisão de azgher-espada-solar).
+    grants:[{ type:"damageStep", value:1, weaponGroup:"melee" }],
+    description:"1 PM: uma arma corpo a corpo de corte empunhada tem o dano aumentado em um passo até o fim da cena.",
+  },
+  "sszzaas-presas-venenosas":{
+    id:"sszzaas-presas-venenosas",
+    name:"Presas Venenosas",
+    type:"active",
+    pmCost:1,
+    grants:[
+      { type:"damageDice", weaponGroup:"melee", byLevel:[{ min:1, dice:"1d12" }] },
+    ],
+    description:"1 PM: envenena uma arma corpo a corpo empunhada — acertos causam +1d12 de perda de PV até acertar ou até o fim da cena.",
+  },
   "presas-primordiais":{
     id:"presas-primordiais",
     name:"Presas Primordiais",
@@ -780,6 +863,18 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
     // ajuda a inocente) + penalidade de violação (perde todo PM) — sem grant de restrição.
     grants:[],
     description:"Você deve sempre manter sua palavra e nunca pode recusar um pedido de ajuda de alguém inocente. Além disso, nunca pode mentir, trapacear ou roubar. Se violar o código, perde todos os seus PM e só pode recuperá-los a partir do próximo dia.",
+  },
+
+  // ── Druida ──────────────────────────────────────────────────
+  // Mesmo caso de clerigo-devoto-fiel logo abaixo: "2 poderes em vez de 1"
+  // já é regra do motor de devoção (isDivineCasterClass inclui "druida" em
+  // devotion.ts), não depende de grant nenhum aqui.
+  "druida-devoto-fiel":{
+    id:"druida-devoto-fiel",
+    name:"Devoto Fiel",
+    type:"passive",
+    grants:[],
+    description:"Você se torna devoto de Allihanna, Megalokk ou Oceano e recebe dois poderes concedidos a sua escolha, em vez de apenas um.",
   },
 
   // ── Clérigo ─────────────────────────────────────────────────
@@ -1379,9 +1474,13 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
     id: "usurpador-usurpar",
     name: "Usurpar",
     type: "active",
-    grants: [
-      { type: "spellAccess", traditions: ["divina"] },
-    ],
+    // ponytail: NÃO usar spellAccess aqui — isso tornaria a magia divina
+    // aprendível de graça no grimório, sem o teste de Enganação (CD 15 +
+    // custo em PM), sem risco de perder a magia na falha e sem as
+    // penalidades do livro. É "lançar sem aprender, arriscando", não
+    // "aprender" — não existe grant type pra um cast condicionado a um
+    // teste de perícia por uso. Sobregrantear seria pior que ficar de fora.
+    grants: [],
     description: "Você pode lançar qualquer magia divina de um círculo a que tenha acesso, sem aprendê-la previamente. Para isso, faça um teste de Enganação (CD 15 + custo em PM da magia); se falhar, a magia é perdida mas os PM são gastos mesmo assim. Você não pode escolher 10 nesse teste (mesmo com habilidades que permitiriam) e sofre penalidade de armadura nele; –5 adicional em local com símbolo sagrado visível.",
   },
   "vassalo-suserano": {

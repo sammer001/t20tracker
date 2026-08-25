@@ -60,9 +60,12 @@ export const GRANTED_POWERS: GrantedPower[] = [
     godId: "shared",
     description:
       "Você recebe +1 em testes de ataque e na margem de ameaça com armas nas quais é proficiente.",
-    // ponytail: margem de ameaça — sem grant type; attackBonus cobre só o +1 de ataque.
+    // ponytail: "nas quais é proficiente" não é checado (sem gate de
+    // proficiência por poder ainda) — vale pra toda arma, mesma lacuna aceita
+    // em lin-wu-tradicao-de-linwu.
     grants: [
       { type: "attackBonus", source: { flat: 1 } },
+      { type: "critModifier", rangeBonus: 1 },
       { type: "ability", abilityId: "armas-da-ambicao" },
     ],
   },
@@ -564,7 +567,12 @@ export const GRANTED_POWERS: GrantedPower[] = [
     nome: "Sangue Ofídico",
     godId: "sszzaas",
     description: "Você recebe resistência a veneno +5 e a CD para resistir aos seus venenos aumenta em +2.",
-    grants: [{ type: "ability", abilityId: "sszzaas-sangue-ofidico" }],
+    // ponytail: "CD dos seus venenos +2" sem grant type (CD de veneno não é
+    // rastreada); fica só na flag. A resistência a veneno é numérica direta.
+    grants: [
+      { type: "resistance", damageType: "veneno", value: 5 },
+      { type: "ability", abilityId: "sszzaas-sangue-ofidico" },
+    ],
   },
 
   // ─── Tanna-Toh (Conhecimento) ──────────────────────────────────────
