@@ -1,3 +1,9 @@
+// Multiplica a QUANTIDADE de dados de uma notação (crítico T20 dobra/triplica
+// os dados, não o modificador fixo): "1d8+2" ×2 -> "2d8+2".
+export function critDice(formula: string, mult: number): string {
+  return formula.replace(/(\d*)d(\d+)/i, (_, qty, sides) => `${(qty ? parseInt(qty, 10) : 1) * mult}d${sides}`);
+}
+
 // Rola uma fórmula simples de dados T20: "NdM", "NdM+K" ou "NdM-K".
 export function rollFormula(formula: string): { rolls: number[]; flat: number; total: number } {
   const m = formula.trim().match(/^(\d*)d(\d+)\s*(?:([+-])\s*(\d+))?$/i);

@@ -18,7 +18,7 @@ import { SkillsRollPanel, rollId, type RollEntry, type SituationalOption } from 
 import { SPELLS, SCHOOL_COLORS, type SpellDef } from "../../lib/constants/spells";
 import type { DerivedCharacter } from "../../lib/engine/character";
 import type { AttrKey } from "../../types/grants";
-import { rollFormula } from "../../lib/dice";
+import { rollFormula, critDice } from "../../lib/dice";
 import { effectiveWeaponRange } from "../../lib/engine/itemChoice";
 import {
   attackModifiers,
@@ -140,7 +140,7 @@ export function FloatingRollDock({
               situacional ativo para o ataque por arma bater com o genérico. */}
           {({ situational }) => (
             <>
-              <ActiveAbilityToggles derived={derived} />
+              <ActiveAbilityToggles derived={derived} grantTypes={COMBAT_GRANTS} />
               <WeaponRollPicker
                 derived={derived}
                 skillModifiers={skillModifiers}
@@ -180,7 +180,9 @@ export function FloatingRollDock({
           history={compactHistory}
           pushRoll={pushRoll}
           filter={(name) => !ATTACK_SKILLS.has(name)}
-        />
+        >
+          {() => <ActiveAbilityToggles derived={derived} grantTypes={SKILL_GRANTS} />}
+        </SkillsRollPanel>
       </SelectionDrawer>
     </>
   );
@@ -295,9 +297,19 @@ function HealingAbilityPicker({
 //
 // Só entram habilidades cujos grants tocam ataque/dano/crítico: uma ativa de
 // cura ou deslocamento não tem o que fazer num drawer de ataque.
-const COMBAT_GRANTS = new Set(["attackBonus", "damageBonus", "damageDice", "critModifier"]);
+const COMBAT_GRANTS = new Set(["attackBonus", "damageBonus", "damageDice", "damageStep", "critModifier"]);
+// Poderes ativos que só mexem em perícia (Dom da Verdade: +Intuição/Percepção)
+// não têm o que fazer no drawer de ataque — ganham o mesmo toggle na aba de
+// Perícias, onde o bônus realmente aparece.
+const SKILL_GRANTS = new Set(["skillBonus"]);
 
-function ActiveAbilityToggles({ derived }: { derived: DerivedCharacter | null }) {
+function ActiveAbilityToggles({
+  derived,
+  grantTypes,
+}: {
+  derived: DerivedCharacter | null;
+  grantTypes: Set<string>;
+}) {
   const activeToggles = useCharacterStore((s) => s.activeToggles);
   const toggleAbility = useCharacterStore((s) => s.toggleAbility);
 
@@ -305,7 +317,7 @@ function ActiveAbilityToggles({ derived }: { derived: DerivedCharacter | null })
     .map((id) => ({ id, def: ABILITY_DEFS[id] }))
     .filter(
       ({ def }) =>
-        def?.type === "active" && (def.grants ?? []).some((g) => COMBAT_GRANTS.has(g.type))
+        def?.type === "active" && (def.grants ?? []).some((g) => grantTypes.has(g.type))
     );
 
   if (candidatas.length === 0) return null;
@@ -377,6 +389,13 @@ function WeaponRollPicker({
   const skillOf = (item: CreationItem) =>
     effectiveWeaponRange(item) === "ranged" ? "Pontaria" : "Luta";
 
+  // Ameaça de crítico no ataque arma o dano pra dobrar/triplicar na PRÓXIMA
+  // rolagem de dano dessa arma — sem isso o jogador tinha que multiplicar o
+  // resultado na mão. Consumido (desarmado) assim que o dano é rolado, e
+  // também clicável direto (o jogador pode confirmar/desarmar manualmente,
+  // já que T20 pede um segundo teste de ataque pra CONFIRMAR a ameaça).
+  const [critArmed, setCritArmed] = useState<Record<string, boolean>>({});
+
   function rollAttack(item: CreationItem) {
     const skill = skillOf(item);
     const modifier = skillModifiers[skill] ?? 0;
@@ -391,6 +410,7 @@ function WeaponRollPicker({
     // Ameaça de crítico usa a margem EFETIVA da arma (com os critModifier de
     // poder), não um 20 fixo.
     const nat = d20 >= margin ? "crit" : d20 === 1 ? "fail" : null;
+    if (nat === "crit") setCritArmed((prev) => ({ ...prev, [item.instanceId]: true }));
     pushRoll({
       kind: "d20",
       id: rollId(item.name),
@@ -406,6 +426,8 @@ function WeaponRollPicker({
   function rollDamage(item: CreationItem) {
     const [dicePart, ...typeParts] = item.damage!.split(" ");
     const detail = typeParts.join(" ") || "dano";
+    const isCrit = !!critArmed[item.instanceId];
+    if (isCrit) setCritArmed((prev) => ({ ...prev, [item.instanceId]: false }));
     // Passo TROCA o dado (1d8 -> 1d10), nao adiciona: por isso aplica na
     // notacao antes de rolar, e nao como parcela somada depois.
     const passos = damageStepsFor(item, derived?.resolved.damageSteps ?? []);
@@ -417,8 +439,10 @@ function WeaponRollPicker({
       derived?.resolved.damageBonuses ?? []
     );
     const extra = sumDamageModifiers(mods);
+    const { multiplier } = critProfile(item, derived?.resolved.critModifiers ?? []);
     // Dados extras de habilidade ligada (Golpe Divino "+1d8"): rolados, nao
-    // somados — por isso viram parcela propria, com o resultado do dado.
+    // somados — por isso viram parcela propria, com o resultado do dado. Não
+    // multiplicam no crítico — só o dado BASE da arma multiplica em T20.
     const extraDice = damageDiceFor(item, derived?.resolved.damageDiceBonuses ?? []);
     const extraParts = extraDice.map((d) => {
       const r = rollFormula(d);
@@ -428,12 +452,13 @@ function WeaponRollPicker({
     // Versátil/dupla ("1d6/1d8", "2d4/2d4"): cada metade é uma rolagem própria,
     // porque são empunhaduras/golpes distintos, não uma soma.
     for (const cru of dicePart.split("/")) {
-      const dice = stepDamage(cru, passos);
+      const passo = stepDamage(cru, passos);
+      const dice = isCrit ? critDice(passo, multiplier) : passo;
       const { rolls, flat, total } = rollFormula(dice);
       pushRoll({
         kind: "dano",
         id: rollId(item.name),
-        label: item.name,
+        label: isCrit ? `${item.name} · crítico ×${multiplier}` : item.name,
         dice,
         rolls,
         flat,
@@ -478,6 +503,7 @@ function WeaponRollPicker({
             item,
             derived?.resolved.critModifiers ?? []
           );
+          const armed = !!critArmed[item.instanceId];
           return (
             <div
               key={item.instanceId}
@@ -502,24 +528,49 @@ function WeaponRollPicker({
                   <button
                     type="button"
                     onClick={() => rollDamage(item)}
-                    aria-label={`Rolar dano de ${item.name}`}
+                    aria-label={`Rolar dano de ${item.name}${armed ? ", crítico armado" : ""}`}
                     title={`Rolar ${item.damage}${
                       mods.length
                         ? ` ${mods.map((m) => `${fmtMod(m.value)} ${m.label}`).join(" ")}`
                         : ""
-                    } (dado crítico não incluso)`}
-                    className="inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-pmInk/40 bg-pmInk/5 px-2.5 font-sans text-[11px] font-semibold text-pmInk transition-colors hover:bg-pmInk hover:text-surface motion-safe:active:scale-95"
+                    }${armed ? ` — CRÍTICO: dado base ×${multiplier}` : " (dado crítico não incluso)"}`}
+                    className={`inline-flex h-11 shrink-0 items-center justify-center rounded-md border px-2.5 font-sans text-[11px] font-semibold transition-colors motion-safe:active:scale-95 ${
+                      armed
+                        ? "border-ok bg-ok/15 text-ok hover:bg-ok hover:text-surface"
+                        : "border-pmInk/40 bg-pmInk/5 text-pmInk hover:bg-pmInk hover:text-surface"
+                    }`}
                   >
                     {dado}
                     {extraDados.map((d) => `+${d}`).join("")}
                     {extra !== 0 ? fmtMod(extra) : ""}
+                    {armed ? ` ×${multiplier}` : ""}
                   </button>
                 </div>
               </div>
-              {/* Mesmo formato do resto da ficha (formatCritProfile): margem/×mult. */}
-              <p className="mt-0.5 text-[9px] font-sans text-inkSoft">
-                {skill} · crítico {margin}/×{multiplier}
-              </p>
+              <div className="mt-0.5 flex items-center justify-between gap-2">
+                {/* Mesmo formato do resto da ficha (formatCritProfile): margem/×mult. */}
+                <p className="text-[9px] font-sans text-inkSoft">
+                  {skill} · crítico {margin}/×{multiplier}
+                </p>
+                {/* Ameaça de crítico arma sozinha (ataque acima da margem), mas
+                    T20 pede confirmação/critério de mesa — por isso também dá
+                    pra ligar/desligar na mão, sem precisar rolar o ataque de novo. */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCritArmed((prev) => ({ ...prev, [item.instanceId]: !prev[item.instanceId] }))
+                  }
+                  aria-pressed={armed}
+                  title="Confirmar/cancelar crítico manualmente para a próxima rolagem de dano"
+                  className={`text-[9px] font-sans rounded-full border px-1.5 py-0.5 transition-colors ${
+                    armed
+                      ? "border-ok bg-ok/15 text-ok font-semibold"
+                      : "border-line text-inkSoft hover:text-ink"
+                  }`}
+                >
+                  {armed ? "Crítico armado" : "Marcar crítico"}
+                </button>
+              </div>
             </div>
           );
         })}
@@ -752,21 +803,48 @@ function CompactResult({ latest, history }: { latest: RollEntry | null; history:
           Role uma magia para ver o resultado aqui.
         </p>
       ) : (
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-serif font-bold text-ink truncate">{latest.label}</span>
-          <span
-            className={`text-2xl font-bold font-serif tabular-nums ${
-              latest.kind === "dano"
-                ? "text-pmInk"
-                : latest.nat === "crit"
-                ? "text-ok"
-                : latest.nat === "fail"
-                ? "text-alert2"
-                : "text-brand"
-            }`}
-          >
-            {latest.total}
-          </span>
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-serif font-bold text-ink truncate">{latest.label}</span>
+            <span
+              className={`text-2xl font-bold font-serif tabular-nums ${
+                latest.kind === "dano"
+                  ? "text-pmInk"
+                  : latest.nat === "crit"
+                  ? "text-ok"
+                  : latest.nat === "fail"
+                  ? "text-alert2"
+                  : "text-brand"
+              }`}
+            >
+              {latest.total}
+            </span>
+          </div>
+          {/* A conta por trás do total — sem isso o jogador via só o número
+              final e não tinha como conferir d20+mod ou os dados de dano. */}
+          <p className="mt-0.5 text-[10px] font-sans text-inkSoft">
+            {latest.kind === "d20" ? (
+              <>
+                d20 <span className="text-ink font-semibold tabular-nums">{latest.d20}</span>{" "}
+                {fmtMod(latest.modifier)} mod
+                {latest.situational !== 0 ? ` ${fmtMod(latest.situational)} sit.` : ""}
+              </>
+            ) : (
+              <>
+                {latest.dice}{" "}
+                <span className="text-ink font-semibold tabular-nums">{latest.rolls.join(" + ")}</span>
+                {latest.flat !== 0 ? ` ${fmtMod(latest.flat)}` : ""}
+                {latest.mods?.map((m) => (
+                  <span key={m.label} className="text-pmInk">
+                    {" "}
+                    {fmtMod(m.value)} {m.label}
+                  </span>
+                ))}
+                {" · "}
+                {latest.detail === "cura" ? "cura" : `dano · ${latest.detail}`}
+              </>
+            )}
+          </p>
         </div>
       )}
       {history.length > 1 && (
