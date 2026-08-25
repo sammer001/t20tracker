@@ -156,3 +156,65 @@ describe("security: set_my_character (sanctioned change-character flow)", () => 
     expect(res.error?.message).toContain("not_a_member");
   });
 });
+
+// The GM-can-view-a-player's-sheet gate: can_view_character() is the only
+// authorization check for the read-only sheet view at /personagens/[id] — the
+// page itself fetches via Prisma (BYPASSRLS), so this RPC is what stands
+// between "mestre of a mesa this character sits in" and "anyone".
+describe("security: can_view_character (mestre sheet-viewing gate)", () => {
+  beforeEach(async () => {
+    await cleanMesas();
+  });
+
+  it("lets the mestre view a character actively linked to their mesa", async () => {
+    const a = await userClient("a@test.dev");
+    const b = await userClient("b@test.dev");
+    const created = await a.client.rpc("create_mesa", { name: "Aventura" });
+    const mesaId = created.data.id as string;
+    const code = await codeFor(mesaId);
+    const charB = await seedCharacter(b.userId);
+    await b.client.rpc("join_mesa", { code, character_id: charB });
+
+    const res = await a.client.rpc("can_view_character", { _character_id: charB });
+
+    expect(res.error).toBeNull();
+    expect(res.data).toBe(true);
+  });
+
+  it("refuses a non-mestre member trying to view a fellow player's character", async () => {
+    const a = await userClient("a@test.dev");
+    const b = await userClient("b@test.dev");
+    const c = await userClient("c@test.dev");
+    const created = await a.client.rpc("create_mesa", { name: "Aventura" });
+    const mesaId = created.data.id as string;
+    const code = await codeFor(mesaId);
+    const charB = await seedCharacter(b.userId);
+    const charC = await seedCharacter(c.userId);
+    await b.client.rpc("join_mesa", { code, character_id: charB });
+    await c.client.rpc("join_mesa", { code, character_id: charC });
+
+    const res = await c.client.rpc("can_view_character", { _character_id: charB });
+
+    expect(res.data).toBe(false);
+  });
+
+  it("refuses a mestre of a different mesa the character was never joined to", async () => {
+    const a = await userClient("a@test.dev");
+    const b = await userClient("b@test.dev");
+    await a.client.rpc("create_mesa", { name: "Aventura A" });
+    const charB = await seedCharacter(b.userId); // never joined to any mesa
+
+    const res = await a.client.rpc("can_view_character", { _character_id: charB });
+
+    expect(res.data).toBe(false);
+  });
+
+  it("refuses the owner's own character check when the character isn't linked to any of their mesas", async () => {
+    const b = await userClient("b@test.dev");
+    const charB = await seedCharacter(b.userId);
+
+    const res = await b.client.rpc("can_view_character", { _character_id: charB });
+
+    expect(res.data).toBe(false);
+  });
+});

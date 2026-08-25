@@ -77,7 +77,7 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
         </button>
       )}
       <h2 className="mb-2 font-semibold">Participantes</h2>
-      <RosterList roster={roster} onlineUserIds={onlineUserIds} />
+      <RosterList roster={roster} onlineUserIds={onlineUserIds} isMestre={isMestre} />
     </main>
   );
 }
