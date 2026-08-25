@@ -26,6 +26,10 @@ export const RACE_SIZE: Record<string, Size> = {
   goblin: "Pequeno",
   // Sílfide é Minúsculo (Asas de Borboleta) — corrigido de "Pequeno".
   silfide: "Minúsculo",
+  // Galokk (Heróis de Arton) é Grande de fábrica — confirmado pela própria
+  // descrição da habilidade "Meio-Gigante". Sem esta entrada, todo Galokk
+  // jogava com Defesa/ataque/carga de tamanho Médio.
+  galokk: "Grande",
   // Kliren não tem tamanho reduzido no livro — Médio (padrão); removido daqui
   // (estava listado como "Pequeno" incorretamente).
   // Médio (padrão): humano, anão, elfo, dahllan, lefou, qareen, golem,

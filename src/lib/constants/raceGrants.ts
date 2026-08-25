@@ -320,6 +320,10 @@ export const SATIRO_GRANTS: Grant[] = [
   { type: "attribute", attr: "wis", value: -1 },
   ability("festeiro-ferico"),
   ability("instrumentista-magico"),
+  // Arma natural direto no grant da raça — mesmo padrão do Trog (Mordida)
+  // logo acima. O ataque extra por 1 PM (ver descrição de "marrada" em
+  // abilities.ts) segue sem grant type, como a Mordida do Trog.
+  { type: "naturalWeapon", name: "Marrada", damage: "1d6 cont", critMultiplier: 2 },
   ability("marrada"),
   ability("pernas-caprinas"),
 ];

@@ -96,6 +96,30 @@ export const CLASS_PROFICIENCIES: Record<string, string[]> = {
   paladino: ["simple-weapons", "light-armor", "martial-weapons", "heavy-armor", "shields"],
 };
 
+// ── Heróis de Arton — 14 classes novas (Treinador + variantes) ──────
+// Nenhuma delas estava aqui: getClassProficiencyIds() sempre devolvia []
+// pra elas, então a ficha mostrava "Nenhuma" mesmo quando o livro diz
+// "Como o X básico" (ou dá um valor próprio). Fonte: livro Heróis de Arton,
+// seção "Proficiências" de cada classe.
+CLASS_PROFICIENCIES.treinador = [];
+CLASS_PROFICIENCIES.alquimista = []; // "Nenhuma" (variante de Inventor)
+CLASS_PROFICIENCIES.atleta = []; // "Nenhuma" (variante de Lutador)
+CLASS_PROFICIENCIES.burgues = []; // "Nenhuma" (variante de Nobre)
+CLASS_PROFICIENCIES.duelista = CLASS_PROFICIENCIES.bucaneiro; // "Como o bucaneiro básico"
+CLASS_PROFICIENCIES.ermitao = []; // "Nenhuma" (variante de Druida)
+CLASS_PROFICIENCIES.inovador = CLASS_PROFICIENCIES.guerreiro; // "Como o guerreiro básico"
+// "Escudos" — texto explícito do livro, não "como o bárbaro básico": a
+// classe abre mão de armas simples e armaduras leves em troca de bônus
+// próprios (Machado de Pedra, Tanga de Peles).
+CLASS_PROFICIENCIES["machado de pedra"] = ["shields"];
+CLASS_PROFICIENCIES.magimarcialista = CLASS_PROFICIENCIES.bardo; // "Como o bardo básico"
+CLASS_PROFICIENCIES.necromante = CLASS_PROFICIENCIES.arcanista; // "Como o arcanista básico"
+CLASS_PROFICIENCIES.santo = CLASS_PROFICIENCIES.paladino; // "Como o paladino básico"
+CLASS_PROFICIENCIES.seteiro = ["martial-weapons"]; // texto explícito do livro
+CLASS_PROFICIENCIES.usurpador = []; // "Nenhuma" (variante de Clérigo)
+CLASS_PROFICIENCIES.vassalo = ["martial-weapons", "shields"]; // texto explícito do livro
+CLASS_PROFICIENCIES.ventanista = CLASS_PROFICIENCIES.ladino; // "Como o ladino básico"
+
 export function getClassProficiencyIds(className: string | undefined): string[] {
   if (!className) return [];
   return CLASS_PROFICIENCIES[classSlug(className)] ?? [];
