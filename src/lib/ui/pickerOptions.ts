@@ -64,7 +64,10 @@ function grantView(
   switch (g.type) {
     case "item": {
       const def = catalogs.items[g.itemId];
-      return { id: g.itemId, title: def?.name ?? g.itemId, typeTag: { label: "Item", tone: "item" }, group: "item" };
+      const description = def?.damage
+        ? `Dano ${def.damage} · crítico ${def.critMargin ?? 20}-20/×${def.critMultiplier ?? 2}`
+        : undefined;
+      return { id: g.itemId, title: def?.name ?? g.itemId, description, typeTag: { label: "Item", tone: "item" }, group: "item" };
     }
     case "ability": {
       const p = catalogs.powers?.find((pw) => pw.id === g.abilityId);
