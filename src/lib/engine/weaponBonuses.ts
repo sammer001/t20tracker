@@ -242,7 +242,9 @@ export function naturalWeaponItems(
 // ataque para derrubar"), então a rolagem é a mesma do acerto — Luta mais o
 // que a arma somar — com este bônus por cima. Diferente de attack/damage,
 // `maneuverBonus` não tem weaponGroup: o escopo é a manobra, não a arma.
-export type Maneuver = "derrubar" | "desarmar" | "quebrar";
+// Agarrar entra na mesma família: em T20 também é teste de ataque (Luta),
+// então o mesmo modificador e a mesma rolagem servem.
+export type Maneuver = "derrubar" | "desarmar" | "quebrar" | "agarrar";
 
 export interface ManeuverBonusGrant {
   maneuver: Maneuver;

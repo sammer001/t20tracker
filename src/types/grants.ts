@@ -18,6 +18,12 @@ import type { AttributeKey } from "./index";
 export type AttrKey = AttributeKey;
 export type SkillKey = string; // nome da perícia (ver lib/constants/skills.ts)
 
+// Coringa de perícia em `skillBonus`: "+2 em testes de perícia" (sem dizer
+// qual). Vale para TODAS as perícias — o pipeline soma o valor em cada uma.
+// Poderes assim são comuns em bônus situacionais ("contra criaturas menores",
+// "em testes estendidos"), onde listar 29 perícias seria ruído.
+export const ALL_SKILLS: SkillKey = "*";
+
 export type SenseKind = "lowlight" | "darkvision";
 export type MovementMode = "walk" | "fly" | "swim" | "climb";
 
@@ -106,7 +112,12 @@ export type Grant =
   | { type: "skill"; skill: SkillKey }
   | { type: "proficiency"; proficiencyId: string }
   | { type: "sense"; sense: SenseKind; range?: number }
-  | { type: "movement"; mode: MovementMode; value: number; ignoreLoadPenalty?: boolean; bonusType?: string }
+  // kind: "base" (padrão) = deslocamento ABSOLUTO daquele modo — é o valor do
+  // personagem naquele modo (raça: Anão 6m, Elfo 12m). Entre vários "base" do
+  // mesmo modo vale o MAIOR. "bonus" = soma ao base (Atlético +3m, Mensageiro
+  // +3m). Sem esta distinção, um +3m de poder era comparado com o 9m da raça e
+  // simplesmente sumia (o maior vencia) — o bug que motivou o campo.
+  | { type: "movement"; mode: MovementMode; value: number; kind?: "base" | "bonus"; ignoreLoadPenalty?: boolean; bonusType?: string }
   // base/perLevel = forma legada ("+base no 1º, +perLevel por nível seguinte",
   // escala level−1). value:Scaled = forma generalizada (Parte C). ex.: Anão "Duro como Pedra".
   | { type: "pv"; base?: number; perLevel?: number; value?: Scaled }
@@ -202,7 +213,11 @@ export type Grant =
   // Bônus em testes de uma manobra específica (Derrubar/Desarmar/Quebrar
   // Aprimorado). T20 não tem perícia própria de manobra — usa Luta/Atletismo
   // opostos — por isso não cabe em skillBonus.
-  | { type: "maneuverBonus"; maneuver: "derrubar" | "desarmar" | "quebrar"; value: number }
+  | { type: "maneuverBonus"; maneuver: "derrubar" | "desarmar" | "quebrar" | "agarrar"; value: number }
+  // Limite de carga em ESPAÇOS (Mochileiro +5, Costas Largas +5, Carga
+  // Escondida +2, Inventário Organizado +Int). Escalável para cobrir o
+  // "+ seu modificador de Inteligência" sem um grant novo por poder.
+  | { type: "carryCapacity"; value: Scaled }
   // Sobrescreve o dado do ataque desarmado (Estilo Desarmado, Briga do
   // Lutador). Sempre uma tabela por nível — a Briga escala de 1d6 a 2d10 —,
   // mesmo quando tem uma faixa só. Vale a faixa de maior `min` alcançada; entre

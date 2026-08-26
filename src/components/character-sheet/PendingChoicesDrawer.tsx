@@ -11,6 +11,7 @@ import { shouldPickerHandle } from "../../lib/engine/claimedChoices";
 import { buildPickerOptions, OPTION_GROUP_LABEL, type OptionGroup, type OptionVM } from "../../lib/ui/pickerOptions";
 import { validatePrerequisites, type ValidatorContext } from "../../lib/utils/prerequisites";
 import { matchesQuery } from "../../lib/ui/choiceSearch";
+import { persistResolvedChoices } from "../../lib/character/persistChoices";
 import { SelectionDrawer } from "../ui/SelectionDrawer";
 import { OptionCard } from "../ui/OptionCard";
 import type { Grant } from "../../types/grants";
@@ -60,6 +61,8 @@ export function filterVisibleOptions(
 export function PendingChoicesDrawer() {
   const derived = useDerivedCharacter();
   const resolveChoice = useCharacterStore((s) => s.resolveChoice);
+  const characterId = useCharacterStore((s) => s.character?.id);
+  const isPersisted = useCharacterStore((s) => s.isPersisted);
   const level = useCharacterStore((s) => s.character?.level);
   const deity = useCharacterStore((s) => s.devotion?.godId);
   const allTrained = useAllTrainedSkills();
@@ -162,6 +165,15 @@ export function PendingChoicesDrawer() {
       .map((id) => allVms.find((v) => v.id === id)?.grant)
       .filter((g): g is Grant => !!g);
     resolveChoice(current!.choiceId, grants);
+    // Ficha já salva: grava a escolha AGORA. Sem isto, o poder escolhido no
+    // level-up vivia só na store e sumia no próximo carregamento (e a escolha
+    // voltava a aparecer como pendente).
+    if (isPersisted && characterId) {
+      void persistResolvedChoices(
+        characterId,
+        useCharacterStore.getState().resolvedChoices
+      );
+    }
     setSelectedIds([]);
     setQuery("");
     setActiveGroup(null);

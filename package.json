@@ -20,6 +20,7 @@
     "check": "tsc --noEmit && vitest run",
     "check:content": "tsx scripts/check-content-completeness.ts",
     "check:trained-skills": "tsx scripts/find-missing-trained-skills.ts",
+    "check:poderes": "tsx scripts/check-power-grants.ts",
     "db:test:setup": "supabase db reset && dotenv -e .env.test -- prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script | dotenv -e .env.test -- prisma db execute --schema prisma/schema.prisma --stdin"
   },
   "dependencies": {

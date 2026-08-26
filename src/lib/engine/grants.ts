@@ -34,7 +34,10 @@ export interface ResolvedGrants {
   skills: Set<SkillKey>;
   proficiencies: Set<string>;
   senses: { sense: SenseKind; range?: number }[];
-  movement: Partial<Record<MovementMode, { value: number; ignoreLoadPenalty: boolean }>>;
+  // Por modo: `value` = maior BASE declarada (raça/habilidade racial); `bonus` =
+  // soma dos grants `kind:"bonus"` (Atlético +3m, Mensageiro +3m). Quem exibe o
+  // deslocamento soma os dois — ver character.ts::displacement.
+  movement: Partial<Record<MovementMode, { value: number; bonus: number; ignoreLoadPenalty: boolean }>>;
   resistances: Record<string, number>;
   // Bônus de Defesa "outros" (grants de poder/raça) — fora de armadura/escudo.
   defenseBonus: number;
@@ -52,7 +55,7 @@ export interface ResolvedGrants {
   // Escalas baseadas em ATRIBUTO (Scaled { attr } / { attrCappedByLevel }) —
   // não têm valor aqui (modifiers ainda não existem); character.ts resolve.
   // capByLevel = min(mod, nível). target = onde somar o resultado.
-  attrScalings: { target: "pv" | "pm" | "defense"; attr: AttrKey; capByLevel: boolean }[];
+  attrScalings: { target: "pv" | "pm" | "defense" | "carry"; attr: AttrKey; capByLevel: boolean }[];
   skillAttrScalings: { skill: string; attr: AttrKey; capByLevel: boolean }[];
   // Catálogo (Parte A): recategorização de armas e reduções de custo de PM.
   weaponRecategorizations: { weapons: string[]; treatAs: WeaponCategory }[];
@@ -78,7 +81,10 @@ export interface ResolvedGrants {
   // mesmo nível de exibição que attackBonuses/damageBonuses (coletados, sem
   // resolvedor de rolagem de ataque/manobra ainda).
   critModifiers: { rangeBonus?: number; multiplierBonus?: number; weaponGroup?: string; weaponNames?: string[] }[];
-  maneuverBonuses: { maneuver: "derrubar" | "desarmar" | "quebrar"; value: number }[];
+  maneuverBonuses: { maneuver: "derrubar" | "desarmar" | "quebrar" | "agarrar"; value: number }[];
+  // Espaços extras de carga (grant `carryCapacity`), já escalados pelo nível.
+  // Escalas por atributo entram em attrScalings com target "carry".
+  carryCapacity: number;
   // Dados de dano desarmado declarados por poderes; o maior vence (weaponBonuses).
   unarmedDamageDice: string[];
   // Armas naturais concedidas (mordida, patas). Viram alvo de rolagem no dock.
@@ -162,6 +168,7 @@ function emptyResolved(): ResolvedGrants {
     healingAbilities: [],
     critModifiers: [],
     maneuverBonuses: [],
+    carryCapacity: 0,
     unarmedDamageDice: [],
     naturalWeapons: [],
     attributeSwaps: [],
@@ -303,14 +310,16 @@ export function resolveGrants(
           putTyped(bucket, g.bonusType, g.value);
           break;
         }
-        // Mantém o maior valor por modo de deslocamento (untyped).
-        const prev = out.movement[g.mode];
-        if (!prev || g.value > prev.value) {
-          out.movement[g.mode] = {
-            value: g.value,
-            ignoreLoadPenalty: g.ignoreLoadPenalty ?? false,
-          };
+        const cur = out.movement[g.mode] ?? { value: 0, bonus: 0, ignoreLoadPenalty: false };
+        if (g.kind === "bonus") {
+          // Bônus SOMAM entre si (+3m do Atlético e +3m do Mensageiro = +6m).
+          cur.bonus += g.value;
+        } else if (g.value > cur.value) {
+          // Base é absoluta: entre várias, vale a maior (untyped).
+          cur.value = g.value;
         }
+        if (g.ignoreLoadPenalty) cur.ignoreLoadPenalty = true;
+        out.movement[g.mode] = cur;
         break;
       }
       case "pv": {
@@ -543,6 +552,14 @@ export function resolveGrants(
       case "maneuverBonus":
         out.maneuverBonuses.push({ maneuver: g.maneuver, value: g.value });
         break;
+      case "carryCapacity": {
+        // Mesma mecânica de pv/pm: { attr } vira escala resolvida no pipeline
+        // (os modificadores só existem depois deste passo).
+        const carryAttr = attrScalingOf(g.value);
+        if (carryAttr) out.attrScalings.push({ target: "carry", ...carryAttr });
+        out.carryCapacity += resolveScaled(g.value, ctx.level, ctx.categoryCounts);
+        break;
+      }
       case "attributeSwap":
         out.attributeSwaps.push({ scope: g.scope, from: g.from, to: g.to });
         break;
@@ -592,9 +609,13 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     p.skills.forEach((s) => out.skills.add(s));
     p.proficiencies.forEach((s) => out.proficiencies.add(s));
     out.senses.push(...p.senses);
-    for (const [mode, mv] of Object.entries(p.movement) as [MovementMode, { value: number; ignoreLoadPenalty: boolean }][]) {
+    for (const [mode, mv] of Object.entries(p.movement) as [MovementMode, { value: number; bonus: number; ignoreLoadPenalty: boolean }][]) {
       const prev = out.movement[mode];
-      if (!prev || mv.value > prev.value) out.movement[mode] = mv;
+      if (!prev) { out.movement[mode] = { ...mv }; continue; }
+      // Mesma regra do resolvedor: base pelo maior, bônus somados.
+      prev.value = Math.max(prev.value, mv.value);
+      prev.bonus += mv.bonus;
+      prev.ignoreLoadPenalty = prev.ignoreLoadPenalty || mv.ignoreLoadPenalty;
     }
     for (const [dmg, val] of Object.entries(p.resistances)) {
       out.resistances[dmg] = (out.resistances[dmg] ?? 0) + val;
@@ -624,6 +645,7 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     out.healingAbilities.push(...p.healingAbilities);
     out.critModifiers.push(...p.critModifiers);
     out.maneuverBonuses.push(...p.maneuverBonuses);
+    out.carryCapacity += p.carryCapacity;
     out.unarmedDamageDice.push(...p.unarmedDamageDice);
     out.naturalWeapons.push(...p.naturalWeapons);
     out.attributeSwaps.push(...p.attributeSwaps);

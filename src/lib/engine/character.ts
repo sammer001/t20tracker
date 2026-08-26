@@ -13,7 +13,8 @@
 
 import { useMemo } from "react";
 import type { Attributes, Race, Class, Item } from "../../types/index";
-import type { Grant, AttrKey, ResolvedChoices, PendingChoice, SpellTradition } from "../../types/grants";
+import type { Grant, AttrKey, ResolvedChoices, PendingChoice, SpellTradition, MovementMode } from "../../types/grants";
+import { ALL_SKILLS } from "../../types/grants";
 import type { Power } from "../../types/powers";
 import { ALL_POWERS, POWER_BY_ID } from "../data/powers";
 import type { DevotionState } from "../../types/devotion";
@@ -183,6 +184,20 @@ export function proficiencyGrants(ids: string[]): Grant[] {
 
 const ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
 
+// Une dois baldes de bônus TIPADOS mantendo o maior por tipo — mesma regra do
+// resolvedor ("mesmo bonusType não acumula"). Um spread simples deixaria o
+// segundo balde sobrescrever o primeiro mesmo sendo menor.
+function mergeTypedBuckets(
+  a: Record<string, number> | undefined,
+  b: Record<string, number> | undefined
+): Record<string, number> {
+  const out: Record<string, number> = { ...(a ?? {}) };
+  for (const [type, value] of Object.entries(b ?? {})) {
+    out[type] = Math.max(out[type] ?? 0, value);
+  }
+  return out;
+}
+
 // Espaços de inventário ocupados por um item (T20). Default = 1.
 function itemSpaces(item: { spaces?: number }): number {
   return item.spaces ?? 1;
@@ -285,6 +300,9 @@ export interface DerivedCharacter {
   overloadPenalty: number;    // penalidade de sobrecarga (coexiste c/ armadura)
   size: Size;
   sizeModifier: number;       // mod de tamanho à Defesa/ataque
+  // Deslocamento efetivo (metros) por modo, já com bônus de poderes/origem e a
+  // redução por armadura pesada/sobrecarga. `walk` é o número da ficha.
+  displacement: Displacement;
   cd: (attr: AttrKey) => number;
   // Chave de conjuração resolvida por tradição (precedência no resolveCastingKey).
   castingKeyAttr: { arcana: AttrKey; divina: AttrKey };
@@ -307,6 +325,34 @@ export interface DerivedCharacter {
   // Contagem de poderes já adquiridos por categoria — exposta para a ficha
   // resolver Scaled.porOutroPoderDaCategoria em previews (ex.: descreveGrant).
   categoryCounts: Record<string, number>;
+}
+
+// ─── Deslocamento ─────────────────────────────────────────────
+// Base por tamanho quando NENHUMA fonte declara um `movement` base: Médio e
+// Grande andam 9m; Pequeno e Minúsculo, 6m. Raças que fogem da regra já
+// declaram o próprio base (Anão 6m, Elfo 12m, Goblin "Peste Esguia" 9m).
+const BASE_WALK_BY_SIZE: Record<Size, number> = {
+  "Minúsculo": 6,
+  "Pequeno": 6,
+  "Médio": 9,
+  "Grande": 9,
+};
+
+// Redução por armadura pesada ou excesso de carga. Uma coisa só: é a mesma
+// redução que o Anão ignora ("não é reduzido por uso de armadura ou excesso de
+// carga"), então usar armadura pesada E estar sobrecarregado não desconta duas
+// vezes. Magnitude ainda não conferida contra o livro (ver docs/content-gaps.md).
+const HEAVY_LOAD_SPEED_PENALTY = 3;
+
+export interface Displacement {
+  walk: number;                 // valor final exibido na ficha
+  base: number;                 // base da raça/tamanho
+  bonus: number;                // soma dos bônus (poderes, origem)
+  penalty: number;              // redução aplicada (0 quando ignorada)
+  ignoresPenalty: boolean;      // Anão: armadura/carga não reduzem
+  // Modos alternativos concedidos por raça/poder (voo, natação, escalada),
+  // já com seus próprios bônus. Ausentes quando ninguém concede.
+  others: { mode: MovementMode; value: number }[];
 }
 
 // Conta poderes já adquiridos por categoria (Grant.abilityId → Power.category),
@@ -407,8 +453,15 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const size: Size = input.size ?? "Médio";
   const sizeData = SIZE_MODIFIER[size];
 
-  // Carga: limite (ajustado por tamanho), teto e sobrecarga.
-  const maxLoadBase = 10 + 2 * modifiers.str + (input.hasMochila ? 2 : 0);
+  // Carga: limite (ajustado por tamanho), teto e sobrecarga. Os espaços extras
+  // de poder (Mochileiro, Costas Largas, Inventário Organizado) entram ANTES do
+  // fator de tamanho, como o bônus da mochila.
+  const carryFromGrants =
+    resolved.carryCapacity +
+    resolved.attrScalings
+      .filter((sc) => sc.target === "carry")
+      .reduce((acc, sc) => acc + (sc.capByLevel ? Math.min(modifiers[sc.attr], input.level) : modifiers[sc.attr]), 0);
+  const maxLoadBase = 10 + 2 * modifiers.str + (input.hasMochila ? 2 : 0) + carryFromGrants;
   const maxLoad = Math.floor(maxLoadBase * sizeData.loadFactor);
   const maxLoadCeiling = 2 * maxLoad;
   const CARRIED_OUTSIDE = new Set(["companion", "mount", "vehicle"]);
@@ -457,6 +510,41 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   }
   // Resolve os grants condicionais ativos pelo MESMO motor (nível/escolhas/abilities).
   const condResolved = resolveGrants(activeConditionalGrants, resolveCtx);
+
+  // ── Deslocamento (metros) ──────────────────────────────────
+  // base (maior dos grants base, ou o padrão do tamanho) + bônus somados
+  // (Atlético, Mensageiro, Fúria da Savana…) − redução por armadura pesada ou
+  // sobrecarga. Antes disto, a ficha exibia 9m fixo e todo grant de movimento
+  // morria no resolvedor.
+  const movement = { ...resolved.movement };
+  for (const [mode, mv] of Object.entries(condResolved.movement) as [MovementMode, { value: number; bonus: number; ignoreLoadPenalty: boolean }][]) {
+    const prev = movement[mode];
+    movement[mode] = prev
+      ? {
+          value: Math.max(prev.value, mv.value),
+          bonus: prev.bonus + mv.bonus,
+          ignoreLoadPenalty: prev.ignoreLoadPenalty || mv.ignoreLoadPenalty,
+        }
+      : { ...mv };
+  }
+  const walkGrant = movement.walk;
+  const walkBase = walkGrant && walkGrant.value > 0 ? walkGrant.value : BASE_WALK_BY_SIZE[size];
+  const walkBonus = walkGrant?.bonus ?? 0;
+  const ignoresSpeedPenalty = walkGrant?.ignoreLoadPenalty ?? false;
+  const speedPenalty =
+    !ignoresSpeedPenalty && (overloaded || armor?.armorCategory === "pesada")
+      ? HEAVY_LOAD_SPEED_PENALTY
+      : 0;
+  const displacement: Displacement = {
+    walk: Math.max(0, walkBase + walkBonus - speedPenalty),
+    base: walkBase,
+    bonus: walkBonus,
+    penalty: speedPenalty,
+    ignoresPenalty: ignoresSpeedPenalty,
+    others: (["fly", "swim", "climb"] as const)
+      .filter((mode) => movement[mode])
+      .map((mode) => ({ mode: mode as MovementMode, value: movement[mode]!.value + movement[mode]!.bonus })),
+  };
 
   // Trocas de atributo (Grant 'attributeSwap') — hoje só perícia e PV têm um
   // cálculo concreto para interceptar (ataque/dano ainda não têm resolvedor
@@ -526,11 +614,24 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     // Reflexos (resistência) só é penalizado quando não-proficiente.
     if (sk.name === "Reflexos" && !armorProficient) mod -= armorPenalty;
     // Fase 4: bônus numéricos de perícia — flat (untyped, somam) + tipados (max por tipo).
-    // Nota: consumimos apenas `resolved` (não `condResolved`) para bônus de perícia;
-    // skillBonus condicional não é usado por nenhum grant atual (trabalho futuro).
-    mod += (resolved.skillBonusFlat[sk.name] ?? 0) + collapseTyped(resolved.typedBonuses.skill[sk.name] ?? {});
+    // condResolved entra junto: um conditional INTRÍNSECO já avaliado como
+    // verdadeiro (ex.: "empunhando escudo") vale como bônus fixo, igual aos
+    // demais efeitos condicionais que o pipeline funde acima. Os situacionais
+    // nunca chegam aqui (viram linha de bônus situacional na ficha).
+    mod +=
+      (resolved.skillBonusFlat[sk.name] ?? 0) +
+      (condResolved.skillBonusFlat[sk.name] ?? 0) +
+      // Coringa "*": bônus que vale em qualquer teste de perícia.
+      (resolved.skillBonusFlat[ALL_SKILLS] ?? 0) +
+      (condResolved.skillBonusFlat[ALL_SKILLS] ?? 0) +
+      collapseTyped(
+        mergeTypedBuckets(
+          resolved.typedBonuses.skill[sk.name],
+          condResolved.typedBonuses.skill[sk.name]
+        )
+      );
     // Escalas por atributo em perícia (ex.: Presença Paralisante "+Car na Iniciativa").
-    for (const s of resolved.skillAttrScalings) {
+    for (const s of [...resolved.skillAttrScalings, ...condResolved.skillAttrScalings]) {
       if (s.skill === sk.name) mod += attrScaleValue(s);
     }
     skillModifiers[sk.name] = mod;
@@ -592,6 +693,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     overloadPenalty,
     size,
     sizeModifier: sizeData.defenseAtk,
+    displacement,
     cd,
     castingKeyAttr,
     castingCd,

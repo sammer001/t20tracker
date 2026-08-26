@@ -127,7 +127,14 @@ export const COMBAT_POWERS: Power[] = [
       "Quando usa a ação agredir, você pode sofrer –2 em todos os testes de ataque para receber +5 na Defesa, até seu próximo turno.",
     category: "combat",
     prerequisites: [{ type: "attribute", attr: "int", min: 1 }],
-    grants: [{ type: "ability", abilityId: "combate-defensivo" }],
+    // Escolha do jogador no turno: entra como habilidade ATIVA (só vale com o
+    // toggle ligado), com as duas pontas do trade — senão o +5 de Defesa valeria
+    // o tempo todo, que é pior que não ter o poder.
+    activation: "active",
+    grants: [
+      { type: "defense", value: 5 },
+      { type: "attackBonus", source: { flat: -2 } },
+    ],
   },
   {
     id: "derrubar-aprimorado",
