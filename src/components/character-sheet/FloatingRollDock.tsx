@@ -530,7 +530,11 @@ function WeaponRollPicker({
     // Dados extras de habilidade ligada (Golpe Divino "+1d8"): rolados, nao
     // somados — por isso viram parcela propria, com o resultado do dado. Não
     // multiplicam no crítico — só o dado BASE da arma multiplica em T20.
-    const extraDice = damageDiceFor(item, derived?.resolved.damageDiceBonuses ?? []);
+    const extraDice = damageDiceFor(
+      item,
+      derived?.resolved.damageDiceBonuses ?? [],
+      derived?.resolved.damageDiceUpgrades ?? []
+    );
     const extraParts = extraDice.map((d) => {
       const r = rollFormula(d);
       return { label: d, value: r.total };
@@ -578,7 +582,11 @@ function WeaponRollPicker({
             .join("/");
           // Dados extras de habilidade ligada entram no rotulo do botao: sem
           // isso o ataque subia com o toggle e o dano parecia nao ter mudado.
-          const extraDados = damageDiceFor(item, derived?.resolved.damageDiceBonuses ?? []);
+          const extraDados = damageDiceFor(
+            item,
+            derived?.resolved.damageDiceBonuses ?? [],
+            derived?.resolved.damageDiceUpgrades ?? []
+          );
           const skill = skillOf(item);
           const atkMods = attackModifiers(
             item,

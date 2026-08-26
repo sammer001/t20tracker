@@ -11,6 +11,7 @@
 
 import type { Power } from "../../../types/powers";
 import { WEAPON_FAMILIES } from "../../constants/weaponFamilies";
+import { DEITY_WEAPON } from "../../../types/grants";
 
 const ALL_CLASSES = [
   "arcanista", "barbaro", "bardo", "bucaneiro", "cacador", "cavaleiro",
@@ -833,7 +834,18 @@ const CLERIGO_POWERS: Power[] = [
   {
     id: "clerigo-abencoar-arma", name: "Abençoar Arma", category: "class",
     description: "Proficiente na arma preferida da divindade; ação de movimento + 3 PM para torná-la mágica até o fim da cena, dano +1 passo, usa Sabedoria em ataque/dano.",
-    prerequisites: [], grants: [], sourceClasses: ["clerigo"],
+    prerequisites: [{ type: "devotion" }],
+    // A bênção custa 3 PM e uma ação, então é ATIVA: os números só valem com o
+    // toggle ligado. A proficiência com a arma, essa, é permanente — mas
+    // `proficiency` é por id de proficiência, não por arma nomeada, então
+    // continua sem grant (ponytail). "É mágica" também fica de fora.
+    activation: "active",
+    grants: [
+      { type: "damageStep", value: 1, weaponNames: [DEITY_WEAPON] },
+      { type: "attackBonus", source: { attr: "wis" }, weaponNames: [DEITY_WEAPON] },
+      { type: "damageBonus", source: { attr: "wis" }, weaponNames: [DEITY_WEAPON] },
+    ],
+    sourceClasses: ["clerigo"],
   },
   {
     id: "clerigo-autoridade-eclesiastica", name: "Autoridade Eclesiástica", category: "class",
@@ -1694,8 +1706,15 @@ const PALADINO_POWERS: Power[] = [
   {
     id: "paladino-arma-sagrada", name: "Arma Sagrada", category: "class",
     description: "Ao usar Golpe Divino com a arma preferida da divindade, o dado de dano de Golpe Divino aumenta para d12.",
-    // ponytail: pré-requisito real exclui Lena e Marah — Prerequisite.devotion só suporta lista positiva, não exclusão; checagem de exceção não modelada.
-    prerequisites: [{ type: "devotion" }], grants: [], sourceClasses: ["paladino"],
+    // ponytail: o pré-requisito real exclui Lena e Marah — Prerequisite.devotion
+    // só suporta lista positiva. Na prática o EFEITO já é inofensivo para elas:
+    // nenhuma tem arma preferida, então DEITY_WEAPON resolve para lista vazia e
+    // o upgrade nunca casa com arma nenhuma.
+    prerequisites: [{ type: "devotion" }],
+    grants: [
+      { type: "damageDiceUpgrade", abilityId: "golpe-divino", die: "d12", weaponNames: [DEITY_WEAPON] },
+    ],
+    sourceClasses: ["paladino"],
   },
   {
     id: "paladino-aura-antimagia", name: "Aura Antimagia", category: "class",

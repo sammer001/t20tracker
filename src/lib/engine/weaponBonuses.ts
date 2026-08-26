@@ -156,13 +156,38 @@ export function damageStepsFor(
   return steps.filter((s) => scopeMatches(item, s)).reduce((t, s) => t + s.value, 0);
 }
 
+// Troca o dado de uma notação mantendo a quantidade: ("3d8", "d12") → "3d12".
+// Notação que não case com NdM volta intacta.
+function withDie(dice: string, die: string): string {
+  const m = dice.match(/^(\d*)d\d+(.*)$/i);
+  if (!m) return dice;
+  return `${m[1]}${die.startsWith("d") ? die : `d${die}`}${m[2]}`;
+}
+
+// "O dado de dano de Golpe Divino aumenta para d12" (Arma Sagrada): a troca
+// vale para os dados daquela habilidade e só quando a arma casa com o escopo
+// do upgrade — tipicamente a arma preferida da divindade.
+export interface DamageDiceUpgrade extends WeaponScope {
+  abilityId: string;
+  die: string;
+}
+
 // Dados EXTRAS de dano que valem para esta arma (Golpe Divino: "+1d8"). Vêm
-// separados dos modificadores porque são rolados, não somados.
+// separados dos modificadores porque são rolados, não somados. `upgrades`
+// troca o dado dos que vieram da habilidade alvo (d8 → d12), sem tocar nos
+// dados de outras fontes — a Vindicação do mesmo paladino continua d8.
 export function damageDiceFor(
   item: CreationItemDef,
-  bonuses: ({ dice: string } & WeaponScope)[] = []
+  bonuses: ({ dice: string; source?: string } & WeaponScope)[] = [],
+  upgrades: DamageDiceUpgrade[] = []
 ): string[] {
-  return bonuses.filter((b) => scopeMatches(item, b)).map((b) => b.dice);
+  const aplicaveis = upgrades.filter((u) => scopeMatches(item, u));
+  return bonuses
+    .filter((b) => scopeMatches(item, b))
+    .map((b) => {
+      const up = b.source ? aplicaveis.find((u) => u.abilityId === b.source) : undefined;
+      return up ? withDie(b.dice, up.die) : b.dice;
+    });
 }
 
 // ─── Armas que não são item de catálogo ───────────────────────

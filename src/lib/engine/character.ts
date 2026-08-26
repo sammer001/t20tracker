@@ -50,9 +50,11 @@ import { ABILITY_DEFS } from "../data/abilities";
 import { getClassDef } from "../data/classes";
 import {
   devotionGrants,
+  deityWeapons,
   hasHolySymbol as inventoryHasHolySymbol,
   DIVINE_KEY_ATTR,
 } from "./devotion";
+import { DIVINDADE_BY_ID } from "../data/divindades";
 import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
 
 // ============================================================
@@ -263,6 +265,11 @@ export interface DeriveInput {
   classSpellTradition?: SpellTradition;
   // Catálogo de poderes injetado externamente (Tarefa 3): expandido em abilityDefs.
   powerCatalog?: Power[];
+  // Arma(s) preferida(s) da divindade, já resolvidas para nomes do catálogo
+  // (ver engine/devotion.ts::deityWeapons). Alimentam o coringa DEITY_WEAPON
+  // dos poderes "…com a arma preferida da sua divindade". Ausente = sem
+  // devoção → esses poderes não casam com arma nenhuma.
+  deityWeapons?: string[] | "todas";
   // Habilidades ATIVAS ligadas agora (Golpe Divino, etc.). Estado efêmero de
   // jogo, não de ficha: enquanto ligado, os grants da habilidade entram na
   // derivação e aparecem nas rolagens. Ausente = nenhuma ligada.
@@ -405,6 +412,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     spells: SPELLS,
     skills: SKILL_BY_NAME,
     categoryCounts,
+    deityWeapons: input.deityWeapons,
   };
   const resolved = resolveGrants(input.grants, resolveCtx);
 
@@ -814,6 +822,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
         ? CLASS_SPELL_TRADITIONS[classSlug(primaryClass.name)]?.[0]
         : undefined,
       powerCatalog: ALL_POWERS,
+      deityWeapons: deityWeapons(devotion?.godId, DIVINDADE_BY_ID, CREATION_ITEMS),
       activeToggles,
     });
   }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, allTrained]);
