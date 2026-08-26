@@ -339,6 +339,21 @@ function countPowerCategories(
   return counts;
 }
 
+// Uma escolha é identificada pelo choiceId — é essa a chave de
+// `resolvedChoices`. Se a mesma escolha chega duas vezes na fila (o mesmo
+// grant vindo de duas fontes, ou um conditional ativo que repete um grant
+// fixo), são o MESMO pedido ao jogador: resolver uma resolve as duas. Manter
+// as cópias só inflava o contador do FAB e a fila de bolinhas do drawer.
+// Preserva a primeira ocorrência (ordem de resolução das fontes).
+function dedupePendingChoices(choices: PendingChoice[]): PendingChoice[] {
+  const seen = new Set<string>();
+  return choices.filter((c) => {
+    if (seen.has(c.choiceId)) return false;
+    seen.add(c.choiceId);
+    return true;
+  });
+}
+
 // ─── O pipeline (puro) ────────────────────────────────────────
 export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // (1→2) base em modificadores T20, depois soma dos grants 'attribute'.
@@ -587,7 +602,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     resistances: effectiveResistances,
     situationalBonuses,
     resolved,
-    pendingChoices: resolved.pendingChoices,
+    pendingChoices: dedupePendingChoices(resolved.pendingChoices),
     tormentaCharismaPenalty,
     categoryCounts,
   };
