@@ -111,6 +111,17 @@ export interface CreationItem extends CreationItemDef {
   // true = item DERIVADO de um grant (origem, Grimório do Mago…). A UI o trata
   // como concedido (não removível); some sozinho quando a escolha é revertida.
   granted?: boolean;
+  // ─── Reskin (customização por instância) ──────────────────
+  // Nome/descrição próprios desta instância na mochila de UM personagem.
+  // Moram aqui, na INSTÂNCIA, e nunca em CreationItemDef: o catálogo
+  // (CREATION_ITEMS) é compartilhado por todos os personagens e não pode ser
+  // tocado. `name` continua sendo a chave de resolução contra o catálogo — por
+  // isso o reskin SOBREPÕE (na exibição) em vez de substituir, e apagar o
+  // campo devolve o item ao original sem precisar guardar o valor antigo.
+  // Nada de mecânica entra aqui: dano, defesa, traits e grants seguem do
+  // catálogo. Ver itemDisplayName/itemDisplayDescription.
+  customName?: string;
+  customDescription?: string;
 }
 
 // Indexado pelo nome exato usado em Class.initialEquipment
@@ -1690,6 +1701,29 @@ export function toCreationItem(name: string, instanceId: string): CreationItem {
     instanceId,
     granted: true,
   };
+}
+
+// ─── Reskin: nome/descrição de exibição ───────────────────
+// Fallback do reskin, num lugar só: custom se houver, senão o catálogo.
+// TODA a UI que mostra item para o jogador passa por aqui — o nome cru
+// (`item.name`) fica reservado pra quem usa nome como CHAVE (lookup no
+// catálogo em resolveRef, id de rolagem em rollId, comparação de
+// proficiência). Vazio/só espaço cai pro original: evita que um campo
+// salvo em branco apague o nome do item na ficha.
+type Reskinnable = { name: string; description?: string; customName?: string; customDescription?: string };
+
+export function itemDisplayName(item: Reskinnable): string {
+  return item.customName?.trim() || item.name;
+}
+
+export function itemDisplayDescription(item: Reskinnable): string {
+  return item.customDescription?.trim() || item.description || "";
+}
+
+// true = a instância tem algum campo customizado em vigor (a UI marca esses
+// itens com um selo discreto, e o "Restaurar original" só faz sentido neles).
+export function isReskinned(item: Reskinnable): boolean {
+  return Boolean(item.customName?.trim() || item.customDescription?.trim());
 }
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {

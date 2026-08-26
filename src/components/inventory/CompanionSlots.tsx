@@ -2,7 +2,7 @@
 
 import { Caravan, Dog, PawPrint, type LucideIcon } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
-import { EQUIP_SLOT_LABEL } from "../../lib/constants/items";
+import { EQUIP_SLOT_LABEL, itemDisplayName } from "../../lib/constants/items";
 import type { EquipSlot } from "../../lib/constants/items";
 
 // ─── Slots especiais (não fazem parte do paper-doll corporal) ─────────────────
@@ -46,7 +46,7 @@ export function CompanionSlots() {
               {item ? (
                 <div>
                   <p className="font-serif text-sm font-semibold text-ink leading-tight">
-                    {item.name}
+                    {itemDisplayName(item)}
                   </p>
                   {item.cargoCapacity != null ? (
                     <CargoPanel
@@ -103,7 +103,7 @@ function CargoPanel({
               key={`${i.name}-${idx}`}
               className="text-[11px] font-sans text-ink"
             >
-              {i.name}
+              {itemDisplayName(i)}
               {i.spaces != null && i.spaces !== 1 ? (
                 <span className="text-inkSoft ml-1">({i.spaces} esp.)</span>
               ) : null}

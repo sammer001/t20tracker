@@ -11,7 +11,7 @@ import {
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { useCharacterStore } from "../../store/character-store";
-import { CREATION_ITEMS, CATEGORY_LABEL } from "../../lib/constants/items";
+import { CREATION_ITEMS, CATEGORY_LABEL, itemDisplayName } from "../../lib/constants/items";
 import type { CreationItem } from "../../lib/constants/items";
 import { DamageBadge } from "../ui/DamageBadge";
 
@@ -241,7 +241,7 @@ function DraggableItemCard({
               inInventory ? "text-ok" : "text-ink"
             }`}
           >
-            {item.name}
+            {itemDisplayName(item)}
           </p>
           {/* <div>, não <p>: DamageBadge tem raiz <div> e <div> dentro de <p>
               é HTML inválido (quebra a hidratação do React). */}
@@ -268,7 +268,7 @@ function DraggableItemCard({
 function ItemGhost({ item }: { item: CreationItem }) {
   return (
     <div className="bg-surface border border-brand rounded-lg px-3 py-2.5 shadow-2xl shadow-black/60 rotate-2 w-56">
-      <p className="text-sm text-brand font-semibold">{item.name}</p>
+      <p className="text-sm text-brand font-semibold">{itemDisplayName(item)}</p>
       <p className="text-[10px] font-sans text-inkSoft">{CATEGORY_LABEL[item.category]}</p>
     </div>
   );
