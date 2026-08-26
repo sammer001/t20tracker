@@ -47,6 +47,50 @@ describe("buildPickerOptions", () => {
     expect(ids).toContain("Espada Longa");
   });
 
+  // Regressão (poderes repetidos): um pendingChoice vindo do motor já traz a
+  // query resolvida dentro de `options` (engine/grants.ts faz o mesmo merge),
+  // e o picker resolvia a query DE NOVO e concatenava — todo poder de pool
+  // dinâmica virava dois cards idênticos.
+  it("options que já contêm o resultado da query não duplicam cards", () => {
+    const vms = buildPickerOptions(
+      choice({
+        options: [{ type: "ability", abilityId: "pa" }],
+        query: { entity: "power" },
+      }),
+      catalogs,
+      []
+    );
+    expect(vms.filter((v) => v.id === "pa")).toHaveLength(1);
+  });
+
+  it("nenhum id se repete e a ordem da fonte é preservada", () => {
+    const vms = buildPickerOptions(
+      choice({
+        pick: 2,
+        options: [
+          { type: "skill", skill: "Furtividade" },
+          { type: "item", itemId: "Maça" },
+          { type: "item", itemId: "Maça" },
+        ],
+        query: { entity: "item", weaponCategory: "marcial" },
+      }),
+      catalogs,
+      []
+    );
+    const ids = vms.map((v) => v.id);
+    expect(ids).toEqual(["Furtividade", "Maça", "Espada Longa"]);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("perícia em colisão não vira um segundo card quando já está nas options", () => {
+    const vms = buildPickerOptions(
+      choice({ options: [{ type: "skill", skill: "Furtividade" }], collidingSkills: ["Furtividade"] }),
+      catalogs,
+      []
+    );
+    expect(vms.filter((v) => v.id === "Furtividade")).toHaveLength(1);
+  });
+
   it("ao atingir o pick, não-selecionados ficam lockedLimit com motivo", () => {
     const vms = buildPickerOptions(
       choice({ pick: 1, options: [{ type: "skill", skill: "Furtividade" }, { type: "skill", skill: "Sobrevivência" }] }),
@@ -137,7 +181,7 @@ describe("buildPickerOptions", () => {
     expect(vm.description).toBeUndefined();
   });
 
-  describe("group — filtro por categoria (classe/geral/tormenta/perícia/item)", () => {
+  describe("group — filtro por categoria (badge 1:1 com a categoria do poder)", () => {
     const cat: QueryCatalogs = {
       items: { "Espada Longa": { name: "Espada Longa", category: "weapon", equipSlot: "mainHand", weight: 1.5, price: "70 TO" } as never },
       skills: { Furtividade: { name: "Furtividade", attr: "dex", untrained: true, description: "" } },
@@ -156,12 +200,36 @@ describe("buildPickerOptions", () => {
       expect(vm.group).toBe("classe");
     });
 
-    it("combate/destino/magia/concedido → group 'geral' (mesmo pool de troca)", () => {
+    // Regressão: combate/destino/magia/concedido eram achatados num único
+    // group "geral", então clicar na badge trazia 4 categorias misturadas —
+    // no nível 1, os poderes de origem ("concedido") apareciam junto com os
+    // gerais. Cada categoria tem a sua badge.
+    it("cada categoria de poder tem a sua própria badge", () => {
       const vms = buildPickerOptions(
         choice({ options: ["p-combate", "p-destino", "p-magia", "p-concedido"].map((abilityId) => ({ type: "ability" as const, abilityId })) }),
         cat, []
       );
-      expect(vms.every((v) => v.group === "geral")).toBe(true);
+      expect(vms.map((v) => v.group)).toEqual(["combate", "destino", "magia", "concedido"]);
+    });
+
+    it("a etiqueta do card é o label da badge (card e filtro batem)", () => {
+      const vms = buildPickerOptions(
+        choice({ options: ["p-combate", "p-tormenta", "p-classe"].map((abilityId) => ({ type: "ability" as const, abilityId })) }),
+        cat, []
+      );
+      expect(vms.map((v) => v.typeTag?.label)).toEqual(["Combate", "Tormenta", "Classe"]);
+    });
+
+    it("escolha aninhada herda a badge da categoria da sua query", () => {
+      const [vm] = buildPickerOptions(
+        choice({
+          options: [
+            { type: "choice", choiceId: "origem:poder-tormenta", pick: 1, options: [], query: { entity: "power", category: ["tormenta"] }, label: "Um poder da Tormenta a sua escolha" },
+          ],
+        }),
+        cat, []
+      );
+      expect(vm.group).toBe("tormenta");
     });
 
     it("poder da tormenta → group 'tormenta'", () => {
