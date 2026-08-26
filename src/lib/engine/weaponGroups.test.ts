@@ -102,8 +102,16 @@ describe("grupos escritos no item", () => {
     expect(armasNo("azagaias-lancas-tridentes").sort()).toEqual(["Azagaia", "Lança", "Tridente"]);
   });
 
-  it("firearms tem as duas armas de fogo", () => {
-    expect(armasNo("firearms").sort()).toEqual(["Mosquete", "Pistola"]);
+  // Lista fechada: toda arma da seção "Armas de Fogo" do catálogo entra aqui,
+  // porque é o alvo de qualquer poder que prometa bônus "com armas de fogo".
+  it("firearms tem todas as armas de fogo do catálogo", () => {
+    expect(armasNo("firearms").sort()).toEqual([
+      "Canhão Portátil",
+      "Garrucha",
+      "Mosquete",
+      "Pistola",
+      "Sifão Cáustico",
+    ]);
   });
 
   it("katana só a katana", () => {

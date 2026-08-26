@@ -25,6 +25,7 @@ export function EditTrainedSkillsButton() {
   const bonusSpellsLimit = useCharacterStore((s) => s.bonusSpellsLimit);
   const mainHandGrip = useCharacterStore((s) => s.mainHandGrip);
   const creationInventory = useCharacterStore((s) => s.creationInventory);
+  const tibares = useCharacterStore((s) => s.tibares);
   const equippedItems = useCharacterStore((s) => s.equippedItems);
   const devotion = useCharacterStore((s) => s.devotion);
 
@@ -49,7 +50,7 @@ export function EditTrainedSkillsButton() {
     setError(null);
     const creationState = serializeCreationState({
       origin, classAbilitiesChoices, knownSpells, bonusSpellsLimit, mainHandGrip,
-      creationInventory, equippedItems, devotion, classTrainedSkills, intTrainedSkills,
+      creationInventory, tibares, equippedItems, devotion, classTrainedSkills, intTrainedSkills,
     });
     try {
       const res = await fetch(`/api/characters/${character.id}`, {

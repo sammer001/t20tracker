@@ -16,6 +16,7 @@ describe("serializeCreationState", () => {
       mainHandGrip: "2H",
       creationInventory: [adaga("Adaga-0"), adaga("Adaga-1", true)],
       equippedItems: { mainHand: adaga("Adaga-0") },
+      tibares: 17,
       devotion: { godId: "khalmyr", chosenPowers: ["p1"], energyChoice: "positiva" },
       classTrainedSkills: [],
       intTrainedSkills: [],
@@ -34,7 +35,7 @@ describe("serializeCreationState", () => {
   it("devotion null vira null", () => {
     const blob = serializeCreationState({
       origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
-      mainHandGrip: "1H", creationInventory: [], equippedItems: {}, devotion: null,
+      mainHandGrip: "1H", creationInventory: [], equippedItems: {}, tibares: 0, devotion: null,
       classTrainedSkills: [], intTrainedSkills: [],
     });
     expect(blob.devotion).toBeNull();
@@ -54,6 +55,7 @@ describe("parseCreationStateBlob", () => {
       mainHandGrip: "1H",
       creationInventory: [],
       equippedItems: {},
+      tibares: 0,
       devotion: null,
       classTrainedSkills: [],
       intTrainedSkills: [],

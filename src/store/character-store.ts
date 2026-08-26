@@ -24,7 +24,8 @@ import { GRANTED_POWER_BY_ID } from "../lib/data/grantedPowers";
 import { makeDevotionContext, resolveGrantedPowerCount, hasHolySymbol } from "../lib/engine/devotion";
 import { maxPM } from "../lib/engine/grants";
 import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
-import { resolveCreationState, type CreationStateBlob } from "../lib/character/creationState";
+import { resolveCreationState, type CreationStateBlob, type CreationStateSource } from "../lib/character/creationState";
+import { normalizeTibares, rollStartingTibares, type TibaresRoll } from "../lib/character/tibares";
 
 interface CharacterState {
   character: Character | null;
@@ -98,6 +99,15 @@ interface CharacterState {
   // (idempotente) a partir dos nomes escolhidos nos dropdowns do passo.
   setStartingKit: (itemNames: string[]) => void;
   clearCreationInventory: () => void;
+
+  // Carteira: dinheiro do personagem em tibares (T$). Rolado no passo de
+  // equipamento (4d6) e ajustado na mochila depois — inteiro, nunca negativo.
+  tibares: number;
+  setTibares: (value: number) => void;
+  adjustTibares: (delta: number) => void;
+  // Rola T$ 4d6 (dinheiro inicial de 1º nível), grava e devolve os dados
+  // rolados para a UI mostrar a rolagem.
+  rollTibares: () => TibaresRoll;
 
   // Equipamentos da ficha (paper doll)
   mainHandGrip: WeaponGrip;
@@ -191,6 +201,7 @@ export const useCharacterStore = create<CharacterState>()(
     classTrainedSkills: [],
     intTrainedSkills: [],
     creationInventory: [],
+    tibares: 0,
     activeToggles: [],
     equippedItems: {},
     vehicleStorage: {},
@@ -247,6 +258,7 @@ export const useCharacterStore = create<CharacterState>()(
         state.classTrainedSkills = [];
         state.intTrainedSkills = [];
         state.creationInventory = [];
+        state.tibares = 0;
         state.equippedItems = {};
         state.vehicleStorage = {};
         state.origin = null;
@@ -271,6 +283,7 @@ export const useCharacterStore = create<CharacterState>()(
         state.classTrainedSkills = resolved.classTrainedSkills;
         state.intTrainedSkills = resolved.intTrainedSkills;
         state.creationInventory = resolved.creationInventory;
+        state.tibares = resolved.tibares;
         state.equippedItems = resolved.equippedItems;
         state.vehicleStorage = {};
         state.origin = resolved.origin;
@@ -391,6 +404,7 @@ export const useCharacterStore = create<CharacterState>()(
         state.classTrainedSkills = [];
         state.intTrainedSkills = [];
         state.creationInventory = [];
+        state.tibares = 0;
         state.equippedItems = {};
         state.vehicleStorage = {};
         state.origin = null;
@@ -522,6 +536,29 @@ export const useCharacterStore = create<CharacterState>()(
       set((state) => {
         state.creationInventory = [];
       }),
+
+    setTibares: (value) =>
+      set((state) => {
+        state.tibares = normalizeTibares(value);
+        state.isDirty = true;
+      }),
+
+    // Botões +/− da mochila. O piso em 0 vive em normalizeTibares: gastar mais
+    // do que se tem zera a bolsa em vez de deixar saldo negativo.
+    adjustTibares: (delta) =>
+      set((state) => {
+        state.tibares = normalizeTibares(state.tibares + delta);
+        state.isDirty = true;
+      }),
+
+    rollTibares: () => {
+      const roll = rollStartingTibares();
+      set((state) => {
+        state.tibares = roll.total;
+        state.isDirty = true;
+      });
+      return roll;
+    },
 
     setMainHandGrip: (grip) =>
       set((state) => {
@@ -942,6 +979,27 @@ function applyArcanePathEffects(state: CharacterState, data: ArcanePathChoiceDat
 //   fixas da classe  +  escolhas de classe (Bloco 1)  +  bônus de INT (Bloco 2)
 // Fonte única da verdade para travas anti-duplicação (ex.: Origens).
 // Versão pura (recebe o state) — útil fora de componentes React.
+// Fatia da store que vira Character.creationState no banco. Existe para os
+// pontos de gravação (POST de criação, PATCH da ficha viva) montarem o MESMO
+// blob sem repetir a lista de campos — esquecer um aqui é perder dado salvo.
+// Uso NÃO reativo (devolve objeto novo a cada chamada): chame de dentro de um
+// handler/efeito com useCharacterStore.getState(), nunca como seletor.
+export function selectCreationSource(state: CharacterState): CreationStateSource {
+  return {
+    origin: state.origin,
+    classAbilitiesChoices: state.classAbilitiesChoices,
+    knownSpells: state.knownSpells,
+    bonusSpellsLimit: state.bonusSpellsLimit,
+    mainHandGrip: state.mainHandGrip,
+    creationInventory: state.creationInventory,
+    equippedItems: state.equippedItems,
+    tibares: state.tibares,
+    devotion: state.devotion,
+    classTrainedSkills: state.classTrainedSkills,
+    intTrainedSkills: state.intTrainedSkills,
+  };
+}
+
 export function selectAllTrainedSkills(state: CharacterState): string[] {
   const fixed = state.character?.classes[0]?.class.fixedSkills ?? [];
   return [...fixed, ...state.classTrainedSkills, ...state.intTrainedSkills];

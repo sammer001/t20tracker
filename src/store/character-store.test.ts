@@ -471,3 +471,37 @@ describe("injeção de itens concedidos", () => {
     expect(S().creationInventory.some((i) => i.name === "Arco Curto")).toBe(false);
   });
 });
+
+// ─── Carteira de tibares ────────────────────────────────────────
+describe("tibares (carteira)", () => {
+  it("rollTibares grava o resultado da rolagem e devolve os dados", () => {
+    const roll = S().rollTibares();
+    expect(roll.rolls).toHaveLength(4);
+    expect(S().tibares).toBe(roll.total);
+    expect(S().isDirty).toBe(true);
+  });
+
+  it("adjustTibares soma e subtrai, com piso em zero", () => {
+    S().setTibares(30);
+    S().adjustTibares(10);
+    expect(S().tibares).toBe(40);
+    S().adjustTibares(-1);
+    expect(S().tibares).toBe(39);
+    // Gastar mais do que se tem zera a bolsa em vez de virar saldo negativo.
+    S().adjustTibares(-1000);
+    expect(S().tibares).toBe(0);
+  });
+
+  it("setTibares normaliza (inteiro, não negativo)", () => {
+    S().setTibares(12.9);
+    expect(S().tibares).toBe(12);
+    S().setTibares(-5);
+    expect(S().tibares).toBe(0);
+  });
+
+  it("clearCharacter zera a bolsa junto do resto da criação", () => {
+    S().setTibares(500);
+    S().clearCharacter();
+    expect(S().tibares).toBe(0);
+  });
+});

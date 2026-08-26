@@ -97,6 +97,20 @@ export const ITEM_TRAITS: ItemTrait[] = [
     effectType: "offense",
   },
   {
+    id: "ocultavel",
+    name: "Ocultável",
+    description:
+      "O tamanho e/ou formato da arma tornam mais fácil escondê-la: +5 em testes de Ladinagem para ocultá-la.",
+    effectType: "handling",
+  },
+  {
+    id: "surpreendente",
+    name: "Surpreendente",
+    description:
+      "Uma vez por cena, se você sacar a arma como ação livre e usá-la para atacar no mesmo turno, o oponente fica desprevenido contra esse ataque.",
+    effectType: "offense",
+  },
+  {
     id: "dupla",
     name: "Dupla",
     description:
