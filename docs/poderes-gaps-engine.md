@@ -166,3 +166,65 @@ são só flag por serem ativos, não por faltar modelagem numérica.
   falta um catálogo de magias divinas (#12); `Power` precisa dos mesmos
   campos de ativação (`pmCost`/`type`) que `AbilityDef` já tem para os
   poderes ativos funcionarem de verdade (#13).
+
+
+---
+
+## Sessão "poderes aplicados de verdade nas fichas"
+
+Motivada por um relato concreto: **Atlético não dava nem os +3m de
+deslocamento nem o +2 em Atletismo**. A investigação achou quatro furos
+independentes entre "o poder tem Grant" e "o número aparece na ficha".
+
+### 1. Deslocamento não existia na ficha — RESOLVIDO
+Dois bugs empilhados. (a) `movement` era resolvido pela regra "vale o maior":
+os +3m do Atlético eram comparados com os 9m da raça e sumiam. O grant ganhou
+`kind: "base" | "bonus"` (default `base`, então nenhum dado antigo mudou de
+sentido) e o resolvedor passou a guardar `{ value (maior base), bonus (soma) }`.
+(b) Nada lia `ResolvedGrants.movement`: a ficha mostrava `stats.speed`, fixo em
+9m no `character-calculator`. `DerivedCharacter` ganhou `displacement`
+(base + bônus − redução por armadura pesada/sobrecarga, com `ignoreLoadPenalty`
+do Anão respeitado) e o card "Velocidade" virou "Deslocamento", com a conta
+detalhada embaixo e os modos alternativos (voo/natação/escalada) ao lado.
+Base por tamanho (9m Médio/Grande, 6m Pequeno/Minúsculo) quando nenhuma fonte
+declara. Coberto por `engine/movement.test.ts`.
+
+### 2. Escolha feita na ficha salva não era persistida — RESOLVIDO
+O poder escolhido no level-up (`PendingChoicesDrawer`) só ia para a store: no
+recarregamento, `hydrateFromDb` sobrescrevia `resolvedChoices` com a cópia do
+banco e o poder — com todos os grants — sumia, voltando a aparecer como escolha
+pendente. A store ganhou `isPersisted` e o drawer grava a escolha pelo PATCH que
+já existia (`lib/character/persistChoices.ts`).
+
+### 3. Poder ATIVO não tinha como ser ligado — RESOLVIDO (o item #13 do P3, em parte)
+`Power.activation` já existia e o motor já represava os grants, mas a UI de
+toggles (`FloatingRollDock`) só enumerava `ABILITY_DEFS`. Os seis poderes
+ativos do catálogo (Mira Apurada, En Garde, Touché, Investida Destruidora,
+Chave, Vindicação) eram inertes na prática. A busca virou
+`lib/ui/activeAbilities.ts`, que consulta os dois catálogos. Falta ainda dar
+`pmCost`/duração a `Power` — por isso os poderes "gasta 1 PM por uma rodada"
+continuam na allowlist do check.
+
+### 4. Poderes com `grants: []` que prometiam número — RESOLVIDO (subset)
+Vários poderes de origem e de classe não emitiam nada: escolher Punguista,
+Detetive, Esse Cheiro, Mochileiro, Guarda Experiente… não mexia em nenhum
+número. Fechados com o vocabulário existente mais três acréscimos pequenos:
+`carryCapacity` (limite de carga em espaços), a manobra `agarrar` e o coringa
+`ALL_SKILLS` (`"*"`) em `skillBonus`, para "+2 em testes de perícia" sem dizer
+qual. Bônus dependentes de contexto viraram `conditional` com chaves
+situacionais novas (`vs-magia`, `vs-encantamento`, `vs-armadilhas`,
+`teste-estendido`, `pilotando-veiculo`, `com-torcida`…), que a ficha já sabia
+mostrar como linha marcável na rolagem.
+
+Dois consertos de pipeline saíram junto: `skillBonus` vindo de um `conditional`
+intrínseco era descartado no cálculo de `skillModifiers`, e um bônus situacional
+composto só de `skillBonus` somava 0 e era filtrado antes de chegar à ficha
+(era o caso do subterrâneo do Anão).
+
+### Guarda contra regressão
+`npm run check:poderes` (`scripts/check-power-grants.ts`) falha quando um poder
+promete um número no texto (perícia, deslocamento, Defesa, redução de dano,
+espaços) sem emitir o Grant correspondente. As lacunas aceitas ficam em
+`scripts/power-grant-gaps.allow.ts`, cada uma com o motivo; entrada podre
+(poder renomeado ou lacuna já fechada) também derruba o check, para a lista
+encolher sozinha.

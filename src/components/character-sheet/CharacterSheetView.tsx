@@ -29,6 +29,7 @@ import { ClassAbilitiesManager } from "./ClassAbilitiesManager";
 import { ProficiencyList } from "./ProficiencyList";
 import { PendingChoicesDrawer } from "./PendingChoicesDrawer";
 import type { Grant, AttrKey } from "../../types/grants";
+import { ALL_SKILLS } from "../../types/grants";
 import type { AttributeKey, Attributes } from "../../types/index";
 
 // ─── Tipos e utilitários locais ───────────────────────────
@@ -71,6 +72,13 @@ function describeGrant(
     case "proficiency": return `proficiência: ${g.proficiencyId}`;
     case "attackBonus": return `${bonusSourceLabel(g.source, mods)} ataque`;
     case "damageBonus": return `${bonusSourceLabel(g.source, mods)} dano`;
+    case "skillBonus":  return g.skill === ALL_SKILLS
+      ? `+${resolveScaled(g.value, level, categoryCounts)} em testes de perícia`
+      : `+${resolveScaled(g.value, level, categoryCounts)} ${g.skill}`;
+    case "maneuverBonus": return `+${g.value} para ${g.maneuver}`;
+    case "critModifier": return g.rangeBonus
+      ? `+${g.rangeBonus} margem de ameaça`
+      : `+${g.multiplierBonus ?? 0} no multiplicador de crítico`;
     default:            return g.type;
   }
 }
@@ -93,6 +101,12 @@ function situationalValue(
       total += resolveScaled(g.value, level, categoryCounts);
     else if (g.type === "attackBonus" || g.type === "damageBonus")
       total += "flat" in g.source ? g.source.flat : mods[g.source.attr];
+    // Sem estes dois, um situacional composto SÓ de bônus de perícia/manobra
+    // (o subterrâneo do Anão, o "vs. armadilhas" do Ladino) somava 0 e era
+    // descartado pelo filtro da ficha — o jogador nunca via a linha.
+    else if (g.type === "skillBonus") total += resolveScaled(g.value, level, categoryCounts);
+    else if (g.type === "maneuverBonus") total += g.value;
+    else if (g.type === "critModifier") total += (g.rangeBonus ?? 0) + (g.multiplierBonus ?? 0);
   }
   return total;
 }
@@ -105,6 +119,20 @@ const SITUATIONAL_LABEL: Record<string, string> = {
   "alvo-indefeso": "vs. alvo indefeso",
   "alvo-vulneravel": "vs. alvo caído/desprevenido/flanqueado/indefeso",
   "proprio-vulneravel": "quando caído/desprevenido/flanqueado",
+  "vs-magia": "vs. magia",
+  "vs-encantamento": "vs. encantamentos",
+  "vs-efeitos-mentais": "vs. efeitos mentais",
+  "vs-armadilhas": "vs. armadilhas",
+  "vs-agarrar-e-movimento": "vs. agarrar e efeitos de movimento",
+  "teste-estendido": "em testes estendidos",
+  "pilotando-veiculo": "pilotando um veículo",
+  "escapando-ou-fugindo": "para escapar ou fugir",
+  "alvo-muito-menor": "vs. alvo duas categorias menor",
+  "alvo-leigo-em-magia": "vs. quem não é treinado em Conhecimento/Misticismo",
+  "alvo-devoto-da-mesma-divindade": "com devotos da sua divindade",
+  "sem-aliados-por-perto": "sem aliados em alcance curto",
+  "com-torcida": "com a torcida a seu favor",
+  "apos-mover-6m": "depois de se mover 6m+",
 };
 const TYPE_LABEL: Record<string, string> = {
   "morto-vivo": "mortos-vivos",
@@ -254,7 +282,7 @@ export function CharacterSheetView({ readOnly = false }: { readOnly?: boolean })
 
                     <div>
                       <SectionTitle>Combate</SectionTitle>
-                      <CombatStats stats={stats} />
+                      <CombatStats stats={stats} derived={derived} />
                     </div>
 
                     <div>
@@ -724,22 +752,57 @@ function AttributeCard({
   );
 }
 
-function CombatStats({ stats }: { stats: ReturnType<typeof useCharacterStats> }) {
+// Formata metros sem casa decimal inútil (9m, 7,5m — vírgula, como o livro).
+function fmtMeters(value: number): string {
+  return `${value.toFixed(1).replace(/\.0$/, "").replace(".", ",")}m`;
+}
+
+const MOVEMENT_LABEL: Record<string, string> = {
+  fly: "voo",
+  swim: "natação",
+  climb: "escalada",
+};
+
+function CombatStats({
+  stats,
+  derived,
+}: {
+  stats: ReturnType<typeof useCharacterStats>;
+  derived: DerivedCharacter | null;
+}) {
   if (!stats) return null;
+  // O deslocamento vem do motor de grants (raça + poderes + origem − armadura
+  // pesada/sobrecarga). `stats.speed` é o legado fixo em 9m — só sobra como
+  // fallback enquanto o derivado não existe.
+  const walk = derived ? derived.displacement.walk : stats.speed;
+  const d = derived?.displacement;
+  const parts: string[] = [];
+  if (d) {
+    if (d.bonus > 0) parts.push(`base ${fmtMeters(d.base)} +${fmtMeters(d.bonus)} de poderes`);
+    if (d.penalty > 0) parts.push(`−${fmtMeters(d.penalty)} por armadura/carga`);
+    for (const other of d.others) {
+      parts.push(`${MOVEMENT_LABEL[other.mode] ?? other.mode} ${fmtMeters(other.value)}`);
+    }
+  }
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {[
-        { label: "Velocidade", value: `${stats.speed}m` },
-        { label: "Ataque", value: (stats.attackBonus >= 0 ? "+" : "") + stats.attackBonus },
-      ].map((stat) => (
-        <div
-          key={stat.label}
-          className="bg-surface border border-line rounded-lg p-2 text-center"
-        >
-          <div className="text-[10px] uppercase text-inkSoft font-sans">{stat.label}</div>
-          <div className="text-lg font-bold text-brand">{stat.value}</div>
-        </div>
-      ))}
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        {[
+          { label: "Deslocamento", value: fmtMeters(walk) },
+          { label: "Ataque", value: (stats.attackBonus >= 0 ? "+" : "") + stats.attackBonus },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="bg-surface border border-line rounded-lg p-2 text-center"
+          >
+            <div className="text-[10px] uppercase text-inkSoft font-sans">{stat.label}</div>
+            <div className="text-lg font-bold text-brand">{stat.value}</div>
+          </div>
+        ))}
+      </div>
+      {parts.length > 0 && (
+        <p className="text-[10px] font-sans text-inkSoft px-1">{parts.join(" · ")}</p>
+      )}
     </div>
   );
 }

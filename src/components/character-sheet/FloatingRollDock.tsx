@@ -35,7 +35,7 @@ import {
 import { stepDamage } from "../../lib/engine/damageSteps";
 import { healModifiers, sumHealModifiers } from "../../lib/engine/healing";
 import { useCharacterStore } from "../../store/character-store";
-import { ABILITY_DEFS } from "../../lib/data/abilities";
+import { activeTogglesFor } from "../../lib/ui/activeAbilities";
 import type { CreationItem } from "../../lib/constants/items";
 
 type DrawerId = "attack" | "spell" | "skills" | null;
@@ -404,12 +404,8 @@ function ActiveAbilityToggles({
   const activeToggles = useCharacterStore((s) => s.activeToggles);
   const toggleAbility = useCharacterStore((s) => s.toggleAbility);
 
-  const candidatas = [...(derived?.resolved.abilities ?? [])]
-    .map((id) => ({ id, def: ABILITY_DEFS[id] }))
-    .filter(
-      ({ def }) =>
-        def?.type === "active" && (def.grants ?? []).some((g) => grantTypes.has(g.type))
-    );
+  // Vale para os dois catálogos: habilidade de raça/classe E poder ativo.
+  const candidatas = activeTogglesFor(derived?.resolved.abilities ?? [], grantTypes);
 
   if (candidatas.length === 0) return null;
 
@@ -679,6 +675,7 @@ const MANEUVERS: { id: Maneuver; label: string }[] = [
   { id: "derrubar", label: "Derrubar" },
   { id: "desarmar", label: "Desarmar" },
   { id: "quebrar", label: "Quebrar" },
+  { id: "agarrar", label: "Agarrar" },
 ];
 
 function ManeuverPicker({

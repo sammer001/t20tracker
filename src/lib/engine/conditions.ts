@@ -70,6 +70,29 @@ const SITUATIONAL = new Set<string>([
   // Estado do PRÓPRIO personagem — "caído, desprevenido ou flanqueado"
   // (Desprezar os Covardes). Transiente em combate → situacional, não intrínseco.
   "proprio-vulneravel",
+  // Fonte do efeito que se está resistindo — "resistência a magia +2"
+  // (Superstição), "+5 contra magia" (Desprezo à Magia), encantamentos
+  // (Convencido) e efeitos mentais (Guarda Experiente).
+  "vs-magia",
+  "vs-encantamento",
+  "vs-efeitos-mentais",
+  "vs-armadilhas",
+  // Manobra sofrida/efeito de movimento (Desejo de Liberdade).
+  "vs-agarrar-e-movimento",
+  // Contexto de uso da perícia — o bônus vale só naquele emprego dela.
+  "teste-estendido",
+  "pilotando-veiculo",
+  "escapando-ou-fugindo",
+  // Alvo bem menor que você (Exterminador de Pragas).
+  "alvo-muito-menor",
+  // Traço do ALVO da conversa (Envolto em Mistério, Autoridade Eclesiástica).
+  "alvo-leigo-em-magia",
+  "alvo-devoto-da-mesma-divindade",
+  // Companhia e público (Lobo Solitário, Torcida).
+  "sem-aliados-por-perto",
+  "com-torcida",
+  // Deslocou-se 6m ou mais neste turno (Escaramuça).
+  "apos-mover-6m",
 ]);
 
 export function isSituationalCondition(when: string): boolean {

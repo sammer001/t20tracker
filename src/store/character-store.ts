@@ -30,6 +30,11 @@ interface CharacterState {
   character: Character | null;
   isDirty: boolean;
   isSaving: boolean;
+  // true = a ficha veio do banco (tem linha em `characters`), então escolhas
+  // feitas DEPOIS da criação (poder de nível, item de origem) precisam ser
+  // persistidas na hora — durante a criação isso é false e quem salva é o
+  // SaveCharacterButton, no fim do wizard.
+  isPersisted: boolean;
 
   // Rascunho de criação (antes de materializar o Character ao confirmar a Classe)
   draftName: string;
@@ -178,6 +183,7 @@ export const useCharacterStore = create<CharacterState>()(
     character: null,
     isDirty: false,
     isSaving: false,
+    isPersisted: false,
     draftName: "",
     draftRaceId: null,
     draftClassId: null,
@@ -216,7 +222,10 @@ export const useCharacterStore = create<CharacterState>()(
     },
 
     materializeCharacter: (race, cls) =>
-      set((s) => { s.character = buildCharacter(s.draftName, race, cls); }),
+      set((s) => {
+        s.character = buildCharacter(s.draftName, race, cls);
+        s.isPersisted = false;
+      }),
 
     resetToDraft: () => {
       const g = get();
@@ -227,7 +236,7 @@ export const useCharacterStore = create<CharacterState>()(
       g.clearSpells();
       g.setOrigin(null);
       g.clearCreationInventory();
-      set((s) => { s.character = null; });
+      set((s) => { s.character = null; s.isPersisted = false; });
     },
 
     setCharacter: (character) =>
@@ -257,6 +266,7 @@ export const useCharacterStore = create<CharacterState>()(
         const resolved = resolveCreationState(creationState);
         state.character = character;
         state.isDirty = false;
+        state.isPersisted = true;
         state.flexibleRacialBonuses = [];
         state.classTrainedSkills = resolved.classTrainedSkills;
         state.intTrainedSkills = resolved.intTrainedSkills;

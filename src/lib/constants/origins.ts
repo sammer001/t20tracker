@@ -1449,7 +1449,7 @@ export const ORIGINS: OriginDef[] = [
       "Velocidade e confiabilidade eram suas marcas. Como mensageiro, você entregava correspondências, encomendas e até pessoas através de longas distâncias, enfrentando estradas perigosas, clima adverso e bandidos. Suas pernas eram rápidas, sua mente alerta e sua determinação inabalável. Entre as entregas, transportou de cartas de amor a ordens militares, documentos diplomáticos e até itens mágicos. Cada missão podia ser vital para alguém. Até que uma delas foi vital demais. O que você transportou? Para quem? E por que isso mudou sua vida?",
     grantedItems: [],
     grants: [
-      { type: "movement", mode: "walk", value: 3 },
+      { type: "movement", mode: "walk", value: 3, kind: "bonus" },
       { type: "skillBonus", skill: "Fortitude", value: 2 },
       { type: "skillBonus", skill: "Reflexos", value: 2 },
       { type: "skillBonus", skill: "Vontade", value: 2 },

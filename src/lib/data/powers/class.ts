@@ -178,7 +178,14 @@ const ARCANISTA_POWERS: Power[] = [
   {
     id: "arcanista-envolto-em-misterio", name: "Envolto em Mistério", category: "class",
     description: "Sua aparência e postura assombrosas permitem manipular e assustar. +5 em Enganação e Intimidação contra pessoas não treinadas em Conhecimento ou Misticismo.",
-    prerequisites: [], grants: [], sourceClasses: ["arcanista"], // ponytail: bônus condicional ao treino do ALVO — sem Grant para isso.
+    prerequisites: [],
+    grants: [
+      { type: "conditional", when: "alvo-leigo-em-magia", grants: [
+        { type: "skillBonus", skill: "Enganação", value: 5 },
+        { type: "skillBonus", skill: "Intimidação", value: 5 },
+      ] },
+    ],
+    sourceClasses: ["arcanista"],
   },
   {
     id: "arcanista-escriba-arcano", name: "Escriba Arcano", category: "class",
@@ -300,7 +307,7 @@ const BARBARO_POWERS: Power[] = [
   {
     id: "barbaro-furia-da-savana", name: "Fúria da Savana", category: "class",
     description: "Deslocamento +3m. O bônus de Fúria também se aplica a armas de arremesso.",
-    prerequisites: [], grants: [{ type: "movement", mode: "walk", value: 3 }], sourceClasses: ["barbaro"],
+    prerequisites: [], grants: [{ type: "movement", mode: "walk", value: 3, kind: "bonus" }], sourceClasses: ["barbaro"],
   },
   {
     id: "barbaro-furia-raivosa", name: "Fúria Raivosa", category: "class",
@@ -337,7 +344,17 @@ const BARBARO_POWERS: Power[] = [
   {
     id: "barbaro-superstição", name: "Superstição", category: "class",
     description: "Você recebe resistência a magia +2.",
-    prerequisites: [], grants: [], sourceClasses: ["barbaro"], // ponytail: "resistência a magia" (bônus em Von/Fort/Ref vs magia) não tem Grant dedicado — só resistance a dano.
+    prerequisites: [],
+    // "Resistência a magia +2" = +2 nos testes de resistência CONTRA magia:
+    // condicional situacional, some na ficha como linha marcável na rolagem.
+    grants: [
+      { type: "conditional", when: "vs-magia", grants: [
+        { type: "skillBonus", skill: "Fortitude", value: 2 },
+        { type: "skillBonus", skill: "Reflexos", value: 2 },
+        { type: "skillBonus", skill: "Vontade", value: 2 },
+      ] },
+    ],
+    sourceClasses: ["barbaro"],
   },
   {
     id: "barbaro-totem-espiritual", name: "Totem Espiritual", category: "class",
@@ -634,7 +651,15 @@ const CACADOR_POWERS: Power[] = [
     id: "cacador-escaramuca", name: "Escaramuça", category: "class",
     description: "Ao se mover 6m+, +2 na Defesa e Reflexos e +1d8 em dano corpo a corpo/curto até o próximo turno; não sem armadura pesada.",
     prerequisites: [{ type: "attribute", attr: "dex", min: 2 }, { type: "level", min: 6 }],
-    grants: [], sourceClasses: ["cacador"],
+    // ponytail: o +1d8 de dano depende do mesmo gatilho e ainda não tem como
+    // ser representado numa linha situacional (ela soma um número ao teste).
+    grants: [
+      { type: "conditional", when: "apos-mover-6m", grants: [
+        { type: "defense", value: 2 },
+        { type: "skillBonus", skill: "Reflexos", value: 2 },
+      ] },
+    ],
+    sourceClasses: ["cacador"],
   },
   {
     id: "cacador-escaramuca-superior", name: "Escaramuça Superior", category: "class",
@@ -715,7 +740,23 @@ const CAVALEIRO_POWERS: Power[] = [
   {
     id: "cavaleiro-etiqueta", name: "Etiqueta", category: "class",
     description: "+2 em Diplomacia ou Nobreza; pode gastar 1 PM para rolar novamente um teste dessas perícias.",
-    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"], // ponytail: +2 é escolhido entre duas perícias — modelagem exigiria choice; deixado como flag.
+    // A escolha entre as duas perícias vira um `choice` de 1 — o picker cobra
+    // do jogador e o +2 escolhido entra na ficha. A rerrolagem por 1 PM segue
+    // como mecânica ativa sem grant.
+    prerequisites: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "cavaleiro-etiqueta:pericia",
+        pick: 1,
+        label: "+2 em Diplomacia ou Nobreza",
+        options: [
+          { type: "skillBonus", skill: "Diplomacia", value: 2 },
+          { type: "skillBonus", skill: "Nobreza", value: 2 },
+        ],
+      },
+    ],
+    sourceClasses: ["cavaleiro"],
   },
   {
     id: "cavaleiro-investida-destruidora", name: "Investida Destruidora", category: "class",
@@ -797,7 +838,16 @@ const CLERIGO_POWERS: Power[] = [
   {
     id: "clerigo-autoridade-eclesiastica", name: "Autoridade Eclesiástica", category: "class",
     description: "+5 em Diplomacia ou Intimidação com devotos da mesma divindade; paga metade do preço em templos dela.",
-    prerequisites: [{ type: "level", min: 5 }, { type: "devotion" }], grants: [], sourceClasses: ["clerigo"],
+    prerequisites: [{ type: "level", min: 5 }, { type: "devotion" }],
+    // O +5 é uma perícia OU a outra conforme a abordagem — as duas entram como
+    // linha situacional; o meio-preço em templos segue sem grant.
+    grants: [
+      { type: "conditional", when: "alvo-devoto-da-mesma-divindade", grants: [
+        { type: "skillBonus", skill: "Diplomacia", value: 5 },
+        { type: "skillBonus", skill: "Intimidação", value: 5 },
+      ] },
+    ],
+    sourceClasses: ["clerigo"],
   },
   {
     id: "clerigo-canalizar-amplo", name: "Canalizar Amplo", category: "class",
@@ -1059,7 +1109,13 @@ const GUERREIRO_POWERS: Power[] = [
   {
     id: "guerreiro-especializacao-em-armadura", name: "Especialização em Armadura", category: "class",
     description: "Redução de dano 5 se estiver usando armadura pesada.",
-    prerequisites: [{ type: "level", min: 12 }], grants: [], sourceClasses: ["guerreiro"],
+    prerequisites: [{ type: "level", min: 12 }],
+    // Condição INTRÍNSECA: o motor sabe qual armadura está equipada, então a
+    // RD 5 aparece/some sozinha conforme o paper-doll.
+    grants: [
+      { type: "conditional", when: "armadura-pesada", grants: [{ type: "resistance", damageType: "geral", value: 5 }] },
+    ],
+    sourceClasses: ["guerreiro"],
   },
   {
     id: "guerreiro-golpe-de-raspao", name: "Golpe de Raspão", category: "class",
@@ -1285,7 +1341,9 @@ const LADINO_POWERS: Power[] = [
   {
     id: "ladino-escapista", name: "Escapista", category: "class",
     description: "+5 em Acrobacia para escapar, passar por espaço apertado/inimigo, resistir a efeitos de movimento.",
-    prerequisites: [], grants: [], sourceClasses: ["ladino"],
+    prerequisites: [],
+    grants: [{ type: "conditional", when: "escapando-ou-fugindo", grants: [{ type: "skillBonus", skill: "Acrobacia", value: 5 }] }],
+    sourceClasses: ["ladino"],
   },
   {
     id: "ladino-fuga-formidavel", name: "Fuga Formidável", category: "class",
@@ -1306,7 +1364,9 @@ const LADINO_POWERS: Power[] = [
   {
     id: "ladino-mao-na-boca", name: "Mão na Boca", category: "class",
     description: "+2 em testes de agarrar; ataque furtivo em desprevenido permite agarrar como ação livre, impedindo fala.",
-    prerequisites: [{ type: "skill", skillId: "Luta" }], grants: [], sourceClasses: ["ladino"],
+    prerequisites: [{ type: "skill", skillId: "Luta" }],
+    grants: [{ type: "maneuverBonus", maneuver: "agarrar", value: 2 }],
+    sourceClasses: ["ladino"],
   },
   {
     id: "ladino-maos-rapidas", name: "Mãos Rápidas", category: "class",
@@ -1342,7 +1402,16 @@ const LADINO_POWERS: Power[] = [
   {
     id: "ladino-saqueador-de-tumbas", name: "Saqueador de Tumbas", category: "class",
     description: "+5 em Investigação (armadilhas) e em resistência a elas; desabilita mecanismos em ação padrão em vez de 1d4 rodadas.",
-    prerequisites: [], grants: [], sourceClasses: ["ladino"],
+    prerequisites: [],
+    grants: [
+      { type: "conditional", when: "vs-armadilhas", grants: [
+        { type: "skillBonus", skill: "Investigação", value: 5 },
+        { type: "skillBonus", skill: "Fortitude", value: 5 },
+        { type: "skillBonus", skill: "Reflexos", value: 5 },
+        { type: "skillBonus", skill: "Vontade", value: 5 },
+      ] },
+    ],
+    sourceClasses: ["ladino"],
   },
   {
     id: "ladino-sombra", name: "Sombra", category: "class",
@@ -1423,7 +1492,15 @@ const LUTADOR_POWERS: Power[] = [
   {
     id: "lutador-convencido", name: "Convencido", category: "class",
     description: "Resistência a encantamentos +5.",
-    prerequisites: [], grants: [], sourceClasses: ["lutador"], // ponytail: "resistência a encantamentos" — sem Grant específico (só damageType resistance).
+    prerequisites: [],
+    grants: [
+      { type: "conditional", when: "vs-encantamento", grants: [
+        { type: "skillBonus", skill: "Fortitude", value: 5 },
+        { type: "skillBonus", skill: "Reflexos", value: 5 },
+        { type: "skillBonus", skill: "Vontade", value: 5 },
+      ] },
+    ],
+    sourceClasses: ["lutador"],
   },
   {
     id: "lutador-golpe-baixo", name: "Golpe Baixo", category: "class",

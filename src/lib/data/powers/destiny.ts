@@ -6,6 +6,7 @@
 // substituir Carisma/Constituição em PV) ficam como flag `ability`.
 
 import type { Power } from "../../../types/powers";
+import { ALL_SKILLS } from "../../../types/grants";
 
 export const DESTINY_POWERS: Power[] = [
   {
@@ -48,7 +49,7 @@ export const DESTINY_POWERS: Power[] = [
     prerequisites: [{ type: "attribute", attr: "str", min: 2 }],
     grants: [
       { type: "skillBonus", skill: "Atletismo", value: 2 },
-      { type: "movement", mode: "walk", value: 3 },
+      { type: "movement", mode: "walk", value: 3, kind: "bonus" },
     ],
   },
   {
@@ -80,8 +81,12 @@ export const DESTINY_POWERS: Power[] = [
       { type: "attribute", attr: "con", min: 1 },
       { type: "attribute", attr: "str", min: 1 },
     ],
-    // ponytail: +5 espaços de carga — sem grant type de carga; flag.
-    grants: [{ type: "ability", abilityId: "costas-largas" }],
+    // ponytail: "um item vestido adicional" segue sem grant (o paper-doll tem
+    // slots fixos); os +5 espaços agora são reais.
+    grants: [
+      { type: "carryCapacity", value: 5 },
+      { type: "ability", abilityId: "costas-largas" },
+    ],
   },
   {
     id: "foco-em-pericia",
@@ -107,8 +112,12 @@ export const DESTINY_POWERS: Power[] = [
       "Você soma sua Inteligência no limite de espaços que pode carregar. Itens muito leves ou pequenos (meio espaço) ocupam 1/4 de espaço para você.",
     category: "destiny",
     prerequisites: [{ type: "attribute", attr: "int", min: 1 }],
-    // ponytail: limite de carga somando INT + fração de espaço — sem grant type de carga; flag.
-    grants: [{ type: "ability", abilityId: "inventario-organizado" }],
+    // ponytail: a fração de espaço dos itens leves segue sem grant; o
+    // "+Inteligência no limite de espaços" agora é real.
+    grants: [
+      { type: "carryCapacity", value: { attr: "int" } },
+      { type: "ability", abilityId: "inventario-organizado" },
+    ],
   },
   {
     id: "investigador",
@@ -130,8 +139,14 @@ export const DESTINY_POWERS: Power[] = [
       "Você recebe +1 em testes de perícia e +1 na Defesa se estiver sem nenhum aliado em alcance curto. Não sofre penalidade por usar Cura em si mesmo.",
     category: "destiny",
     prerequisites: [],
-    // ponytail: bônus condicionado a "sem aliados por perto" — situacional, sem condição modelada; flag.
-    grants: [{ type: "ability", abilityId: "lobo-solitario" }],
+    // ponytail: a isenção de penalidade em Cura em si mesmo segue na flag.
+    grants: [
+      { type: "conditional", when: "sem-aliados-por-perto", grants: [
+        { type: "skillBonus", skill: ALL_SKILLS, value: 1 },
+        { type: "defense", value: 1 },
+      ] },
+      { type: "ability", abilityId: "lobo-solitario" },
+    ],
   },
   {
     id: "medicina",
@@ -196,7 +211,12 @@ export const DESTINY_POWERS: Power[] = [
       "Você recebe +2 em testes de perícia e +2 na Defesa quando tem a torcida a seu favor (criaturas em alcance médio torcendo por você).",
     category: "destiny",
     prerequisites: [{ type: "attribute", attr: "cha", min: 1 }],
-    grants: [{ type: "ability", abilityId: "torcida" }],
+    grants: [
+      { type: "conditional", when: "com-torcida", grants: [
+        { type: "skillBonus", skill: ALL_SKILLS, value: 2 },
+        { type: "defense", value: 2 },
+      ] },
+    ],
   },
   {
     id: "treinamento-em-pericia",
