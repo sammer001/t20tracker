@@ -16,6 +16,12 @@ export interface CreationItemRef {
   name: string;
   instanceId: string;
   granted?: boolean;
+  // Reskin por instância (ver CreationItem em constants/items.ts). Persistido
+  // JUNTO da ref porque não tem de onde ser re-derivado: `name` re-resolve a
+  // def contra o catálogo, mas o nome/descrição que o jogador escreveu só
+  // existe aqui. Ausente = item usa o original do catálogo.
+  customName?: string;
+  customDescription?: string;
 }
 
 export interface CreationDevotionRef {
@@ -66,6 +72,8 @@ const toRef = (it: CreationItem): CreationItemRef => ({
   name: it.name,
   instanceId: it.instanceId,
   ...(it.granted ? { granted: true } : {}),
+  ...(it.customName ? { customName: it.customName } : {}),
+  ...(it.customDescription ? { customDescription: it.customDescription } : {}),
 });
 
 export function serializeCreationState(s: CreationStateSource): CreationStateBlob {
@@ -100,7 +108,15 @@ export function serializeCreationState(s: CreationStateSource): CreationStateBlo
 function resolveRef(ref: CreationItemRef): CreationItem | null {
   const def = CREATION_ITEMS[ref.name];
   if (!def) return null;
-  return { ...def, instanceId: ref.instanceId, ...(ref.granted ? { granted: true } : {}) };
+  // O reskin entra DEPOIS do spread da def — é overlay sobre o catálogo, que
+  // segue sendo a fonte de toda a mecânica (dano, defesa, traits, grants).
+  return {
+    ...def,
+    instanceId: ref.instanceId,
+    ...(ref.granted ? { granted: true } : {}),
+    ...(typeof ref.customName === "string" ? { customName: ref.customName } : {}),
+    ...(typeof ref.customDescription === "string" ? { customDescription: ref.customDescription } : {}),
+  };
 }
 
 const EMPTY_STATE: CreationStateBlob = {

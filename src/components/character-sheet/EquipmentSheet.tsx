@@ -13,13 +13,21 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { Lock } from "lucide-react";
+import { Lock, Pencil } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
-import { CATEGORY_LABEL, EQUIP_SLOT_LABEL, TIER_META } from "../../lib/constants/items";
+import {
+  CATEGORY_LABEL,
+  EQUIP_SLOT_LABEL,
+  TIER_META,
+  itemDisplayName,
+  itemDisplayDescription,
+  isReskinned,
+} from "../../lib/constants/items";
 import { DamageBadge } from "../ui/DamageBadge";
 import { CompanionSlots } from "../inventory/CompanionSlots";
+import { ItemCustomizeDialog } from "./ItemCustomizeDialog";
 import { critProfile } from "../../lib/engine/weaponBonuses";
 import type {
   CreationItem,
@@ -130,6 +138,14 @@ export function EquipmentSheet() {
   const derived           = useDerivedCharacter();
 
   const [draggedItem, setDraggedItem] = useState<CreationItem | null>(null);
+
+  // Reskin: guarda o instanceId, não o item. O modal precisa ler a instância
+  // VIVA da store (o "Restaurar original" liga/desliga conforme o que já está
+  // salvo); um snapshot congelado no clique ficaria desatualizado.
+  const [customizingId, setCustomizingId] = useState<string | null>(null);
+  const customizingItem = customizingId
+    ? creationInventory.find((i) => i.instanceId === customizingId) ?? null
+    : null;
 
   // ─── Estado de ocupação da mão secundária ──────────────────
   // A offHand fica bloqueada quando a principal está empunhada a 2 mãos:
@@ -258,10 +274,11 @@ export function EquipmentSheet() {
                   draggedItem={draggedItem}
                   isCompatible={draggedItem ? isCompatibleWithSlot(draggedItem, slot, offHandBlocked) : false}
                   isBlocked={slot === "offHand" && offHandBlocked}
-                  blockedByName={mainHandItem?.name}
+                  blockedByName={mainHandItem && itemDisplayName(mainHandItem)}
                   grip={mainHandGrip}
                   onGripChange={setMainHandGrip}
                   onSlotClick={handleSlotClick}
+                  onCustomize={setCustomizingId}
                 />
               )
             )}
@@ -286,6 +303,7 @@ export function EquipmentSheet() {
             items={backpack}
             draggedItem={draggedItem}
             onItemClick={handleBackpackClick}
+            onCustomize={setCustomizingId}
           />
         </div>
 
@@ -299,6 +317,13 @@ export function EquipmentSheet() {
       <DragOverlay dropAnimation={null}>
         {draggedItem && <DragGhost item={draggedItem} />}
       </DragOverlay>
+
+      {customizingItem && (
+        <ItemCustomizeDialog
+          item={customizingItem}
+          onClose={() => setCustomizingId(null)}
+        />
+      )}
     </DndContext>
   );
 }
@@ -315,6 +340,7 @@ function SlotDropZone({
   grip,
   onGripChange,
   onSlotClick,
+  onCustomize,
 }: {
   slot: EquipSlot;
   item: CreationItem | undefined;
@@ -325,6 +351,7 @@ function SlotDropZone({
   grip: WeaponGrip;
   onGripChange: (grip: WeaponGrip) => void;
   onSlotClick: (slot: EquipSlot) => void;
+  onCustomize: (instanceId: string) => void;
 }) {
   // Droppable desabilitado → o dnd-kit deixa de registrar este slot como
   // alvo válido, rejeitando qualquer drop sobre ele.
@@ -392,7 +419,7 @@ function SlotDropZone({
 
       {item ? (
         <>
-          <SlottedItemCard item={item} />
+          <SlottedItemCard item={item} onCustomize={onCustomize} />
           {showGripToggle && <GripToggle grip={grip} onChange={onGripChange} />}
         </>
       ) : (
@@ -453,7 +480,13 @@ function GripToggle({
 
 // ─── Item equipado no slot (draggable para desacolhoar) ───────
 
-function SlottedItemCard({ item }: { item: CreationItem }) {
+function SlottedItemCard({
+  item,
+  onCustomize,
+}: {
+  item: CreationItem;
+  onCustomize: (instanceId: string) => void;
+}) {
   // Perfil de crítico com os critModifier de poder aplicados — o badge mostrava
   // só o valor cru do item, divergindo da margem que a rolagem de ataque usa.
   const derived = useDerivedCharacter();
@@ -476,10 +509,13 @@ function SlottedItemCard({ item }: { item: CreationItem }) {
       className="cursor-grab active:cursor-grabbing select-none flex-1"
       title="Arraste para a mochila ou clique no slot para desacolhoar"
     >
-      <p className="text-[11px] font-semibold text-brand leading-tight truncate flex items-center gap-1.5">
-        <TierDot tier={item.tier} />
-        <span className="truncate">{item.name}</span>
-      </p>
+      <div className="flex items-start justify-between gap-1">
+        <p className="text-[11px] font-semibold text-brand leading-tight truncate flex items-center gap-1.5 min-w-0">
+          <TierDot tier={item.tier} />
+          <span className="truncate">{itemDisplayName(item)}</span>
+        </p>
+        <CustomizeButton item={item} onCustomize={onCustomize} />
+      </div>
       {item.damage && (
         // <div>, não <p>: o DamageBadge tem raiz <div> (com o tooltip dentro),
         // e <div> dentro de <p> é HTML inválido — o parser fecha o <p> sozinho
@@ -506,10 +542,12 @@ function BackpackZone({
   items,
   draggedItem,
   onItemClick,
+  onCustomize,
 }: {
   items: CreationItem[];
   draggedItem: CreationItem | null;
   onItemClick: (item: CreationItem) => void;
+  onCustomize: (instanceId: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: "backpack" });
   const isDragging = draggedItem !== null;
@@ -537,6 +575,7 @@ function BackpackZone({
             key={item.instanceId}
             item={item}
             onItemClick={onItemClick}
+            onCustomize={onCustomize}
           />
         ))
       )}
@@ -549,9 +588,11 @@ function BackpackZone({
 function BackpackItemCard({
   item,
   onItemClick,
+  onCustomize,
 }: {
   item: CreationItem;
   onItemClick: (item: CreationItem) => void;
+  onCustomize: (instanceId: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: item.instanceId,
@@ -583,7 +624,7 @@ function BackpackItemCard({
         <div className="min-w-0">
           <p className="text-[11px] font-semibold text-ink truncate flex items-center gap-1.5">
             <TierDot tier={item.tier} />
-            <span className="truncate">{item.name}</span>
+            <DescriptionPopover item={item} />
           </p>
           <div className="text-[9px] font-sans text-inkSoft flex items-center flex-wrap gap-1">
             <span>
@@ -600,6 +641,7 @@ function BackpackItemCard({
           <TraitBadges traits={item.traits} />
         </div>
         <div className="text-right shrink-0">
+          <CustomizeButton item={item} onCustomize={onCustomize} className="mb-1 ml-auto" />
           <p className="text-[9px] font-sans text-inkSoft">{item.weight} kg</p>
           {canEquip && (
             <p className="text-[9px] font-sans text-inkSoft">
@@ -613,6 +655,98 @@ function BackpackItemCard({
         </div>
       </div>
     </div>
+  );
+}
+
+// ─── Botão de reskin (lápis) ──────────────────────────────────
+// stopPropagation nos DOIS eventos: o card inteiro é draggable e clicável
+// (clicar equipa/desequipa), então sem isso abrir o modal também mexeria no
+// item — e no toque o pointerdown já iniciaria o arraste.
+function CustomizeButton({
+  item,
+  onCustomize,
+  className,
+}: {
+  item: CreationItem;
+  onCustomize: (instanceId: string) => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        onCustomize(item.instanceId);
+      }}
+      title={`Customizar ${itemDisplayName(item)}`}
+      aria-label={`Customizar ${itemDisplayName(item)}`}
+      className={`shrink-0 flex items-center justify-center rounded-md p-1 transition-colors
+                  ${isReskinned(item) ? "text-brand" : "text-inkSoft"}
+                  hover:bg-surface2 hover:text-brand ${className ?? ""}`}
+    >
+      <Pencil className="w-3 h-3" strokeWidth={2} aria-hidden />
+    </button>
+  );
+}
+
+// ─── Nome + descrição em popover ──────────────────────────────
+// A descrição do item não tinha onde aparecer na ficha; sem isso o
+// customDescription seria invisível. Mesmo padrão de tooltip das traits.
+// O item reskinado ganha um asterisco discreto e mostra o nome de catálogo
+// no popover — senão não dá pra saber o que a "Lâmina do Vovô" é de verdade.
+function DescriptionPopover({ item }: { item: CreationItem }) {
+  const [open, setOpen] = useState(false);
+  const descricao = itemDisplayDescription(item);
+  const reskinado = isReskinned(item);
+
+  if (!descricao && !reskinado) {
+    return <span className="truncate">{itemDisplayName(item)}</span>;
+  }
+
+  return (
+    <span
+      className="relative inline-flex min-w-0"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        setOpen((v) => !v);
+      }}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <span className="truncate cursor-help">
+        {itemDisplayName(item)}
+        {reskinado && <span className="text-brand" title="Item customizado"> *</span>}
+      </span>
+
+      <AnimatePresence>
+        {open && (
+          <motion.span
+            initial={{ opacity: 0, y: 8, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 8, filter: "blur(4px)" }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="absolute z-50 bottom-full left-0 mb-2 w-56 block pointer-events-none
+                       rounded-lg border border-line bg-surface shadow-xl shadow-ink/10 p-2.5"
+          >
+            <span className="block text-[11px] font-serif font-bold text-brand mb-0.5">
+              {itemDisplayName(item)}
+            </span>
+            {reskinado && (
+              <span className="block text-[9px] font-sans italic text-inkSoft mb-1">
+                Customizado · original: {item.name}
+              </span>
+            )}
+            {descricao && (
+              <span className="block text-[10px] font-sans text-inkSoft leading-relaxed">
+                {descricao}
+              </span>
+            )}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </span>
   );
 }
 
@@ -738,7 +872,7 @@ function TierDot({ tier }: { tier?: ItemTier }) {
 function DragGhost({ item }: { item: CreationItem }) {
   return (
     <div className="bg-surface border border-brand rounded-xl px-3 py-2.5 shadow-2xl shadow-black/70 rotate-2 w-48 pointer-events-none">
-      <p className="text-sm text-brand font-semibold">{item.name}</p>
+      <p className="text-sm text-brand font-semibold">{itemDisplayName(item)}</p>
       <p className="text-[9px] font-sans text-inkSoft">
         {CATEGORY_LABEL[item.category]}
         {item.equipSlot !== "none" ? ` · ${EQUIP_SLOT_LABEL[item.equipSlot]}` : " · mochila"}

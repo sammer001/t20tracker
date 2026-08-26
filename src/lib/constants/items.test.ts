@@ -6,7 +6,13 @@
 // sumiam calados.
 
 import { describe, it, expect } from "vitest";
-import { CREATION_ITEMS, toCreationItem } from "./items";
+import {
+  CREATION_ITEMS,
+  toCreationItem,
+  itemDisplayName,
+  itemDisplayDescription,
+  isReskinned,
+} from "./items";
 import { ORIGINS } from "./origins";
 
 describe("toCreationItem", () => {
@@ -62,5 +68,39 @@ describe("itens de origem cadastrados", () => {
     expect(toCreationItem("Um Avental", "a").name).toBe("Avental");
     expect(toCreationItem("Um uniforme militar", "a").name).toBe("Uniforme Militar");
     expect(toCreationItem("Uma insígnia de seu exército", "a").name).toBe("Insígnia Militar");
+  });
+});
+
+// ─── Reskin: fallback de exibição ────────────────────────────
+describe("itemDisplayName / itemDisplayDescription", () => {
+  const base = { name: "Adaga", description: "Lâmina curta." };
+
+  it("sem custom, usa o catálogo", () => {
+    expect(itemDisplayName(base)).toBe("Adaga");
+    expect(itemDisplayDescription(base)).toBe("Lâmina curta.");
+    expect(isReskinned(base)).toBe(false);
+  });
+
+  it("com custom, o custom vence — e um campo não arrasta o outro", () => {
+    const item = { ...base, customName: "Presa da Víbora" };
+    expect(itemDisplayName(item)).toBe("Presa da Víbora");
+    // descrição segue do catálogo: customizar o nome não apaga o resto
+    expect(itemDisplayDescription(item)).toBe("Lâmina curta.");
+    expect(isReskinned(item)).toBe(true);
+  });
+
+  it("string vazia ou só espaço cai pro original (não some da ficha)", () => {
+    expect(itemDisplayName({ ...base, customName: "" })).toBe("Adaga");
+    expect(itemDisplayName({ ...base, customName: "   " })).toBe("Adaga");
+    expect(itemDisplayDescription({ ...base, customDescription: "  " })).toBe("Lâmina curta.");
+    expect(isReskinned({ ...base, customName: "  " })).toBe(false);
+  });
+
+  it("item sem descrição no catálogo devolve string vazia, não undefined", () => {
+    expect(itemDisplayDescription({ name: "Coisa" })).toBe("");
+  });
+
+  it("trima o custom na exibição", () => {
+    expect(itemDisplayName({ ...base, customName: "  Presa da Víbora  " })).toBe("Presa da Víbora");
   });
 });

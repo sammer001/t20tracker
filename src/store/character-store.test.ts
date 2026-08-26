@@ -471,3 +471,76 @@ describe("injeção de itens concedidos", () => {
     expect(S().creationInventory.some((i) => i.name === "Arco Curto")).toBe(false);
   });
 });
+
+// ─── setItemCustomization (reskin) ──────────────────────────────
+describe("setItemCustomization (reskin de item)", () => {
+  const espada = (instanceId = "u-1"): CreationItem =>
+    ({ instanceId, name: "Espada Longa", category: "weapon", weight: 1, price: "—",
+       equipSlot: "mainHand", damage: "1d8 cort", description: "Lâmina reta." } as unknown as CreationItem);
+
+  it("grava nome e descrição na instância sem tocar no nome de catálogo", () => {
+    S().setCreationInventory([espada()]);
+    S().setItemCustomization("u-1", { customName: "Presa da Víbora", customDescription: "Herança." });
+
+    const item = S().creationInventory[0];
+    expect(item.customName).toBe("Presa da Víbora");
+    expect(item.customDescription).toBe("Herança.");
+    // `name` é a CHAVE de resolução contra o catálogo — não pode ser sobrescrita.
+    expect(item.name).toBe("Espada Longa");
+    expect(item.damage).toBe("1d8 cort");
+  });
+
+  it("alcança a MESMA instância equipada — mochila e paper-doll não divergem", () => {
+    const item = espada();
+    S().setCreationInventory([item]);
+    S().equipItem(item, "mainHand");
+    S().setItemCustomization("u-1", { customName: "Presa da Víbora" });
+
+    expect(S().creationInventory[0].customName).toBe("Presa da Víbora");
+    expect(S().equippedItems.mainHand?.customName).toBe("Presa da Víbora");
+  });
+
+  it("alcança item guardado no cargo de um veículo", () => {
+    const cart = { instanceId: "v-1", name: "Carroça", category: "vehicle", weight: 0, price: "—",
+                   equipSlot: "vehicle", cargoCapacity: 50, description: "" } as unknown as CreationItem;
+    S().setCreationInventory([espada()]);
+    S().equipItem(cart, "vehicle");
+    S().moveToVehicle("u-1", "v-1");
+    S().setItemCustomization("u-1", { customName: "Presa da Víbora" });
+
+    expect(S().vehicleStorage["v-1"][0].customName).toBe("Presa da Víbora");
+  });
+
+  it("campos vazios RESTAURAM o original (apagam as chaves, não gravam string vazia)", () => {
+    S().setCreationInventory([espada()]);
+    S().setItemCustomization("u-1", { customName: "Presa da Víbora", customDescription: "Herança." });
+    S().setItemCustomization("u-1", {});
+
+    const item = S().creationInventory[0];
+    expect("customName" in item).toBe(false);
+    expect("customDescription" in item).toBe(false);
+    expect(item.name).toBe("Espada Longa");
+  });
+
+  it("espaço em branco conta como vazio — não deixa a ficha com nome invisível", () => {
+    S().setCreationInventory([espada()]);
+    S().setItemCustomization("u-1", { customName: "   " });
+    expect(S().creationInventory[0].customName).toBeUndefined();
+  });
+
+  it("customizar uma instância não afeta outra do MESMO item de catálogo", () => {
+    S().setCreationInventory([espada("u-1"), espada("u-2")]);
+    S().setItemCustomization("u-1", { customName: "Presa da Víbora" });
+
+    expect(S().creationInventory[0].customName).toBe("Presa da Víbora");
+    expect(S().creationInventory[1].customName).toBeUndefined();
+    // e o catálogo compartilhado segue intocado
+    expect(CREATION_ITEMS["Espada Longa"]).not.toHaveProperty("customName");
+  });
+
+  it("instanceId inexistente é no-op", () => {
+    S().setCreationInventory([espada()]);
+    S().setItemCustomization("nao-existe", { customName: "X" });
+    expect(S().creationInventory[0].customName).toBeUndefined();
+  });
+});

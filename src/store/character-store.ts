@@ -24,7 +24,11 @@ import { GRANTED_POWER_BY_ID } from "../lib/data/grantedPowers";
 import { makeDevotionContext, resolveGrantedPowerCount, hasHolySymbol } from "../lib/engine/devotion";
 import { maxPM } from "../lib/engine/grants";
 import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
-import { resolveCreationState, type CreationStateBlob } from "../lib/character/creationState";
+import {
+  resolveCreationState,
+  serializeCreationState,
+  type CreationStateBlob,
+} from "../lib/character/creationState";
 
 interface CharacterState {
   character: Character | null;
@@ -98,6 +102,13 @@ interface CharacterState {
   // (idempotente) a partir dos nomes escolhidos nos dropdowns do passo.
   setStartingKit: (itemNames: string[]) => void;
   clearCreationInventory: () => void;
+  // Reskin: nome/descrição próprios de UMA instância da mochila. Campo vazio
+  // (ou ausente) APAGA o custom — é assim que o "Restaurar original" funciona,
+  // sem precisar guardar o valor do catálogo em lugar nenhum.
+  setItemCustomization: (
+    instanceId: string,
+    custom: { customName?: string; customDescription?: string }
+  ) => void;
 
   // Equipamentos da ficha (paper doll)
   mainHandGrip: WeaponGrip;
@@ -521,6 +532,37 @@ export const useCharacterStore = create<CharacterState>()(
     clearCreationInventory: () =>
       set((state) => {
         state.creationInventory = [];
+      }),
+
+    setItemCustomization: (instanceId, custom) =>
+      set((state) => {
+        // A MESMA instância pode estar em três lugares ao mesmo tempo:
+        // creationInventory (sempre), equippedItems (se equipada) e
+        // vehicleStorage (se estiver no cargo de uma montaria/veículo).
+        // equipItem guarda o item por VALOR, então escrever só num deles
+        // deixava a ficha divergindo de si mesma — o nome novo aparecia na
+        // mochila e o antigo continuava no slot equipado.
+        const alvos: CreationItem[] = [];
+        for (const it of state.creationInventory) {
+          if (it.instanceId === instanceId) alvos.push(it);
+        }
+        for (const it of Object.values(state.equippedItems)) {
+          if (it && it.instanceId === instanceId) alvos.push(it);
+        }
+        for (const carga of Object.values(state.vehicleStorage)) {
+          for (const it of carga) {
+            if (it.instanceId === instanceId) alvos.push(it);
+          }
+        }
+
+        const nome = custom.customName?.trim();
+        const desc = custom.customDescription?.trim();
+        for (const item of alvos) {
+          if (nome) item.customName = nome;
+          else delete item.customName;
+          if (desc) item.customDescription = desc;
+          else delete item.customDescription;
+        }
       }),
 
     setMainHandGrip: (grip) =>
@@ -957,4 +999,27 @@ export function useAllTrainedSkills(): string[] {
     () => [...(fixedSkills ?? []), ...classTrainedSkills, ...intTrainedSkills],
     [fixedSkills, classTrainedSkills, intTrainedSkills]
   );
+}
+
+// ─── Snapshot do creationState pra persistência ───────────────
+// Reúne, num lugar só, as fatias da store que viram Character.creationState.
+// Cada tela que edita a ficha JÁ SALVA precisa mandar o blob INTEIRO no PATCH
+// (a rota substitui, não mescla), e montar essa lista à mão em cada uma delas
+// é o tipo de duplicação que envelhece mal: quem adicionasse um campo novo ao
+// blob teria que lembrar de todos os call sites, e o esquecido apagaria o
+// campo de quem salvasse por ali.
+export function snapshotCreationState(): CreationStateBlob {
+  const s = useCharacterStore.getState();
+  return serializeCreationState({
+    origin: s.origin,
+    classAbilitiesChoices: s.classAbilitiesChoices,
+    knownSpells: s.knownSpells,
+    bonusSpellsLimit: s.bonusSpellsLimit,
+    mainHandGrip: s.mainHandGrip,
+    creationInventory: s.creationInventory,
+    equippedItems: s.equippedItems,
+    devotion: s.devotion,
+    classTrainedSkills: s.classTrainedSkills,
+    intTrainedSkills: s.intTrainedSkills,
+  });
 }

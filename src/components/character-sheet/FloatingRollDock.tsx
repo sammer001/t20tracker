@@ -36,6 +36,7 @@ import { stepDamage } from "../../lib/engine/damageSteps";
 import { healModifiers, sumHealModifiers } from "../../lib/engine/healing";
 import { useCharacterStore } from "../../store/character-store";
 import { activeTogglesFor } from "../../lib/ui/activeAbilities";
+import { itemDisplayName } from "../../lib/constants/items";
 import type { CreationItem } from "../../lib/constants/items";
 
 type DrawerId = "attack" | "spell" | "skills" | null;
@@ -501,7 +502,7 @@ function WeaponRollPicker({
     pushRoll({
       kind: "d20",
       id: rollId(item.name),
-      label: `${item.name} · ${skill}`,
+      label: `${itemDisplayName(item)} · ${skill}`,
       d20,
       modifier: modifier + extra,
       situational,
@@ -545,7 +546,9 @@ function WeaponRollPicker({
       pushRoll({
         kind: "dano",
         id: rollId(item.name),
-        label: isCrit ? `${item.name} · crítico ×${multiplier}` : item.name,
+        label: isCrit
+          ? `${itemDisplayName(item)} · crítico ×${multiplier}`
+          : itemDisplayName(item),
         dice,
         rolls,
         flat,
@@ -597,12 +600,12 @@ function WeaponRollPicker({
               className="rounded-lg border border-line bg-surface px-3 py-1.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-sans text-ink truncate min-w-0">{item.name}</span>
+                <span className="text-[12px] font-sans text-ink truncate min-w-0">{itemDisplayName(item)}</span>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => rollAttack(item)}
-                    aria-label={`Rolar ataque com ${item.name} (${skill})`}
+                    aria-label={`Rolar ataque com ${itemDisplayName(item)} (${skill})`}
                     title={`1d20 ${fmtMod(atk)} — ${skill}${
                       atkMods.length
                         ? `, inclui ${atkMods.map((m) => `${fmtMod(m.value)} ${m.label}`).join(" ")}`
@@ -615,7 +618,7 @@ function WeaponRollPicker({
                   <button
                     type="button"
                     onClick={() => rollDamage(item)}
-                    aria-label={`Rolar dano de ${item.name}${armed ? ", crítico armado" : ""}`}
+                    aria-label={`Rolar dano de ${itemDisplayName(item)}${armed ? ", crítico armado" : ""}`}
                     title={`Rolar ${item.damage}${
                       mods.length
                         ? ` ${mods.map((m) => `${fmtMod(m.value)} ${m.label}`).join(" ")}`

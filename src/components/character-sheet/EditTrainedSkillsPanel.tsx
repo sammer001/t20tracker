@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useCharacterStore } from "../../store/character-store";
-import { serializeCreationState } from "../../lib/character/creationState";
+import { useCharacterStore, snapshotCreationState } from "../../store/character-store";
+import { persistCreationState } from "../../lib/character/persistChoices";
 import { SkillSelection } from "./SkillSelection";
 
 // Reabre o passo "Seleção de Perícias" da criação por cima da ficha já
@@ -19,14 +19,6 @@ export function EditTrainedSkillsButton() {
   const classTrainedSkills = useCharacterStore((s) => s.classTrainedSkills);
   const intTrainedSkills = useCharacterStore((s) => s.intTrainedSkills);
   const setTrainedSkills = useCharacterStore((s) => s.setTrainedSkills);
-  const origin = useCharacterStore((s) => s.origin);
-  const classAbilitiesChoices = useCharacterStore((s) => s.classAbilitiesChoices);
-  const knownSpells = useCharacterStore((s) => s.knownSpells);
-  const bonusSpellsLimit = useCharacterStore((s) => s.bonusSpellsLimit);
-  const mainHandGrip = useCharacterStore((s) => s.mainHandGrip);
-  const creationInventory = useCharacterStore((s) => s.creationInventory);
-  const equippedItems = useCharacterStore((s) => s.equippedItems);
-  const devotion = useCharacterStore((s) => s.devotion);
 
   const [snapshot, setSnapshot] = useState<{ classSkills: string[]; intSkills: string[] } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -47,27 +39,13 @@ export function EditTrainedSkillsButton() {
     if (!character) return;
     setSaving(true);
     setError(null);
-    const creationState = serializeCreationState({
-      origin, classAbilitiesChoices, knownSpells, bonusSpellsLimit, mainHandGrip,
-      creationInventory, equippedItems, devotion, classTrainedSkills, intTrainedSkills,
-    });
-    try {
-      const res = await fetch(`/api/characters/${character.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ creationState }),
-      });
-      if (!res.ok) {
-        setSaving(false);
-        setError("Não foi possível salvar as perícias.");
-        return;
-      }
-      setSaving(false);
-      setOpen(false);
-    } catch {
-      setSaving(false);
-      setError("Erro de rede ao salvar.");
+    const ok = await persistCreationState(character.id, snapshotCreationState());
+    setSaving(false);
+    if (!ok) {
+      setError("Não foi possível salvar as perícias.");
+      return;
     }
+    setOpen(false);
   }
 
   if (!open) {
