@@ -135,6 +135,19 @@ describe("carga / sobrecarga", () => {
     expect(d.overloaded).toBe(false);
     expect(d.overloadPenalty).toBe(0);
   });
+
+  it("dinheiro carregado pesa: 1 espaço a cada 1.000 tibares", () => {
+    // Trocados não ocupam nada; 2.500 T$ ocupam 2 espaços (fração não conta).
+    expect(deriveCharacter(input({ tibares: 999 })).currentLoad).toBe(0);
+    const d = deriveCharacter(input({ inventory: [{ spaces: 1 }], tibares: 2500 }));
+    expect(d.currentLoad).toBe(3); // 1 do item + 2 do dinheiro
+  });
+
+  it("bolsa gorda sozinha sobrecarrega o personagem", () => {
+    const d = deriveCharacter(input({ tibares: 11_000 })); // maxLoad 10
+    expect(d.overloaded).toBe(true);
+    expect(d.overloadPenalty).toBe(2);
+  });
 });
 
 // ─── PM ─────────────────────────────────────────────────────────

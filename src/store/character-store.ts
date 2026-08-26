@@ -28,7 +28,9 @@ import {
   resolveCreationState,
   serializeCreationState,
   type CreationStateBlob,
+  type CreationStateSource,
 } from "../lib/character/creationState";
+import { normalizeTibares, rollStartingTibares, type TibaresRoll } from "../lib/character/tibares";
 
 interface CharacterState {
   character: Character | null;
@@ -109,6 +111,15 @@ interface CharacterState {
     instanceId: string,
     custom: { customName?: string; customDescription?: string }
   ) => void;
+
+  // Carteira: dinheiro do personagem em tibares (T$). Rolado no passo de
+  // equipamento (4d6) e ajustado na mochila depois — inteiro, nunca negativo.
+  tibares: number;
+  setTibares: (value: number) => void;
+  adjustTibares: (delta: number) => void;
+  // Rola T$ 4d6 (dinheiro inicial de 1º nível), grava e devolve os dados
+  // rolados para a UI mostrar a rolagem.
+  rollTibares: () => TibaresRoll;
 
   // Equipamentos da ficha (paper doll)
   mainHandGrip: WeaponGrip;
@@ -202,6 +213,7 @@ export const useCharacterStore = create<CharacterState>()(
     classTrainedSkills: [],
     intTrainedSkills: [],
     creationInventory: [],
+    tibares: 0,
     activeToggles: [],
     equippedItems: {},
     vehicleStorage: {},
@@ -258,6 +270,7 @@ export const useCharacterStore = create<CharacterState>()(
         state.classTrainedSkills = [];
         state.intTrainedSkills = [];
         state.creationInventory = [];
+        state.tibares = 0;
         state.equippedItems = {};
         state.vehicleStorage = {};
         state.origin = null;
@@ -282,6 +295,7 @@ export const useCharacterStore = create<CharacterState>()(
         state.classTrainedSkills = resolved.classTrainedSkills;
         state.intTrainedSkills = resolved.intTrainedSkills;
         state.creationInventory = resolved.creationInventory;
+        state.tibares = resolved.tibares;
         state.equippedItems = resolved.equippedItems;
         state.vehicleStorage = {};
         state.origin = resolved.origin;
@@ -402,6 +416,7 @@ export const useCharacterStore = create<CharacterState>()(
         state.classTrainedSkills = [];
         state.intTrainedSkills = [];
         state.creationInventory = [];
+        state.tibares = 0;
         state.equippedItems = {};
         state.vehicleStorage = {};
         state.origin = null;
@@ -564,6 +579,29 @@ export const useCharacterStore = create<CharacterState>()(
           else delete item.customDescription;
         }
       }),
+
+    setTibares: (value) =>
+      set((state) => {
+        state.tibares = normalizeTibares(value);
+        state.isDirty = true;
+      }),
+
+    // Botões +/− da mochila. O piso em 0 vive em normalizeTibares: gastar mais
+    // do que se tem zera a bolsa em vez de deixar saldo negativo.
+    adjustTibares: (delta) =>
+      set((state) => {
+        state.tibares = normalizeTibares(state.tibares + delta);
+        state.isDirty = true;
+      }),
+
+    rollTibares: () => {
+      const roll = rollStartingTibares();
+      set((state) => {
+        state.tibares = roll.total;
+        state.isDirty = true;
+      });
+      return roll;
+    },
 
     setMainHandGrip: (grip) =>
       set((state) => {
@@ -984,6 +1022,27 @@ function applyArcanePathEffects(state: CharacterState, data: ArcanePathChoiceDat
 //   fixas da classe  +  escolhas de classe (Bloco 1)  +  bônus de INT (Bloco 2)
 // Fonte única da verdade para travas anti-duplicação (ex.: Origens).
 // Versão pura (recebe o state) — útil fora de componentes React.
+// Fatia da store que vira Character.creationState no banco. Existe para os
+// pontos de gravação (POST de criação, PATCH da ficha viva) montarem o MESMO
+// blob sem repetir a lista de campos — esquecer um aqui é perder dado salvo.
+// Uso NÃO reativo (devolve objeto novo a cada chamada): chame de dentro de um
+// handler/efeito com useCharacterStore.getState(), nunca como seletor.
+export function selectCreationSource(state: CharacterState): CreationStateSource {
+  return {
+    origin: state.origin,
+    classAbilitiesChoices: state.classAbilitiesChoices,
+    knownSpells: state.knownSpells,
+    bonusSpellsLimit: state.bonusSpellsLimit,
+    mainHandGrip: state.mainHandGrip,
+    creationInventory: state.creationInventory,
+    equippedItems: state.equippedItems,
+    tibares: state.tibares,
+    devotion: state.devotion,
+    classTrainedSkills: state.classTrainedSkills,
+    intTrainedSkills: state.intTrainedSkills,
+  };
+}
+
 export function selectAllTrainedSkills(state: CharacterState): string[] {
   const fixed = state.character?.classes[0]?.class.fixedSkills ?? [];
   return [...fixed, ...state.classTrainedSkills, ...state.intTrainedSkills];
@@ -1002,24 +1061,10 @@ export function useAllTrainedSkills(): string[] {
 }
 
 // ─── Snapshot do creationState pra persistência ───────────────
-// Reúne, num lugar só, as fatias da store que viram Character.creationState.
-// Cada tela que edita a ficha JÁ SALVA precisa mandar o blob INTEIRO no PATCH
-// (a rota substitui, não mescla), e montar essa lista à mão em cada uma delas
-// é o tipo de duplicação que envelhece mal: quem adicionasse um campo novo ao
-// blob teria que lembrar de todos os call sites, e o esquecido apagaria o
-// campo de quem salvasse por ali.
+// Blob pronto pro PATCH da ficha JÁ SALVA (a rota substitui o creationState
+// inteiro, não mescla). Fica em cima de selectCreationSource de propósito:
+// duas listas de campos concorrentes acabariam divergindo, e o lado que
+// esquecesse um campo novo apagaria esse dado de quem salvasse por ali.
 export function snapshotCreationState(): CreationStateBlob {
-  const s = useCharacterStore.getState();
-  return serializeCreationState({
-    origin: s.origin,
-    classAbilitiesChoices: s.classAbilitiesChoices,
-    knownSpells: s.knownSpells,
-    bonusSpellsLimit: s.bonusSpellsLimit,
-    mainHandGrip: s.mainHandGrip,
-    creationInventory: s.creationInventory,
-    equippedItems: s.equippedItems,
-    devotion: s.devotion,
-    classTrainedSkills: s.classTrainedSkills,
-    intTrainedSkills: s.intTrainedSkills,
-  });
+  return serializeCreationState(selectCreationSource(useCharacterStore.getState()));
 }

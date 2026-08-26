@@ -17,6 +17,7 @@ describe("serializeCreationState", () => {
       mainHandGrip: "2H",
       creationInventory: [adaga("Adaga-0"), adaga("Adaga-1", true)],
       equippedItems: { mainHand: adaga("Adaga-0") },
+      tibares: 17,
       devotion: { godId: "khalmyr", chosenPowers: ["p1"], energyChoice: "positiva" },
       classTrainedSkills: [],
       intTrainedSkills: [],
@@ -35,7 +36,7 @@ describe("serializeCreationState", () => {
   it("devotion null vira null", () => {
     const blob = serializeCreationState({
       origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
-      mainHandGrip: "1H", creationInventory: [], equippedItems: {}, devotion: null,
+      mainHandGrip: "1H", creationInventory: [], equippedItems: {}, tibares: 0, devotion: null,
       classTrainedSkills: [], intTrainedSkills: [],
     });
     expect(blob.devotion).toBeNull();
@@ -55,6 +56,7 @@ describe("parseCreationStateBlob", () => {
       mainHandGrip: "1H",
       creationInventory: [],
       equippedItems: {},
+      tibares: 0,
       devotion: null,
       classTrainedSkills: [],
       intTrainedSkills: [],
@@ -110,7 +112,7 @@ describe("reskin de item", () => {
   it("serialize leva o custom junto da ref — não tem de onde re-derivar", () => {
     const blob = serializeCreationState({
       origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
-      mainHandGrip: "1H", devotion: null, classTrainedSkills: [], intTrainedSkills: [],
+      mainHandGrip: "1H", tibares: 0, devotion: null, classTrainedSkills: [], intTrainedSkills: [],
       creationInventory: [
         comReskin("Adaga-0", { customName: "Presa da Víbora", customDescription: "Herança do mestre." }),
       ],
@@ -130,7 +132,7 @@ describe("reskin de item", () => {
   it("item sem reskin não ganha chave nenhuma (blob continua enxuto)", () => {
     const blob = serializeCreationState({
       origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
-      mainHandGrip: "1H", devotion: null, classTrainedSkills: [], intTrainedSkills: [],
+      mainHandGrip: "1H", tibares: 0, devotion: null, classTrainedSkills: [], intTrainedSkills: [],
       creationInventory: [comReskin("Adaga-0", {})],
       equippedItems: {},
     });

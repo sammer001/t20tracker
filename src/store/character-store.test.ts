@@ -7,7 +7,7 @@
 // (item órfão / bônus acumulado) ao reverter ou ao re-selecionar.
 
 import { describe, it, expect, beforeEach } from "vitest";
-import { useCharacterStore } from "./character-store";
+import { useCharacterStore, snapshotCreationState, selectCreationSource } from "./character-store";
 import { CREATION_ITEMS } from "../lib/constants/items";
 import type { CreationItem } from "../lib/constants/items";
 import type { Character } from "../types/index";
@@ -472,6 +472,40 @@ describe("injeção de itens concedidos", () => {
   });
 });
 
+// ─── Carteira de tibares ────────────────────────────────────────
+describe("tibares (carteira)", () => {
+  it("rollTibares grava o resultado da rolagem e devolve os dados", () => {
+    const roll = S().rollTibares();
+    expect(roll.rolls).toHaveLength(4);
+    expect(S().tibares).toBe(roll.total);
+    expect(S().isDirty).toBe(true);
+  });
+
+  it("adjustTibares soma e subtrai, com piso em zero", () => {
+    S().setTibares(30);
+    S().adjustTibares(10);
+    expect(S().tibares).toBe(40);
+    S().adjustTibares(-1);
+    expect(S().tibares).toBe(39);
+    // Gastar mais do que se tem zera a bolsa em vez de virar saldo negativo.
+    S().adjustTibares(-1000);
+    expect(S().tibares).toBe(0);
+  });
+
+  it("setTibares normaliza (inteiro, não negativo)", () => {
+    S().setTibares(12.9);
+    expect(S().tibares).toBe(12);
+    S().setTibares(-5);
+    expect(S().tibares).toBe(0);
+  });
+
+  it("clearCharacter zera a bolsa junto do resto da criação", () => {
+    S().setTibares(500);
+    S().clearCharacter();
+    expect(S().tibares).toBe(0);
+  });
+});
+
 // ─── setItemCustomization (reskin) ──────────────────────────────
 describe("setItemCustomization (reskin de item)", () => {
   const espada = (instanceId = "u-1"): CreationItem =>
@@ -542,5 +576,37 @@ describe("setItemCustomization (reskin de item)", () => {
     S().setCreationInventory([espada()]);
     S().setItemCustomization("nao-existe", { customName: "X" });
     expect(S().creationInventory[0].customName).toBeUndefined();
+  });
+});
+
+// ─── snapshotCreationState ──────────────────────────────────────
+// Guarda contra a falha silenciosa deste blob: o PATCH SUBSTITUI o
+// creationState inteiro, então um campo que não entre no snapshot é um campo
+// APAGADO do personagem toda vez que alguém salva por uma tela que use isso.
+describe("snapshotCreationState", () => {
+  it("carrega todo o blob — salvar por uma tela não apaga o que outra escreveu", () => {
+    S().setTibares(340);
+    S().setCreationInventory([
+      { instanceId: "u-1", name: "Adaga", category: "weapon", weight: 0.5, price: "—",
+        equipSlot: "mainHand", description: "" } as unknown as CreationItem,
+    ]);
+    S().setItemCustomization("u-1", { customName: "Presa da Víbora" });
+    S().setOrigin("acolito");
+
+    const blob = snapshotCreationState();
+
+    // o reskin que acabou de ser feito…
+    expect(blob.creationInventory[0].customName).toBe("Presa da Víbora");
+    // …e o resto do estado que NÃO tem nada a ver com ele
+    expect(blob.tibares).toBe(340);
+    expect(blob.origin).toBe("acolito");
+  });
+
+  it("não perde nenhuma chave de CreationStateSource", () => {
+    // Trava estrutural: campo novo no blob que ninguém plugar no snapshot cai
+    // aqui, em vez de virar dado sumido em produção.
+    const source = selectCreationSource(useCharacterStore.getState());
+    const blob = snapshotCreationState();
+    expect(Object.keys(blob).sort()).toEqual(Object.keys(source).sort());
   });
 });
