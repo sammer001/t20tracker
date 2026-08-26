@@ -20,6 +20,7 @@ import { useDerivedCharacter } from "../../lib/engine/character";
 import { CATEGORY_LABEL, EQUIP_SLOT_LABEL, TIER_META } from "../../lib/constants/items";
 import { DamageBadge } from "../ui/DamageBadge";
 import { CompanionSlots } from "../inventory/CompanionSlots";
+import { TibaresWallet } from "./TibaresWallet";
 import { critProfile } from "../../lib/engine/weaponBonuses";
 import type {
   CreationItem,
@@ -207,13 +208,17 @@ export function EquipmentSheet() {
   // ─── Inventário vazio ──────────────────────────────────────
   if (creationInventory.length === 0) {
     return (
-      <div className="bg-canvas border border-dashed border-line rounded-xl p-8 text-center">
-        <p className="text-inkSoft text-sm font-sans italic">
-          Nenhum item selecionado na criação do personagem.
-        </p>
-        <p className="text-inkSoft text-xs font-sans mt-1">
-          Complete a etapa de inventário inicial para ver seus itens aqui.
-        </p>
+      <div className="space-y-3">
+        <div className="bg-canvas border border-dashed border-line rounded-xl p-8 text-center">
+          <p className="text-inkSoft text-sm font-sans italic">
+            Nenhum item selecionado na criação do personagem.
+          </p>
+          <p className="text-inkSoft text-xs font-sans mt-1">
+            Complete a etapa de inventário inicial para ver seus itens aqui.
+          </p>
+        </div>
+        {/* Dinheiro não é item: a bolsa aparece mesmo com a mochila vazia. */}
+        <TibaresWallet />
       </div>
     );
   }
@@ -279,8 +284,12 @@ export function EquipmentSheet() {
             </span>
           </div>
 
-          {/* Carga: espaços usados / total e DISPONÍVEIS (alerta se no limite). */}
-          <LoadSummary used={currentLoad} max={maxLoad} className="mb-3" />
+          {/* Carga: espaços usados / total e DISPONÍVEIS (alerta se no limite).
+              O dinheiro carregado já entra em `used` (1.000 T$ = 1 espaço). */}
+          <LoadSummary used={currentLoad} max={maxLoad} className="mb-2" />
+
+          {/* Bolsa de tibares: +/− para gastar e ganhar depois da criação. */}
+          <TibaresWallet className="mb-3" />
 
           <BackpackZone
             items={backpack}

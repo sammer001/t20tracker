@@ -55,8 +55,12 @@ foram fechados:
 - **Dinheiro / valor livre**, não item: `50 TO`, `T$ 2d6`,
   `Mercadorias … T$ 100`, `Gemas preciosas … T$ 100`,
   `Um item estrangeiro de até T$ 100`, `Um ou mais itens (somando até T$ 100)`,
-  `Um item recebido de seu mestre …`, `Joia Falsificada …`. Precisa de um campo
-  de tesouro inicial na ficha — hoje não existe. **Ainda aberto.**
+  `Um item recebido de seu mestre …`, `Joia Falsificada …`. O campo de dinheiro
+  **passou a existir** (`creationState.tibares`, rolado como T$ 4d6 no passo de
+  equipamento e ajustável pela carteira da mochila — ver
+  `src/lib/character/tibares.ts`), mas essas strings de origem continuam
+  virando item avulso: ninguém converte `T$ 2d6`/`50 TO` em saldo, nem
+  "mercadorias no valor de T$ 100" em item + preço. **Parcialmente aberto.**
 
 Sobram também os "aprimorados" (`Kit de Ofício Aprimorado`, `Kit de Ofício
 (alquimia)`, `Um livro aprimorado (+2 …)`, `Uma ferramenta de trabalho

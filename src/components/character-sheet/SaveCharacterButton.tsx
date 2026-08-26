@@ -19,6 +19,7 @@ export function SaveCharacterButton() {
   const bonusSpellsLimit = useCharacterStore((s) => s.bonusSpellsLimit);
   const mainHandGrip = useCharacterStore((s) => s.mainHandGrip);
   const creationInventory = useCharacterStore((s) => s.creationInventory);
+  const tibares = useCharacterStore((s) => s.tibares);
   const equippedItems = useCharacterStore((s) => s.equippedItems);
   const devotion = useCharacterStore((s) => s.devotion);
   const classTrainedSkills = useCharacterStore((s) => s.classTrainedSkills);
@@ -41,6 +42,7 @@ export function SaveCharacterButton() {
         bonusSpellsLimit,
         mainHandGrip,
         creationInventory,
+        tibares,
         equippedItems,
         devotion,
         classTrainedSkills,

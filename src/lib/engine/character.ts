@@ -54,6 +54,7 @@ import {
   DIVINE_KEY_ATTR,
 } from "./devotion";
 import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
+import { tibaresSpaces } from "../character/tibares";
 
 // ============================================================
 // ADAPTADORES DE FONTES → Grant[] (inlined from sources.ts)
@@ -468,7 +469,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const spacesUsed = input.inventory
     .filter((it) => !CARRIED_OUTSIDE.has(it.category ?? ""))
     .reduce((sum, it) => sum + itemSpaces(it), 0);
-  const currentLoad = spacesUsed + Math.floor(input.tibares / 1000);
+  const currentLoad = spacesUsed + tibaresSpaces(input.tibares);
   const overloaded = currentLoad > maxLoad;
   // Penalidade de sobrecarga — coexiste com a de armadura (somadas UMA vez).
   const overloadPenalty = overloaded ? 2 : 0; // valor ainda não conferido contra o livro (ver docs/content-gaps.md)
@@ -756,6 +757,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
   const resolvedChoices = useCharacterStore((s) => s.resolvedChoices);
   const devotion = useCharacterStore((s) => s.devotion);
   const activeToggles = useCharacterStore((s) => s.activeToggles);
+  const tibares = useCharacterStore((s) => s.tibares);
   const allTrained = useAllTrainedSkills();
 
   return useMemo(() => {
@@ -816,7 +818,8 @@ export function useDerivedCharacter(): DerivedCharacter | null {
       resolvedChoices,
       trainedSkills: new Set(allTrained),
       inventory: creationInventory,
-      tibares: 0,
+      // Dinheiro carregado entra na carga: 1.000 T$ = 1 espaço (tibares.ts).
+      tibares,
       hasMochila: creationInventory.some((i) =>
         i.name.toLowerCase().includes("mochila")
       ),
@@ -831,7 +834,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
       powerCatalog: ALL_POWERS,
       activeToggles,
     });
-  }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, allTrained]);
+  }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, tibares, allTrained]);
 }
 
 // ============================================================

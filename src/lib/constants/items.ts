@@ -412,6 +412,291 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     description: "Aljava com 20 setas de madeira, para bestas. Recarregar besta leve é ação de movimento; recarregar besta pesada é ação padrão.",
   },
 
+  // ── Armas (expansão "Novos Equipamentos" — 01-armas.md) ────
+  // Preço, dano, crítico, alcance e ESPAÇOS conferidos contra as tabelas da
+  // expansão. O peso em kg não existe nessas tabelas (o livro novo só traz
+  // espaços): é estimado pelo análogo mais próximo do catálogo, por isso
+  // todas as entradas abaixo ficam `completeness: "partial"`.
+
+  // Simples — corpo a corpo (leves)
+  "Bastão Lúdico": {
+    name: "Bastão Lúdico", category: "weapon", weaponCategory: "simples", weight: 1, price: "5 TO",
+    damage: "1d6 cont", equipSlot: "mainHand", traits: ["leve"],
+    groups: ["melee"], spaces: 1, completeness: "partial",
+    description: "Bastão curto e leve, usado em jogos e treinos. Serve de arma improvisada de emergência.",
+  },
+
+  // Simples — ataque à distância (uma mão)
+  "Besta de Mão": {
+    name: "Besta de Mão", category: "weapon", weaponCategory: "simples", weight: 1.5, price: "30 TO",
+    damage: "1d6 perf", critMargin: 19, equipSlot: "mainHand", traits: ["distancia"],
+    groups: ["ranged"], spaces: 1, completeness: "partial",
+    description: "Besta pequena o bastante para ser empunhada com uma só mão, de alcance curto. Recarregar é uma ação de movimento.",
+  },
+
+  // Marciais — corpo a corpo (leves)
+  "Adaga Oposta": {
+    name: "Adaga Oposta", category: "weapon", weaponCategory: "marcial", weight: 0.6, price: "12 TO",
+    damage: "1d4 perf", critMargin: 19, equipSlot: "mainHand", traits: ["leve", "finesse"],
+    groups: ["melee", "finesse"], spaces: 1, completeness: "partial",
+    description: "Adaga de guarda ampla, feita para aparar e prender a lâmina do oponente.",
+  },
+  "Agulha de Ahlen": {
+    name: "Agulha de Ahlen", category: "weapon", weaponCategory: "marcial", weight: 0.4, price: "10 TO",
+    damage: "1d4 perf", critMargin: 19, equipSlot: "mainHand", traits: ["leve", "finesse"],
+    groups: ["melee", "finesse"], spaces: 1, completeness: "partial",
+    description: "Estilete longo e fino, tradicional entre duelistas de Ahlen.",
+  },
+  "Cinquedea": {
+    name: "Cinquedea", category: "weapon", weaponCategory: "marcial", weight: 0.6, price: "18 TO",
+    damage: "1d4 perf", critMargin: 19, equipSlot: "mainHand", traits: ["leve"],
+    groups: ["melee"], spaces: 1, completeness: "partial",
+    description: "Também conhecida como \"adaga língua de vaca\", é um meio-termo entre espada curta e adaga. Sua lâmina triangular só estoca, nunca corta. Contra uma criatura desprevenida ou que você esteja flanqueando, causa um dado de dano extra do mesmo tipo.",
+  },
+  "Dirk": {
+    name: "Dirk", category: "weapon", weaponCategory: "marcial", weight: 0.6, price: "15 TO",
+    damage: "1d4 perf", critMargin: 19, equipSlot: "mainHand", traits: ["leve"],
+    groups: ["melee"], spaces: 1, completeness: "partial",
+    description: "Punhal longo e delgado que faz parte da indumentária de nobres e oficiais. Atacando com um dirk, você pode golpear um oponente pelas costas, caído, desprevenido ou incapaz de lutar sem violar seu Código de Honra.",
+  },
+  "Martelo Leve": {
+    name: "Martelo Leve", category: "weapon", weaponCategory: "marcial", weight: 1, price: "2 TO",
+    damage: "1d4 cont", critMultiplier: 4, equipSlot: "mainHand", traits: ["leve", "arremesso"],
+    groups: ["melee", "axes-and-hammers"], spaces: 1, completeness: "partial",
+    description: "Martelo de peça única, apreciado por anões como arma secundária. Pode ser arremessado (alcance curto).",
+  },
+
+  // Marciais — corpo a corpo (uma mão)
+  "Espada Larga": {
+    name: "Espada Larga", category: "weapon", weaponCategory: "marcial", weight: 2, price: "8 TO",
+    damage: "2d4 cort", equipSlot: "mainHand",
+    groups: ["melee"], spaces: 1, completeness: "partial",
+    description: "Usada por bárbaros e mercenários, tem lâmina menos afiada, porém mais larga e pesada que a da espada longa.",
+  },
+  "Espadim": {
+    name: "Espadim", category: "weapon", weaponCategory: "marcial", weight: 1, price: "300 TO",
+    damage: "1d8 cort", equipSlot: "mainHand",
+    groups: ["melee"], spaces: 1, completeness: "partial",
+    description: "Espada cerimonial da nobreza, primeira arma dos treinos de esgrima. Se for treinado em Nobreza, recebe +1 em testes de ataque e rolagens de dano com ela, cumulativo com outros efeitos de itens.",
+  },
+  "Maça-Estrela": {
+    name: "Maça-Estrela", category: "weapon", weaponCategory: "marcial", weight: 3, price: "20 TO",
+    damage: "2d4 cont/perf", equipSlot: "mainHand",
+    groups: ["melee"], spaces: 1, completeness: "partial",
+    description: "Maça com cravos: exige mais treinamento, mas desfere golpes mais perigosos. Causa dano de impacto e perfuração ao mesmo tempo.",
+  },
+  "Serrilheira": {
+    name: "Serrilheira", category: "weapon", weaponCategory: "marcial", weight: 1.5, price: "25 TO",
+    damage: "1d6 cort", critMargin: 19, equipSlot: "mainHand",
+    groups: ["melee"], spaces: 1, completeness: "partial",
+    description: "Facão de gume serrilhado e rebarbas. Quando o ataque ultrapassa a Defesa do alvo por 5 ou mais, deixa a vítima vulnerável por 1 rodada e sangrando. Sua aparência agressiva impõe –2 em Diplomacia e Enganação, cumulativo com outros efeitos de itens.",
+  },
+
+  // Marciais — corpo a corpo (duas mãos)
+  "Bico de Corvo": {
+    name: "Bico de Corvo", category: "weapon", weaponCategory: "marcial", weight: 3, price: "15 TO",
+    damage: "1d8 cont/perf", critMultiplier: 3, equipSlot: "mainHand", traits: ["duas-maos"],
+    groups: ["melee", "axes-and-hammers"], spaces: 2, completeness: "partial",
+    description: "Martelo de guerra com um bico metálico recurvado, feito para perfurar armaduras.",
+  },
+  "Desmontador": {
+    name: "Desmontador", category: "weapon", weaponCategory: "marcial", weight: 3, price: "20 TO",
+    equipSlot: "mainHand", traits: ["duas-maos", "alongada", "versatil"],
+    groups: ["melee"], spaces: 2, completeness: "partial",
+    description: "Haste longa com duas peças metálicas recurvadas e mecanismo de mola na ponta, usada para prender pescoços, puxar inimigos de montarias e derrubá-los. Não causa dano: pode ser usada para agarrar e fornece +2 em testes para agarrar, derrubar e empurrar.",
+  },
+  "Espada de Execução": {
+    name: "Espada de Execução", category: "weapon", weaponCategory: "marcial", weight: 4, price: "75 TO",
+    damage: "2d6 cort", critMargin: 18, critMultiplier: 4, equipSlot: "mainHand", traits: ["duas-maos"],
+    groups: ["melee"], spaces: 2, completeness: "partial",
+    description: "Espada pesada feita para decapitar condenados, não para combate: você sofre –5 em testes de ataque com ela, a menos que gaste uma ação de movimento para prepará-la (o que elimina a penalidade no próximo ataque do turno).",
+  },
+  "Lança de Justa": {
+    name: "Lança de Justa", category: "weapon", weaponCategory: "marcial", weight: 3, price: "3 TO",
+    damage: "1d8 perf", equipSlot: "mainHand", traits: ["duas-maos", "alongada"],
+    groups: ["melee"], spaces: 2, completeness: "partial",
+    description: "Lança montada de esporte. Funciona como uma lança montada, mas causa dano não letal; em compensação, se acertar uma investida montada com ela, você pode derrubar o alvo como ação livre. Ao acertar, há 50% de chance de a lança se estilhaçar.",
+  },
+  "Malho": {
+    name: "Malho", category: "weapon", weaponCategory: "marcial", weight: 4, price: "8 TO",
+    damage: "1d10 cont", equipSlot: "mainHand", traits: ["duas-maos", "versatil"],
+    groups: ["melee", "axes-and-hammers"], spaces: 2, completeness: "partial",
+    description: "Martelo de construção com cabeça de madeira dura e pesada. Fornece +2 em testes para derrubar ou empurrar. Por ser feito basicamente de madeira, pode ser fabricado de madeira Tollon.",
+  },
+  "Martelo Longo": {
+    name: "Martelo Longo", category: "weapon", weaponCategory: "marcial", weight: 4, price: "12 TO",
+    damage: "2d4 cont/perf", critMultiplier: 4, equipSlot: "mainHand", traits: ["duas-maos", "alongada"],
+    groups: ["melee", "axes-and-hammers"], spaces: 2, completeness: "partial",
+    description: "Haste de madeira de 2m com ponta afiada ao lado de uma cabeça densa e pesada — o alcance de uma alabarda com a contundência de um martelo.",
+  },
+  "Tan-Korak": {
+    name: "Tan-Korak", category: "weapon", weaponCategory: "marcial", weight: 3, price: "40 TO",
+    damage: "1d8 cont", equipSlot: "mainHand", traits: ["duas-maos", "versatil"],
+    groups: ["melee"], spaces: 2, completeness: "partial",
+    description: "Bastão metálico de formato peculiar, com ganchos, reentrâncias e um anel na extremidade, usado pela milícia de Gorendill. Fornece +2 em testes para derrubar ou desarmar e pode causar dano letal ou não letal, a sua escolha.",
+  },
+
+  // Marciais — ataque à distância
+  "Tai-Tai": {
+    name: "Tai-Tai", category: "weapon", weaponCategory: "marcial", weight: 3, price: "60 TO",
+    damage: "2d4 cont", equipSlot: "mainHand", traits: ["distancia"],
+    groups: ["ranged"], spaces: 2, completeness: "partial",
+    description: "Catapulta hynne em miniatura presa ao antebraço, que dispara pedras polidas (alcance médio). Amarrá-la ou desamarrá-la é ação completa; recarregar é ação de movimento. Com a habilidade Arremessador, o dano aumenta em um passo.",
+  },
+  "Arco Montado": {
+    name: "Arco Montado", category: "weapon", weaponCategory: "marcial", weight: 1.5, price: "45 TO",
+    damage: "1d6 perf", critMultiplier: 3, equipSlot: "rangedWeapon", traits: ["distancia", "duas-maos"],
+    groups: ["ranged"], spaces: 2, completeness: "partial",
+    description: "Arco curvo e reforçado, feito para ser usado a cavalo sem perder alcance médio.",
+  },
+  "Besta Dupla": {
+    name: "Besta Dupla", category: "weapon", weaponCategory: "marcial", weight: 5, price: "125 TO",
+    damage: "1d8 perf", critMargin: 19, equipSlot: "rangedWeapon", traits: ["distancia", "duas-maos"],
+    groups: ["ranged"], spaces: 2, completeness: "partial",
+    description: "Besta de duas canaletas, capaz de disparar dois virotes antes de precisar ser recarregada.",
+  },
+
+  // Exóticas — corpo a corpo
+  "Kimbata": {
+    name: "Kimbata", category: "weapon", weaponCategory: "exotica", weight: 0.4, price: "12 TO",
+    damage: "1d4 cort", critMargin: 18, equipSlot: "mainHand", traits: ["leve", "ocultavel", "surpreendente"],
+    groups: ["melee"], spaces: 1, completeness: "partial",
+    description: "Faca em meia-lua com uma argola no cabo, que permite movimentos rápidos. Ao atacar uma criatura desprevenida com ela, você pode usar Furtividade no lugar de Luta no teste de ataque.",
+  },
+  "Clava-Grão": {
+    name: "Clava-Grão", category: "weapon", weaponCategory: "exotica", weight: 2, price: "90 TO",
+    damage: "1d6 cont", equipSlot: "mainHand",
+    groups: ["melee"], spaces: 1, completeness: "partial",
+    description: "Cultivada por druidas a partir de sementes que emitem energia natural. Ao atacar com ela, você pode aplicar sua Sabedoria às rolagens de dano (se já faz isso, em vez disso recebe +2 nas rolagens de dano). Druidas podem usá-la como arma simples.",
+  },
+  "Espada Canora": {
+    name: "Espada Canora", category: "weapon", weaponCategory: "exotica", weight: 1.5, price: "50 TO",
+    damage: "1d6 perf", critMargin: 19, equipSlot: "mainHand", traits: ["finesse"],
+    groups: ["melee", "finesse"], spaces: 1, completeness: "partial",
+    description: "Lâmina com frestas que produzem um som gracioso quando brandida. Conta como instrumento musical para bardos. É uma arma ágil.",
+  },
+  "Espada-Gadanho": {
+    name: "Espada-Gadanho", category: "weapon", weaponCategory: "exotica", weight: 1.5, price: "40 TO",
+    damage: "1d6 cort", critMargin: 18, equipSlot: "mainHand", traits: ["finesse", "surpreendente"],
+    groups: ["melee", "finesse"], spaces: 1, completeness: "partial",
+    description: "Parece um sabre, mas é afiada na parte de dentro do gume, pegando muitos inimigos de surpresa. É uma arma ágil e surpreendente.",
+  },
+  "Khopesh": {
+    name: "Khopesh", category: "weapon", weaponCategory: "exotica", weight: 2, price: "20 TO",
+    damage: "1d8 cort", critMargin: 19, critMultiplier: 3, equipSlot: "mainHand", traits: ["versatil"],
+    groups: ["melee"], spaces: 1, completeness: "partial",
+    description: "Espada curva dos antigos impérios de Zarkhass e Nardmyr. A curvatura da lâmina forma um gancho que desestabiliza oponentes: +2 em testes para derrubar.",
+  },
+  "Lança de Falange": {
+    name: "Lança de Falange", category: "weapon", weaponCategory: "exotica", weight: 3, price: "15 TO",
+    damage: "1d8 perf", critMultiplier: 3, equipSlot: "mainHand", traits: ["alongada", "arremesso"],
+    groups: ["melee"], spaces: 1, completeness: "partial",
+    description: "Lança de infantaria usada por tropas em formação fechada. É alongada e pode ser arremessada (alcance curto); grande demais para uma mão sem treinamento especial, mas pode ser usada como arma marcial de duas mãos.",
+  },
+  "Machado de Haste": {
+    name: "Machado de Haste", category: "weapon", weaponCategory: "exotica", weight: 3, price: "40 TO",
+    damage: "1d8/1d10 cort", critMultiplier: 3, equipSlot: "mainHand", traits: ["adaptavel", "alongada"],
+    groups: ["melee", "axes-and-hammers"], spaces: 1, completeness: "partial",
+    description: "Pequena cabeça de machado montada em cabo longo, criada pelos anões de Doherimm para formações fechadas. Adaptável e alongada; pode ser usada como arma marcial de duas mãos.",
+  },
+  "Rapieira": {
+    name: "Rapieira", category: "weapon", weaponCategory: "exotica", weight: 1, price: "50 TO",
+    damage: "1d8 perf", critMargin: 18, equipSlot: "mainHand", traits: ["finesse"],
+    groups: ["melee", "finesse"], spaces: 1, completeness: "partial",
+    description: "Espada de um gume, com lâmina fina e alongada que a torna mais precisa. É uma arma ágil.",
+  },
+  "Marrão": {
+    name: "Marrão", category: "weapon", weaponCategory: "exotica", weight: 6, price: "50 TO",
+    damage: "4d4 cont", equipSlot: "mainHand", traits: ["duas-maos", "desbalanceada"],
+    groups: ["melee", "axes-and-hammers"], spaces: 2, completeness: "partial",
+    description: "Versão mais pesada da marreta de guerra, com cabeça de metal capaz de partir pedra, aço e ossos. Por seu peso, é uma arma desbalanceada.",
+  },
+  "Montante Cinético": {
+    name: "Montante Cinético", category: "weapon", weaponCategory: "exotica", weight: 4, price: "3000 TO",
+    damage: "2d6 cort", critMargin: 19, critMultiplier: 4, equipSlot: "mainHand", traits: ["duas-maos"],
+    groups: ["melee"], spaces: 2, tier: "incomum", completeness: "partial",
+    description: "Espada com esferas de adamante untadas com óleo no interior da lâmina, que multiplicam seu peso e impacto. Pode ser usada como arma marcial, mas, nesse caso, um resultado 1 ou 2 no teste de ataque faz você errar e atingir a si mesmo, sofrendo o dano do ataque.",
+  },
+  "Boleadeira": {
+    name: "Boleadeira", category: "weapon", weaponCategory: "exotica", weight: 1, price: "12 TO",
+    damage: "1d4 cont", equipSlot: "mainHand", traits: ["distancia", "arremesso"],
+    groups: ["ranged"], spaces: 1, completeness: "partial",
+    description: "Cordas com pesos nas pontas, arremessadas para enrolar nas pernas da presa (alcance curto).",
+  },
+  "Chakram": {
+    name: "Chakram", category: "weapon", weaponCategory: "exotica", weight: 0.5, price: "15 TO",
+    damage: "1d6 cort", critMultiplier: 3, equipSlot: "mainHand", traits: ["distancia", "arremesso"],
+    groups: ["ranged"], spaces: 1, completeness: "partial",
+    description: "Disco de metal de bordas afiadas (alcance curto). Ao acertar, pode voltar à sua mão (pegá-lo é uma reação) ou ricochetear em outro alvo, com penalidade cumulativa de –5 a cada novo ataque, até você recuperá-lo ou errar.",
+  },
+  "Arco de Guerra": {
+    name: "Arco de Guerra", category: "weapon", weaponCategory: "exotica", weight: 3, price: "200 TO",
+    damage: "1d12 perf", critMultiplier: 3, equipSlot: "rangedWeapon", traits: ["distancia", "duas-maos"],
+    groups: ["ranged"], spaces: 2, completeness: "partial",
+    description: "Arco imenso e rígido demais para ser retesado sem treinamento específico, de alcance médio e poder devastador.",
+  },
+  "Balestra": {
+    name: "Balestra", category: "weapon", weaponCategory: "exotica", weight: 6, price: "180 TO",
+    damage: "1d12 perf", critMargin: 19, equipSlot: "rangedWeapon", traits: ["distancia", "duas-maos"],
+    groups: ["ranged"], spaces: 2, completeness: "partial",
+    description: "Besta de aço com manivela, de alcance médio, que dispara virotes com potência capaz de perfurar armaduras.",
+  },
+  "Besta de Repetição": {
+    name: "Besta de Repetição", category: "weapon", weaponCategory: "exotica", weight: 5, price: "250 TO",
+    damage: "1d8 perf", critMargin: 19, equipSlot: "rangedWeapon", traits: ["distancia", "duas-maos"],
+    groups: ["ranged"], spaces: 2, completeness: "partial",
+    description: "Besta com um depósito de virotes acoplado, capaz de disparar várias vezes antes de precisar ser reabastecida (alcance médio).",
+  },
+
+  // Armas de fogo
+  "Garrucha": {
+    name: "Garrucha", category: "weapon", weaponCategory: "fogo", weight: 0.8, price: "250 TO",
+    damage: "2d4 perf", critMargin: 19, critMultiplier: 3, equipSlot: "mainHand",
+    traits: ["leve", "distancia", "ocultavel", "surpreendente"],
+    groups: ["ranged", "firearms"], spaces: 1, completeness: "partial",
+    description: "Arma de fogo do tamanho de uma mão espalmada (alcance curto), fácil de esconder em uma manga ou nas dobras de uma veste. Recarregar é uma ação padrão.",
+  },
+  "Canhão Portátil": {
+    name: "Canhão Portátil", category: "weapon", weaponCategory: "fogo", weight: 15, price: "3000 TO",
+    damage: "4d10 cont", critMargin: 19, critMultiplier: 3, equipSlot: "rangedWeapon",
+    traits: ["distancia", "duas-maos", "desbalanceada"],
+    groups: ["ranged", "firearms"], spaces: 2, tier: "incomum", completeness: "partial",
+    description: "Versão menor dos canhões de embarcação, com alça de couro para ser carregada ao lado do corpo (alcance curto). Se sua Força for menor que 4, você é arrastado 3m para trás a cada ataque. Usa bolas de ferro como munição; recarregar é ação completa.",
+  },
+  "Sifão Cáustico": {
+    name: "Sifão Cáustico", category: "weapon", weaponCategory: "fogo", weight: 8, price: "600 TO",
+    damage: "4d6 ácido", equipSlot: "rangedWeapon", traits: ["distancia", "duas-maos"],
+    groups: ["ranged", "firearms"], spaces: 2, completeness: "partial",
+    description: "Cilindro metálico ligado por mangueira a uma mochila de munição, que dispersa ácido em um cone de 6m (seu alcance máximo): faça um ataque à distância e compare com a Defesa de cada criatura na área. Usa ácido como munição — o reservatório guarda duas doses, cada uma boa para 5 ataques, e carregá-lo é ação completa. Ocupa também o espaço de um item vestido.",
+  },
+
+  // Munições da expansão
+  "Bola de Ferro": {
+    name: "Bola de Ferro", category: "gear", weight: 2, price: "5 TO",
+    equipSlot: "none", spaces: 0.5, completeness: "partial",
+    description: "Esfera metálica com pólvora, munição do canhão portátil. Diferente das outras munições, é vendida individualmente.",
+  },
+  "Flechas Assobiadoras": {
+    name: "Flechas Assobiadoras", category: "gear", weight: 1, price: "20 TO",
+    equipSlot: "none", spaces: 1, completeness: "partial",
+    description: "Aljava com 20 flechas que simulam o canto de um pássaro ao serem disparadas — servem para comunicação rudimentar à distância e permitem fintar qualquer alvo dentro do alcance da flecha (não só em alcance curto).",
+  },
+  "Flechas de Caça": {
+    name: "Flechas de Caça", category: "gear", weight: 1, price: "10 TO",
+    equipSlot: "none", spaces: 1, completeness: "partial",
+    description: "Aljava com 20 flechas de cabeça chata e pesada, criadas para atordoar presas pequenas. Causam dano de impacto não letal.",
+  },
+  "Flechas Pesadas": {
+    name: "Flechas Pesadas", category: "gear", weight: 1, price: "10 TO",
+    equipSlot: "none", spaces: 1, completeness: "partial",
+    description: "Aljava com 20 flechas de ponta mais pesada e afiada. Você sofre –2 em testes de ataque com elas, mas ignora 5 pontos da RD dos alvos.",
+  },
+  "Virotes Pesados": {
+    name: "Virotes Pesados", category: "gear", weight: 1, price: "20 TO",
+    equipSlot: "none", spaces: 1, completeness: "partial",
+    description: "Aljava com 20 virotes de ponta mais pesada e afiada. Você sofre –2 em testes de ataque com eles, mas ignora 5 pontos da RD dos alvos.",
+  },
+
   // ── Armaduras ─────────────────────────────────────────────
 
   "Roupa Comum": {
@@ -501,6 +786,102 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     name: "Escudo Pesado", category: "shield", weight: 6, price: "15 TO",
     defenseBonus: 2, armorPenalty: 2, armorCategory: "escudo", equipSlot: "offHand", spaces: 2,
     description: "Normalmente feito de aço, este escudo é preso ao antebraço e também deve ser empunhado com firmeza, impedindo o usuário de usar aquela mão.",
+  },
+
+
+  // ── Armaduras & escudos (expansão — 02-armaduras-escudos.md) ──
+  // Preço, bônus na Defesa, penalidade e ESPAÇOS conferidos contra a Tabela
+  // 3-3 da expansão; o peso em kg é estimado pelo análogo mais próximo do
+  // catálogo (a tabela nova não traz peso) → `completeness: "partial"`.
+
+  // Armaduras leves
+  "Armadura Sensual": {
+    name: "Armadura Sensual", category: "armor", weight: 3, price: "55 TO",
+    defenseBonus: 1, armorPenalty: 0, armorCategory: "leve", equipSlot: "body", spaces: 2,
+    completeness: "partial",
+    description: "Feita de pedaços (minúsculos) de cota de malha, pouquíssimas escamas ou tiras extremamente finas de metal. Protege pouco, mas permite usar o poder Atraente (se você já o tiver, o bônus dele aumenta para +5). Em muitos lugares de Arton não é traje apropriado para bailes, reuniões diplomáticas ou mesmo para andar na rua — fora de combate, o mestre pode barrar o usuário ou transformar o bônus em penalidade.",
+  },
+  "Armadura de Folhas": {
+    name: "Armadura de Folhas", category: "armor", weight: 4, price: "75 TO",
+    defenseBonus: 2, armorPenalty: 0, armorCategory: "leve", equipSlot: "body", spaces: 2,
+    completeness: "partial",
+    description: "Traje de tecido leve com camadas de folhas preparadas com óleos naturais costuradas por cima. Se for treinado em Sobrevivência, você recebe +2 PM com esta armadura (somente após 1 dia de uso), cumulativo com outros efeitos de itens.",
+  },
+  "Armadura de Engenhoqueiro Goblin": {
+    name: "Armadura de Engenhoqueiro Goblin", category: "armor", weight: 7, price: "85 TO",
+    defenseBonus: 3, armorPenalty: 2, armorCategory: "leve", equipSlot: "body", spaces: 2,
+    completeness: "partial",
+    description: "Feita de pedaços desencontrados de couro, rebites e cota de malha, coberta de ganchos, bolsos, tiras e prendedores. Você pode levar até 2 espaços em itens guardados na armadura, em vez de em sua carga normal — e até mais 8 espaços (total de 10), mas cada espaço extra aumenta sua penalidade de armadura em –1 (até –10). Não aplica sua penalidade em testes para ativar engenhocas, mas causa –5 em Furtividade e não pode ter a penalidade reduzida por nenhum efeito (nem pela melhoria ajustada).",
+  },
+  "Cota de Moedas": {
+    name: "Cota de Moedas", category: "armor", weight: 14, price: "350 TO",
+    defenseBonus: 4, armorPenalty: 3, armorCategory: "leve", equipSlot: "body", spaces: 2,
+    tier: "incomum", completeness: "partial",
+    description: "O cúmulo da ostentação: uma brunea cuja malha é formada por tibares entrelaçados. Você recebe +2 em Diplomacia (cumulativo com melhorias da armadura). O mestre pode transformar o bônus em uma penalidade de –2 contra pessoas que desprezam ostentação.",
+  },
+  "Colete Fora da Lei": {
+    name: "Colete Fora da Lei", category: "armor", weight: 8, price: "750 TO",
+    defenseBonus: 5, armorPenalty: 5, armorCategory: "leve", equipSlot: "body", spaces: 2,
+    tier: "incomum", completeness: "partial",
+    description: "Colete metálico de forma arredondada e superfície ranhurada, que redireciona projéteis. Contra armas de disparo, seu bônus na Defesa aumenta em +2.",
+  },
+
+  // Armaduras pesadas
+  "Brigantina": {
+    name: "Brigantina", category: "armor", weight: 14, price: "75 TO",
+    defenseBonus: 6, armorPenalty: 0, armorCategory: "pesada", equipSlot: "body", spaces: 5,
+    completeness: "partial",
+    description: "Vestimenta de couro com pequenas placas metálicas rebitadas, mais flexível que as armaduras metálicas comuns. Contra armas de perfuração, porém, seu bônus na Defesa diminui em –2: é fácil uma ponta penetrar entre as placas.",
+  },
+  "Armadura de Chumbo": {
+    name: "Armadura de Chumbo", category: "armor", weight: 30, price: "750 TO",
+    defenseBonus: 7, armorPenalty: 5, armorCategory: "pesada", equipSlot: "body", spaces: 5,
+    completeness: "partial",
+    description: "Mais pesada e incômoda que uma armadura completa, sem oferecer a mesma proteção — mas é a preferida de quem já sofreu nas mãos de arcanistas: fornece redução de dano 2/mundano e resistência a magia +2, cumulativos com outros efeitos de itens.",
+  },
+  "Armadura de Justa": {
+    name: "Armadura de Justa", category: "armor", weight: 24, price: "1200 TO",
+    defenseBonus: 9, armorPenalty: 5, armorCategory: "pesada", equipSlot: "body", spaces: 5,
+    completeness: "partial",
+    description: "Meia armadura adornada, feita para cavaleiros em justas, com proteção extra no lado do peito que recebe a lança do oponente. Fornece +5 em testes para resistir a ser derrubado enquanto montado e, contra armas de perfuração, seu bônus na Defesa aumenta em +2. Sua penalidade de armadura aumenta em 2 se você não estiver montado.",
+  },
+  "Armadura de Hussardo Alado": {
+    name: "Armadura de Hussardo Alado", category: "armor", weight: 27, price: "4500 TO",
+    defenseBonus: 10, armorPenalty: 6, armorCategory: "pesada", equipSlot: "body", spaces: 5,
+    tier: "incomum", completeness: "partial",
+    description: "Armadura completa com duas hastes longas cobertas de penas nas costas, que zunem ao vento durante o galope. Ao fazer uma investida montada, você pode fazer um teste de Intimidação para assustar o alvo da investida — uma vez por cena com cada oponente.",
+  },
+  "Armadura de Pedra": {
+    name: "Armadura de Pedra", category: "armor", weight: 35, price: "5500 TO",
+    defenseBonus: 12, armorPenalty: 5, armorCategory: "pesada", equipSlot: "body", spaces: 5,
+    tier: "raro", completeness: "partial",
+    description: "Projetada pelas facções tradicionalistas da Guilda dos Armeiros de Doherimm. Além da defesa elevada, fornece redução de dano 2 (cumulativa com outros efeitos de itens), mas reduz seu deslocamento à metade (em vez de em 3m) e não pode receber a melhoria material especial.",
+  },
+
+  // Escudos
+  "Broquel": {
+    name: "Broquel", category: "shield", weight: 1, price: "25 TO",
+    defenseBonus: 0, armorPenalty: 1, armorCategory: "escudo", equipSlot: "offHand", spaces: 0.5,
+    completeness: "partial",
+    description: "Escudo minúsculo, que protege apenas a mão e o pulso (impedindo o uso dessa mão). Você não recebe bônus na Defesa por ele: em vez disso, uma vez por rodada, ao ser atingido por um ataque, pode fazer um teste de ataque corpo a corpo e reduzir o dano sofrido em 2 pontos para cada 10 pontos do resultado. Pode ser usado para atacar como um escudo leve (RD 5, 10 PV).",
+  },
+  "Escudo de Vime": {
+    name: "Escudo de Vime", category: "shield", weight: 2, price: "15 TO",
+    defenseBonus: 2, armorPenalty: 2, armorCategory: "escudo", equipSlot: "offHand", spaces: 2,
+    traits: ["duas-maos"], completeness: "partial",
+    description: "Grande, desajeitado e leve, com trama aberta. Não é preso ao braço: exige as duas mãos, impedindo empunhar arma ou qualquer outro item, e não pode ser usado montado nem para atacar. Além do bônus na Defesa, fornece camuflagem leve; em seu turno você pode escolher um aliado adjacente e conceder a ele seu bônus na Defesa e a camuflagem. Se você ou o aliado sofrerem um acerto crítico, o escudo é destruído (RD 2, 20 PV).",
+  },
+  "Escudo Torre": {
+    name: "Escudo Torre", category: "shield", weight: 8, price: "45 TO",
+    defenseBonus: 2, armorPenalty: 4, armorCategory: "escudo", equipSlot: "offHand", spaces: 2,
+    completeness: "partial",
+    description: "Escudo grande e retangular de madeira reforçada com aço e couro, preso ao antebraço como um escudo pesado. Não pode ser usado para atacar nem por um personagem montado. Com uma ação de movimento você pode fixá-lo no chão, transformando-o em uma barreira que fornece cobertura leve; recolocá-lo também é ação de movimento (RD 10, 30 PV).",
+  },
+  "Sagna": {
+    name: "Sagna", category: "shield", weight: 5, price: "20 TO",
+    defenseBonus: 2, armorPenalty: 3, armorCategory: "escudo", equipSlot: "offHand", spaces: 2,
+    completeness: "partial",
+    description: "Grande escudo de madeira dos devotos de Oceano, que também serve para deslizar pelas ondas: usado assim, a penalidade de armadura dele e da sua armadura não se aplica à natação e, ao passar em um teste para nadar, você avança seu deslocamento normal (em vez de metade) — ou, se já tiver deslocamento de natação, ele aumenta em +3m. Pode ser usado para atacar como um escudo pesado (RD 5, 10 PV).",
   },
 
   // ── Equipamento Geral ─────────────────────────────────────

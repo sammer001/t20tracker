@@ -44,3 +44,72 @@ Contexto: o usuário anexou os 3 arquivos do Capítulo 6 — Equipamento (`02-ar
 
 - Nenhuma mudança em `queryResolver.ts`, `grants.ts` (além da tipagem de `weaponCategory`) ou `conditions.ts`.
 - **Verificação**: `npx tsc --noEmit` limpo e `npx vitest run` → 335/335 passando após todas as correções acima. Não foi possível verificar visualmente no navegador nesta sessão (o dev server não conseguiu abrir uma porta acessível no ambiente — falha de infraestrutura, não do código); recomendo um teste manual rápido no paper-doll (equipar Escudo Leve + arma de uma mão + tentar equipar algo mais na mão secundária, e equipar Cajado Arcano) antes de dar como definitivamente validado.
+
+---
+
+# Rodada seguinte — expansão "Novos Equipamentos" (armas + armaduras/escudos)
+
+Contexto: o usuário anexou `01-armas.md` e `02-armaduras-escudos.md` (capítulos
+de equipamento novo) e pediu para cadastrar os itens, junto com a rolagem de
+tibares.
+
+## O que foi cadastrado
+
+- **39 armas novas** em `BASE_ITEMS`: simples (Bastão Lúdico, Besta de Mão),
+  marciais (Adaga Oposta, Agulha de Ahlen, Cinquedea, Dirk, Martelo Leve,
+  Espada Larga, Espadim, Maça-Estrela, Serrilheira, Bico de Corvo,
+  Desmontador, Espada de Execução, Lança de Justa, Malho, Martelo Longo,
+  Tan-Korak, Tai-Tai, Arco Montado, Besta Dupla), exóticas (Kimbata,
+  Clava-Grão, Espada Canora, Espada-Gadanho, Khopesh, Lança de Falange,
+  Machado de Haste, Rapieira, Marrão, Montante Cinético, Boleadeira, Chakram,
+  Arco de Guerra, Balestra, Besta de Repetição) e de fogo (Garrucha, Canhão
+  Portátil, Sifão Cáustico).
+- **5 munições novas**: Bola de Ferro, Flechas Assobiadoras, Flechas de Caça,
+  Flechas Pesadas, Virotes Pesados.
+- **14 proteções novas**: 5 armaduras leves (Armadura Sensual, Armadura de
+  Folhas, Armadura de Engenhoqueiro Goblin, Cota de Moedas, Colete Fora da
+  Lei), 5 pesadas (Brigantina, Armadura de Chumbo, Armadura de Justa,
+  Armadura de Hussardo Alado, Armadura de Pedra) e 4 escudos (Broquel, Escudo
+  de Vime, Escudo Torre, Sagna).
+- **2 traits novas** em `itemTraits.ts`: `ocultavel` (Ocultável) e
+  `surpreendente` (Surpreendente) — as duas habilidades de arma que a
+  expansão introduz.
+
+Efeito colateral desejado: as armas simples/marciais novas entram
+automaticamente nos dropdowns do kit inicial (`weaponsByCategory` filtra o
+catálogo) e nas queries de item das origens (que varrem `CREATION_ITEMS` por
+preço/categoria).
+
+## Decisões que valem registro
+
+- **`azagaias-lancas-tridentes` continua fechado.** Lança de Justa e Lança de
+  Falange NÃO entraram nesse grupo: ele existe para um poder que nomeia
+  literalmente azagaia, lança e tridente — incluí-las estenderia o bônus do
+  poder por conta própria. Travado pelo teste em `weaponGroups.test.ts`.
+- **`firearms` cresceu de propósito.** Garrucha, Canhão Portátil e Sifão
+  Cáustico entram no grupo: qualquer poder que prometa bônus "com armas de
+  fogo" deve alcançá-las. O teste do grupo foi atualizado para a lista nova.
+- **Peso em kg é estimativa.** A tabela da expansão só traz espaços; preço,
+  dano, crítico, bônus/penalidade e espaços vieram do livro, o kg saiu do
+  análogo mais próximo. Todas as entradas novas ficaram
+  `completeness: "partial"` (ver `docs/content-gaps.md`).
+
+## Pendências desta rodada
+
+13. **Regra especial de item não vira grant.** A mecânica própria de boa parte
+    dos itens novos está só na `description`: dado extra da Cinquedea contra
+    alvo desprevenido/flanqueado, vulnerável+sangrando da Serrilheira, teste de
+    bloqueio do Broquel, camuflagem do Escudo de Vime, RD/resistência a magia
+    da Armadura de Chumbo, bônus contra disparo do Colete Fora da Lei, penalidade
+    variável da Armadura de Engenhoqueiro Goblin, meio deslocamento da Armadura
+    de Pedra, +2 em manobras (Khopesh/Malho/Tan-Korak/Desmontador). O motor não
+    aplica nada disso — o texto aparece na ficha, o número não.
+14. **Bônus condicional por tipo de dano/arma não existe no vocabulário de
+    grants.** "Contra armas de perfuração o bônus aumenta em +2" (Brigantina,
+    Armadura de Justa) e "contra armas de disparo +2" (Colete Fora da Lei)
+    precisariam de um grant de Defesa condicionado ao ataque recebido, que hoje
+    não existe.
+15. **Espaços guardados na armadura (Engenhoqueiro Goblin) não descontam da
+    carga.** O item concede 2 (até 10) espaços fora da carga pessoal, ao custo
+    de penalidade — parecido com `cargoCapacity` de montaria/veículo, mas em
+    item vestido. Não modelado.
