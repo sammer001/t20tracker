@@ -23,6 +23,7 @@ import type {
 import type { Power } from "../../types/powers";
 import type { SpellDef } from "../constants/spells";
 import type { SkillDef } from "../constants/skills";
+import { DEITY_WEAPON } from "../../types/grants";
 import { resolveEntityQuery } from "./queryResolver";
 import { resolveItemChoice } from "./itemChoice";
 
@@ -69,8 +70,12 @@ export interface ResolvedGrants {
   // Resolvidos em display-time: source.attr → modificador do atributo final.
   attackBonuses: { source: BonusSource; weaponGroup?: string; weaponNames?: string[] }[];
   damageBonuses: { source: BonusSource; weaponGroup?: string; weaponNames?: string[] }[];
-  // Dados extras de dano ja resolvidos pelo nivel (Golpe Divino).
-  damageDiceBonuses: { dice: string; weaponGroup?: string; weaponNames?: string[] }[];
+  // Dados extras de dano ja resolvidos pelo nivel (Golpe Divino). `source` é a
+  // habilidade/poder que concedeu o dado — é por ele que `damageDiceUpgrade`
+  // sabe QUAIS dados trocar (o d8 do Golpe Divino, não o d8 da Vindicação).
+  damageDiceBonuses: { dice: string; source?: string; weaponGroup?: string; weaponNames?: string[] }[];
+  // Trocas de dado por habilidade de origem ("o dado do Golpe Divino vira d12").
+  damageDiceUpgrades: { abilityId: string; die: string; weaponGroup?: string; weaponNames?: string[] }[];
   // Cura: bonus somado uma vez, bonus por dado, e efeitos proprios rolaveis.
   // Passos de dano ja resolvidos (Scaled -> numero), por grupo de arma.
   damageSteps: { value: number; weaponGroup?: string; weaponNames?: string[] }[];
@@ -129,6 +134,11 @@ export interface ResolveContext {
   spells?: SpellDef[];
   // Catálogo de perícias para resolver query { entity: "skill" } em choices.
   skills?: Record<string, SkillDef>;
+  // Arma(s) preferida(s) da divindade do personagem, já resolvidas para nomes
+  // do catálogo (ver engine/devotion.ts::deityWeapons). Substituem o coringa
+  // DEITY_WEAPON em `weaponNames`. Ausente = sem devoção → o coringa não casa
+  // com arma nenhuma. "todas" (Nimb) = escopo sem restrição de nome.
+  deityWeapons?: string[] | "todas";
   // Contagem de poderes já adquiridos por categoria (ex.: { tormenta: 3 }) —
   // pré-computada pelo chamador (character.ts) ANTES de resolver, a partir dos
   // grants/escolhas flat. Usada por Scaled.porOutroPoderDaCategoria.
@@ -162,6 +172,7 @@ function emptyResolved(): ResolvedGrants {
     attackBonuses: [],
     damageBonuses: [],
     damageDiceBonuses: [],
+    damageDiceUpgrades: [],
     damageSteps: [],
     healBonuses: [],
     healPerDie: 0,
@@ -281,9 +292,21 @@ export function resolveGrants(
   const out = emptyResolved();
   const resolvedChoices = ctx.resolvedChoices ?? {};
 
+  // Troca o coringa DEITY_WEAPON pela arma real do deus. Devolver `undefined`
+  // significa "sem restrição de nome" (Nimb: qualquer arma); devolver uma lista
+  // vazia significa "não casa com nada" (sem devoção, ou deus sem arma).
+  function scopeNames(names: string[] | undefined): string[] | undefined {
+    if (!names || !names.includes(DEITY_WEAPON)) return names;
+    const outros = names.filter((n) => n !== DEITY_WEAPON);
+    if (ctx.deityWeapons === "todas") return undefined;
+    return [...outros, ...(ctx.deityWeapons ?? [])];
+  }
+
   // `visiting` previne recursão infinita na expansão ability → AbilityDef.grants
   // (Parte A): uma habilidade não pode reentrar em si mesma na mesma cadeia.
-  function apply(g: Grant, visiting: Set<string>): void {
+  // `source` é a habilidade que está sendo expandida agora — carimbada nos
+  // dados de dano para que `damageDiceUpgrade` saiba a quem eles pertencem.
+  function apply(g: Grant, visiting: Set<string>, source?: string): void {
     switch (g.type) {
       case "attribute":
         if (g.bonusType) {
@@ -363,7 +386,7 @@ export function resolveGrants(
           if (isActive && !ctx.activeToggles?.includes(g.abilityId)) break;
           const next = new Set(visiting);
           next.add(g.abilityId);
-          for (const ig of def.grants) apply(ig, next);
+          for (const ig of def.grants) apply(ig, next, g.abilityId);
         }
         break;
       }
@@ -495,18 +518,26 @@ export function resolveGrants(
         for (const ig of g.grants) apply(ig, visiting);
         break;
       case "attackBonus":
-        out.attackBonuses.push({ source: g.source, weaponGroup: g.weaponGroup, weaponNames: g.weaponNames });
+        out.attackBonuses.push({ source: g.source, weaponGroup: g.weaponGroup, weaponNames: scopeNames(g.weaponNames) });
         break;
       case "damageDice": {
         const faixa = g.byLevel
           .filter((f) => ctx.level >= f.min)
           .sort((a, b) => b.min - a.min)[0];
-        if (faixa) out.damageDiceBonuses.push({ dice: faixa.dice, weaponGroup: g.weaponGroup, weaponNames: g.weaponNames });
+        if (faixa) out.damageDiceBonuses.push({ dice: faixa.dice, source, weaponGroup: g.weaponGroup, weaponNames: scopeNames(g.weaponNames) });
         break;
       }
+      case "damageDiceUpgrade":
+        out.damageDiceUpgrades.push({
+          abilityId: g.abilityId,
+          die: g.die,
+          weaponGroup: g.weaponGroup,
+          weaponNames: scopeNames(g.weaponNames),
+        });
+        break;
       case "damageStep": {
         const passos = resolveScaled(g.value, ctx.level, ctx.categoryCounts);
-        if (passos !== 0) out.damageSteps.push({ value: passos, weaponGroup: g.weaponGroup, weaponNames: g.weaponNames });
+        if (passos !== 0) out.damageSteps.push({ value: passos, weaponGroup: g.weaponGroup, weaponNames: scopeNames(g.weaponNames) });
         break;
       }
       case "healBonus":
@@ -523,14 +554,14 @@ export function resolveGrants(
         break;
       }
       case "damageBonus":
-        out.damageBonuses.push({ source: g.source, weaponGroup: g.weaponGroup, weaponNames: g.weaponNames });
+        out.damageBonuses.push({ source: g.source, weaponGroup: g.weaponGroup, weaponNames: scopeNames(g.weaponNames) });
         break;
       case "critModifier":
         out.critModifiers.push({
           rangeBonus: g.rangeBonus,
           multiplierBonus: g.multiplierBonus,
           weaponGroup: g.weaponGroup,
-          weaponNames: g.weaponNames,
+          weaponNames: scopeNames(g.weaponNames),
         });
         break;
       case "unarmedDamage": {
@@ -639,6 +670,7 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     out.attackBonuses.push(...p.attackBonuses);
     out.damageBonuses.push(...p.damageBonuses);
     out.damageDiceBonuses.push(...p.damageDiceBonuses);
+    out.damageDiceUpgrades.push(...p.damageDiceUpgrades);
     out.damageSteps.push(...p.damageSteps);
     out.healBonuses.push(...p.healBonuses);
     out.healPerDie += p.healPerDie;

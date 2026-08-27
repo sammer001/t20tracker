@@ -85,6 +85,40 @@ export function hasHolySymbol(items: { traits?: string[] }[]): boolean {
   return items.some((it) => it.traits?.includes(HOLY_SYMBOL_TRAIT));
 }
 
+// ─── Arma preferida da divindade ──────────────────────────────
+// Vários poderes escopam efeitos "na arma preferida da sua divindade" (Arma
+// Sagrada do Paladino, Abençoar Arma do Clérigo). O dado do deus guarda o nome
+// em prosa ("Espada longa", "Martelo de guerra"); o resolvedor precisa do nome
+// EXATO do catálogo para casar a arma equipada. Três casos:
+//   • nome que existe no catálogo → [nome]
+//   • "não há" (Lena, Marah)      → [] (o escopo não casa com nada)
+//   • "nenhuma e todas" (Nimb)    → "todas" (escopo sem restrição de nome)
+export type DeityWeapons = string[] | "todas";
+
+const TODAS_AS_ARMAS = /nenhuma e todas|qualquer arma/i;
+const SEM_ARMA = /^n(ã|a)o h(á|a)/i;
+
+function normalizeWeaponName(name: string): string {
+  return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+export function deityWeapons(
+  godId: string | null | undefined,
+  gods: Record<string, { armaPreferida: string }>,
+  weaponCatalog: Record<string, { name: string; category?: string }>
+): DeityWeapons {
+  const god = godId ? gods[godId] : undefined;
+  if (!god) return [];
+  const arma = god.armaPreferida;
+  if (TODAS_AS_ARMAS.test(arma)) return "todas";
+  if (SEM_ARMA.test(arma)) return [];
+  const alvo = normalizeWeaponName(arma);
+  const hit = Object.values(weaponCatalog).find(
+    (item) => item.category === "weapon" && normalizeWeaponName(item.name) === alvo
+  );
+  return hit ? [hit.name] : [];
+}
+
 // ─── B5. Devoção → Grant[] ────────────────────────────────────
 export interface DevotionGrantOptions {
   hasHolySymbol: boolean;

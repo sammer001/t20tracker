@@ -106,6 +106,14 @@ export type ChoiceQuery = EntityQuery;
 // Usado por attackBonus e damageBonus.
 export type BonusSource = { flat: number } | { attr: AttrKey };
 
+// Coringa de `weaponNames`: "a arma preferida da sua divindade". O nome real
+// só existe depois que o jogador escolhe o deus, então o dado guarda o
+// marcador e o resolvedor troca pelo nome do catálogo
+// (ResolveContext.deityWeapons). Sem devoção, o escopo não casa com arma
+// nenhuma — que é o comportamento certo para Lena e Marah ("não há" arma
+// preferida). Nimb ("nenhuma e todas") vira escopo sem restrição de nome.
+export const DEITY_WEAPON = "@arma-preferida";
+
 // ─── União discriminada de Grant ──────────────────────────────
 export type Grant =
   | { type: "attribute"; attr: AttrKey; value: number; bonusType?: string }
@@ -190,6 +198,12 @@ export type Grant =
   // damageBonus, que soma um valor. Tabela por nivel como unarmedDamage —
   // a faixa de maior `min` alcancada vence.
   | { type: "damageDice"; byLevel: { min: number; dice: string }[]; weaponGroup?: string; weaponNames?: string[] }
+  // Troca o DADO dos `damageDice` concedidos por outra habilidade ("ao usar
+  // Golpe Divino com a arma preferida da divindade, o dado aumenta para d12").
+  // Não soma dados novos e não mexe nos dados de outras fontes: casa por
+  // `abilityId`, mantendo a quantidade (3d8 → 3d12). O escopo de arma é o
+  // mesmo dos demais grants de arma — e aceita DEITY_WEAPON em weaponNames.
+  | { type: "damageDiceUpgrade"; abilityId: string; die: string; weaponGroup?: string; weaponNames?: string[] }
   // Move o dano da arma na tabela de Passos de Dano do livro ("aumenta o
   // dano em um passo"). NAO e o mesmo que damageDice: aquele ADICIONA dados,
   // este TROCA o dado por outro degrau. value e Scaled porque ha poder que

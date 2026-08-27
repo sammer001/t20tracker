@@ -221,10 +221,37 @@ intrínseco era descartado no cálculo de `skillModifiers`, e um bônus situacio
 composto só de `skillBonus` somava 0 e era filtrado antes de chegar à ficha
 (era o caso do subterrâneo do Anão).
 
+### 5. "Com a arma preferida da sua divindade" — RESOLVIDO
+Segundo relato da mesma família: Arma Sagrada (Paladino) devia transformar o
+dado do Golpe Divino em d12 quando o ataque usa a arma preferida do deus, e não
+fazia nada — `grants: []`, como Abençoar Arma (Clérigo). O escopo de arma dos
+grants é por NOME exato do catálogo, e o nome só existe depois que o jogador
+escolhe o deus, então não havia como escrever o dado.
+
+Duas peças novas:
+- **Coringa `DEITY_WEAPON`** aceito em `weaponNames`. O resolvedor troca pelo
+  nome real (`ResolveContext.deityWeapons`, alimentado por
+  `engine/devotion.ts::deityWeapons`, que casa `Divindade.armaPreferida` com o
+  catálogo ignorando caixa e acento). Os três casos-limite do panteão saem de
+  graça: Lena e Marah ("não há" arma) resolvem para lista vazia e o efeito não
+  casa com arma nenhuma — que é exatamente a exceção que o pré-requisito do
+  livro faz; Nimb ("nenhuma e todas") vira escopo sem restrição de nome.
+- **Grant `damageDiceUpgrade`** (`abilityId`, `die`, escopo de arma): troca o
+  DADO dos `damageDice` concedidos por outra habilidade, mantendo a quantidade
+  (3d8 → 3d12). Para saber de quem é cada dado, `damageDiceBonuses` passou a
+  carregar `source` (a habilidade que o concedeu, carimbada na expansão
+  recursiva). Sem isso, "aumenta o dado para d12" atingiria também o 1d8 da
+  Vindicação do mesmo paladino.
+
+Abençoar Arma virou ATIVA (custa 3 PM e uma ação) com `damageStep` +1 e
+Sabedoria em ataque/dano na arma do deus. A proficiência com a arma continua
+sem grant: `proficiency` é por id de proficiência, não por arma nomeada.
+
 ### Guarda contra regressão
 `npm run check:poderes` (`scripts/check-power-grants.ts`) falha quando um poder
 promete um número no texto (perícia, deslocamento, Defesa, redução de dano,
-espaços) sem emitir o Grant correspondente. As lacunas aceitas ficam em
+espaços) sem emitir o Grant correspondente — e quando cita a "arma preferida da
+divindade" sem escopar pelo coringa `DEITY_WEAPON`. As lacunas aceitas ficam em
 `scripts/power-grant-gaps.allow.ts`, cada uma com o motivo; entrada podre
 (poder renomeado ou lacuna já fechada) também derruba o check, para a lista
 encolher sozinha.

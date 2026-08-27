@@ -17,12 +17,16 @@
 
 import { ALL_POWERS } from "../src/lib/data/powers";
 import type { Grant } from "../src/types/grants";
+import { DEITY_WEAPON } from "../src/types/grants";
 import { ACCEPTED_POWER_GRANT_GAPS } from "./power-grant-gaps.allow";
 
-// Tipos de grant presentes na árvore (desce em bundle/condicional/escolha).
+// O que a árvore de grants ENTREGA: os tipos usados e, junto, os coringas de
+// escopo de arma (DEITY_WEAPON) — as regras abaixo checam contra este mesmo
+// conjunto, seja um tipo de grant, seja um coringa.
 function grantTypes(grants: Grant[], acc = new Set<string>()): Set<string> {
   for (const g of grants) {
     acc.add(g.type);
+    if ("weaponNames" in g && g.weaponNames?.includes(DEITY_WEAPON)) acc.add(DEITY_WEAPON);
     if (g.type === "grantBundle" || g.type === "conditional") grantTypes(g.grants, acc);
     if (g.type === "choice") grantTypes(g.options, acc);
   }
@@ -62,6 +66,15 @@ const RULES: Rule[] = [
     promises: /redução de (?:dano |corte|impacto|perfuração|fogo|frio|ácido|eletricidade|luz|trevas|essência)/i,
     delivers: ["resistance"],
     label: "redução de dano sem resistance",
+  },
+  {
+    id: "deity-weapon",
+    // O nome da arma só existe em tempo de execução: quem promete efeito "na
+    // arma preferida da divindade" tem de escopar pelo coringa DEITY_WEAPON,
+    // senão o poder ou não faz nada ou vale para arma errada.
+    promises: /arma (?:preferida|favorita) (?:da|de sua) divindade/i,
+    delivers: [DEITY_WEAPON],
+    label: "arma preferida da divindade sem escopo DEITY_WEAPON",
   },
   {
     id: "carry",
