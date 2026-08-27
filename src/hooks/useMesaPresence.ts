@@ -33,7 +33,7 @@ const RETOMADA_OCIOSO_MS = 30_000;
  * sessão, então a própria aba se marca `ausente` quando some da tela ou passa
  * AUSENTE_APOS_MS sem interação, e volta a `online` no primeiro clique/tecla.
  */
-export function useMesaPresence(mesaId: string, me: PresentUser | null): Map<string, Presenca> {
+export function useMesaPresence(mesaId: string | null, me: PresentUser | null): Map<string, Presenca> {
   const [presencas, setPresencas] = useState<Map<string, Presenca>>(VAZIO);
   const userId = me?.user_id;
   const displayName = me?.display_name;
@@ -61,7 +61,7 @@ export function useMesaPresence(mesaId: string, me: PresentUser | null): Map<str
   );
 
   useEffect(() => {
-    if (!userId) {
+    if (!userId || !mesaId) {
       setPresencas(VAZIO);
       return;
     }

@@ -1,28 +1,37 @@
 "use client";
 
 // ============================================================
-// CONTEXTO DA SALA — presença + roster de uma mesa
+// CONTEXTO DA SALA — presença, roster e dados da mesa ativa
 // ============================================================
-// Mora no layout de /mesas/[id], não na página: assim o canal de presença
-// sobrevive à navegação dentro da sala (abrir a ficha de um jogador, voltar)
-// sem que todo mundo veja o sujeito sair e entrar de novo a cada clique.
-// Quem sai da rota /mesas/[id]/* de verdade desmonta o layout e some da lista,
-// que é exatamente o comportamento certo.
+// Mora no LAYOUT RAIZ, não na página da mesa. O alvo do canal vem do store de
+// mesa ativa (sessionStorage), então a presença sobrevive a qualquer navegação
+// dentro do app: abrir a própria ficha pelo menu, consultar uma regra no meio
+// da sessão, voltar. Sai do ar quando o jogador clica em "sair da sala", troca
+// de mesa, fecha a aba ou deixa de ser membro.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { getRoster, type RosterRow } from "@/lib/mesa/api";
+import { getRoster, listMyMesas, type RosterRow } from "@/lib/mesa/api";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useMesaPresence, type PresentUser } from "@/hooks/useMesaPresence";
+import { useMesaAtivaStore } from "@/store/mesa-ativa-store";
+import { ehErroDeNaoMembro } from "@/lib/mesa/mesaAtiva";
 import type { Presenca } from "@/lib/mesa/presence";
 
+type DadosMesa = { nome: string | null; inviteCode: string | null; status: string | null };
+
 type MesaSala = {
-  mesaId: string;
+  /** null = esta aba não está em mesa nenhuma. */
+  mesaId: string | null;
+  mesa: DadosMesa;
   roster: RosterRow[];
-  recarregarRoster: () => void;
   presencas: Map<string, Presenca>;
   meuUserId: string | null;
   isMestre: boolean;
+  recarregar: () => void;
+  sair: () => void;
 };
+
+const SEM_MESA: DadosMesa = { nome: null, inviteCode: null, status: null };
 
 const MesaSalaContext = createContext<MesaSala | null>(null);
 
@@ -32,38 +41,74 @@ export function useMesaSala(): MesaSala {
   return ctx;
 }
 
-export function MesaSalaProvider({
-  mesaId,
-  children,
-}: {
-  mesaId: string;
-  children: React.ReactNode;
-}) {
+export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
+  const mesaAtiva = useMesaAtivaStore((s) => s.mesa);
+  const hidratar = useMesaAtivaStore((s) => s.hidratar);
+  const definirNome = useMesaAtivaStore((s) => s.definirNome);
+  const sair = useMesaAtivaStore((s) => s.sair);
+  const mesaId = mesaAtiva?.id ?? null;
+
   const [roster, setRoster] = useState<RosterRow[]>([]);
+  const [mesa, setMesa] = useState<DadosMesa>(SEM_MESA);
   const [meuUserId, setMeuUserId] = useState<string | null>(null);
   const [nomeFallback, setNomeFallback] = useState("Jogador");
 
-  const recarregarRoster = useCallback(() => {
+  useEffect(() => {
+    hidratar();
+  }, [hidratar]);
+
+  const carregar = useCallback(() => {
+    if (!mesaId) {
+      setRoster([]);
+      setMesa(SEM_MESA);
+      return;
+    }
     getRoster(mesaId)
       .then(setRoster)
-      .catch(() => setRoster([]));
-  }, [mesaId]);
+      .catch((erro) => {
+        // Fui removido da mesa: some da sala em vez de ficar fantasma no canal.
+        // Qualquer outra falha (rede, Supabase fora do ar) é passageira —
+        // mantém o último roster conhecido e continua na mesa.
+        if (!ehErroDeNaoMembro(erro)) return;
+        setRoster([]);
+        sair();
+      });
+    listMyMesas()
+      .then((ms) => {
+        const minha = (ms as Array<{ id: string; name: string; invite_code: string; status: string }>).find(
+          (m) => m.id === mesaId
+        );
+        setMesa({
+          nome: minha?.name ?? null,
+          inviteCode: minha?.invite_code ?? null,
+          status: minha?.status ?? null,
+        });
+        if (minha?.name) definirNome(minha.name);
+      })
+      .catch(() => setMesa(SEM_MESA));
+  }, [mesaId, sair, definirNome]);
 
   useEffect(() => {
-    recarregarRoster();
-  }, [recarregarRoster]);
+    carregar();
+  }, [carregar]);
 
   // Quem sou eu: uma vez só. O nome de exibição vem do roster quando ele chega,
   // mas a identidade não depende dele — senão cada refresh da lista dispararia
   // outro getUser() e reassinaria o canal de presença.
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
-    supabase.auth.getUser().then(({ data }) => {
-      if (!data.user) return;
-      setMeuUserId(data.user.id);
-      setNomeFallback((data.user.email ?? "Jogador").split("@")[0]);
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (data.user) {
+        setMeuUserId(data.user.id);
+        setNomeFallback((data.user.email ?? "Jogador").split("@")[0]);
+        return;
+      }
+      // Sem sessão (deslogou noutra aba, token expirou de vez): larga a mesa,
+      // senão a barra ficaria anunciando uma sala em que não se pode entrar.
+      // Só quando a resposta é confiável — erro de rede não decide isso.
+      if (!error) sair();
     });
-  }, []);
+  }, [sair]);
 
   const me = useMemo<PresentUser | null>(() => {
     if (!meuUserId) return null;
@@ -78,25 +123,30 @@ export function MesaSalaProvider({
   // recém-chegado ficaria invisível até o F5 de todo mundo.
   const desconhecidosVistos = useRef(new Set<string>());
   useEffect(() => {
+    desconhecidosVistos.current = new Set();
+  }, [mesaId]);
+  useEffect(() => {
     if (roster.length === 0) return;
     const novos = [...presencas.keys()].filter(
       (uid) => !roster.some((r) => r.user_id === uid) && !desconhecidosVistos.current.has(uid)
     );
     if (novos.length === 0) return;
     for (const uid of novos) desconhecidosVistos.current.add(uid);
-    recarregarRoster();
-  }, [presencas, roster, recarregarRoster]);
+    carregar();
+  }, [presencas, roster, carregar]);
 
   const valor = useMemo<MesaSala>(
     () => ({
       mesaId,
+      mesa,
       roster,
-      recarregarRoster,
       presencas,
       meuUserId,
       isMestre: !!meuUserId && roster.some((r) => r.user_id === meuUserId && r.role === "mestre"),
+      recarregar: carregar,
+      sair,
     }),
-    [mesaId, roster, recarregarRoster, presencas, meuUserId]
+    [mesaId, mesa, roster, presencas, meuUserId, carregar, sair]
   );
 
   return <MesaSalaContext.Provider value={valor}>{children}</MesaSalaContext.Provider>;

@@ -30,14 +30,36 @@ Presença do Supabase Realtime, canal `mesa:<id>`, chaveado por `user_id`
 (`useMesaPresence`). Cada aba publica um meta
 `{ user_id, display_name, status, desde }`.
 
-O canal é aberto pelo `MesaSalaProvider`, que mora no **layout** de
-`/mesas/[id]` e não na página. O Next preserva o layout entre rotas do mesmo
-segmento, então navegar pra `/mesas/[id]/ficha/[characterId]` e voltar não
-desmonta o canal — sem isso, cada ida à ficha faria a sala inteira ver o
-jogador sair e entrar de novo. Trocar de mesa (a `key` do provider muda) ou
-sair de `/mesas/[id]/*` derruba o canal, que é o comportamento certo. O
-provider também é o dono do roster, de `meuUserId` e do `isMestre`, que a
-página e a ficha leem por `useMesaSala()`.
+O canal é aberto pelo `MesaSalaProvider`, que mora no **layout raiz** — acima
+de todas as rotas. Ele não olha pra URL: o alvo do canal é a *mesa ativa*, um
+estado global (`useMesaAtivaStore`) gravado em `sessionStorage`. Quem declara a
+mesa ativa é o layout de `/mesas/[id]`, ao montar.
+
+O efeito prático é que a presença não depende de onde a pessoa está no site:
+o jogador que abre a própria ficha pelo menu, consulta uma raça no meio da
+sessão ou dá F5 continua on-line pro grupo. O provider também é dono do roster,
+dos dados da mesa, do `meuUserId` e do `isMestre`, que as telas leem por
+`useMesaSala()`.
+
+A presença cai quando — e só quando — deve cair:
+
+| Situação | O que acontece |
+|---|---|
+| Fecha a aba, cai a internet | o socket morre e o Supabase remove o meta |
+| Clica em "sair da sala" | limpa a mesa ativa; de dentro da sala, ainda devolve pra lista de mesas |
+| Abre outra mesa | a mesa ativa troca e o canal antigo cai junto |
+| Desloga (ou a sessão expira de vez) | sem usuário, larga a mesa ativa |
+| Foi removido da mesa | `get_mesa_roster` responde `not_a_member` e a aba larga a sala |
+
+Falha de rede não está nessa lista, de propósito: um blip no `get_mesa_roster`
+mantém o último roster conhecido e a mesa ativa. Expulsar alguém da sala por
+causa de uma requisição perdida seria pior que o problema
+(`ehErroDeNaoMembro`).
+
+Como a presença passa a sobreviver à navegação, ela precisa ficar **visível**
+fora da sala: `MesaAtivaBar` é uma faixa fina, logo abaixo do menu, com o nome
+da mesa, o resumo de quem está on-line, um link de volta pra sala e o botão de
+sair. Dentro da própria sala ela some — ali a página já diz tudo isso.
 
 - **Off-line** é implícito: o Supabase remove o meta quando o socket cai
   (fechou a aba, dormiu o notebook, caiu a internet). Sair da sala chama
@@ -66,11 +88,13 @@ desconhecido, senão o recém-chegado ficaria invisível até um F5 de todo mund
 - **Não existe "visto por último"**: presença é volátil, nada é gravado no
   banco. Off-line é off-line, sem "esteve aqui às 21h". Se isso for necessário,
   precisa de uma coluna (`mesa_members.last_seen_at`) atualizada por RPC.
-- A presença vale enquanto se está em `/mesas/[id]/*`. A ficha aberta pela sala
-  entra nesse escopo (é por isso que ela existe como rota aninhada), mas quem
-  chega em `/personagens/[id]` por fora — pelo menu, por link direto — continua
-  off-line pros outros. Se isso incomodar, o passo seguinte é subir o provider
-  pro layout raiz com a mesa ativa em estado global.
+- A mesa ativa é **por aba** (`sessionStorage`), de propósito: abrir uma segunda
+  aba não deve arrastar ninguém pra dentro de uma mesa sem querer. O outro lado
+  é que a mesma pessoa em duas abas na mesma mesa conta como uma presença só —
+  o que é o comportamento certo, e é o que `resolverPresenca` faz.
+- Ninguém expira sozinho: quem deixa a aba aberta a noite inteira fica
+  "ausente", não off-line, até fechar a aba. Se um dia a sala precisar de
+  "estava aqui até as 23h", isso volta a depender de gravar presença no banco.
 - `AUSENTE_APOS_MS` é fixo no código. Se virar preferência de mesa, é candidato
   natural a morar junto de `needGreedTimeoutSeconds` nas configurações.
 
@@ -78,7 +102,10 @@ desconhecido, senão o recém-chegado ficaria invisível até um F5 de todo mund
 
 `/mesas/[id]/ficha/[characterId]` renderiza a mesma ficha de `/personagens/[id]`
 — mesmo `carregarFichaVisivel`, mesmo gate (dono edita, mestre vê em somente
-leitura, resto toma 404) — só que sob o layout da mesa, com a presença de pé.
+leitura, resto toma 404) — só que sob o layout da mesa. Com o provider na raiz a
+presença sobreviveria às duas rotas; esta continua valendo porque mantém a
+sessão inteira dentro da sala: dá contexto ("voltar pra sala") e mantém a mesa
+ativa mesmo pra quem chega por link direto.
 Além do gate de sempre, a rota exige que o personagem esteja **nesta** mesa:
 uma ficha de outra mesa do mesmo mestre não abre por esta URL.
 

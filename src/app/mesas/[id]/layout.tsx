@@ -1,12 +1,12 @@
 "use client";
 
-// O provedor da sala vive AQUI, no layout, e não na página: o Next preserva o
-// layout entre rotas do mesmo segmento, então abrir /mesas/[id]/ficha/[x] não
-// desmonta o canal de presença. Trocar de mesa (ou sair de /mesas/[id]) troca a
-// key do provider e derruba o canal antigo, como deve ser.
+// Este layout não liga mais o canal de presença — ele só declara "esta aba
+// está nesta mesa". Quem mantém o canal é o MesaSalaProvider do layout raiz,
+// que sobrevive a qualquer navegação; assim ler uma regra ou abrir a ficha pelo
+// menu não faz o jogador piscar como off-line pro grupo.
 
-import { use } from "react";
-import { MesaSalaProvider } from "@/components/mesa/MesaSalaProvider";
+import { use, useEffect } from "react";
+import { useMesaAtivaStore } from "@/store/mesa-ativa-store";
 
 export default function MesaLayout({
   children,
@@ -16,9 +16,11 @@ export default function MesaLayout({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  return (
-    <MesaSalaProvider key={id} mesaId={id}>
-      {children}
-    </MesaSalaProvider>
-  );
+  const entrar = useMesaAtivaStore((s) => s.entrar);
+
+  useEffect(() => {
+    entrar(id);
+  }, [id, entrar]);
+
+  return <>{children}</>;
 }
