@@ -62,7 +62,7 @@ export interface OptionVM {
   id: string;
   title: string;
   description?: string;
-  typeTag?: { label: string; tone: "skill" | "power" | "item" };
+  typeTag?: { label: string; tone: "skill" | "power" | "item" | "spell" };
   state: OptionState;
   reason?: string;
   grant?: Grant;
@@ -78,6 +78,9 @@ function grantKey(g: Grant): string {
   if (g.type === "item") return g.itemId;
   if (g.type === "ability") return g.abilityId;
   if (g.type === "skill") return g.skill;
+  // Sem o spellId, TODA opção de magia caía no fallback `g.type` — dez cards
+  // com id "spell" e título "spell" (era o que a tela de Orar mostrava).
+  if (g.type === "spell" && g.spellId) return g.spellId;
   return g.type;
 }
 
@@ -101,6 +104,7 @@ function optionKey(g: Grant, index: number): string {
     case "ability": return `ability:${g.abilityId}`;
     case "skill": return `skill:${g.skill}`;
     case "choice": return `choice:${g.choiceId}`;
+    case "spell": return g.spellId ? `spell:${g.spellId}` : `#${index}`;
     default: return `#${index}`;
   }
 }
@@ -130,6 +134,24 @@ function grantView(
       // quebrado. Poder fora do catálogo (sem grupo) fica no genérico.
       const label = group ? OPTION_GROUP_LABEL[group] : "Poder";
       return { id: g.abilityId, title: p?.name ?? g.abilityId, description: cleanDesc(p?.description), typeTag: { label, tone: "power" }, group };
+    }
+    case "spell": {
+      const def = catalogs.spells?.find((sp) => sp.id === g.spellId);
+      // Etiqueta com o círculo: numa lista de "uma magia divina de 1º
+      // círculo" todas têm o mesmo, mas em query `upToMaxCircle` o círculo é
+      // o dado que separa uma opção da outra.
+      const label = def ? `Magia · ${def.circle}º` : "Magia";
+      const description = def
+        ? [def.descricaoResumida ?? def.description, def.execution, `${def.cost} PM`]
+            .filter(Boolean)
+            .join(" · ")
+        : undefined;
+      return {
+        id: g.spellId ?? "spell",
+        title: def?.name ?? g.spellId ?? "Magia",
+        description: cleanDesc(description),
+        typeTag: { label, tone: "spell" },
+      };
     }
     case "skill": {
       const def = catalogs.skills?.[g.skill];

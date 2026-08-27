@@ -7,6 +7,7 @@ import { CREATION_ITEMS } from "../../lib/constants/items";
 import { ALL_POWERS, POWER_BY_ID } from "../../lib/data/powers";
 import { SKILL_BY_NAME } from "../../lib/constants/skills";
 import { classSlug } from "../../lib/constants/classAbilities";
+import { SPELLS } from "../../lib/constants/spells";
 import type { QueryCatalogs } from "../../lib/engine/queryResolver";
 import { shouldPickerHandle } from "../../lib/engine/claimedChoices";
 import { buildPickerOptions, OPTION_GROUP_LABEL, type OptionGroup, type OptionVM } from "../../lib/ui/pickerOptions";
@@ -39,7 +40,17 @@ const GROUP_ORDER: OptionGroup[] = [
   "item",
 ];
 
-const CATALOGS: QueryCatalogs = { items: CREATION_ITEMS as never, powers: ALL_POWERS, skills: SKILL_BY_NAME };
+// `spells` faltava aqui: buildPickerOptions re-resolve a query do choice
+// contra ESTE catálogo, então toda query de magia resolvia vazio — a lista só
+// não ficava em branco porque `choice.options`, resolvido no motor com o
+// catálogo real, entra na união. O card, porém, saía sem nome (sem SpellDef
+// para consultar). `maxCircle` é por personagem, então entra abaixo.
+const CATALOGS: QueryCatalogs = {
+  items: CREATION_ITEMS as never,
+  powers: ALL_POWERS,
+  skills: SKILL_BY_NAME,
+  spells: SPELLS,
+};
 
 // Segunda barreira: o `disabled` do OptionCard é a primeira (bloqueia o
 // clique), mas `toggle` não deve confiar só nela — qualquer chamador futuro
@@ -138,12 +149,20 @@ export function PendingChoicesDrawer() {
   );
 
   // Hooks before early return — guarded by current nullcheck
+  // O teto de círculo é do PERSONAGEM, não do módulo: sem ele, uma query
+  // `upToMaxCircle` cai no 1º círculo (falha fechada do queryResolver) e a
+  // re-resolução ofereceria menos magias do que o motor já resolveu.
+  const catalogs = useMemo<QueryCatalogs>(
+    () => ({ ...CATALOGS, maxCircle: derived?.maxCircle ?? 1 }),
+    [derived?.maxCircle]
+  );
+
   const allVms = useMemo(
     () =>
       current
-        ? buildPickerOptions(current, CATALOGS, selectedIds, validatePower, isOwned, prereqsOf)
+        ? buildPickerOptions(current, catalogs, selectedIds, validatePower, isOwned, prereqsOf)
         : [],
-    [current, selectedIds, validatePower, isOwned, prereqsOf]
+    [current, catalogs, selectedIds, validatePower, isOwned, prereqsOf]
   );
 
   // Categorias presentes NESTE choice (só mostra pill p/ grupo com opção).
