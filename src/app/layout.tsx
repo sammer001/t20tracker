@@ -3,6 +3,8 @@ import Script from "next/script";
 import "./globals.css";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SiteNav } from "@/components/site/SiteNav";
+import { MesaSalaProvider } from "@/components/mesa/MesaSalaProvider";
+import { MesaAtivaBar } from "@/components/mesa/MesaAtivaBar";
 
 export const metadata: Metadata = {
   title: "T20 Tracker",
@@ -34,7 +36,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           }}
         />
         <SiteNav userEmail={userEmail} />
-        {children}
+        {/* A presença da mesa vive AQUI, acima das rotas: o jogador que sai de
+            /mesas/[id] pra abrir a ficha ou ler uma regra continua on-line pro
+            grupo. A barra mostra isso (e o botão de sair) fora da sala. */}
+        <MesaSalaProvider>
+          <MesaAtivaBar />
+          {children}
+        </MesaSalaProvider>
       </body>
     </html>
   );
