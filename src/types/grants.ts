@@ -82,7 +82,11 @@ export type Scaled =
   | { base?: number; porNivel?: number; porPatamar?: number }
   | { attr: AttrKey }
   | { attrCappedByLevel: AttrKey }
-  | { porOutroPoderDaCategoria: { category: string; per: number; value: number; base?: number } };
+  | { porOutroPoderDaCategoria: { category: string; per: number; value: number; base?: number } }
+  // Degraus por nível: vale a MAIOR faixa cujo `min` o personagem já alcançou.
+  // Cobre o padrão "+1; no 7º nível +2; no 15º nível +3" (Herói dos Sete
+  // Instrumentos), que não é linear por nível nem por patamar.
+  | { byLevel: { min: number; value: number }[] };
 
 // Query dinâmica de choices: o nó 'choice' busca opções em tempo de resolução
 // contra um catálogo. `category` é string[] (NÃO ItemCategory[]) de propósito —
@@ -94,7 +98,12 @@ export type EntityQuery =
   // castingAttr: quando presente, é grudado em CADA opção de magia resultante
   // (ex.: Tatuagem Mística do Qareen → magia escolhida conjurada com Carisma),
   // tornando o override por-magia — multiclasse-safe (não mexe na chave da classe).
-  | { entity: "spell"; circle?: number; school?: string[]; tradition?: SpellTradition; castingAttr?: AttrKey }
+  // circle = círculo EXATO ("uma magia de 1º círculo" — Orar, Truque Mágico).
+  // upToMaxCircle = "qualquer círculo que você possa lançar" (Conhecimento
+  // Mágico e afins): o resolvedor corta pelo círculo máximo do personagem
+  // (ResolveContext.maxCircle). divine marca a magia resultante como divina
+  // (conta para hasDivineSpellcasting e para a chave da tradição).
+  | { entity: "spell"; circle?: number; upToMaxCircle?: boolean; school?: string[]; tradition?: SpellTradition; castingAttr?: AttrKey; divine?: boolean }
   // Coringa de perícia: resolve para { type:"skill" } de todas as perícias do catálogo.
   // exclude: nomes de perícias a omitir (ex.: já treinadas pela classe).
   | { entity: "skill"; exclude?: string[] };
@@ -180,7 +189,10 @@ export type Grant =
   | { type: "skillChoice"; choiceId: string; pick: number; options: string[] }
   // Bônus NUMÉRICO de perícia (≠ 'skill', que só TREINA). value escalável.
   // bonusType: mesmo tipo NÃO acumula (vale o maior); ausente/tipos distintos somam.
-  | { type: "skillBonus"; skill: SkillKey; value: Scaled; bonusType?: string }
+  // `onlyUntrained` só vale com o coringa ALL_SKILLS: é o bônus "em perícias
+  // nas quais você NÃO é treinado" (Herói dos Sete Instrumentos). Sem o
+  // marcador, o coringa somaria também nas treinadas — o dobro do prometido.
+  | { type: "skillBonus"; skill: SkillKey; value: Scaled; bonusType?: string; onlyUntrained?: boolean }
   // Sobrescreve o atributo-chave de uma tradição (ou ambas) para o personagem.
   // Emitido por caminho de classe (Arcanista→Bruxo: arcana/Cha) ou raça/poder.
   | { type: "castingAttrOverride"; scope: "arcana" | "divina" | "all"; attr: AttrKey }

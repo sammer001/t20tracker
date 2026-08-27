@@ -35,7 +35,58 @@ export const ACCEPTED_POWER_GRANT_GAPS = new Set<string>([
   // Ataques desarmados ignoram RD do alvo — é redução do OUTRO, não sua.
   "lutador-punhos-de-adamante::resistance",
 
+  // ── Falta catálogo ──────────────────────────────────────────
+  // A magia vem do ANIMAL totêmico escolhido, e a lista de totens (animal →
+  // magia) não existe no projeto. Sem ela, um choice de magia ofereceria o
+  // catálogo inteiro, que é pior que a lacuna.
+  "barbaro-totem-espiritual::spell-learning",
+  // Passo das Águas ainda não existe no catálogo de magias; sem a entrada, o
+  // grant apontaria para um spellId inexistente.
+  "bucaneiro-pernas-do-mar-aprimoradas::spell-learning",
+
+  // ── Ativo: transformação temporária do próprio corpo ────────
+  // "+3m ao esticar as pernas" e "+5 em Furtividade virando pilha de ossos"
+  // duram enquanto a forma durar e custam PM — o motor não tem efeito
+  // temporário de cena.
+  "raca-manipulacao-esqueletica::skill",
+  "raca-manipulacao-esqueletica::movement",
+
+  // Escala pelo NÍVEL DO PARCEIRO da montaria (iniciante/veterano/mestre),
+  // que não é valor derivado da ficha — Scaled não alcança companheiros.
+  "catafractario::defense",
+
+  // O +2 escala com ESPÍRITOS acumulados na cena (um recurso em jogo, não um
+  // valor da ficha).
+  "arcanista-agrilhoar-os-caidos::defense",
+  // +5 de Defesa por 1 rodada, gastando ação — efeito de rodada.
+  "bucaneiro-pirouette::defense",
+
+  // O "+1 na Defesa" citado é o da MAGIA Escudo da Fé, não do poder — ele só
+  // converte esse bônus em PV temporários.
+  "clerigo-egide-da-fe::defense",
+
+  // ── Ativo/reativo: gasta PM ao sofrer ou desferir um golpe ──
+  "lutador-gingado-elusivo::defense",        // +5 por 2 PM contra UM efeito
+  "paladino-bloqueio-divino::defense",       // +5 por 2 PM contra UM ataque
+  "paladino-escudo-sagrado::resistance",     // RD sustentada por 1 PM
+  "paladino-investida-sagrada::movement",    // voo por 1 PM até o fim do turno
+
+  // ── Bônus cumulativo de cena (não é valor de ficha) ─────────
+  "guerreiro-resiliencia-marcial::resistance",
+  "lutador-sequencia-defensiva::defense",
+
+  // ── É a redução de dano do ALVO, não a sua ──────────────────
+  "inventor-explorar-fraqueza::resistance",
+  "paladino-luz-purificadora::resistance",
+
   // ── Terceiros ────────────────────────────────────────────────
+  // Os 10 PV temporários e o +2 de Defesa vão para OUTRA criatura.
+  "paladino-julgamento-protecao::defense",
+  // "É mágica e ganha uma melhoria": melhoria de item vive no inventário, não
+  // no contrato de grants — não há o que escopar com DEITY_WEAPON.
+  "paladino-arma-juramentada::deity-weapon",
+  // O deslocamento 9m é dos CAPANGAS invocados, não do ladino.
+  "ladino-rei-do-crime::movement",
   "clerigo-missa-escudo-divino::defense",   // o +1 é dos participantes da missa
 
   // ── Modelado de propósito em outro lugar ─────────────────────

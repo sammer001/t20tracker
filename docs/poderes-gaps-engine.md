@@ -247,11 +247,262 @@ Abençoar Arma virou ATIVA (custa 3 PM e uma ação) com `damageStep` +1 e
 Sabedoria em ataque/dano na arma do deus. A proficiência com a arma continua
 sem grant: `proficiency` é por id de proficiência, não por arma nomeada.
 
+### 6. Requisitos invisíveis, repetição quebrada e poderes que ensinam magia — RESOLVIDO
+
+**Requisitos.** O card travado dizia só "pré-requisitos não cumpridos", sem
+contar quais — para saber, o jogador tinha que abrir o livro.
+`describePrerequisite` (em `utils/prerequisites.ts`) vira a fonte única do
+texto: cobre as 11 variantes de `Prerequisite` e cita poder, perícia,
+proficiência e divindade pelo NOME, não pelo id. O card agora mostra os
+requisitos SEMPRE que existirem (não só quando travam) e o motivo do
+travamento lista exatamente o que falta ("falta: Força 2+").
+
+**Repetição.** `classe-aumento-de-atributo` é repetível, mas a escolha interna
+dele tinha `choiceId` FIXO: pegar o poder no 4º e no 8º nível gravava as duas
+na mesma chave e a segunda sobrescrevia a primeira — o jogador ficava com um
++1 só. O resolvedor passou a dar NAMESPACE às escolhas aninhadas de um poder
+repetível, usando o choiceId em que ele foi adquirido
+(`classe-poder-nivel-4/classe-aumento-atributo`). Poder não repetível mantém a
+chave crua, então nenhum dado salvo existente muda de significado. Mesmo bug
+atingia Especialização em Arma. Quatro poderes que o livro deixa repetir
+(Foco em Perícia, Treinamento em Perícia, Foco em Magia, Herança) também não
+tinham o marcador `repeatable` — o picker os travava como "já adquirido".
+
+**Poderes que ensinam magia.** Orar (Paladino), Truque Mágico (Ladino), os dois
+Conhecimento Mágico, Aumentar Repertório, Segredos da Natureza e os quatro
+Aspectos do Druida tinham `grants: []`. Agora emitem um `choice` de magia. Duas
+extensões pequenas de vocabulário: `EntityQuery{entity:"spell"}` ganhou
+`upToMaxCircle` ("qualquer círculo que você possa lançar", cortado pelo
+`maxCircle` do personagem, que passou a ser calculado ANTES da resolução) e
+`divine`, para a magia resultante contar como divina.
+
+E o elo que faltava na ficha: `ResolvedGrants.grantedSpells` era coletado e
+**nunca exibido**. Um paladino com Orar — e qualquer devoto com magia de dom —
+via "esta classe não conjura magias". O bloco de Magias agora lista as magias
+concedidas (marcadas como tal, fora do orçamento da classe) e o dock deixa
+rolá-las mesmo em classe sem conjuração.
+
+Ressalva registrada em comentário: Aumentar Repertório e Segredos da Natureza
+não filtram pelas ESCOLAS conhecidas — a escolha de escolas é de criação e o
+resolvedor de query ainda não recebe esse filtro.
+
+### 7. Leva Heróis de Arton: raça, combate, arcanista, bucaneiro e ladino
+
+**Categoria nova: poderes de RAÇA.** O livro os define como poderes gerais cujo
+pré-requisito é pertencer a uma raça. Viraram `PowerCategory "race"` (badge
+própria no picker, mas dentro de `GENERAL_POWER_CATEGORIES`, então aparecem no
+poder de nível e em toda troca por "poder geral") mais um `Prerequisite` novo,
+`race`, que casa por slug de `RACE_GRANTS`. O slug da raça-mãe cobre as
+sublinhagens: "suraggel" vale para aggelus e sulfure, e uma sublinhagem
+específica ("suraggel aggelus", da Criança da Luz) não vale para a outra. Raças
+do livro que o app ainda não tem (Gnoll, Orc, Nagah…) ficam listadas: o
+pré-requisito simplesmente não é cumprido hoje e passa a valer sozinho quando a
+raça existir.
+
+**Pré-requisito novo: `spellKnown`.** Contramágica Aprimorada exige a MAGIA
+Dissipar Magia, que estava modelada como `power` — nunca cumprida, então o poder
+(e Contramágica Superior, que depende dele) era impossível de escolher. O
+validador agora recebe as magias conhecidas (classe + concedidas).
+
+**Poderes com pré-requisito impossível** (mesma família do achado acima, todos
+apontando para ids que não existem no catálogo): Brado Assustador (bárbaro,
+exigia "barbaro-medo") e Montaria Corajosa (cavaleiro, exigia a habilidade
+Montaria, ausente do catálogo de classe). Os dois estavam permanentemente
+travados. Um teste de catálogo passa a falhar se qualquer pré-requisito voltar
+a apontar para um id que não resolve para nome.
+
+**Dois consertos de UI que apareceram no caminho:**
+- `activeTogglesFor` só olhava o TOPO dos grants: uma ativa cujo efeito está
+  dentro de um `conditional` (Camuflagem Mimética) não ganhava chip e ficava
+  inligável. A varredura passou a ser recursiva.
+- Bônus situacional composto só de DADOS ("+1d10 vs. alvo Grande", do Matador
+  de Monstros) somava 0 e era filtrado antes de chegar à ficha. `describeGrant`
+  passou a descrever `damageDice` e o filtro passou a olhar o rótulo.
+
+O check `npm run check:poderes` também ficou mais preciso: "+1 em Sabedoria" é
+ATRIBUTO, não perícia, e antes caía na regra de `skillBonus` — todo poder que
+sobe atributo dava falso positivo.
+
+### 8. Segunda leva Heróis de Arton: bárbaro, cavaleiro, clérigo, caçador e bardo
+
+Mais ~100 poderes (catálogo de 576 → 676). Passivo numérico virou Grant real
+(Armas da Cavalaria, Grão-Mestre, Herói do Povo, Lanceiro, Acólito Escudeiro,
+Impiedoso, Fúria Bestial…); ativo e de rodada ficou como flag.
+
+Duas famílias novas de poder — **Paixões** (cavaleiro) e **Posturas de
+Combate** — entraram como poderes normais: a Paixão custa um teste de Carisma
+por aventura e a Postura é ativa e sustentada, então nenhuma das duas tem
+mecânica de grant além dos números que a postura concede enquanto ligada.
+
+`Prerequisite.spellKnown` (criado na leva anterior) já pagou: Bênção de Batalha
+e Égide da Fé exigem MAGIAS, não poderes.
+
+**Poder ativo sem grant nenhum** virou erro de teste: Sequência Blindada estava
+marcada `activation:"active"` com `grants: []`, o que geraria um toggle que não
+liga coisa alguma. O teste `activeAbilities` já cobria isso e pegou na hora.
+
+Ficaram de fora, por falta de conteúdo no projeto: os poderes que exigem
+Canalizar Energia, Explorador, Armadilheiro, Profanar e Consagrar (habilidades/
+poderes ausentes do catálogo — o pré-requisito foi omitido com `ponytail` em vez
+de apontar para um id inexistente, que travaria o poder para sempre), a magia
+Mapear (totem do Falcão em Espiritualista), Conjurar Armadilhas (lista do Elo
+com a Natureza Maior) e o poder **Triunfo do Amor** do bardo, cujo texto não
+veio no documento.
+
+### 9. Terceira leva Heróis de Arton: druida, guerreiro, paladino, lutador e inventor
+
+Mais ~105 poderes (catálogo de 676 → 781). O `Prerequisite.devotion`, que já
+existia para poderes concedidos, passou a gatear os poderes de druida por deus
+("druida de Tenebra" → `{ type:"devotion", deities:["tenebra"] }`).
+
+Passaram a valer de verdade na ficha: Defesa Estratégica (`defense` com
+`attrCappedByLevel`, que já existia e não tinha consumidor), Soldado de
+Infantaria (+3m com `movement kind:"bonus"` e +6 espaços com `carryCapacity`),
+Xamã Místico (+1 PM por nível), Executor (dado extra escalado por nível numa
+linha situacional), Análise Tática, Velho de Guerra, Manto de Batalha e
+Julgamento: Redenção (magias divinas de verdade), Paladino do Reino e Cavaleiro
+Sagrado (escolha de poder da outra classe via query), Gênio Inovador (duas
+perícias que passam a usar Inteligência via `attributeSwap`).
+
+Os sete efeitos novos de **Golpe Pessoal** não viraram poderes: são modificadores
+do poder existente, então entraram na descrição dele.
+
+**Terceiro conserto de UI achado pelo teste de guarda:** uma ativa cujo único
+grant é `attributeChoice` (Força da Natureza, +4 num atributo à escolha) não
+tinha superfície de toggle. A aba de Perícias passou a aceitar as famílias
+`attribute`/`attributeChoice` — é onde o jogador vê o efeito de um atributo
+subir.
+
+Continuam sem pré-requisito por falta de conteúdo no catálogo (omitidos com
+`ponytail`, nunca apontando para id inexistente): Durão, Égide Sagrada, Montaria
+Sagrada, Encontrar Fraqueza. "Druida de Arton" também ficou sem gate — Arton não
+é um deus do panteão.
+
 ### Guarda contra regressão
 `npm run check:poderes` (`scripts/check-power-grants.ts`) falha quando um poder
 promete um número no texto (perícia, deslocamento, Defesa, redução de dano,
-espaços) sem emitir o Grant correspondente — e quando cita a "arma preferida da
-divindade" sem escopar pelo coringa `DEITY_WEAPON`. As lacunas aceitas ficam em
+espaços) sem emitir o Grant correspondente; quando cita a "arma preferida da
+divindade" sem escopar pelo coringa `DEITY_WEAPON`; e quando diz que o
+personagem "aprende uma magia" sem um `choice` de magia por trás. As lacunas aceitas ficam em
 `scripts/power-grant-gaps.allow.ts`, cada uma com o motivo; entrada podre
 (poder renomeado ou lacuna já fechada) também derruba o check, para a lista
 encolher sozinha.
+
+---
+
+## 4ª leva de Heróis de Arton — destino, magia, Tormenta e nobre
+
+53 poderes novos: **13 de Destino**, **14 de Magia**, **6 da Tormenta** e
+**20 de Nobre**. O catálogo foi de 781 para 834 poderes.
+
+`poderesraca.md` desta leva é o MESMO capítulo já implementado em
+`src/lib/data/powers/race.ts` (os 77 poderes de raça da 1ª leva) — conferido
+nome a nome; não foi reimplementado.
+
+### Três extensões de motor que a leva exigiu
+
+**1. `Scaled` ganhou a forma `byLevel`.** Herói dos Sete Instrumentos dá +1, que
+vira +2 no 7º nível e +3 no 15º — não é linear por nível (`porNivel`) nem por
+patamar (`porPatamar`). `{ byLevel: [{min,value}…] }` resolve pela maior faixa
+já alcançada, e serve para todo o padrão "no Xº nível aumenta para Y".
+
+**2. `skillBonus` ganhou `onlyUntrained`.** O coringa `ALL_SKILLS` somava em
+TODAS as perícias; o poder promete bônus só nas **não treinadas**. O valor
+agora vai num acumulador próprio (`ResolvedGrants.skillBonusUntrained`) porque
+só o pipeline sabe quem é treinado — o resolvedor não.
+
+**3. Pré-requisito de atributo ganhou `max`.** Repulsivo pede "Car –1 ou
+menor": um requisito INVERTIDO, que o tipo só sabia expressar como piso. Sem
+isso o poder ficaria sem trava nenhuma. O card mostra "Carisma -1 ou menor".
+
+### O que virou número de verdade
+Andarilho Urbano (+2 Defesa/Enganação/Investigação como linha **situacional**
+`em-cidade`, não bônus fixo), Pose Assustadora (+2 Intimidação), Herói dos Sete
+Instrumentos (o coringa restrito acima), Grandão (+5 espaços), Bolsões Insanos
+(2 espaços + 1 por outro poder da Tormenta, mais +5 de Ladinagem situacional em
+`ocultando-itens`), Carapaça Corrompida (RD `geral` 1, +1 a cada dois outros
+poderes da Tormenta), Simetria Radial (+5 contra agarrar via `maneuverBonus`),
+Barreira Mística (+4 na Defesa, **ativo**) e Líder Enérgico (Carisma somado em
+Iniciativa).
+
+### Quarto conserto de UI achado pelo teste de guarda
+Barreira Mística é o primeiro poder ativo cujo único grant é `defense` — e
+nenhum painel de toggle aceitava essa família, então ele seria escolhido e
+ficaria inligável para sempre (mesmo defeito de Camuflagem Mimética e Força da
+Natureza). O drawer de combate passou a aceitar `defense`/`resistance`.
+
+Na mesma passada, as três famílias de toggle saíram do componente para
+`lib/ui/activeAbilities.ts` (`COMBAT_TOGGLE_GRANTS`, `SKILL_TOGGLE_GRANTS`,
+`HEAL_TOGGLE_GRANTS`, e a união `ALL_TOGGLE_GRANTS`). O teste de
+alcançabilidade estava usando um conjunto MAIOR do que a UI expunha — ou seja,
+passava enquanto o poder continuava inligável. Agora os dois leem a mesma
+fonte.
+
+### Novo invariante testado: nenhum requisito exibe id cru
+`describePrerequisites` é a prova de que o id de um pré-requisito é conhecido:
+se ele não estiver em `POWER_BY_ID`, em `ABILITY_DEFS` nem entre as opções
+sintéticas de escolha (`arcanista-caminho:mago`), o card mostra o id pelado
+**e** o requisito é impossível de cumprir — exatamente o defeito original de
+"requisitos não atingidos" sem dizer do quê. O teste varre o catálogo inteiro.
+
+### Continuam sem pré-requisito por falta de conteúdo
+A classe Nobre só declara as habilidades de 1º nível, então **Título**,
+**Estratégista**, **Jogo da Corte**, **Gritar Ordens** e **Palavras Afiadas**
+não existem no catálogo. Agente de Elite, Insuflar Investida e Protocolo
+Impecável ficaram sem esses requisitos (com `ponytail`), mantendo os de nível e
+perícia — um requisito impossível deixaria o poder inescolhível para sempre.
+
+Impostor e Especialização em Magia cobram Foco em Perícia / Foco em Magia, mas
+não a PERÍCIA ou MAGIA escolhida dentro deles: a escolha vive em
+`resolvedChoices`, fora do `ValidatorContext`.
+
+Os seis **Aprimoramentos** de magia (Explosão Fulgente, Gênese Elemental, Magia
+Dividida, Miasma Tóxico, Prisão Gélida, Trovão Retumbante) seguem o mesmo teto
+de Magia Acelerada/Ampliada/Discreta: modificam a magia no momento de lançar,
+pagando PM extra — mecânica de execução, sem grant persistente.
+
+---
+
+## 5ª leva de Heróis de Arton — poderes de grupo
+
+`poderescombate.md` desta leva é o MESMO capítulo já implementado em
+`src/lib/data/powers/combat.ts` na 1ª leva — conferido nome a nome (25 de 25);
+não foi reimplementado.
+
+`poderesgrupo.md` é novo: **20 poderes de grupo**, em `data/powers/group.ts`.
+O catálogo foi de 834 para 854 poderes.
+
+### Categoria nova: `group`
+Poderes de grupo são poderes GERAIS com uma trava própria — "só funcionam se
+houver outro personagem com o mesmo poder na cena" —, então recebem
+`PowerCategory: "group"`, entram em `GENERAL_POWER_CATEGORIES` e ganham badge
+"Grupo" no picker, exatamente como `race` na 1ª leva.
+
+### O teto desta categoria é ESTRUTURAL, não falta de vocabulário
+A ficha conhece **um** personagem. Quantos aliados têm o mesmo poder (Bote
+Coletivo: "bônus igual ao número de aliados com este poder"), qual o maior
+valor de perícia de Carisma da mesa (Presença Luminosa), quantos PV somados o
+grupo tem (Espírito de União) — nada disso está ao alcance de uma ficha
+individual. Não é um Grant faltando: é um dado que não existe neste app.
+
+Por isso a categoria inteira usa a condição situacional nova
+**`aliado-com-o-mesmo-poder`** ("com um aliado que tenha o mesmo poder"). Em vez
+de somar um número errado ou não mostrar nada, a ficha exibe a linha com a
+trava — que é justamente o que o jogador precisa lembrar. Um teste varre os 20
+poderes e falha se algum deles somar fixo em vez de virar linha situacional.
+
+### A exceção: Parede de Escudos
+Único da categoria com número FIXO (+5 na Defesa e RD 5). As duas condições que
+a ficha realmente sabe conferir viram mecânica de verdade: `activation:
+"active"` (custa a ação de movimento para formar a parede) mais um conditional
+`empunhando-escudo`. Testado nas quatro combinações — com/sem escudo ×
+ligado/desligado.
+
+### Pré-requisitos
+Abrir a Guarda (Luta **ou** Pontaria) usa `skillAnyOf`; Exército de Um Grupo Só
+e Bote Coletivo usam `skill`; Uma Mão Lava a Outra aponta para Mão Amiga. Para
+Espírito de União ("Exército de Um Grupo Só, outro poder de grupo"), o `power`
+cobre o primeiro e um `categoryCount` de 2 cobre o segundo — `acquiredPowerIds`
+não inclui o poder sendo validado, então "2 outros poderes de grupo" é
+exatamente Exército mais um.
+

@@ -15,12 +15,18 @@ export type PowerCategory =
   | "destiny"   // Destino
   | "magic"     // Magia
   | "tormenta"  // Tormenta
+  | "race"      // Raça (Heróis de Arton) — geral, mas exige uma raça
+  | "group"     // Grupo (Heróis de Arton) — geral, mas exige OUTRO JOGADOR
+                //   com o mesmo poder na cena; ver data/powers/group.ts
   | "granted"   // Concedido (por divindade/origem)
   | "class";    // Classe
 
 // Pré-requisito discriminado — extensível sem quebrar o contrato.
 export type Prerequisite =
-  | { type: "attribute"; attr: AttrKey; min: number }
+  // `max` existe para os pré-requisitos INVERTIDOS de Heróis de Arton
+  // (Repulsivo pede "Car –1 ou menor"). Sem ele o poder ficaria sem trava
+  // nenhuma — pior que travado a mais.
+  | { type: "attribute"; attr: AttrKey; min: number; max?: number }
   | { type: "skill"; skillId: string }
   | { type: "power"; powerId: string }
   | { type: "level"; min: number }
@@ -43,7 +49,16 @@ export type Prerequisite =
   | { type: "categoryCount"; category: PowerCategory; min: number }
   // Círculo máximo de magia acessível (ex.: Magia Acelerada exige lançar
   // magias de 2º círculo).
-  | { type: "spellCircle"; min: number };
+  | { type: "spellCircle"; min: number }
+  // Conhecer uma MAGIA específica (ex.: Contramágica Aprimorada exige Dissipar
+  // Magia). Diferente de `power`: magia não é poder, e modelar como tal deixava
+  // o pré-requisito impossível de cumprir — o poder nunca podia ser escolhido.
+  | { type: "spellKnown"; spellId: string }
+  // Pertencer a uma das raças listadas (poderes de raça, Heróis de Arton).
+  // Os slugs seguem RACE_GRANTS (classSlug do nome da raça). Um slug casa
+  // também com as sublinhagens: "suraggel" cobre "suraggel aggelus" e
+  // "suraggel sulfure"; para restringir a uma delas, use o slug completo.
+  | { type: "race"; races: string[] };
 
 export interface Power {
   id: string;

@@ -9,6 +9,7 @@
 // até o engine ganhar o vocabulário (ver comentários `// ponytail: ... — TODO`).
 
 import type { Power } from "../../../types/powers";
+import { ALL_SKILLS } from "../../../types/grants";
 
 const WEAPON_CHOICE_OPTIONS = [
   "espada-longa", "espada-curta", "machado", "arco-curto", "arco-longo",
@@ -476,5 +477,303 @@ export const COMBAT_POWERS: Power[] = [
     // não é modelada — aproximado por treinamento em Ofício.
     prerequisites: [{ type: "skill", skillId: "Ofício" }],
     grants: [{ type: "ability", abilityId: "veneficio" }],
+  },
+  // ── Heróis de Arton, cap. 02 — novos poderes de combate ─────
+  // Muitos desta leva são "gasta X PM ao acertar/errar um ataque": mecânica
+  // ativa e reativa, sem grant possível hoje (mesmo teto do resto do catálogo).
+  // Os passivos e incondicionais viram Grant de verdade.
+  {
+    id: "arremesso-devastador",
+    name: "Arremesso Devastador",
+    description:
+      "Quando faz um ataque à distância com uma arma de arremesso, você pode gastar 1 PM. Se acertar, além do dano você faz uma manobra derrubar ou empurrar contra o alvo, usando o resultado do ataque como o teste de manobra.",
+    category: "combat",
+    prerequisites: [{ type: "power", powerId: "arremesso-potente" }],
+    grants: [],
+  },
+  {
+    id: "ataque-com-o-cabo",
+    name: "Ataque com o Cabo",
+    description:
+      "Uma vez por rodada, quando usa a ação agredir empunhando uma arma alongada, você pode gastar 1 PM para fazer um ataque extra com o cabo da arma (dano 1d6 de impacto, crítico x2).",
+    category: "combat",
+    // ponytail: o livro pede Estilo de Arma Longa, que ainda não existe no
+    // catálogo — referenciar um id inexistente travaria o poder para sempre.
+    prerequisites: [],
+    grants: [],
+  },
+  {
+    id: "ataque-em-arco",
+    name: "Ataque em Arco",
+    description:
+      "Quando faz um ataque corpo a corpo, você pode gastar 2 PM para que ele acerte até três criaturas adjacentes entre si em seu alcance (um único teste de ataque comparado à Defesa de cada uma).",
+    category: "combat",
+    prerequisites: [{ type: "skill", skillId: "Luta" }, { type: "level", min: 4 }],
+    grants: [],
+  },
+  {
+    id: "bravura-indomita",
+    name: "Bravura Indômita",
+    description:
+      "Se estiver adjacente a dois ou mais inimigos aptos a atacá-lo, você recebe +2 em testes de ataque e na margem de ameaça.",
+    category: "combat",
+    prerequisites: [{ type: "skill", skillId: "Vontade" }],
+    grants: [
+      {
+        type: "conditional",
+        when: "cercado-por-inimigos",
+        grants: [
+          { type: "attackBonus", source: { flat: 2 } },
+          { type: "critModifier", rangeBonus: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "briga-de-rua",
+    name: "Briga de Rua",
+    description:
+      "Uma vez por rodada, quando faz uma finta, você pode gastar 1 PM. Se vencer o teste oposto, além dos efeitos de fintar, pode fazer um ataque desarmado contra o alvo como ação livre, causando +2d6 pontos de dano.",
+    category: "combat",
+    prerequisites: [{ type: "powerAnyOf", powerIds: ["estilo-desarmado", "briga"] }],
+    grants: [],
+  },
+  {
+    id: "chuva-de-golpes",
+    name: "Chuva de Golpes",
+    description:
+      "Quando ataca com duas armas empunhadas usando o poder Estilo de Duas Armas, você pode fazer um ataque desarmado adicional.",
+    category: "combat",
+    prerequisites: [
+      { type: "powerAnyOf", powerIds: ["estilo-desarmado", "briga"] },
+      { type: "power", powerId: "estilo-de-duas-armas" },
+    ],
+    grants: [],
+  },
+  {
+    id: "catafractario",
+    name: "Catafractário",
+    description:
+      "Se estiver montado e vestindo armadura pesada, você recebe +1 na Defesa por nível de parceiro de sua montaria.",
+    category: "combat",
+    prerequisites: [
+      { type: "power", powerId: "encouracado" },
+      { type: "power", powerId: "ginete" },
+    ],
+    grants: [],
+    // ponytail: escala pelo NÍVEL DO PARCEIRO (iniciante/veterano/mestre), que
+    // não é um valor derivado da ficha — Scaled não alcança companheiros.
+  },
+  {
+    id: "contra-ataque",
+    name: "Contra-Ataque",
+    description:
+      "Uma vez por rodada, se uma criatura atacá-lo e errar, você pode gastar 2 PM para fazer um ataque corpo a corpo contra essa criatura.",
+    category: "combat",
+    prerequisites: [{ type: "power", powerId: "combate-defensivo" }],
+    grants: [],
+  },
+  {
+    id: "coragem-aguerrida",
+    name: "Coragem Aguerrida",
+    description:
+      "Quando estiver com metade ou menos de seus PV totais, você recebe +2 em testes de perícia e na Defesa.",
+    category: "combat",
+    prerequisites: [{ type: "skill", skillId: "Vontade" }],
+    grants: [
+      {
+        type: "conditional",
+        when: "ferido",
+        grants: [
+          { type: "skillBonus", skill: ALL_SKILLS, value: 2 },
+          { type: "defense", value: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "corte-lacerante",
+    name: "Corte Lacerante",
+    description:
+      "Quando ataca com uma arma corpo a corpo de corte, você pode gastar 2 PM. Se acertar, causa +1d10 pontos de dano e o alvo fica sangrando.",
+    category: "combat",
+    prerequisites: [{ type: "skill", skillId: "Luta" }],
+    grants: [],
+  },
+  {
+    id: "defesa-armada",
+    name: "Defesa Armada",
+    description:
+      "Sua arma é tão grande que funciona como um escudo. Se estiver usando uma arma corpo a corpo de duas mãos, você recebe +2 na Defesa e em Fortitude.",
+    category: "combat",
+    prerequisites: [{ type: "power", powerId: "estilo-de-duas-maos" }],
+    grants: [
+      {
+        type: "conditional",
+        when: "empunhando-duas-maos",
+        grants: [
+          { type: "defense", value: 2 },
+          { type: "skillBonus", skill: "Fortitude", value: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "encastelado",
+    name: "Encastelado",
+    description:
+      "Se estiver usando uma armadura pesada, você recebe redução de dano 2. Essa RD aumenta em +1 para cada outro poder que você possua que tenha Encouraçado como pré-requisito.",
+    category: "combat",
+    prerequisites: [
+      { type: "power", powerId: "encouracado" },
+      { type: "level", min: 5 },
+    ],
+    grants: [
+      {
+        type: "conditional",
+        when: "armadura-pesada",
+        grants: [{ type: "resistance", damageType: "geral", value: 2 }],
+      },
+    ],
+    // ponytail: a escala "+1 por outro poder com Encouraçado como pré-requisito"
+    // pede contagem por PRÉ-REQUISITO; Scaled só conta por categoria de poder.
+  },
+  {
+    id: "escudo-heroico",
+    name: "Escudo Heroico",
+    description:
+      "Você pode empunhar e soltar seu escudo como ação livre e, quando ataca com ele, pode tratá-lo como arma de arremesso com alcance curto. Ao arremessá-lo, pode gastar 1 PM para que ele retorne à sua mão ou ricocheteie contra outro alvo (–5 cumulativo).",
+    category: "combat",
+    prerequisites: [{ type: "power", powerId: "ataque-com-escudo" }],
+    grants: [],
+  },
+  {
+    id: "estocada-pungente",
+    name: "Estocada Pungente",
+    description:
+      "Quando ataca com uma arma corpo a corpo de perfuração, você pode gastar 2 PM. Se acertar, o alvo sofre –5 em rolagens de dano por 1 rodada.",
+    category: "combat",
+    prerequisites: [{ type: "skill", skillId: "Luta" }],
+    grants: [],
+  },
+  {
+    id: "estudar-o-adversario",
+    name: "Estudar o Adversário",
+    description:
+      "Na primeira vez na rodada em que erra um ataque, você recebe um bônus cumulativo de +2 em testes de ataque contra o mesmo alvo até o fim da cena.",
+    category: "combat",
+    prerequisites: [{ type: "attribute", attr: "int", min: 1 }],
+    grants: [],
+  },
+  {
+    id: "firula-inspiradora",
+    name: "Firula Inspiradora",
+    description:
+      "Você pode gastar uma ação de movimento e 1 PM para realizar uma firula. Faça um teste de Atuação (CD 10). Se passar, recebe +1 em testes de perícia e na Defesa, +1 adicional para cada 10 pontos acima da CD, até o início do seu próximo turno.",
+    category: "combat",
+    prerequisites: [],
+    grants: [],
+  },
+  {
+    id: "matador-de-monstros",
+    name: "Matador de Monstros",
+    description:
+      "Você recebe +1d10 nas rolagens de dano contra criaturas de tamanho Grande ou maior, e essas criaturas não recebem bônus por tamanho em testes de manobras de combate contra você.",
+    category: "combat",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [
+      {
+        type: "conditional",
+        when: "alvo-muito-maior",
+        grants: [{ type: "damageDice", byLevel: [{ min: 1, dice: "1d10" }] }],
+      },
+    ],
+  },
+  {
+    id: "mobilidade",
+    name: "Mobilidade",
+    description:
+      "Quando usa a ação movimentar-se e percorre pelo menos 6m, você recebe +2 em testes de ataque e na Defesa até o início do seu próximo turno.",
+    category: "combat",
+    prerequisites: [{ type: "power", powerId: "esquiva" }],
+    grants: [
+      {
+        type: "conditional",
+        when: "apos-mover-6m",
+        grants: [
+          { type: "attackBonus", source: { flat: 2 } },
+          { type: "defense", value: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "na-mosca",
+    name: "Na Mosca",
+    description:
+      "Se fizer um ataque à distância, você pode gastar 1 PM. Se acertar, causa um dado extra de dano do mesmo tipo (por exemplo, com uma besta pesada, causa +1d12).",
+    category: "combat",
+    prerequisites: [
+      { type: "powerAnyOf", powerIds: ["estilo-de-disparo", "estilo-de-arremesso"] },
+    ],
+    grants: [],
+  },
+  {
+    id: "pancada-estonteante",
+    name: "Pancada Estonteante",
+    description:
+      "Quando ataca com uma arma corpo a corpo de impacto, você pode gastar 2 PM. Se acertar, o alvo fica desprevenido por uma rodada.",
+    category: "combat",
+    prerequisites: [{ type: "skill", skillId: "Luta" }],
+    grants: [],
+  },
+  {
+    id: "precisao-letal",
+    name: "Precisão Letal",
+    description: "A margem de ameaça de seus ataques aumenta em +1.",
+    category: "combat",
+    prerequisites: [{ type: "level", min: 11 }],
+    grants: [{ type: "critModifier", rangeBonus: 1 }],
+  },
+  {
+    id: "sanguinario",
+    name: "Sanguinário",
+    description:
+      "Sempre que você causar 10 ou mais pontos de dano em um ou mais inimigos, recebe um bônus cumulativo de +1 em rolagens de dano até o fim da cena (limitado pela sua Força).",
+    category: "combat",
+    prerequisites: [],
+    grants: [],
+  },
+  {
+    id: "sentinela-implacavel",
+    name: "Sentinela Implacável",
+    description:
+      "Uma vez por rodada, se estiver empunhando uma arma de disparo carregada e um inimigo se mover dentro do alcance da arma, você pode gastar 2 PM para fazer um ataque contra essa criatura.",
+    category: "combat",
+    prerequisites: [
+      { type: "attribute", attr: "wis", min: 1 },
+      { type: "skill", skillId: "Iniciativa" },
+      { type: "skill", skillId: "Percepção" },
+      { type: "power", powerId: "estilo-de-disparo" },
+    ],
+    grants: [],
+  },
+  {
+    id: "sequencia-de-golpes",
+    name: "Sequência de Golpes",
+    description:
+      "Quando você acerta um ataque corpo a corpo em uma criatura, recebe um bônus cumulativo de +1 em testes de ataque e rolagens de dano contra a mesma criatura nesse turno (limitado pela sua Força).",
+    category: "combat",
+    prerequisites: [],
+    grants: [],
+  },
+  {
+    id: "truque-da-mao-lesta",
+    name: "Truque da Mão Lesta",
+    description:
+      "Se estiver usando uma arma corpo a corpo em uma mão e nada na outra, você pode trocar a arma de mãos para confundir um inimigo adjacente. Ele fica desprevenido até o fim do seu turno e, se você acertá-lo nesse turno, seu dano com a arma aumenta em dois passos. Uma vez por inimigo em cada cena.",
+    category: "combat",
+    prerequisites: [{ type: "power", powerId: "estilo-de-uma-arma" }],
+    grants: [],
   },
 ];

@@ -104,6 +104,9 @@ export interface ResolvedGrants {
   pendingChoices: PendingChoice[];
   // Fase 4 — bônus de perícia SEM bonusType (somam livremente).
   skillBonusFlat: Record<string, number>;
+  // Coringa restrito: vale só nas perícias em que o personagem NÃO é treinado.
+  // Fica fora de skillBonusFlat porque só o pipeline sabe quem é treinado.
+  skillBonusUntrained: number;
   // Fase 4 — bônus tipados: mesmo bonusType não acumula (guardamos o MAIOR);
   // colapsados no pipeline. Untyped NÃO entra aqui (vai nos campos somados).
   typedBonuses: {
@@ -134,6 +137,11 @@ export interface ResolveContext {
   spells?: SpellDef[];
   // Catálogo de perícias para resolver query { entity: "skill" } em choices.
   skills?: Record<string, SkillDef>;
+  // Círculo máximo de magia que o personagem alcança (progressão da classe ×
+  // nível). Corta as opções de { entity:"spell", upToMaxCircle:true } — ver
+  // Conhecimento Mágico. Calculado ANTES de resolver (só depende de nível e da
+  // progressão da classe), por isso não há circularidade.
+  maxCircle?: number;
   // Arma(s) preferida(s) da divindade do personagem, já resolvidas para nomes
   // do catálogo (ver engine/devotion.ts::deityWeapons). Substituem o coringa
   // DEITY_WEAPON em `weaponNames`. Ausente = sem devoção → o coringa não casa
@@ -186,6 +194,7 @@ function emptyResolved(): ResolvedGrants {
     conditionals: [],
     pendingChoices: [],
     skillBonusFlat: {},
+    skillBonusUntrained: 0,
     typedBonuses: { skill: {}, defense: {}, movement: {}, attribute: {} },
   };
 }
@@ -222,6 +231,10 @@ export function resolveScaled(
   // attr / attrCappedByLevel: marcadores resolvidos em display-time (character.ts
   // soma via attrScalings, onde os modifiers finais existem). Aqui retornam 0.
   if ("attr" in v || "attrCappedByLevel" in v) return 0;
+  if ("byLevel" in v) {
+    const faixa = [...v.byLevel].filter((f) => level >= f.min).sort((a, b) => b.min - a.min)[0];
+    return faixa?.value ?? 0;
+  }
   if ("porOutroPoderDaCategoria" in v) {
     const { category, per, value, base } = v.porOutroPoderDaCategoria;
     const outros = Math.max(0, (categoryCounts[category] ?? 0) - 1);
@@ -302,11 +315,27 @@ export function resolveGrants(
     return [...outros, ...(ctx.deityWeapons ?? [])];
   }
 
+  // Contexto que desce na recursão junto do grant.
+  //   source     = habilidade sendo expandida agora (carimbada nos dados de
+  //                dano, para `damageDiceUpgrade` saber a quem pertencem).
+  //   acquiredAt = choiceId em que ESTE ramo foi escolhido (o "poder do 4º
+  //                nível"), usado para dar identidade a cada aquisição.
+  //   namespace  = prefixo aplicado aos choiceIds aninhados. Só existe dentro
+  //                de um poder REPETÍVEL: sem ele, escolher Aumento de Atributo
+  //                duas vezes gravava as duas na mesma chave e a segunda
+  //                sobrescrevia a primeira — o jogador ficava com um +1 só.
+  interface ApplyCtx {
+    source?: string;
+    acquiredAt?: string;
+    namespace?: string;
+  }
+
   // `visiting` previne recursão infinita na expansão ability → AbilityDef.grants
   // (Parte A): uma habilidade não pode reentrar em si mesma na mesma cadeia.
-  // `source` é a habilidade que está sendo expandida agora — carimbada nos
-  // dados de dano para que `damageDiceUpgrade` saiba a quem eles pertencem.
-  function apply(g: Grant, visiting: Set<string>, source?: string): void {
+  function apply(g: Grant, visiting: Set<string>, actx: ApplyCtx = {}): void {
+    const { source, namespace } = actx;
+    // Identidade da escolha neste ponto da árvore (ver `namespace` acima).
+    const choiceIdOf = (id: string) => (namespace ? `${namespace}/${id}` : id);
     switch (g.type) {
       case "attribute":
         if (g.bonusType) {
@@ -386,7 +415,13 @@ export function resolveGrants(
           if (isActive && !ctx.activeToggles?.includes(g.abilityId)) break;
           const next = new Set(visiting);
           next.add(g.abilityId);
-          for (const ig of def.grants) apply(ig, next, g.abilityId);
+          // Poder repetível escolhido dentro de um choice: as escolhas
+          // internas dele passam a viver sob a chave daquela aquisição.
+          const repetivel = ctx.powerCatalog?.find((p) => p.id === g.abilityId)?.repeatable;
+          const nextNamespace =
+            repetivel && actx.acquiredAt ? actx.acquiredAt : namespace;
+          for (const ig of def.grants)
+            apply(ig, next, { source: g.abilityId, acquiredAt: actx.acquiredAt, namespace: nextNamespace });
         }
         break;
       }
@@ -421,21 +456,23 @@ export function resolveGrants(
         const options: Grant[] = ALL_ATTRS
           .filter((a) => !(g.exclude ?? []).includes(a))
           .map((attr) => ({ type: "attribute", attr, value: g.value }));
-        apply({ type: "choice", choiceId: g.choiceId, pick: g.count, options }, visiting);
+        apply({ type: "choice", choiceId: g.choiceId, pick: g.count, options }, visiting, actx);
         break;
       }
       case "skillChoice": {
         // Açúcar: desugar para 'choice' e reaproveitar TODA a maquinaria
         // (pendência, colisão de perícia já treinada, resolvedChoices).
         const options: Grant[] = g.options.map((skill) => ({ type: "skill", skill }));
-          apply({ type: "choice", choiceId: g.choiceId, pick: g.pick, options }, visiting);
+          apply({ type: "choice", choiceId: g.choiceId, pick: g.pick, options }, visiting, actx);
           break;
         }
       case "skillBonus": {
         const skAttr = attrScalingOf(g.value);
         if (skAttr) out.skillAttrScalings.push({ skill: g.skill, ...skAttr });
         const v = resolveScaled(g.value, ctx.level, ctx.categoryCounts);
-        if (g.bonusType) {
+        if (g.onlyUntrained) {
+          out.skillBonusUntrained += v;
+        } else if (g.bonusType) {
           let bucket = out.typedBonuses.skill[g.skill];
           if (!bucket) { bucket = {}; out.typedBonuses.skill[g.skill] = bucket; }
           putTyped(bucket, g.bonusType, v);
@@ -454,8 +491,10 @@ export function resolveGrants(
         // Generaliza isFinalized: resolvedChoices guarda os grants já
         // escolhidos (mapeados pela UI/adaptadores). Aplica-os; se ainda
         // faltam escolhas, enfileira em pendingChoices para a UI cobrar.
-        const chosen = resolvedChoices[g.choiceId] ?? [];
-        for (const og of chosen) apply(og, visiting); // recursão: sub-grants escolhidos
+        const choiceId = choiceIdOf(g.choiceId);
+        const chosen = resolvedChoices[choiceId] ?? [];
+        // recursão: sub-grants escolhidos, sabendo ONDE foram escolhidos
+        for (const og of chosen) apply(og, visiting, { ...actx, acquiredAt: choiceId });
         if (chosen.length < g.pick) {
           // Resolve query dinamicamente (aditiva sobre g.options)
           let queryOptions: Grant[] = [];
@@ -465,6 +504,7 @@ export function resolveGrants(
               powers: ctx.powerCatalog,
               spells: ctx.spells,
               skills: ctx.skills,
+              maxCircle: ctx.maxCircle,
             });
           }
           const allOptions = [...g.options, ...queryOptions];
@@ -480,7 +520,7 @@ export function resolveGrants(
           });
 
           out.pendingChoices.push({
-            choiceId: g.choiceId,
+            choiceId,
             pick: g.pick,
             remaining: g.pick - chosen.length,
             options: offered,
@@ -495,14 +535,15 @@ export function resolveGrants(
       case "itemChoice": {
         // Mesmo mecanismo de "choice" (resolvedChoices/pendingChoices), mas as
         // opções vêm de resolveItemChoice(filter) em vez de options/query.
-        const chosen = resolvedChoices[g.choiceId] ?? [];
-        for (const og of chosen) apply(og, visiting);
+        const choiceId = choiceIdOf(g.choiceId);
+        const chosen = resolvedChoices[choiceId] ?? [];
+        for (const og of chosen) apply(og, visiting, { ...actx, acquiredAt: choiceId });
         if (chosen.length < g.quantity) {
           const options = resolveItemChoice(g.filter, ctx.itemCatalog ?? {}).map(
             (it) => ({ type: "item" as const, itemId: it.name })
           );
           out.pendingChoices.push({
-            choiceId: g.choiceId,
+            choiceId,
             pick: g.quantity,
             remaining: g.quantity - chosen.length,
             options,
@@ -515,7 +556,7 @@ export function resolveGrants(
         out.castingAttrOverrides.push({ scope: g.scope, attr: g.attr });
         break;
       case "grantBundle":
-        for (const ig of g.grants) apply(ig, visiting);
+        for (const ig of g.grants) apply(ig, visiting, actx);
         break;
       case "attackBonus":
         out.attackBonuses.push({ source: g.source, weaponGroup: g.weaponGroup, weaponNames: scopeNames(g.weaponNames) });
@@ -686,6 +727,7 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     for (const [sk, v] of Object.entries(p.skillBonusFlat)) {
       out.skillBonusFlat[sk] = (out.skillBonusFlat[sk] !== undefined ? out.skillBonusFlat[sk] : 0) + v;
     }
+    out.skillBonusUntrained += p.skillBonusUntrained;
     for (const [sk, b] of Object.entries(p.typedBonuses.skill)) {
       let dst = out.typedBonuses.skill[sk];
       if (!dst) { dst = {}; out.typedBonuses.skill[sk] = dst; }

@@ -45,7 +45,11 @@ interface Rule {
 const RULES: Rule[] = [
   {
     id: "skill",
-    promises: /\+\d+\s+em\s+[A-ZÀ-Ú]/,
+    // "+1 em Sabedoria" é ATRIBUTO, não perícia — o grant certo é `attribute`.
+    // Sem a exclusão, todo poder que sobe atributo caía nesta regra.
+    promises: new RegExp(
+      `\\+\\d+\\s+em\\s+(?!(?:${["Força", "Destreza", "Constituição", "Inteligência", "Sabedoria", "Carisma"].join("|")})\\b)[A-ZÀ-Ú]`
+    ),
     delivers: ["skillBonus", "skillAttrScaling", "attributeSwap"],
     label: "bônus em perícia sem skillBonus",
   },
@@ -75,6 +79,14 @@ const RULES: Rule[] = [
     promises: /arma (?:preferida|favorita) (?:da|de sua) divindade/i,
     delivers: [DEITY_WEAPON],
     label: "arma preferida da divindade sem escopo DEITY_WEAPON",
+  },
+  {
+    id: "spell-learning",
+    // "Aprende (e pode lançar) uma magia": sem um choice de magia, o poder é
+    // escolhido e o personagem não ganha magia nenhuma — foi o caso de Orar.
+    promises: /aprende\b[^.]*\bmagias?\b/i,
+    delivers: ["spell", "choice"],
+    label: "aprende magia sem choice/grant de magia",
   },
   {
     id: "carry",

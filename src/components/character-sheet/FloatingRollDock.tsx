@@ -35,7 +35,12 @@ import {
 import { stepDamage } from "../../lib/engine/damageSteps";
 import { healModifiers, sumHealModifiers } from "../../lib/engine/healing";
 import { useCharacterStore } from "../../store/character-store";
-import { activeTogglesFor } from "../../lib/ui/activeAbilities";
+import {
+  activeTogglesFor,
+  COMBAT_TOGGLE_GRANTS as COMBAT_GRANTS,
+  SKILL_TOGGLE_GRANTS as SKILL_GRANTS,
+  HEAL_TOGGLE_GRANTS as HEAL_GRANTS,
+} from "../../lib/ui/activeAbilities";
 import { itemDisplayName } from "../../lib/constants/items";
 import type { CreationItem } from "../../lib/constants/items";
 
@@ -384,16 +389,8 @@ function UsurparPicker({
 //
 // Só entram habilidades cujos grants tocam ataque/dano/crítico: uma ativa de
 // cura ou deslocamento não tem o que fazer num drawer de ataque.
-const COMBAT_GRANTS = new Set(["attackBonus", "damageBonus", "damageDice", "damageStep", "critModifier"]);
-// Poderes ativos que só mexem em perícia (Dom da Verdade: +Intuição/Percepção)
-// não têm o que fazer no drawer de ataque — ganham o mesmo toggle na aba de
-// Perícias, onde o bônus realmente aparece.
-const SKILL_GRANTS = new Set(["skillBonus"]);
-// Cura pelas Mãos (Paladino) é uma habilidade ATIVA — sem o toggle ligado,
-// resolveGrants nunca expande o grant "healing" e o HealingAbilityPicker
-// abaixo fica vazio pra sempre. Nenhum drawer tinha esse toggle: a
-// habilidade existia na engine mas não tinha como ser ligada em lugar nenhum.
-const HEAL_GRANTS = new Set(["healing"]);
+// As famílias de grant por painel vivem em lib/ui/activeAbilities.ts — ver a
+// nota lá sobre por que o teste e a UI precisam ler o mesmo conjunto.
 
 function ActiveAbilityToggles({
   derived,
@@ -833,7 +830,10 @@ function SpellRollPicker({
     pushRoll({ kind: "d20", id: rollId(sp.name), label: sp.name, d20, modifier, situational: 0, total, nat });
   }
 
-  if (!sheetIsCaster) {
+  // Classe que não conjura mas TEM magia (Orar do paladino, dom de devoção)
+  // continua podendo rolar o que ganhou — o aviso só vale quando não há magia
+  // nenhuma para lançar.
+  if (!sheetIsCaster && spells.length === 0) {
     return <p className="text-[11px] font-sans text-inkSoft px-1">Esta classe não conjura magias.</p>;
   }
 

@@ -9,6 +9,7 @@ import { SelectionStepLayout } from "./SelectionStepLayout";
 import { ChoiceList, type ChoiceListItem } from "../ui/ChoiceList";
 import { OptionCard } from "../ui/OptionCard";
 import { buildPickerOptions, type OptionVM } from "../../lib/ui/pickerOptions";
+import { describePrerequisites } from "../../lib/utils/prerequisites";
 import type { QueryCatalogs } from "../../lib/engine/queryResolver";
 import type { Grant, PendingChoice } from "../../types/grants";
 
@@ -85,7 +86,12 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
             .map((o) => (o as Extract<Grant, { type: "skill" }>).skill),
         } as PendingChoice,
         CATALOGS,
-        selectedIds
+        selectedIds,
+        undefined,
+        undefined,
+        // A tela de origem não valida pré-requisito (o personagem ainda está
+        // sendo montado), mas listar o que o poder exige já ajuda a escolher.
+        (powerId) => ({ all: describePrerequisites(powerId), unmet: [] })
       )
     : [];
 

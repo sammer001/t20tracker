@@ -41,7 +41,7 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
     grants:[
       { type:"choice", choiceId:"humano-versatil", pick:2,
         options:[], query:{ entity:"skill" },
-        swappable:{ match:"skill", to:{ type:"choice", choiceId:"humano-versatil-poder", pick:1, options:[], query:{ entity:"power", category:["combat","destiny","magic","tormenta"] } } },
+        swappable:{ match:"skill", to:{ type:"choice", choiceId:"humano-versatil-poder", pick:1, options:[], query:{ entity:"power", category:["combat","destiny","magic","tormenta","race"] } } },
       },
     ],
     description:"Você se torna treinado em duas pericias a sua escolha (não precisam ser da sua classe). Você pode trocar uma dessas perícias por um poder geral a sua escolha."
@@ -462,7 +462,7 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
         grants:[
           { type:"choice", choiceId:"osteon-memoria-postuma", pick:1,
             options:[], query:{ entity:"skill" },
-            swappable:{ match:"skill", to:{ type:"choice", choiceId:"osteon-memoria-postuma-poder", pick:1, options:[], query:{ entity:"power", category:["combat","destiny","magic","tormenta"] } } },
+            swappable:{ match:"skill", to:{ type:"choice", choiceId:"osteon-memoria-postuma-poder", pick:1, options:[], query:{ entity:"power", category:["combat","destiny","magic","tormenta","race"] } } },
             // ponytail: opção "habilidade de outra raça" não modelável estaticamente — TODO
           },
         ],

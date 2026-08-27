@@ -91,8 +91,39 @@ const SITUATIONAL = new Set<string>([
   // Companhia e público (Lobo Solitário, Torcida).
   "sem-aliados-por-perto",
   "com-torcida",
-  // Deslocou-se 6m ou mais neste turno (Escaramuça).
+  // Deslocou-se 6m ou mais neste turno (Escaramuça, Mobilidade).
   "apos-mover-6m",
+  // Posição em combate e estado do próprio herói (Heróis de Arton).
+  "cercado-por-inimigos",
+  "ferido",
+  "alvo-muito-maior",
+  // Empunhadura: o pipeline conhece armadura e escudo, mas ainda não recebe a
+  // arma equipada, então "usando arma de duas mãos" fica situacional em vez de
+  // intrínseco (ver ConditionContext).
+  "empunhando-duas-maos",
+  // Estado do alvo em relação a VOCÊ (Ameaça Brutal) e uso específico da
+  // perícia (Finta Acrobática).
+  "alvo-ferido-por-voce",
+  "fintando",
+  // Estado do alvo, da arma e do momento (Heróis de Arton: Último Sangue,
+  // Enigma do Aço, Lâminas Guardiãs, Primeiro Sangue, Portas da Fama).
+  "alvo-sangrando",
+  "empunhando-arma-mundana",
+  "empunhando-duas-armas",
+  "primeira-rodada",
+  "entrando-em-lugar-proibido",
+  // Alvo abaixo de metade dos PV (Executor) e uso específico de Atletismo
+  // (Caminhar pelas Paredes).
+  "alvo-ferido",
+  "saltando",
+  // Ambiente urbano (Andarilho Urbano) e emprego específico de Ladinagem
+  // (Bolsões Insanos) — Heróis de Arton.
+  "em-cidade",
+  "ocultando-itens",
+  // Poderes de GRUPO: só funcionam com outro JOGADOR que tenha o mesmo poder
+  // na cena. A ficha conhece um personagem só, então essa é a condição
+  // situacional por excelência — nunca soma fixo.
+  "aliado-com-o-mesmo-poder",
 ]);
 
 export function isSituationalCondition(when: string): boolean {

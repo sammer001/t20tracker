@@ -6,10 +6,16 @@ import { useDerivedCharacter } from "../../lib/engine/character";
 import { CREATION_ITEMS } from "../../lib/constants/items";
 import { ALL_POWERS, POWER_BY_ID } from "../../lib/data/powers";
 import { SKILL_BY_NAME } from "../../lib/constants/skills";
+import { classSlug } from "../../lib/constants/classAbilities";
 import type { QueryCatalogs } from "../../lib/engine/queryResolver";
 import { shouldPickerHandle } from "../../lib/engine/claimedChoices";
 import { buildPickerOptions, OPTION_GROUP_LABEL, type OptionGroup, type OptionVM } from "../../lib/ui/pickerOptions";
-import { validatePrerequisites, type ValidatorContext } from "../../lib/utils/prerequisites";
+import {
+  validatePrerequisites,
+  describePrerequisites,
+  unmetPrerequisites,
+  type ValidatorContext,
+} from "../../lib/utils/prerequisites";
 import { matchesQuery } from "../../lib/ui/choiceSearch";
 import { persistResolvedChoices } from "../../lib/character/persistChoices";
 import { SelectionDrawer } from "../ui/SelectionDrawer";
@@ -25,6 +31,8 @@ const GROUP_ORDER: OptionGroup[] = [
   "combate",
   "destino",
   "magia",
+  "raca",
+  "grupo",
   "concedido",
   "tormenta",
   "pericia",
@@ -65,6 +73,8 @@ export function PendingChoicesDrawer() {
   const isPersisted = useCharacterStore((s) => s.isPersisted);
   const level = useCharacterStore((s) => s.character?.level);
   const deity = useCharacterStore((s) => s.devotion?.godId);
+  const raceName = useCharacterStore((s) => s.character?.race?.name);
+  const knownSpells = useCharacterStore((s) => s.knownSpells);
   const allTrained = useAllTrainedSkills();
 
   const [open, setOpen] = useState(false);
@@ -93,11 +103,26 @@ export function PendingChoicesDrawer() {
       hasSpellcasting: derived.maxCircle > 0,
       deity,
       maxCircle: derived.maxCircle,
+      // Poderes de RAÇA (Heróis de Arton) exigem pertencer a uma raça.
+      raceSlug: raceName ? classSlug(raceName) : undefined,
+      // Magias da classe + as concedidas por poder/devoção (Contramágica
+      // Aprimorada exige conhecer Dissipar Magia).
+      knownSpells: [...new Set([...knownSpells, ...derived.resolved.grantedSpells])],
     };
-  }, [derived, level, deity, allTrained]);
+  }, [derived, level, deity, allTrained, raceName, knownSpells]);
 
   const validatePower = useCallback(
     (powerId: string) => (validatorCtx ? validatePrerequisites(powerId, validatorCtx) : true),
+    [validatorCtx]
+  );
+
+  // Texto dos requisitos: `all` sempre visível no card, `unmet` no motivo do
+  // travamento. Sem personagem derivado, só a lista estática do catálogo.
+  const prereqsOf = useCallback(
+    (powerId: string) => ({
+      all: describePrerequisites(powerId),
+      unmet: validatorCtx ? unmetPrerequisites(powerId, validatorCtx) : [],
+    }),
     [validatorCtx]
   );
 
@@ -114,8 +139,11 @@ export function PendingChoicesDrawer() {
 
   // Hooks before early return — guarded by current nullcheck
   const allVms = useMemo(
-    () => (current ? buildPickerOptions(current, CATALOGS, selectedIds, validatePower, isOwned) : []),
-    [current, selectedIds, validatePower, isOwned]
+    () =>
+      current
+        ? buildPickerOptions(current, CATALOGS, selectedIds, validatePower, isOwned, prereqsOf)
+        : [],
+    [current, selectedIds, validatePower, isOwned, prereqsOf]
   );
 
   // Categorias presentes NESTE choice (só mostra pill p/ grupo com opção).

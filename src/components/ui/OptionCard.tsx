@@ -55,6 +55,14 @@ export function OptionCard({ vm, onClick }: { vm: OptionVM; onClick?: () => void
           {vm.description}
         </p>
       )}
+      {/* Requisitos aparecem SEMPRE que o poder tiver algum — travado ou não.
+          Antes, um card bloqueado só dizia "pré-requisitos não cumpridos", sem
+          nunca contar quais. */}
+      {vm.requirements && vm.requirements.length > 0 && (
+        <p className={`text-[9px] font-sans leading-snug mt-1 ${selected ? "text-pmInk" : "text-inkSoft"}`}>
+          <span className="uppercase tracking-wider">requer</span> {vm.requirements.join(" · ")}
+        </p>
+      )}
       {vm.reason && (
         <span className="inline-block text-[9px] font-sans text-pv mt-1.5 bg-surface2 rounded px-1.5 py-0.5">
           {vm.reason}

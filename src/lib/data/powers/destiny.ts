@@ -91,6 +91,9 @@ export const DESTINY_POWERS: Power[] = [
   {
     id: "foco-em-pericia",
     name: "Foco em Perícia",
+    // "várias vezes para perícias diferentes": sem o marcador, o picker
+    // travava o card como "já adquirido" depois da primeira escolha.
+    repeatable: true,
     description:
       "Escolha uma perícia. Ao testá-la, pode gastar 1 PM para rolar dois dados e usar o melhor. Não pode ser aplicado em Luta ou Pontaria (veja Foco em Arma). Pode ser escolhido várias vezes para perícias diferentes.",
     category: "destiny",
@@ -221,6 +224,7 @@ export const DESTINY_POWERS: Power[] = [
   {
     id: "treinamento-em-pericia",
     name: "Treinamento em Perícia",
+    repeatable: true,
     description:
       "Você se torna treinado em uma perícia à sua escolha. Pode ser escolhido várias vezes para perícias diferentes.",
     category: "destiny",
@@ -252,5 +256,194 @@ export const DESTINY_POWERS: Power[] = [
     category: "destiny",
     prerequisites: [],
     grants: [{ type: "ability", abilityId: "bravura" }],
+  },
+
+  // ─────────────────────────────────────────────────────────
+  // Heróis de Arton, cap. 02 — Poderes de Destino
+  // ─────────────────────────────────────────────────────────
+  {
+    id: "alma-livre",
+    name: "Alma Livre",
+    description:
+      "Escolha uma classe. Você pode escolher um poder dessa classe como se pertencesse a ela (para efeitos de nível na classe desse poder, considere seu nível de personagem −4). Note que você não recebe o poder, apenas o direito de escolhê-lo mais tarde.",
+    category: "destiny",
+    prerequisites: [],
+    // ponytail: o poder não CONCEDE nada — só abre o direito de escolher, mais
+    // tarde, um poder de outra classe com nível efetivo −4. Um `choice` aqui
+    // entregaria o poder na hora (errado) e o motor ainda não tem o conceito de
+    // "nível efetivo por classe" para o gating. Flag.
+    grants: [{ type: "ability", abilityId: "alma-livre" }],
+  },
+  {
+    id: "andarilho-urbano",
+    name: "Andarilho Urbano",
+    description:
+      "Nas tavernas mais sujas e nos becos mais escuros você está em casa. Se estiver em uma cidade, você recebe +2 na Defesa, em Enganação e em Investigação.",
+    category: "destiny",
+    prerequisites: [],
+    grants: [
+      {
+        type: "conditional",
+        when: "em-cidade",
+        grants: [
+          { type: "defense", value: 2 },
+          { type: "skillBonus", skill: "Enganação", value: 2 },
+          { type: "skillBonus", skill: "Investigação", value: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "caricias-revigorantes",
+    name: "Carícias Revigorantes",
+    description:
+      "Você pode gastar 1 minuto e 2 PM para recuperar 2d4 PM de uma criatura adjacente. Uma mesma criatura só pode receber os benefícios deste poder uma vez por dia.",
+    category: "destiny",
+    prerequisites: [
+      { type: "attribute", attr: "cha", min: 2 },
+      { type: "power", powerId: "seducao-lasciva" },
+    ],
+    // ponytail: cura de PM em OUTRA criatura — a ficha modela recursos do
+    // próprio personagem, não transferência entre fichas. Flag.
+    grants: [{ type: "ability", abilityId: "caricias-revigorantes" }],
+  },
+  {
+    id: "diligente",
+    name: "Diligente",
+    description:
+      "Você pode gastar uma ação de movimento para se concentrar na tarefa à frente. Se fizer isso, recebe +2 em um teste de perícia (exceto testes de ataque) que exija no máximo uma ação completa e seja realizado até o fim do seu próximo turno.",
+    category: "destiny",
+    prerequisites: [],
+    // ponytail: bônus de UM teste, comprado com ação — não é bônus persistente
+    // na ficha nem toggle de cena. Flag.
+    grants: [{ type: "ability", abilityId: "diligente" }],
+  },
+  {
+    id: "foco-em-habilidade",
+    name: "Foco em Habilidade",
+    repeatable: true,
+    description:
+      "Escolha uma habilidade. A CD para resistir a essa habilidade aumenta em +2. Você pode escolher este poder outras vezes para habilidades diferentes. Este poder não pode ser aplicado a magias.",
+    category: "destiny",
+    prerequisites: [],
+    // ponytail: mesmo teto de Foco em Perícia/Foco em Magia — a CD de uma
+    // habilidade específica não é um número que a ficha calcule hoje, e não há
+    // query `entity: "ability"` para registrar o alvo. Flag.
+    grants: [{ type: "ability", abilityId: "foco-em-habilidade" }],
+  },
+  {
+    id: "grandao",
+    name: "Grandão",
+    description:
+      "Você conta como uma categoria de tamanho maior para propósitos do modificador de Furtividade e manobras, espaço ocupado e alcance natural. Além disso, seu limite de carga aumenta em 5 espaços.",
+    category: "destiny",
+    prerequisites: [{ type: "attribute", attr: "con", min: 2 }],
+    grants: [
+      { type: "carryCapacity", value: 5 },
+      // ponytail: "conta como uma categoria maior" muda tamanho SÓ para
+      // Furtividade/manobras/espaço/alcance — o tamanho real (Defesa, PV, arma)
+      // continua o mesmo, e o motor tem um único `size`. Flag.
+      { type: "ability", abilityId: "grandao" },
+    ],
+  },
+  {
+    id: "heroi-dos-sete-instrumentos",
+    name: "Herói dos Sete Instrumentos",
+    description:
+      "Você recebe um bônus de +1 em testes de perícias nas quais não é treinado. No 7º nível esse bônus aumenta para +2 e, no 15º nível, aumenta para +3.",
+    category: "destiny",
+    prerequisites: [],
+    grants: [
+      {
+        type: "skillBonus",
+        skill: ALL_SKILLS,
+        onlyUntrained: true,
+        value: { byLevel: [{ min: 1, value: 1 }, { min: 7, value: 2 }, { min: 15, value: 3 }] },
+      },
+    ],
+  },
+  {
+    id: "impostor",
+    name: "Impostor",
+    description:
+      "Uma vez por cena, quando faz um teste de perícia que exija no máximo uma ação completa para ser realizado, você pode gastar 2 PM para usar Enganação no lugar dessa perícia.",
+    category: "destiny",
+    prerequisites: [
+      { type: "attribute", attr: "cha", min: 3 },
+      // ponytail: o livro pede Foco em Perícia (Enganação) — o pré-requisito
+      // cobra o poder, mas a PERÍCIA escolhida nele não é inspecionável pelo
+      // validador (a escolha vive em resolvedChoices, fora do ValidatorContext).
+      { type: "power", powerId: "foco-em-pericia" },
+    ],
+    // ponytail: troca de perícia paga por uso, uma vez por cena — não é
+    // attributeSwap (que é permanente e por atributo). Flag.
+    grants: [{ type: "ability", abilityId: "impostor" }],
+  },
+  {
+    id: "lideranca-inspiradora",
+    name: "Liderança Inspiradora",
+    description:
+      "Você gasta uma ação padrão (em vez de completa) para posicionar seus capangas em combate. Além disso, uma vez por rodada, pode gastar uma ação livre para fazê-los movimentar-se ou causar dano.",
+    category: "destiny",
+    prerequisites: [{ type: "attribute", attr: "cha", min: 1 }],
+    // ponytail: economia de ação sobre capangas — capangas não são entidades da
+    // ficha. Flag.
+    grants: [{ type: "ability", abilityId: "lideranca-inspiradora" }],
+  },
+  {
+    id: "meditacao-autoafirmativa",
+    name: "Meditação Autoafirmativa",
+    description:
+      "Você medita por 1 dia e escolhe um benefício (bônus em ataque, Defesa ou testes de resistência, treinamento em uma perícia ou o uso de um poder). No fim do dia, faça um teste de Carisma pela CD do benefício; se passar, você o adquire por uma semana ou até usar este poder novamente.",
+    category: "destiny",
+    prerequisites: [
+      { type: "attribute", attr: "wis", min: 1 },
+      { type: "attribute", attr: "cha", min: 1 },
+      { type: "level", min: 5 },
+    ],
+    // ponytail: o benefício é escolhido POR SEMANA e depende de um teste feito
+    // na mesa — não há como fixá-lo na ficha sem inventar um estado que o motor
+    // não tem (buff temporário com validade). Flag.
+    grants: [{ type: "ability", abilityId: "meditacao-autoafirmativa" }],
+  },
+  {
+    id: "pose-assustadora",
+    name: "Pose Assustadora",
+    description:
+      "Você recebe +2 em Intimidação e pode gastar 1 PM para assustar como uma ação de movimento.",
+    category: "destiny",
+    prerequisites: [
+      { type: "attribute", attr: "cha", min: 1 },
+      { type: "skill", skillId: "Intimidação" },
+    ],
+    grants: [
+      { type: "skillBonus", skill: "Intimidação", value: 2 },
+      // ponytail: reduzir a ação de assustar não tem grant type. Flag.
+      { type: "ability", abilityId: "pose-assustadora" },
+    ],
+  },
+  {
+    id: "seducao-lasciva",
+    name: "Sedução Lasciva",
+    description:
+      "Gastando alguns minutos de interação e 3 PM, faça um teste de Enganação oposto pela Vontade do alvo. Se vencer, o alvo fica enfeitiçado por 1 dia; se falhar, não pode mais tentar com esse alvo nessa cena.",
+    category: "destiny",
+    prerequisites: [
+      { type: "attribute", attr: "cha", min: 1 },
+      { type: "skill", skillId: "Enganação" },
+    ],
+    grants: [{ type: "ability", abilityId: "seducao-lasciva" }],
+  },
+  {
+    id: "ventriloquismo",
+    name: "Ventriloquismo",
+    description:
+      "Você pode gastar 1 PM para fazer sua voz parecer vir de outro lugar por 1 rodada. Se o uso gerar uma situação muito suspeita, faça um teste de Enganação oposto pela Intuição de quem está tentando enganar.",
+    category: "destiny",
+    prerequisites: [
+      { type: "skill", skillId: "Atuação" },
+      { type: "skill", skillId: "Enganação" },
+    ],
+    grants: [{ type: "ability", abilityId: "ventriloquismo" }],
   },
 ];
