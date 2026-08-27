@@ -95,8 +95,9 @@ desconhecido, senão o recém-chegado ficaria invisível até um F5 de todo mund
 - Ninguém expira sozinho: quem deixa a aba aberta a noite inteira fica
   "ausente", não off-line, até fechar a aba. Se um dia a sala precisar de
   "estava aqui até as 23h", isso volta a depender de gravar presença no banco.
-- `AUSENTE_APOS_MS` é fixo no código. Se virar preferência de mesa, é candidato
-  natural a morar junto de `needGreedTimeoutSeconds` nas configurações.
+- `AUSENTE_APOS_MS` deixou de ser fixo: virou `ausente_apos_minutos` nas
+  configurações da mesa (ver `mesa-ferramentas-mestre.md`). A constante segue
+  como padrão de quem ainda não configurou nada.
 
 ## A ficha dentro da sala
 

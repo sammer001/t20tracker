@@ -10,16 +10,17 @@
 // de mesa, fecha a aba ou deixa de ser membro.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { getRoster, listMyMesas, type RosterRow } from "@/lib/mesa/api";
+import { getMesaConfig, getRoster, listMyMesas, type RosterRow } from "@/lib/mesa/api";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useMesaPresence, type PresentUser } from "@/hooks/useMesaPresence";
 import { useMesaAtivaStore } from "@/store/mesa-ativa-store";
 import { ehErroDeNaoMembro } from "@/lib/mesa/mesaAtiva";
 import type { Presenca } from "@/lib/mesa/presence";
+import { CONFIG_PADRAO, ausenteAposMs, type MesaConfig } from "@/lib/mesa/settings";
 
 type DadosMesa = { nome: string | null; inviteCode: string | null; status: string | null };
 
-type MesaSala = {
+export type MesaSala = {
   /** null = esta aba não está em mesa nenhuma. */
   mesaId: string | null;
   mesa: DadosMesa;
@@ -27,13 +28,17 @@ type MesaSala = {
   presencas: Map<string, Presenca>;
   meuUserId: string | null;
   isMestre: boolean;
+  /** Regras da mesa; padrão enquanto carrega ou se a leitura falhar. */
+  config: MesaConfig;
   recarregar: () => void;
   sair: () => void;
 };
 
 const SEM_MESA: DadosMesa = { nome: null, inviteCode: null, status: null };
 
-const MesaSalaContext = createContext<MesaSala | null>(null);
+// Exportado para o playground de /dev conseguir montar as telas de mestre com
+// dados de mentira, sem Supabase de pé. O app usa sempre o provider abaixo.
+export const MesaSalaContext = createContext<MesaSala | null>(null);
 
 export function useMesaSala(): MesaSala {
   const ctx = useContext(MesaSalaContext);
@@ -50,6 +55,7 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
 
   const [roster, setRoster] = useState<RosterRow[]>([]);
   const [mesa, setMesa] = useState<DadosMesa>(SEM_MESA);
+  const [config, setConfig] = useState<MesaConfig>(CONFIG_PADRAO);
   const [meuUserId, setMeuUserId] = useState<string | null>(null);
   const [nomeFallback, setNomeFallback] = useState("Jogador");
 
@@ -61,6 +67,7 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
     if (!mesaId) {
       setRoster([]);
       setMesa(SEM_MESA);
+      setConfig(CONFIG_PADRAO);
       return;
     }
     getRoster(mesaId)
@@ -86,6 +93,10 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
         if (minha?.name) definirNome(minha.name);
       })
       .catch(() => setMesa(SEM_MESA));
+    // Falhou? Segue no padrão: sem regra de presença a sala não fica.
+    getMesaConfig(mesaId)
+      .then(setConfig)
+      .catch(() => setConfig(CONFIG_PADRAO));
   }, [mesaId, sair, definirNome]);
 
   useEffect(() => {
@@ -116,7 +127,7 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
     return { user_id: meuUserId, display_name: noRoster?.display_name ?? nomeFallback };
   }, [meuUserId, nomeFallback, roster]);
 
-  const presencas = useMesaPresence(mesaId, me);
+  const presencas = useMesaPresence(mesaId, me, ausenteAposMs(config));
 
   // Alguém entrou na mesa com a sala já aberta: aparece na presença antes de
   // aparecer no roster. Recarrega uma vez por id desconhecido — sem isso o
@@ -143,10 +154,11 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
       presencas,
       meuUserId,
       isMestre: !!meuUserId && roster.some((r) => r.user_id === meuUserId && r.role === "mestre"),
+      config,
       recarregar: carregar,
       sair,
     }),
-    [mesaId, mesa, roster, presencas, meuUserId, carregar, sair]
+    [mesaId, mesa, roster, presencas, meuUserId, config, carregar, sair]
   );
 
   return <MesaSalaContext.Provider value={valor}>{children}</MesaSalaContext.Provider>;
