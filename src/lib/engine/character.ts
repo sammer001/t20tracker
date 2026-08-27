@@ -640,6 +640,8 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
       // Coringa "*": bônus que vale em qualquer teste de perícia.
       (resolved.skillBonusFlat[ALL_SKILLS] ?? 0) +
       (condResolved.skillBonusFlat[ALL_SKILLS] ?? 0) +
+      // Coringa restrito a perícias NÃO treinadas (Herói dos Sete Instrumentos).
+      (trained ? 0 : resolved.skillBonusUntrained + condResolved.skillBonusUntrained) +
       collapseTyped(
         mergeTypedBuckets(
           resolved.typedBonuses.skill[sk.name],

@@ -261,4 +261,87 @@ export const TORMENTA_POWERS: Power[] = [
     prerequisites: [],
     grants: [{ type: "ability", abilityId: "visco-rubro" }],
   },
+
+  // ─────────────────────────────────────────────────────────
+  // Heróis de Arton, cap. 02 — Poderes da Tormenta
+  // ─────────────────────────────────────────────────────────
+  {
+    id: "bolsoes-insanos",
+    name: "Bolsões Insanos",
+    description:
+      "Seu corpo possui espaços vazios sob a pele ou carapaça: seu limite de carga aumenta em 2 espaços, mais 1 espaço para cada outro poder da Tormenta que você possui, e você recebe +5 em testes de Ladinagem para ocultar itens nesses espaços.",
+    category: "tormenta",
+    prerequisites: [],
+    grants: [
+      {
+        type: "carryCapacity",
+        value: { porOutroPoderDaCategoria: { category: "tormenta", per: 1, value: 1, base: 2 } },
+      },
+      {
+        type: "conditional",
+        when: "ocultando-itens",
+        grants: [{ type: "skillBonus", skill: "Ladinagem", value: 5 }],
+      },
+    ],
+  },
+  {
+    id: "carapaca-corrompida",
+    name: "Carapaça Corrompida",
+    description:
+      "As placas quitinosas que recobrem seu corpo são especialmente grossas. Você recebe redução de dano 1. Essa RD aumenta em +1 para cada dois outros poderes da Tormenta que você possui.",
+    category: "tormenta",
+    prerequisites: [{ type: "power", powerId: "carapaca" }],
+    grants: [
+      {
+        type: "resistance",
+        damageType: "geral",
+        value: { porOutroPoderDaCategoria: { category: "tormenta", per: 2, value: 1, base: 1 } },
+      },
+    ],
+  },
+  {
+    id: "repulsivo",
+    name: "Repulsivo",
+    description:
+      "O primeiro ataque de cada inimigo contra você em cada cena sofre uma penalidade igual ao total de poderes da Tormenta que você possui (incluindo este). Após o primeiro ataque, os inimigos já se acostumaram com sua aparência e não sofrem mais essa penalidade.",
+    category: "tormenta",
+    // "Car –1 ou menor": pré-requisito INVERTIDO — daí o `max`. O `min` é
+    // obrigatório no tipo, então vai num piso que nenhuma ficha alcança.
+    prerequisites: [{ type: "attribute", attr: "cha", min: -99, max: -1 }],
+    // ponytail: penalidade no ataque ALHEIO, e só no primeiro de cada inimigo
+    // por cena — a ficha não modela modificadores aplicados a terceiros. Flag.
+    grants: [{ type: "ability", abilityId: "repulsivo" }],
+  },
+  {
+    id: "secrecao-cicatrizante",
+    name: "Secreção Cicatrizante",
+    description:
+      "Você pode gastar uma ação padrão e 2 PM para secretar um fluido rubro sobre você mesmo ou uma criatura adjacente. O alvo recupera 2d6+2 PV mas fica enjoado por 1 rodada (Fort CD Con evita). Para cada dois outros poderes da Tormenta que possui, a cura aumenta em +1d6+1 e a CD em +1.",
+    category: "tormenta",
+    prerequisites: [],
+    grants: [{ type: "ability", abilityId: "secrecao-cicatrizante" }],
+  },
+  {
+    id: "simetria-radial",
+    name: "Simetria Radial",
+    description:
+      "Seu físico se rearranjou e você não tem mais dois lados: não pode ser flanqueado nem ficar caído, e recebe um bônus de +5 para evitar ser agarrado.",
+    category: "tormenta",
+    prerequisites: [{ type: "categoryCount", category: "tormenta", min: 4 }],
+    grants: [
+      { type: "maneuverBonus", maneuver: "agarrar", value: 5 },
+      // ponytail: imunidade a flanqueamento e a caído são ESTADOS de combate —
+      // o motor não tem registro de imunidades a condições. Flag.
+      { type: "ability", abilityId: "simetria-radial" },
+    ],
+  },
+  {
+    id: "tempo-mistico",
+    name: "Tempo Místico",
+    description:
+      "Uma vez por rodada, quando você lança uma magia com execução de movimento, padrão ou completa, pode gastar 2 PM e perder 1d6, 1d8 ou 1d12 PV para diminuir o tempo de execução da magia em um, dois ou três passos (até um mínimo de ação livre). Essa perda de vida só pode ser curada com descanso.",
+    category: "tormenta",
+    prerequisites: [{ type: "categoryCount", category: "tormenta", min: 2 }],
+    grants: [{ type: "ability", abilityId: "tempo-mistico" }],
+  },
 ];

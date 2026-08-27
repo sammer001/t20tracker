@@ -49,8 +49,10 @@ function raceMatches(slug: string | undefined, alvo: string): boolean {
 
 function checkPrerequisite(req: Prerequisite, ctx: ValidatorContext): boolean {
   switch (req.type) {
-    case "attribute":
-      return (ctx.finalAttributes[req.attr] ?? 0) >= req.min;
+    case "attribute": {
+      const v = ctx.finalAttributes[req.attr] ?? 0;
+      return v >= req.min && (req.max === undefined || v <= req.max);
+    }
     case "skill":
       return ctx.trainedSkills.includes(req.skillId);
     case "power":
@@ -176,7 +178,9 @@ const CATEGORIA_LABEL: Record<string, string> = {
 export function describePrerequisite(req: Prerequisite): string {
   switch (req.type) {
     case "attribute":
-      return `${ATTRIBUTE_LABELS[req.attr]} ${req.min}+`;
+      return req.max !== undefined
+        ? `${ATTRIBUTE_LABELS[req.attr]} ${req.max} ou menor`
+        : `${ATTRIBUTE_LABELS[req.attr]} ${req.min}+`;
     case "skill":
       return `treinado em ${req.skillId}`;
     case "skillAnyOf":

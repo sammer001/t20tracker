@@ -73,7 +73,7 @@ function describeGrant(
     case "attackBonus": return `${bonusSourceLabel(g.source, mods)} ataque`;
     case "damageBonus": return `${bonusSourceLabel(g.source, mods)} dano`;
     case "skillBonus":  return g.skill === ALL_SKILLS
-      ? `+${resolveScaled(g.value, level, categoryCounts)} em testes de perícia`
+      ? `+${resolveScaled(g.value, level, categoryCounts)} em ${g.onlyUntrained ? "perícias não treinadas" : "testes de perícia"}`
       : `+${resolveScaled(g.value, level, categoryCounts)} ${g.skill}`;
     case "maneuverBonus": return `+${g.value} para ${g.maneuver}`;
     case "damageDice": {
@@ -150,6 +150,8 @@ const SITUATIONAL_LABEL: Record<string, string> = {
   "entrando-em-lugar-proibido": "para entrar em lugar proibido",
   "alvo-ferido": "vs. alvo com metade ou menos dos PV",
   saltando: "para saltar",
+  "em-cidade": "em uma cidade",
+  "ocultando-itens": "para ocultar itens no corpo",
 };
 const TYPE_LABEL: Record<string, string> = {
   "morto-vivo": "mortos-vivos",

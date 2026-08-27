@@ -104,6 +104,9 @@ export interface ResolvedGrants {
   pendingChoices: PendingChoice[];
   // Fase 4 — bônus de perícia SEM bonusType (somam livremente).
   skillBonusFlat: Record<string, number>;
+  // Coringa restrito: vale só nas perícias em que o personagem NÃO é treinado.
+  // Fica fora de skillBonusFlat porque só o pipeline sabe quem é treinado.
+  skillBonusUntrained: number;
   // Fase 4 — bônus tipados: mesmo bonusType não acumula (guardamos o MAIOR);
   // colapsados no pipeline. Untyped NÃO entra aqui (vai nos campos somados).
   typedBonuses: {
@@ -191,6 +194,7 @@ function emptyResolved(): ResolvedGrants {
     conditionals: [],
     pendingChoices: [],
     skillBonusFlat: {},
+    skillBonusUntrained: 0,
     typedBonuses: { skill: {}, defense: {}, movement: {}, attribute: {} },
   };
 }
@@ -227,6 +231,10 @@ export function resolveScaled(
   // attr / attrCappedByLevel: marcadores resolvidos em display-time (character.ts
   // soma via attrScalings, onde os modifiers finais existem). Aqui retornam 0.
   if ("attr" in v || "attrCappedByLevel" in v) return 0;
+  if ("byLevel" in v) {
+    const faixa = [...v.byLevel].filter((f) => level >= f.min).sort((a, b) => b.min - a.min)[0];
+    return faixa?.value ?? 0;
+  }
   if ("porOutroPoderDaCategoria" in v) {
     const { category, per, value, base } = v.porOutroPoderDaCategoria;
     const outros = Math.max(0, (categoryCounts[category] ?? 0) - 1);
@@ -462,7 +470,9 @@ export function resolveGrants(
         const skAttr = attrScalingOf(g.value);
         if (skAttr) out.skillAttrScalings.push({ skill: g.skill, ...skAttr });
         const v = resolveScaled(g.value, ctx.level, ctx.categoryCounts);
-        if (g.bonusType) {
+        if (g.onlyUntrained) {
+          out.skillBonusUntrained += v;
+        } else if (g.bonusType) {
           let bucket = out.typedBonuses.skill[g.skill];
           if (!bucket) { bucket = {}; out.typedBonuses.skill[g.skill] = bucket; }
           putTyped(bucket, g.bonusType, v);
@@ -717,6 +727,7 @@ export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
     for (const [sk, v] of Object.entries(p.skillBonusFlat)) {
       out.skillBonusFlat[sk] = (out.skillBonusFlat[sk] !== undefined ? out.skillBonusFlat[sk] : 0) + v;
     }
+    out.skillBonusUntrained += p.skillBonusUntrained;
     for (const [sk, b] of Object.entries(p.typedBonuses.skill)) {
       let dst = out.typedBonuses.skill[sk];
       if (!dst) { dst = {}; out.typedBonuses.skill[sk] = dst; }

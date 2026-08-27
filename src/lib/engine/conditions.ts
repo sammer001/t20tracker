@@ -116,6 +116,10 @@ const SITUATIONAL = new Set<string>([
   // (Caminhar pelas Paredes).
   "alvo-ferido",
   "saltando",
+  // Ambiente urbano (Andarilho Urbano) e emprego específico de Ladinagem
+  // (Bolsões Insanos) — Heróis de Arton.
+  "em-cidade",
+  "ocultando-itens",
 ]);
 
 export function isSituationalCondition(when: string): boolean {

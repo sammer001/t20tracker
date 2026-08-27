@@ -43,6 +43,41 @@ function base(level = 5) {
   return derive("__nenhum__", { level });
 }
 
+// Variante multi-poder: a 4ª leva tem escalas que dependem de OUTROS poderes
+// da mesma categoria (Bolsões Insanos, Carapaça Corrompida, Simetria Radial),
+// então o helper precisa aceitar uma lista — e toggles, para os ativos.
+function deriveWith(
+  powerIds: string[],
+  opts: { level?: number; trainedSkills?: Set<string>; activeToggles?: string[] } = {}
+) {
+  const level = opts.level ?? 5;
+  const choiceId = "leva4-poderes";
+  return deriveCharacter({
+    baseScores: { str: 14, dex: 14, con: 14, int: 14, wis: 14, cha: 14 },
+    level,
+    pmClasses: [{ pmPerLevel: 3, level }],
+    pmAttr: "int",
+    grants: [
+      {
+        type: "choice",
+        choiceId,
+        pick: Math.max(1, powerIds.length),
+        options: [],
+        query: { entity: "power" },
+      } as Grant,
+    ],
+    resolvedChoices: {
+      [choiceId]: powerIds.map((id) => ({ type: "ability", abilityId: id }) as Grant),
+    },
+    trainedSkills: opts.trainedSkills ?? new Set(),
+    inventory: [],
+    tibares: 0,
+    hasMochila: false,
+    powerCatalog: ALL_POWERS,
+    activeToggles: opts.activeToggles,
+  });
+}
+
 const ctx = (over: Partial<ValidatorContext> = {}): ValidatorContext => ({
   level: 20,
   finalAttributes: { str: 4, dex: 4, con: 4, int: 4, wis: 4, cha: 4 },
@@ -491,6 +526,137 @@ describe("poderes de classe novos", () => {
       expect(POWER_BY_ID[id]?.prerequisites.some(
         (r) => r.type === "power" && r.powerId === "bucaneiro-en-garde"
       ), id).toBe(true);
+    }
+  });
+});
+
+// ─── 4ª leva: destino, magia, nobre e Tormenta ────────────────
+
+describe("Heróis de Arton — destino/magia/tormenta/nobre", () => {
+  it("Herói dos Sete Instrumentos só soma nas perícias NÃO treinadas", () => {
+    const treinada = new Set(["Atletismo"]);
+    const comum = { trainedSkills: treinada };
+    const b = deriveWith([], comum);
+    const h = deriveWith(["heroi-dos-sete-instrumentos"], comum);
+    expect(h.skillModifiers["Atletismo"] - b.skillModifiers["Atletismo"]).toBe(0);
+    expect(h.skillModifiers["Furtividade"] - b.skillModifiers["Furtividade"]).toBe(1);
+  });
+
+  it("Herói dos Sete Instrumentos escala em degraus (1 → 7º → 15º)", () => {
+    const delta = (level: number) =>
+      deriveWith(["heroi-dos-sete-instrumentos"], { level }).skillModifiers["Furtividade"] -
+      deriveWith([], { level }).skillModifiers["Furtividade"];
+    expect(delta(6)).toBe(1);
+    expect(delta(7)).toBe(2);
+    expect(delta(15)).toBe(3);
+  });
+
+  it("Andarilho Urbano vira bônus SITUACIONAL, não fixo", () => {
+    const d = deriveWith(["andarilho-urbano"]);
+    expect(d.defense - deriveWith([]).defense).toBe(0);
+    const linha = d.situationalBonuses.find((s) => s.when === "em-cidade");
+    expect(linha, "faltou a linha situacional").toBeDefined();
+    expect(linha!.grants.map((g) => g.type).sort()).toEqual(["defense", "skillBonus", "skillBonus"]);
+  });
+
+  it("Grandão e Bolsões Insanos aumentam a carga de verdade", () => {
+    const b = deriveWith([]);
+    expect(deriveWith(["grandao"]).maxLoad - b.maxLoad).toBe(5);
+    // Bolsões: 2 espaços + 1 por OUTRO poder da Tormenta.
+    expect(deriveWith(["bolsoes-insanos"]).maxLoad - b.maxLoad).toBe(2);
+    expect(deriveWith(["bolsoes-insanos", "antenas", "carapaca"]).maxLoad - b.maxLoad).toBe(4);
+  });
+
+  it("Carapaça Corrompida dá RD que escala a cada dois outros poderes da Tormenta", () => {
+    expect(deriveWith(["carapaca", "carapaca-corrompida"]).resistances["geral"]).toBe(1);
+    expect(
+      deriveWith(["carapaca", "carapaca-corrompida", "antenas", "dentes-afiados"]).resistances["geral"]
+    ).toBe(2);
+    expect(describePrerequisites("carapaca-corrompida")).toContain("poder Carapaça");
+  });
+
+  it("Repulsivo usa pré-requisito INVERTIDO (Car –1 ou menor)", () => {
+    const baixo = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: -1 } as const;
+    expect(validatePrerequisites("repulsivo", ctx())).toBe(false);
+    expect(validatePrerequisites("repulsivo", ctx({ finalAttributes: { ...baixo } }))).toBe(true);
+    expect(describePrerequisites("repulsivo")).toContain("Carisma -1 ou menor");
+  });
+
+  it("Simetria Radial exige 4 outros poderes da Tormenta e dá +5 contra agarrar", () => {
+    const quatro = ["antenas", "carapaca", "dentes-afiados", "sangue-acido"];
+    expect(validatePrerequisites("simetria-radial", ctx({ acquiredPowerIds: quatro }))).toBe(true);
+    expect(validatePrerequisites("simetria-radial", ctx({ acquiredPowerIds: quatro.slice(0, 3) }))).toBe(false);
+    const d = deriveWith([...quatro, "simetria-radial"]);
+    expect(d.resolved.maneuverBonuses).toContainEqual({ maneuver: "agarrar", value: 5 });
+  });
+
+  it("Barreira Mística só dá os +4 na Defesa com o toggle ligado", () => {
+    const b = deriveWith([]);
+    expect(deriveWith(["barreira-mistica"]).defense - b.defense).toBe(0);
+    expect(
+      deriveWith(["barreira-mistica"], { activeToggles: ["barreira-mistica"] }).defense - b.defense
+    ).toBe(4);
+  });
+
+  it("Pose Assustadora e Líder Enérgico somam nas perícias certas", () => {
+    const b = deriveWith([]);
+    expect(deriveWith(["pose-assustadora"]).skillModifiers["Intimidação"] - b.skillModifiers["Intimidação"]).toBe(2);
+    // Líder Enérgico soma o CARISMA (mod +2 na ficha-base dos testes).
+    expect(deriveWith(["nobre-lider-energico"]).skillModifiers["Iniciativa"] - b.skillModifiers["Iniciativa"]).toBe(2);
+  });
+
+  it("Especialização em Magia cobra a magia alvo", () => {
+    const ids = deriveWith(["especializacao-em-magia"]).pendingChoices.map((c) => c.choiceId);
+    expect(ids.some((id) => id.endsWith("especializacao-em-magia:alvo"))).toBe(true);
+  });
+
+  it("a cadeia de Encantar Itens é escalonada por círculo e pelo poder anterior", () => {
+    for (const [id, circulo, anterior] of [
+      ["encantar-itens-menores", 3, null],
+      ["encantar-itens-medios", 4, "encantar-itens-menores"],
+      ["encantar-itens-maiores", 5, "encantar-itens-medios"],
+    ] as const) {
+      const reqs = POWER_BY_ID[id]!.prerequisites;
+      expect(reqs.some((r) => r.type === "spellCircle" && r.min === circulo), id).toBe(true);
+      if (anterior) {
+        expect(reqs.some((r) => r.type === "power" && r.powerId === anterior), id).toBe(true);
+      }
+    }
+  });
+
+  it("os poderes de nobre novos são exclusivos da classe e escolhíveis", () => {
+    const novos = [
+      "nobre-agente-de-elite", "nobre-comitiva", "nobre-fofocas-da-corte",
+      "nobre-lider-energico", "nobre-senescal", "nobre-voz-limpida",
+    ];
+    for (const id of novos) {
+      const p = POWER_BY_ID[id];
+      expect(p, id).toBeDefined();
+      expect(p!.sourceClasses, id).toEqual(["nobre"]);
+      // Nenhum pré-requisito pode apontar para um poder que não existe: era
+      // isso que travava o card em "requisitos não atingidos" para sempre.
+      for (const r of p!.prerequisites) {
+        if (r.type === "power") expect(POWER_BY_ID[r.powerId], `${id} → ${r.powerId}`).toBeDefined();
+      }
+    }
+  });
+
+  it("nenhum pré-requisito exibe um id cru no card", () => {
+    // O validador casa contra `derived.resolved.abilities`, que junta poderes,
+    // habilidades de classe/raça (Briga) e opções sintéticas de escolha
+    // ("arcanista-caminho:mago"). Se o id não estiver em NENHUM desses
+    // catálogos, ele é impossível de cumprir E aparece cru na tela — foi
+    // assim que o card ficava travado em "requisitos não atingidos" sem dizer
+    // do quê. A descrição legível é a prova de que o id é conhecido.
+    for (const p of ALL_POWERS) {
+      const textos = describePrerequisites(p.id);
+      for (const [i, r] of p.prerequisites.entries()) {
+        if (r.type !== "power" && r.type !== "powerAnyOf") continue;
+        const ids = r.type === "power" ? [r.powerId] : r.powerIds;
+        for (const id of ids) {
+          expect(textos[i]?.includes(id), `${p.id} → ${id} sem nome`).toBe(false);
+        }
+      }
     }
   });
 });

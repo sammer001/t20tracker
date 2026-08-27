@@ -4,10 +4,15 @@
 // Vindicação ficavam inertes — escolhidos na ficha, sem efeito nenhum.
 
 import { describe, it, expect } from "vitest";
-import { activeDefOf, activeTogglesFor } from "./activeAbilities";
+import {
+  activeDefOf,
+  activeTogglesFor,
+  ALL_TOGGLE_GRANTS,
+  COMBAT_TOGGLE_GRANTS,
+} from "./activeAbilities";
 import { ALL_POWERS } from "../data/powers";
 
-const COMBATE = new Set(["attackBonus", "damageBonus", "damageDice", "damageStep", "critModifier"]);
+const COMBATE = COMBAT_TOGGLE_GRANTS;
 
 describe("activeDefOf", () => {
   it("acha habilidade ativa do catálogo de habilidades", () => {
@@ -35,10 +40,9 @@ describe("activeTogglesFor", () => {
   });
 
   it("todo poder ativo do catálogo é alcançável por alguma família", () => {
-    const familias = new Set([
-      ...COMBATE, "skillBonus", "healing", "defense", "movement", "resistance",
-      "attribute", "attributeChoice",
-    ]);
+    // Exatamente o que a UI expõe — nem um tipo a mais, senão o teste passa
+    // com uma família que nenhuma tela renderiza.
+    const familias = ALL_TOGGLE_GRANTS;
     for (const p of ALL_POWERS.filter((x) => x.activation === "active")) {
       expect(activeTogglesFor([p.id], familias), p.id).toHaveLength(1);
     }

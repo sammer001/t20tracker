@@ -387,3 +387,77 @@ personagem "aprende uma magia" sem um `choice` de magia por trás. As lacunas ac
 `scripts/power-grant-gaps.allow.ts`, cada uma com o motivo; entrada podre
 (poder renomeado ou lacuna já fechada) também derruba o check, para a lista
 encolher sozinha.
+
+---
+
+## 4ª leva de Heróis de Arton — destino, magia, Tormenta e nobre
+
+53 poderes novos: **13 de Destino**, **14 de Magia**, **6 da Tormenta** e
+**20 de Nobre**. O catálogo foi de 781 para 834 poderes.
+
+`poderesraca.md` desta leva é o MESMO capítulo já implementado em
+`src/lib/data/powers/race.ts` (os 77 poderes de raça da 1ª leva) — conferido
+nome a nome; não foi reimplementado.
+
+### Três extensões de motor que a leva exigiu
+
+**1. `Scaled` ganhou a forma `byLevel`.** Herói dos Sete Instrumentos dá +1, que
+vira +2 no 7º nível e +3 no 15º — não é linear por nível (`porNivel`) nem por
+patamar (`porPatamar`). `{ byLevel: [{min,value}…] }` resolve pela maior faixa
+já alcançada, e serve para todo o padrão "no Xº nível aumenta para Y".
+
+**2. `skillBonus` ganhou `onlyUntrained`.** O coringa `ALL_SKILLS` somava em
+TODAS as perícias; o poder promete bônus só nas **não treinadas**. O valor
+agora vai num acumulador próprio (`ResolvedGrants.skillBonusUntrained`) porque
+só o pipeline sabe quem é treinado — o resolvedor não.
+
+**3. Pré-requisito de atributo ganhou `max`.** Repulsivo pede "Car –1 ou
+menor": um requisito INVERTIDO, que o tipo só sabia expressar como piso. Sem
+isso o poder ficaria sem trava nenhuma. O card mostra "Carisma -1 ou menor".
+
+### O que virou número de verdade
+Andarilho Urbano (+2 Defesa/Enganação/Investigação como linha **situacional**
+`em-cidade`, não bônus fixo), Pose Assustadora (+2 Intimidação), Herói dos Sete
+Instrumentos (o coringa restrito acima), Grandão (+5 espaços), Bolsões Insanos
+(2 espaços + 1 por outro poder da Tormenta, mais +5 de Ladinagem situacional em
+`ocultando-itens`), Carapaça Corrompida (RD `geral` 1, +1 a cada dois outros
+poderes da Tormenta), Simetria Radial (+5 contra agarrar via `maneuverBonus`),
+Barreira Mística (+4 na Defesa, **ativo**) e Líder Enérgico (Carisma somado em
+Iniciativa).
+
+### Quarto conserto de UI achado pelo teste de guarda
+Barreira Mística é o primeiro poder ativo cujo único grant é `defense` — e
+nenhum painel de toggle aceitava essa família, então ele seria escolhido e
+ficaria inligável para sempre (mesmo defeito de Camuflagem Mimética e Força da
+Natureza). O drawer de combate passou a aceitar `defense`/`resistance`.
+
+Na mesma passada, as três famílias de toggle saíram do componente para
+`lib/ui/activeAbilities.ts` (`COMBAT_TOGGLE_GRANTS`, `SKILL_TOGGLE_GRANTS`,
+`HEAL_TOGGLE_GRANTS`, e a união `ALL_TOGGLE_GRANTS`). O teste de
+alcançabilidade estava usando um conjunto MAIOR do que a UI expunha — ou seja,
+passava enquanto o poder continuava inligável. Agora os dois leem a mesma
+fonte.
+
+### Novo invariante testado: nenhum requisito exibe id cru
+`describePrerequisites` é a prova de que o id de um pré-requisito é conhecido:
+se ele não estiver em `POWER_BY_ID`, em `ABILITY_DEFS` nem entre as opções
+sintéticas de escolha (`arcanista-caminho:mago`), o card mostra o id pelado
+**e** o requisito é impossível de cumprir — exatamente o defeito original de
+"requisitos não atingidos" sem dizer do quê. O teste varre o catálogo inteiro.
+
+### Continuam sem pré-requisito por falta de conteúdo
+A classe Nobre só declara as habilidades de 1º nível, então **Título**,
+**Estratégista**, **Jogo da Corte**, **Gritar Ordens** e **Palavras Afiadas**
+não existem no catálogo. Agente de Elite, Insuflar Investida e Protocolo
+Impecável ficaram sem esses requisitos (com `ponytail`), mantendo os de nível e
+perícia — um requisito impossível deixaria o poder inescolhível para sempre.
+
+Impostor e Especialização em Magia cobram Foco em Perícia / Foco em Magia, mas
+não a PERÍCIA ou MAGIA escolhida dentro deles: a escolha vive em
+`resolvedChoices`, fora do `ValidatorContext`.
+
+Os seis **Aprimoramentos** de magia (Explosão Fulgente, Gênese Elemental, Magia
+Dividida, Miasma Tóxico, Prisão Gélida, Trovão Retumbante) seguem o mesmo teto
+de Magia Acelerada/Ampliada/Discreta: modificam a magia no momento de lançar,
+pagando PM extra — mecânica de execução, sem grant persistente.
+

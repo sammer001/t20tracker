@@ -21,7 +21,10 @@ export type PowerCategory =
 
 // Pré-requisito discriminado — extensível sem quebrar o contrato.
 export type Prerequisite =
-  | { type: "attribute"; attr: AttrKey; min: number }
+  // `max` existe para os pré-requisitos INVERTIDOS de Heróis de Arton
+  // (Repulsivo pede "Car –1 ou menor"). Sem ele o poder ficaria sem trava
+  // nenhuma — pior que travado a mais.
+  | { type: "attribute"; attr: AttrKey; min: number; max?: number }
   | { type: "skill"; skillId: string }
   | { type: "power"; powerId: string }
   | { type: "level"; min: number }

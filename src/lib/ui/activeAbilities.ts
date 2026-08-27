@@ -67,3 +67,22 @@ export function activeTogglesFor(
   }
   return out;
 }
+
+// ─── Famílias de grant por painel de toggle ───────────────────
+// Vivem AQUI, e não no componente, porque o teste de alcançabilidade ("todo
+// poder ativo é ligável em algum lugar") precisa olhar exatamente o mesmo
+// conjunto que a UI usa — quando os dois ficavam separados, o teste passava
+// com uma família que a tela não expunha e o poder continuava inligável.
+export const COMBAT_TOGGLE_GRANTS = new Set([
+  "attackBonus", "damageBonus", "damageDice", "damageStep", "critModifier",
+  // Ativa DEFENSIVA (Barreira Mística: 1 PM por +4 na Defesa até o próximo
+  // turno) também só tem valor dentro do combate.
+  "defense", "resistance",
+]);
+export const SKILL_TOGGLE_GRANTS = new Set(["skillBonus", "attribute", "attributeChoice"]);
+export const HEAL_TOGGLE_GRANTS = new Set(["healing"]);
+
+// União do que a UI realmente expõe. Um poder ativo fora dela não tem toggle.
+export const ALL_TOGGLE_GRANTS = new Set([
+  ...COMBAT_TOGGLE_GRANTS, ...SKILL_TOGGLE_GRANTS, ...HEAL_TOGGLE_GRANTS,
+]);

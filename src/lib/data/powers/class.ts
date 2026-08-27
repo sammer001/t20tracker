@@ -3741,6 +3741,152 @@ const NOBRE_POWERS: Power[] = [
     description: "Influência política: audiência facilitada com pessoas importantes, leniência da guarda.",
     prerequisites: [], grants: [], sourceClasses: ["nobre"],
   },
+
+  // ── Heróis de Arton, cap. 02 ─────────────────────────────
+  // O app ainda não tem as habilidades de nobre Título, Estratégista, Jogo da
+  // Corte, Gritar Ordens e Palavras Afiadas (a classe só declara as de 1º
+  // nível). Os pré-requisitos que apontariam para elas ficam de fora, com o
+  // ponytail no poder: um requisito impossível deixaria o poder inescolhível
+  // para sempre — pior do que um requisito a menos. O requisito de NÍVEL, que
+  // é o que de fato limita o acesso, continua valendo.
+  {
+    id: "nobre-agente-de-elite", name: "Agente de Elite", category: "class",
+    description: "Recebe um agente especial: um parceiro veterano a sua escolha ou um poder de outra classe cujos pré-requisitos cumpra (nível de nobre −4 para essa classe). Pode trocar o agente no início de cada aventura.",
+    // ponytail: pré-requisito Título ausente do catálogo (ver nota acima);
+    // e o benefício é parceiro/poder trocável por aventura — sem grant.
+    prerequisites: [{ type: "level", min: 11 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-comandante-de-campo", name: "Comandante de Campo", category: "class",
+    description: "Seus capangas recebem +2 nas rolagens de dano e um bônus na Defesa igual ao seu Carisma. Além disso, quando contrata ou recebe capangas, recebe um capanga adicional do mesmo tipo.",
+    // ponytail: os bônus são dos CAPANGAS, não do nobre — a ficha não modela
+    // as fichas deles.
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-comitiva", name: "Comitiva", category: "class",
+    description: "Seu limite de parceiros aumenta em +1. A partir do 11º nível, esse limite aumenta em +1 adicional.",
+    // ponytail: limite de parceiros não é um número que a ficha calcule.
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-discurso-de-batalha", name: "Discurso de Batalha", category: "class",
+    description: "Em seu primeiro turno de combate, gasta uma ação completa e testa Diplomacia ou Intimidação: para cada 10 pontos do resultado, você e aliados em alcance curto recebem 2 PM temporários até o fim da cena.",
+    prerequisites: [], grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-fofocas-da-corte", name: "Fofocas da Corte", category: "class",
+    description: "Ao chegar em um ambiente social, gasta 1 hora para se inteirar das novidades: recebe uma informação útil e 4d6 dados de auxílio, gastáveis um a um como bônus em testes de perícia de Carisma nesse ambiente.",
+    prerequisites: [
+      { type: "skill", skillId: "Intuição" },
+      { type: "skill", skillId: "Investigação" },
+    ],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-guarda-pessoal", name: "Guarda Pessoal", category: "class",
+    description: "Recebe um pelotão de infantaria veterano como guarda-costas; no 11º nível ele se torna um parceiro mestre. Se o perder, pode arregimentar outro após uma semana.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-hedonismo-aristocratico", name: "Hedonismo Aristocrático", category: "class",
+    description: "Uma vez por dia, gasta 1 hora e T$ 100, T$ 500 ou T$ 2.000 em luxos para receber 4, 5 ou 6 PM temporários por patamar, que duram até o fim do dia.",
+    prerequisites: [], grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-instigar-violencia", name: "Instigar Violência", category: "class",
+    description: "Uma vez por rodada por aliado, quando um aliado em alcance curto acerta um crítico, gasta 3 PM para que ele faça mais um ataque contra o mesmo inimigo.",
+    prerequisites: [
+      { type: "skill", skillId: "Guerra" },
+      { type: "level", min: 11 },
+    ],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-insuflar-investida", name: "Insuflar Investida", category: "class",
+    description: "Quando faz uma investida, gasta 1 PM por aliado a sua escolha em alcance curto: a próxima investida de cada um deles até o início do seu próximo turno causa +2d8 pontos de dano.",
+    // ponytail: pré-requisito Estratégista ausente do catálogo (ver nota acima).
+    prerequisites: [], grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-legado-magico", name: "Legado Mágico", category: "class",
+    description: "Recebe um item mágico menor a sua escolha, trocável no início de cada aventura. A partir do 14º nível pode escolher um item mágico médio e, do 17º, um maior.",
+    // ponytail: item mágico trocável por aventura — o inventário é do jogador,
+    // e um `itemChoice` fixaria a escolha para sempre.
+    prerequisites: [{ type: "level", min: 11 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-lider-energico", name: "Líder Enérgico", category: "class",
+    description: "Você soma seu Carisma em Iniciativa. Além disso, se for o primeiro na iniciativa, em seu primeiro turno pode usar uma habilidade de nobre de execução movimento ou padrão como ação livre.",
+    prerequisites: [{ type: "skill", skillId: "Iniciativa" }],
+    grants: [
+      { type: "skillBonus", skill: "Iniciativa", value: { attr: "cha" } },
+      // ponytail: a economia de ação no primeiro turno não tem grant type.
+    ],
+    sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-lider-impiedoso", name: "Líder Impiedoso", category: "class",
+    description: "Sempre que um aliado sob efeito da sua habilidade Gritar Ordens acerta um crítico ou reduz um inimigo a 0 PV ou menos, você recupera 1 PM.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-linhagem-distinta", name: "Linhagem Distinta", category: "class",
+    description: "Quando usa Orgulho, o custo diminui em –1 PM. Além disso, uma vez por cena, pode gastar +5 PM ao usá-lo: o bônus dobra e você rola dois dados no teste de perícia afetado, usando o melhor.",
+    prerequisites: [{ type: "level", min: 17 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-ordens-agressivas", name: "Ordens Agressivas", category: "class",
+    description: "Quando usa Gritar Ordens, a habilidade também soma seu bônus na primeira rolagem de dano dos aliados até o início do seu próximo turno.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-ordens-encorajadoras", name: "Ordens Encorajadoras", category: "class",
+    description: "Quando usa Gritar Ordens, a habilidade também fornece 10 PV temporários cumulativos, que desaparecem no fim da cena.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-palavras-de-efeito", name: "Palavras de Efeito", category: "class",
+    description: "Você soma seu Carisma no dano da habilidade Palavras Afiadas e a ação necessária para usá-la diminui em um passo (de completa para padrão, de padrão para movimento).",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-palavras-ressonantes", name: "Palavras Ressonantes", category: "class",
+    description: "Quando usa Palavras Afiadas, sempre que rolar o resultado máximo ou um ponto abaixo do máximo em um dado da habilidade, role um dado extra.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-protocolo-impecavel", name: "Protocolo Impecável", category: "class",
+    description: "Ao chegar em um ambiente social, gasta 2 PM e testa Nobreza (CD 20): se passar, melhora em uma categoria a atitude de todas as criaturas em relação a você; passando por 10 ou mais, ganha possibilidades de interação que normalmente não teria.",
+    // ponytail: pré-requisito Jogo da Corte ausente do catálogo (ver nota acima).
+    prerequisites: [{ type: "skill", skillId: "Nobreza" }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-senescal", name: "Senescal", category: "class",
+    description: "Recebe +1 por patamar em testes de perícia para resolver ações de base, domínio ou negócio e, uma vez por turno dessas estruturas, pode executar uma ação de estrutura adicional.",
+    // ponytail: o bônus vale só em testes das REGRAS DE ESTRUTURA (base,
+    // domínio, negócio), que não são perícias da ficha — não há perícia nem
+    // condição situacional para escopar. Flag.
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["nobre"],
+  },
+  {
+    id: "nobre-voz-limpida", name: "Voz Límpida", category: "class",
+    description: "Quando usa uma habilidade de nobre que afete um ou mais aliados, o custo dessa habilidade diminui em –1 PM (isso não reduz efeitos baseados no custo em PM pago).",
+    prerequisites: [], grants: [], sourceClasses: ["nobre"],
+  },
 ];
 
 // ── Paladino ───────────────────────────────────────────────
