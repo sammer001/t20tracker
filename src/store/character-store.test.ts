@@ -610,3 +610,80 @@ describe("snapshotCreationState", () => {
     expect(Object.keys(blob).sort()).toEqual(Object.keys(source).sort());
   });
 });
+
+// ─── PV: teto vem do motor, não de fórmula própria da store ─────
+describe("updateHp / syncMaxPv", () => {
+  const paladinoNv2 = (): Character =>
+    ({
+      id: "c1", userId: "u1", name: "Aurea", level: 2,
+      race: { id: "r1", name: "Humano", conBonus: 0 },
+      classes: [{ id: "cc1", class: { id: "cl1", name: "Paladino", initialHp: 20 }, classLevel: 2 }],
+      baseStr: 10, baseDex: 10, baseCon: 14, baseInt: 10, baseWis: 10, baseCha: 10,
+      // maxHp já espelhado do motor: 20 (base) + 5 (nível 2) + 2 (CON) = 27.
+      currentHp: 10, maxHp: 27, inventory: [], notes: {}, isPublic: false,
+    } as unknown as Character);
+
+  // Regressão: a store recalculava o teto como initialHp + mod de CON (22),
+  // ignorando o PV por nível — a barra dizia 27 e a cura travava em 22.
+  it("cura até o teto do motor, não até o PV de nível 1", () => {
+    useCharacterStore.setState({ character: paladinoNv2() });
+    for (let i = 0; i < 40; i++) S().updateHp(S().character!.currentHp + 1, 27);
+    expect(S().character!.currentHp).toBe(27);
+    expect(S().character!.maxHp).toBe(27);
+  });
+
+  it("sem teto explícito, usa o maxHp já sincronizado", () => {
+    useCharacterStore.setState({ character: paladinoNv2() });
+    S().updateHp(999);
+    expect(S().character!.currentHp).toBe(27);
+  });
+
+  it("dano vai até −maxHp (morte em T20), não além", () => {
+    useCharacterStore.setState({ character: paladinoNv2() });
+    S().updateHp(-999, 27);
+    expect(S().character!.currentHp).toBe(-27);
+  });
+
+  it("syncMaxPv espelha o motor e reclampa o PV atual ao descer de nível", () => {
+    useCharacterStore.setState({ character: { ...paladinoNv2(), currentHp: 27 } as Character });
+    S().syncMaxPv(22); // voltou pro nível 1
+    expect(S().character!.maxHp).toBe(22);
+    expect(S().character!.currentHp).toBe(22);
+  });
+
+  it("syncMaxPv é idempotente (não mexe no PV atual quando nada mudou)", () => {
+    useCharacterStore.setState({ character: { ...paladinoNv2(), currentHp: 13 } as Character });
+    S().syncMaxPv(27);
+    S().syncMaxPv(27);
+    expect(S().character!.currentHp).toBe(13);
+    expect(S().character!.maxHp).toBe(27);
+  });
+
+  it("updateLevel não mexe mais no PV máximo (quem manda é o motor)", () => {
+    useCharacterStore.setState({ character: paladinoNv2() });
+    S().updateLevel(3);
+    expect(S().character!.maxHp).toBe(27); // só muda quando syncMaxPv rodar
+    expect(S().character!.level).toBe(3);
+  });
+});
+
+// ─── Vínculo com a ficha salva (sobrescrever × nova ficha) ──────
+describe("markPersisted", () => {
+  it("aponta a store para a ficha recém-criada (salvar como nova)", () => {
+    useCharacterStore.setState({
+      character: { id: "local-uuid", name: "X", level: 1, classes: [], race: {}, currentHp: 1, maxHp: 1 } as never,
+      isPersisted: false,
+    });
+    S().markPersisted("nova-id");
+    // O autosave de escolhas/tibares PATCHeia `character.id`: sem repontar,
+    // a cópia salvava por cima do original.
+    expect(S().character!.id).toBe("nova-id");
+    expect(S().isPersisted).toBe(true);
+  });
+
+  it("clearCharacter desfaz o vínculo (o próximo save cria ficha nova)", () => {
+    useCharacterStore.setState({ isPersisted: true });
+    S().clearCharacter();
+    expect(S().isPersisted).toBe(false);
+  });
+});

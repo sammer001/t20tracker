@@ -31,6 +31,13 @@ const CreateCharacterSchema = z.object({
   // quebra a hidratação no GET se vier undefined/malformado do client).
   resolvedChoices: z.record(z.unknown()).default({}),
   creationState:   z.record(z.unknown()).default({}),
+  // PV vindo do MOTOR do cliente (deriveCharacter → maxPv): PV base da classe
+  // + pvPorNível × (nível−1) + Constituição + PV de grants. O fallback abaixo
+  // (dado do dado de vida + mod de CON) não conhece nível nem grants, então
+  // gravava um teto menor que o da ficha. Opcionais: um client antigo que não
+  // os envie continua criando personagem.
+  maxHp:     z.number().int().min(1).optional(),
+  currentHp: z.number().int().optional(),
 });
 
 // Inclui todas as relações necessárias para a ficha
@@ -71,7 +78,7 @@ export async function POST(request: NextRequest) {
   // `name` and `raceId` are pulled out explicitly: with strictNullChecks off,
   // Zod infers every output field as optional, but Prisma requires these scalars
   // to be present. Listing them as required keys satisfies CharacterUncheckedCreateInput.
-  const { classId, name, raceId, godId, ...data } = parsed.data;
+  const { classId, name, raceId, godId, maxHp: clientMaxHp, currentHp: clientCurrentHp, ...data } = parsed.data;
 
   // Prisma conecta com role BYPASSRLS, então as policies de entitlement não
   // alcançam esta escrita — sem este gate, POST direto cria personagem com
@@ -92,9 +99,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Divindade não encontrada" }, { status: 404 });
   }
 
+  // Fallback só para client sem motor (ou payload antigo): dado de vida +
+  // mod de CON. Quando o client manda o valor derivado, ele manda.
   const hitDieMax = parseInt(classData.hitDie.replace("d", ""));
   const conMod = Math.floor((data.baseCon - 10) / 2);
-  const maxHp = hitDieMax + conMod;
+  const maxHp = clientMaxHp ?? hitDieMax + conMod;
+  const currentHp = Math.max(-maxHp, Math.min(clientCurrentHp ?? maxHp, maxHp));
 
   // Annotate as the unchecked variant so the raceId scalar (and other FK
   // scalars) are accepted; without it the spread defeats Prisma's XOR union
@@ -107,7 +117,7 @@ export async function POST(request: NextRequest) {
     raceId,
     ...(godId ? { godId } : {}),
     userId: user.id,
-    currentHp: maxHp,
+    currentHp,
     maxHp,
     classes: {
       create: { classId, classLevel: data.level },

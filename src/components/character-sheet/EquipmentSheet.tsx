@@ -25,6 +25,7 @@ import {
   itemDisplayDescription,
   isReskinned,
 } from "../../lib/constants/items";
+import { useSheetReadOnly } from "./sheetMode";
 import { DamageBadge } from "../ui/DamageBadge";
 import { CompanionSlots } from "../inventory/CompanionSlots";
 import { ItemCustomizeDialog } from "./ItemCustomizeDialog";
@@ -137,6 +138,9 @@ export function EquipmentSheet() {
   const mainHandGrip      = useCharacterStore((s) => s.mainHandGrip);
   const setMainHandGrip   = useCharacterStore((s) => s.setMainHandGrip);
   const derived           = useDerivedCharacter();
+  // Ficha em consulta (mestre): o paper doll vira exibição pura — sem drag,
+  // sem clique que equipa/desequipa, sem troca de empunhadura.
+  const readOnly          = useSheetReadOnly();
 
   const [draggedItem, setDraggedItem] = useState<CreationItem | null>(null);
 
@@ -177,6 +181,7 @@ export function EquipmentSheet() {
 
   // ─── Handlers DnD ─────────────────────────────────────────
   function handleDragStart(event: DragStartEvent) {
+    if (readOnly) return;
     const id = event.active.id as string;
     const item =
       creationInventory.find((i) => i.instanceId === id) ?? null;
@@ -186,7 +191,7 @@ export function EquipmentSheet() {
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     setDraggedItem(null);
-    if (!over) return;
+    if (readOnly || !over) return;
 
     const activeId   = active.id as string;
     const overId     = over.id as string;
@@ -213,11 +218,13 @@ export function EquipmentSheet() {
   // item anterior à mochila, derrama a carga de montaria/veículo e reajusta a
   // empunhadura. Ver slotForClick para a escolha do slot.
   function handleBackpackClick(item: CreationItem) {
+    if (readOnly) return;
     const alvo = slotForClick(item, equippedItems, offHandBlocked);
     if (alvo) equipItem(item, alvo);
   }
 
   function handleSlotClick(slot: EquipSlot) {
+    if (readOnly) return;
     if (equippedItems[slot]) unequipItem(slot);
   }
 
@@ -281,9 +288,9 @@ export function EquipmentSheet() {
                   isBlocked={slot === "offHand" && offHandBlocked}
                   blockedByName={mainHandItem && itemDisplayName(mainHandItem)}
                   grip={mainHandGrip}
-                  onGripChange={setMainHandGrip}
+                  onGripChange={(g) => { if (!readOnly) setMainHandGrip(g); }}
                   onSlotClick={handleSlotClick}
-                  onCustomize={setCustomizingId}
+                  onCustomize={(id) => { if (!readOnly) setCustomizingId(id); }}
                 />
               )
             )}
@@ -312,7 +319,7 @@ export function EquipmentSheet() {
             items={backpack}
             draggedItem={draggedItem}
             onItemClick={handleBackpackClick}
-            onCustomize={setCustomizingId}
+            onCustomize={(id) => { if (!readOnly) setCustomizingId(id); }}
           />
         </div>
 
@@ -364,7 +371,8 @@ function SlotDropZone({
 }) {
   // Droppable desabilitado → o dnd-kit deixa de registrar este slot como
   // alvo válido, rejeitando qualquer drop sobre ele.
-  const { setNodeRef, isOver } = useDroppable({ id: slot, disabled: isBlocked });
+  const readOnly = useSheetReadOnly();
+  const { setNodeRef, isOver } = useDroppable({ id: slot, disabled: isBlocked || readOnly });
   const reduce = useReducedMotion();
 
   const isDragging = draggedItem !== null;
@@ -502,6 +510,7 @@ function SlottedItemCard({
   const crit = critProfile(item, derived?.resolved.critModifiers ?? []);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: item.instanceId,
+    disabled: useSheetReadOnly(),
   });
 
   const style = {
@@ -558,7 +567,7 @@ function BackpackZone({
   onItemClick: (item: CreationItem) => void;
   onCustomize: (instanceId: string) => void;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: "backpack" });
+  const { setNodeRef, isOver } = useDroppable({ id: "backpack", disabled: useSheetReadOnly() });
   const isDragging = draggedItem !== null;
 
   return (
@@ -603,8 +612,10 @@ function BackpackItemCard({
   onItemClick: (item: CreationItem) => void;
   onCustomize: (instanceId: string) => void;
 }) {
+  const readOnly = useSheetReadOnly();
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: item.instanceId,
+    disabled: readOnly,
   });
 
   const style = {
@@ -612,7 +623,7 @@ function BackpackItemCard({
     opacity: isDragging ? 0.25 : 1,
   };
 
-  const canEquip = item.equipSlot !== "none";
+  const canEquip = !readOnly && item.equipSlot !== "none";
   const derived = useDerivedCharacter();
   const crit = critProfile(item, derived?.resolved.critModifiers ?? []);
 

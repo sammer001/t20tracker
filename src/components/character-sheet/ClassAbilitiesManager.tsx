@@ -17,6 +17,7 @@ import { ALL_SCHOOLS, SCHOOL_COLORS } from "../../lib/constants/spells";
 import type { SpellSchool } from "../../lib/constants/spells";
 import type { Grant } from "../../types/grants";
 import { DetailPopover } from "./DetailPopover";
+import { useSheetReadOnly } from "./sheetMode";
 
 // ─── Componente principal ─────────────────────────────────────
 // Dois modos:
@@ -101,6 +102,20 @@ function AbilityCard({ ability }: { ability: Ability }) {
 function AbilityChoiceSection({ ability }: { ability: Ability }) {
   const entry = useCharacterStore((s) => s.classAbilitiesChoices[ability.id]);
   const isFinalized = entry?.isFinalized ?? false;
+  const readOnly = useSheetReadOnly();
+
+  // Ficha em consulta (mestre): mostra o que o jogador escolheu, nunca o
+  // editor. Sem sub-escolha selada ainda, avisa em vez de oferecer os botões
+  // — decidir por outro jogador não é papel de quem só consulta.
+  if (readOnly) {
+    return isFinalized && entry ? (
+      <FinalizedSummary ability={ability} data={entry.data} />
+    ) : (
+      <p className="mt-3 text-[11px] font-sans text-inkSoft italic">
+        Escolha ainda não feita pelo jogador.
+      </p>
+    );
+  }
 
   return (
     <>

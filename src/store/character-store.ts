@@ -78,10 +78,21 @@ interface CharacterState {
   // de propósito para a nova classe do wizard; aqui é o oposto: reconstitui
   // exatamente o que foi persistido. Ver lib/character/creationState.ts.
   hydrateFromDb: (character: Character, resolvedChoices: Record<string, Grant[]>, creationState: CreationStateBlob) => void;
+  // Passa a apontar para a linha recém-criada em `characters`: "salvar como
+  // nova ficha" duplica o build, e daí em diante é a CÓPIA que está no banco
+  // (é ela que o autosave de escolhas/tibares/reskin tem que PATCHear, não o
+  // original).
+  markPersisted: (id: string) => void;
   updateLevel: (level: number) => void;
   updateBaseAttribute: (attr: AttributeKey, value: number) => void;
   updateInventory: (inventory: InventoryItem[]) => void;
-  updateHp: (currentHp: number) => void;
+  // PV atual (play-state): clamp -max..max. `max` vem do MOTOR (derived.maxPv)
+  // pela ficha — mesma disciplina de updatePm. Sem ele, cai no maxHp já
+  // sincronizado por syncMaxPv.
+  updateHp: (currentHp: number, max?: number) => void;
+  // Espelha o PV máximo do motor no personagem (coluna maxHp, usada pela
+  // listagem e pelo save). Idempotente: só marca isDirty se algo mudou.
+  syncMaxPv: (maxPv: number) => void;
   // PM atual (play-state): clamp 0..max. `max` vem do seletor (maxMana) na
   // ficha, mantendo o cálculo de PM numa fonte única (o hook), não duplicado.
   updatePm: (value: number, max: number) => void;
@@ -265,6 +276,7 @@ export const useCharacterStore = create<CharacterState>()(
     setCharacter: (character) =>
       set((state) => {
         state.character = character;
+        state.isPersisted = false;
         state.isDirty = false;
         state.flexibleRacialBonuses = [];
         state.classTrainedSkills = [];
@@ -283,6 +295,12 @@ export const useCharacterStore = create<CharacterState>()(
         state.mainHandGrip = "1H";
         state.devotion = null;
         state.currentPm = null;
+      }),
+
+    markPersisted: (id) =>
+      set((state) => {
+        if (state.character) state.character.id = id;
+        state.isPersisted = true;
       }),
 
     hydrateFromDb: (character, resolvedChoices, creationState) =>
@@ -322,15 +340,10 @@ export const useCharacterStore = create<CharacterState>()(
           state.character.classes[0].classLevel = clamped;
         }
 
-        // Recomputa PV/PM máximos com o novo nível e reclampa os atuais —
-        // sem isso, baixar o nível deixa currentHp/currentPm acima do teto.
+        // PV máximo NÃO é recalculado aqui: quem manda é o motor. A ficha
+        // reflete o novo nível no mesmo tick e chama syncMaxPv, que ajusta
+        // maxHp e reclampa currentHp (inclusive ao DESCER de nível).
         const primaryClass = state.character.classes[0]?.class;
-        const conMod = Math.floor((state.character.baseCon - 10) / 2);
-        const raceConBonus = (state.character.race as unknown as Record<string, number>).conBonus ?? 0;
-        const flexConBonus = state.flexibleRacialBonuses.filter((a) => a === "con").length;
-        const trueMaxHp = (primaryClass?.initialHp ?? 8) + conMod + raceConBonus + flexConBonus;
-        state.character.maxHp = trueMaxHp;
-        state.character.currentHp = Math.max(-trueMaxHp, Math.min(state.character.currentHp, trueMaxHp));
 
         if (state.currentPm !== null && primaryClass) {
           const attrMap: Record<AttributeKey, keyof Character> = {
@@ -387,18 +400,27 @@ export const useCharacterStore = create<CharacterState>()(
         state.isDirty = true;
       }),
 
-    updateHp: (currentHp) =>
+    // O teto é o do MOTOR (deriveCharacter → maxPv): PV base da classe +
+    // pvPorNível × (nível−1) + Constituição final + PV de grants (raça,
+    // poderes). A conta ad-hoc que existia aqui (initialHp + mod de CON)
+    // ignorava o nível e os grants, então a barra mostrava 27 e a cura
+    // parava em 22 — teto de nível 1 num personagem de nível 2.
+    updateHp: (currentHp, max) =>
       set((state) => {
         if (!state.character) return;
-        const primaryClass = state.character.classes[0]?.class;
-        const conScore = state.character.baseCon;
-        const conMod = Math.floor((conScore - 10) / 2);
-        const raceConBonus = (state.character.race as unknown as Record<string, number>).conBonus ?? 0;
-        const flexConBonus = state.flexibleRacialBonuses.filter((a) => a === "con").length;
-        const trueMax = (primaryClass?.initialHp ?? 8) + conMod + raceConBonus + flexConBonus;
-        state.character.maxHp = trueMax;
+        const trueMax = max ?? state.character.maxHp;
+        if (max !== undefined) state.character.maxHp = max;
         state.character.currentHp = Math.max(-trueMax, Math.min(currentHp, trueMax));
         state.isDirty = true;
+      }),
+
+    syncMaxPv: (maxPv) =>
+      set((state) => {
+        if (!state.character || maxPv <= 0) return;
+        const clampedHp = Math.max(-maxPv, Math.min(state.character.currentHp, maxPv));
+        if (state.character.maxHp === maxPv && state.character.currentHp === clampedHp) return;
+        state.character.maxHp = maxPv;
+        state.character.currentHp = clampedHp;
       }),
 
     updatePm: (value, max) =>
@@ -411,6 +433,7 @@ export const useCharacterStore = create<CharacterState>()(
     clearCharacter: () =>
       set((state) => {
         state.character = null;
+        state.isPersisted = false;
         state.isDirty = false;
         state.flexibleRacialBonuses = [];
         state.classTrainedSkills = [];

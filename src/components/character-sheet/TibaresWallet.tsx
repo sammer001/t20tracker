@@ -19,6 +19,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useCharacterStore, selectCreationSource } from "../../store/character-store";
+import { useSheetReadOnly } from "./sheetMode";
 import { serializeCreationState } from "../../lib/character/creationState";
 import {
   STARTING_TIBARES_FORMULA,
@@ -39,6 +40,8 @@ export function TibaresWallet({ className }: { className?: string }) {
   const setTibares = useCharacterStore((s) => s.setTibares);
   const adjustTibares = useCharacterStore((s) => s.adjustTibares);
   const status = usePersistTibares(tibares);
+  // Mestre consultando ficha alheia: a carteira vira só leitura (ver sheetMode).
+  const readOnly = useSheetReadOnly();
 
   // Rascunho do input: enquanto o campo está focado, o texto é do usuário
   // (permite apagar tudo pra digitar outro número sem virar 0 na hora).
@@ -46,7 +49,7 @@ export function TibaresWallet({ className }: { className?: string }) {
   const espacos = tibaresSpaces(tibares);
 
   function commitDraft() {
-    if (draft !== null) setTibares(Number(draft.replace(/\D/g, "")) || 0);
+    if (!readOnly && draft !== null) setTibares(Number(draft.replace(/\D/g, "")) || 0);
     setDraft(null);
   }
 
@@ -70,7 +73,7 @@ export function TibaresWallet({ className }: { className?: string }) {
               key={`menos-${step}`}
               label={`−${step}`}
               title={`Gastar T$ ${step}`}
-              disabled={tibares === 0}
+              disabled={readOnly || tibares === 0}
               onClick={() => adjustTibares(-step)}
               icon={<Minus className="w-3 h-3" strokeWidth={2.5} aria-hidden />}
               step={step}
@@ -85,7 +88,8 @@ export function TibaresWallet({ className }: { className?: string }) {
             inputMode="numeric"
             aria-label="Tibares"
             value={draft ?? formatTibares(tibares)}
-            onFocus={() => setDraft(String(tibares))}
+            readOnly={readOnly}
+            onFocus={() => { if (!readOnly) setDraft(String(tibares)); }}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commitDraft}
             onKeyDown={(e) => {
@@ -103,6 +107,7 @@ export function TibaresWallet({ className }: { className?: string }) {
               key={`mais-${step}`}
               label={`+${step}`}
               title={`Receber T$ ${step}`}
+              disabled={readOnly}
               onClick={() => adjustTibares(step)}
               icon={<Plus className="w-3 h-3" strokeWidth={2.5} aria-hidden />}
               step={step}

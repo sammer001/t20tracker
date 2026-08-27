@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Sword, Shield, Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
@@ -28,6 +28,7 @@ import { EquipmentSheet } from "./EquipmentSheet";
 import { ClassAbilitiesManager } from "./ClassAbilitiesManager";
 import { ProficiencyList } from "./ProficiencyList";
 import { PendingChoicesDrawer } from "./PendingChoicesDrawer";
+import { SheetModeProvider, useSheetReadOnly } from "./sheetMode";
 import type { Grant, AttrKey } from "../../types/grants";
 import { ALL_SKILLS } from "../../types/grants";
 import type { AttributeKey, Attributes } from "../../types/index";
@@ -184,14 +185,36 @@ function powerDescription(d: string): string | null {
 
 // ─── Componente principal ─────────────────────────────────
 
+// O modo (consulta × edição) vale para a ÁRVORE inteira: dano/cura, equipar,
+// rolar dado e sub-escolhas vivem em componentes distantes daqui. O provider
+// fica neste invólucro e o corpo continua sendo um componente normal.
 export function CharacterSheetView({ readOnly = false }: { readOnly?: boolean }) {
+  return (
+    <SheetModeProvider readOnly={readOnly}>
+      <SheetBody readOnly={readOnly} />
+    </SheetModeProvider>
+  );
+}
+
+function SheetBody({ readOnly }: { readOnly: boolean }) {
   const character = useCharacterStore((s) => s.character);
   const devotion = useCharacterStore((s) => s.devotion);
   const knownSpells = useCharacterStore((s) => s.knownSpells);
   const updateLevel = useCharacterStore((s) => s.updateLevel);
+  const syncMaxPv = useCharacterStore((s) => s.syncMaxPv);
   const stats = useCharacterStats();
   const derived = useDerivedCharacter();
   const reduceMotion = useReducedMotion();
+
+  // O PV máximo é do MOTOR; `character.maxHp` é só o espelho persistido dele
+  // (listagem de personagens, save, clamp de dano/cura). Sem este espelho, a
+  // barra mostrava o valor certo (derived.maxPv) enquanto o clamp usava um
+  // maxHp defasado — curar parava antes do topo. A dep é o NÚMERO, então o
+  // efeito não re-dispara a cada nova referência de `character`.
+  const engineMaxPv = derived?.maxPv ?? 0;
+  useEffect(() => {
+    if (!readOnly && engineMaxPv > 0) syncMaxPv(engineMaxPv);
+  }, [engineMaxPv, readOnly, syncMaxPv]);
 
   const [sheetTab, setSheetTab] = useState<SheetTab>("overview");
   const [rollHistory, setRollHistory] = useState<RollEntry[]>([]);
@@ -292,7 +315,7 @@ export function CharacterSheetView({ readOnly = false }: { readOnly?: boolean })
               <div className="space-y-5">
                 <VitalsStrip
                   currentHp={character.currentHp}
-                  maxHp={derived?.maxPv ?? stats.calculatedMaxHp}
+                  maxHp={engineMaxPv || stats.calculatedMaxHp}
                   maxPm={stats.maxMana}
                   derived={derived}
                 />
@@ -411,16 +434,20 @@ export function CharacterSheetView({ readOnly = false }: { readOnly?: boolean })
         </AnimatePresence>
       </main>
 
-      <PendingChoicesDrawer />
-      <FloatingRollDock
-        skillModifiers={derived?.skillModifiers ?? {}}
-        situationalOptions={situationalOptions}
-        knownSpells={spellsParaRolar}
-        derived={derived}
-        sheetIsCaster={sheetIsCaster}
-        history={rollHistory}
-        pushRoll={pushRoll}
-      />
+      {/* Mestre consultando ficha alheia: sem escolhas pendentes e sem dock de
+          rolagem — ele não joga pelo jogador (ver sheetMode.tsx). */}
+      {!readOnly && <PendingChoicesDrawer />}
+      {!readOnly && (
+        <FloatingRollDock
+          skillModifiers={derived?.skillModifiers ?? {}}
+          situationalOptions={situationalOptions}
+          knownSpells={spellsParaRolar}
+          derived={derived}
+          sheetIsCaster={sheetIsCaster}
+          history={rollHistory}
+          pushRoll={pushRoll}
+        />
+      )}
     </div>
   );
 }
@@ -572,6 +599,7 @@ function ObligationBlock() {
   const devotion = useCharacterStore((s) => s.devotion);
   const violateObligation = useCharacterStore((s) => s.violateObligation);
   const recoverObligation = useCharacterStore((s) => s.recoverObligation);
+  const readOnly = useSheetReadOnly();
 
   if (!devotion) return null;
   const god = getDivindade(devotion.godId);
@@ -596,7 +624,8 @@ function ObligationBlock() {
             <button
               type="button"
               onClick={recoverObligation}
-              className="ml-auto text-[10px] font-sans font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border border-line text-inkSoft hover:border-brand hover:text-brand transition-colors"
+              disabled={readOnly}
+              className="ml-auto disabled:opacity-40 disabled:cursor-not-allowed text-[10px] font-sans font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border border-line text-inkSoft hover:border-brand hover:text-brand transition-colors"
             >
               Recuperar (novo dia)
             </button>
@@ -605,7 +634,8 @@ function ObligationBlock() {
           <button
             type="button"
             onClick={violateObligation}
-            className="text-[10px] font-sans font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border border-pv/40 text-pv hover:bg-pv/10 transition-colors"
+            disabled={readOnly}
+            className="disabled:opacity-40 disabled:cursor-not-allowed text-[10px] font-sans font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border border-pv/40 text-pv hover:bg-pv/10 transition-colors"
           >
             Violei a Obrigação
           </button>
@@ -863,6 +893,7 @@ function VitalsStrip({
   const updatePm = useCharacterStore((s) => s.updatePm);
   const currentPmRaw = useCharacterStore((s) => s.currentPm);
   const pmBlocked = useCharacterStore((s) => !!s.devotion?.pmBlocked);
+  const readOnly = useSheetReadOnly();
 
   // currentPm: null = ainda não rastreado → cheio; obrigação violada → 0.
   const currentPm = pmBlocked ? 0 : currentPmRaw ?? maxPm;
@@ -883,8 +914,10 @@ function VitalsStrip({
             fillClass={`bg-gradient-to-r ${hpLow ? "from-alert2 to-pv" : "from-pv to-brand"} pv-glow`}
           />
           <div className="mt-2 flex gap-2">
-            <VitalButton onClick={() => updateHp(currentHp - 1)} label="− Dano" />
-            <VitalButton onClick={() => updateHp(currentHp + 1)} label="+ Cura" />
+            {/* maxHp aqui É o do motor (derived.maxPv) — o clamp da store usa
+                exatamente o teto que a barra mostra. */}
+            <VitalButton onClick={() => updateHp(currentHp - 1, maxHp)} label="− Dano" disabled={readOnly} />
+            <VitalButton onClick={() => updateHp(currentHp + 1, maxHp)} label="+ Cura" disabled={readOnly} />
           </div>
 
           {/* PM — ciano bioluminescente: gradiente + glow + pulso (motion-safe) */}
@@ -901,12 +934,12 @@ function VitalsStrip({
               <VitalButton
                 onClick={() => updatePm(currentPm - 1, maxPm)}
                 label="− Gastar"
-                disabled={pmBlocked || maxPm === 0}
+                disabled={readOnly || pmBlocked || maxPm === 0}
               />
               <VitalButton
                 onClick={() => updatePm(currentPm + 1, maxPm)}
                 label="+ Recuperar"
-                disabled={pmBlocked || maxPm === 0}
+                disabled={readOnly || pmBlocked || maxPm === 0}
               />
             </div>
             {pmBlocked && (

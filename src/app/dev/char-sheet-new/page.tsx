@@ -89,5 +89,10 @@ export default function CharSheetPreviewPage() {
   }, []);
 
   if (!ready) return <div className="min-h-screen bg-canvas" />;
-  return <CharacterSheetView />;
+  // ?readonly=1 → mesma ficha no modo em que o MESTRE a vê na mesa (sem
+  // rolagens, sem equipar, sem dano/cura). Sem isso, só dava pra checar o
+  // modo consulta com duas contas e uma mesa montada.
+  const readOnly =
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).has("readonly");
+  return <CharacterSheetView readOnly={readOnly} />;
 }

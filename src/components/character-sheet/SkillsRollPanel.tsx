@@ -13,6 +13,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Dices } from "lucide-react";
+import { useSheetReadOnly } from "./sheetMode";
 import {
   SKILLS,
   RESISTANCE_SKILLS,
@@ -104,6 +105,8 @@ export function SkillsRollPanel({
   children?: (ctx: { situational: number }) => React.ReactNode;
 }) {
   const reduce = useReducedMotion();
+  // Mestre consultando ficha alheia não rola os dados do jogador.
+  const readOnly = useSheetReadOnly();
   const [activeSit, setActiveSit] = useState<Set<number>>(new Set());
 
   const sitSum = situationalOptions.reduce(
@@ -121,6 +124,7 @@ export function SkillsRollPanel({
   }
 
   function roll(label: string) {
+    if (readOnly) return;
     const modifier = skillModifiers[label] ?? 0;
     const d20 = rollD20();
     const total = d20 + modifier + sitSum;
@@ -404,12 +408,14 @@ function SkillRow({
 }
 
 function RollButton({ onClick, block }: { onClick: () => void; block?: boolean }) {
+  const readOnly = useSheetReadOnly();
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={readOnly}
       aria-label="Rolar 1d20"
-      className={`inline-flex items-center justify-center gap-1 rounded-md border border-brand/40 bg-brand/5 font-sans font-semibold text-brand transition-colors hover:bg-brand hover:text-surface motion-safe:active:scale-95 ${
+      className={`inline-flex items-center justify-center gap-1 rounded-md border border-brand/40 bg-brand/5 font-sans font-semibold text-brand transition-colors hover:bg-brand hover:text-surface motion-safe:active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-brand/5 disabled:hover:text-brand ${
         block ? "mt-1 w-full h-11 text-[10px]" : "h-11 w-11 text-[11px]"
       }`}
     >
