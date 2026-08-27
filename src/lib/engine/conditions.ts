@@ -120,6 +120,10 @@ const SITUATIONAL = new Set<string>([
   // (Bolsões Insanos) — Heróis de Arton.
   "em-cidade",
   "ocultando-itens",
+  // Poderes de GRUPO: só funcionam com outro JOGADOR que tenha o mesmo poder
+  // na cena. A ficha conhece um personagem só, então essa é a condição
+  // situacional por excelência — nunca soma fixo.
+  "aliado-com-o-mesmo-poder",
 ]);
 
 export function isSituationalCondition(when: string): boolean {

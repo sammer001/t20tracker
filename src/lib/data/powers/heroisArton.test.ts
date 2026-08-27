@@ -10,8 +10,10 @@ import { describe, it, expect } from "vitest";
 import { deriveCharacter } from "../../engine/character";
 import { ALL_POWERS, POWER_BY_ID } from "./index";
 import { RACE_POWERS } from "./race";
+import { GROUP_POWERS } from "./group";
 import { validatePrerequisites, describePrerequisites, type ValidatorContext } from "../../utils/prerequisites";
 import { resolveEntityQuery } from "../../engine/queryResolver";
+import { buildPickerOptions } from "../../ui/pickerOptions";
 import { CREATION_ITEMS } from "../../constants/items";
 import { SKILL_BY_NAME } from "../../constants/skills";
 import { SPELLS } from "../../constants/spells";
@@ -48,7 +50,12 @@ function base(level = 5) {
 // então o helper precisa aceitar uma lista — e toggles, para os ativos.
 function deriveWith(
   powerIds: string[],
-  opts: { level?: number; trainedSkills?: Set<string>; activeToggles?: string[] } = {}
+  opts: {
+    level?: number;
+    trainedSkills?: Set<string>;
+    activeToggles?: string[];
+    equippedShield?: { defenseBonus: number; armorPenalty: number } | null;
+  } = {}
 ) {
   const level = opts.level ?? 5;
   const choiceId = "leva4-poderes";
@@ -75,6 +82,7 @@ function deriveWith(
     hasMochila: false,
     powerCatalog: ALL_POWERS,
     activeToggles: opts.activeToggles,
+    equippedShield: opts.equippedShield ?? null,
   });
 }
 
@@ -658,5 +666,82 @@ describe("Heróis de Arton — destino/magia/tormenta/nobre", () => {
         }
       }
     }
+  });
+});
+
+// ─── 5ª leva: poderes de grupo ────────────────────────────────
+
+describe("Heróis de Arton — poderes de grupo", () => {
+  it("os 20 poderes do capítulo estão no catálogo, todos na categoria própria", () => {
+    expect(GROUP_POWERS).toHaveLength(20);
+    for (const p of GROUP_POWERS) {
+      expect(p.category, p.id).toBe("group");
+      expect(POWER_BY_ID[p.id], p.id).toBeDefined();
+    }
+  });
+
+  it("poder de grupo nunca soma fixo — vira linha situacional", () => {
+    // A trava da categoria ("só funciona se outro JOGADOR tiver o mesmo
+    // poder") é justamente o que a ficha não pode conferir: ela conhece um
+    // personagem só. Somar fixo seria mentir na ficha.
+    for (const p of GROUP_POWERS) {
+      // Um poder ATIVO só expande grants com o toggle ligado — inclusive a
+      // linha situacional. Ligar o toggle já é o jogador afirmando a situação.
+      const d = deriveWith([p.id], p.activation === "active" ? { activeToggles: [p.id] } : {});
+      const linha = d.situationalBonuses.find((x) => x.when === "aliado-com-o-mesmo-poder");
+      expect(linha, `${p.id} sem a linha situacional da categoria`).toBeDefined();
+    }
+  });
+
+  it("entram no picker de poderes gerais, com badge de grupo", () => {
+    const escolha = derive("grupo-mao-amiga");
+    expect(escolha.resolved.abilities).toContain("grupo-mao-amiga");
+    const vms = buildPickerOptions(
+      { choiceId: "p", pick: 1, options: [], query: { entity: "power" } } as never,
+      { powers: ALL_POWERS, items: CREATION_ITEMS, skills: Object.keys(SKILL_BY_NAME), spells: SPELLS } as never,
+      []
+    );
+    const vm = vms.find((o) => o.id.includes("grupo-exercito-de-um-grupo-so"));
+    expect(vm?.group).toBe("grupo");
+  });
+
+  it("Espírito de União exige Exército de Um Grupo Só MAIS outro poder de grupo", () => {
+    const comOsDois = ctx({ acquiredPowerIds: ["grupo-exercito-de-um-grupo-so", "grupo-mao-amiga"] });
+    const sóExercito = ctx({ acquiredPowerIds: ["grupo-exercito-de-um-grupo-so"] });
+    expect(validatePrerequisites("grupo-espirito-de-uniao", comOsDois)).toBe(true);
+    expect(validatePrerequisites("grupo-espirito-de-uniao", sóExercito)).toBe(false);
+    expect(describePrerequisites("grupo-espirito-de-uniao")).toEqual([
+      "poder Exército de Um Grupo Só",
+      "2 outros poderes de grupo",
+    ]);
+  });
+
+  it("Uma Mão Lava a Outra depende de Mão Amiga", () => {
+    expect(validatePrerequisites("grupo-uma-mao-lava-a-outra", ctx())).toBe(false);
+    expect(
+      validatePrerequisites("grupo-uma-mao-lava-a-outra", ctx({ acquiredPowerIds: ["grupo-mao-amiga"] }))
+    ).toBe(true);
+  });
+
+  it("Parede de Escudos só entrega os números com escudo E com o toggle ligado", () => {
+    const escudo = { defenseBonus: 0, armorPenalty: 0 };
+    const base = deriveWith([], { equippedShield: escudo });
+    // Sem o toggle: o poder está na ficha, mas a parede não foi formada.
+    const desligado = deriveWith(["grupo-parede-de-escudos"], { equippedShield: escudo });
+    expect(desligado.defense - base.defense).toBe(0);
+    expect(desligado.resistances["geral"] ?? 0).toBe(0);
+    // Ligado e de escudo: +5 na Defesa e RD 5.
+    const ligado = deriveWith(["grupo-parede-de-escudos"], {
+      equippedShield: escudo,
+      activeToggles: ["grupo-parede-de-escudos"],
+    });
+    expect(ligado.defense - base.defense).toBe(5);
+    expect(ligado.resistances["geral"]).toBe(5);
+    // Ligado SEM escudo: o conditional intrínseco é falso, nada entra.
+    const semEscudo = deriveWith(["grupo-parede-de-escudos"], {
+      activeToggles: ["grupo-parede-de-escudos"],
+    });
+    expect(semEscudo.defense - deriveWith([]).defense).toBe(0);
+    expect(semEscudo.resistances["geral"] ?? 0).toBe(0);
   });
 });

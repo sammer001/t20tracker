@@ -16,6 +16,8 @@ export type PowerCategory =
   | "magic"     // Magia
   | "tormenta"  // Tormenta
   | "race"      // Raça (Heróis de Arton) — geral, mas exige uma raça
+  | "group"     // Grupo (Heróis de Arton) — geral, mas exige OUTRO JOGADOR
+                //   com o mesmo poder na cena; ver data/powers/group.ts
   | "granted"   // Concedido (por divindade/origem)
   | "class";    // Classe
 

@@ -173,6 +173,8 @@ const CATEGORIA_LABEL: Record<string, string> = {
   tormenta: "da Tormenta",
   granted: "concedidos",
   class: "de classe",
+  race: "de raça",
+  group: "de grupo",
 };
 
 export function describePrerequisite(req: Prerequisite): string {

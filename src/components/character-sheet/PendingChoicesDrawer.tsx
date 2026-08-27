@@ -32,6 +32,7 @@ const GROUP_ORDER: OptionGroup[] = [
   "destino",
   "magia",
   "raca",
+  "grupo",
   "concedido",
   "tormenta",
   "pericia",

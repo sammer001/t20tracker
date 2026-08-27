@@ -152,6 +152,7 @@ const SITUATIONAL_LABEL: Record<string, string> = {
   saltando: "para saltar",
   "em-cidade": "em uma cidade",
   "ocultando-itens": "para ocultar itens no corpo",
+  "aliado-com-o-mesmo-poder": "com um aliado que tenha o mesmo poder",
 };
 const TYPE_LABEL: Record<string, string> = {
   "morto-vivo": "mortos-vivos",

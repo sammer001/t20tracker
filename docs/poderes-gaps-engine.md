@@ -461,3 +461,48 @@ Dividida, Miasma Tóxico, Prisão Gélida, Trovão Retumbante) seguem o mesmo te
 de Magia Acelerada/Ampliada/Discreta: modificam a magia no momento de lançar,
 pagando PM extra — mecânica de execução, sem grant persistente.
 
+---
+
+## 5ª leva de Heróis de Arton — poderes de grupo
+
+`poderescombate.md` desta leva é o MESMO capítulo já implementado em
+`src/lib/data/powers/combat.ts` na 1ª leva — conferido nome a nome (25 de 25);
+não foi reimplementado.
+
+`poderesgrupo.md` é novo: **20 poderes de grupo**, em `data/powers/group.ts`.
+O catálogo foi de 834 para 854 poderes.
+
+### Categoria nova: `group`
+Poderes de grupo são poderes GERAIS com uma trava própria — "só funcionam se
+houver outro personagem com o mesmo poder na cena" —, então recebem
+`PowerCategory: "group"`, entram em `GENERAL_POWER_CATEGORIES` e ganham badge
+"Grupo" no picker, exatamente como `race` na 1ª leva.
+
+### O teto desta categoria é ESTRUTURAL, não falta de vocabulário
+A ficha conhece **um** personagem. Quantos aliados têm o mesmo poder (Bote
+Coletivo: "bônus igual ao número de aliados com este poder"), qual o maior
+valor de perícia de Carisma da mesa (Presença Luminosa), quantos PV somados o
+grupo tem (Espírito de União) — nada disso está ao alcance de uma ficha
+individual. Não é um Grant faltando: é um dado que não existe neste app.
+
+Por isso a categoria inteira usa a condição situacional nova
+**`aliado-com-o-mesmo-poder`** ("com um aliado que tenha o mesmo poder"). Em vez
+de somar um número errado ou não mostrar nada, a ficha exibe a linha com a
+trava — que é justamente o que o jogador precisa lembrar. Um teste varre os 20
+poderes e falha se algum deles somar fixo em vez de virar linha situacional.
+
+### A exceção: Parede de Escudos
+Único da categoria com número FIXO (+5 na Defesa e RD 5). As duas condições que
+a ficha realmente sabe conferir viram mecânica de verdade: `activation:
+"active"` (custa a ação de movimento para formar a parede) mais um conditional
+`empunhando-escudo`. Testado nas quatro combinações — com/sem escudo ×
+ligado/desligado.
+
+### Pré-requisitos
+Abrir a Guarda (Luta **ou** Pontaria) usa `skillAnyOf`; Exército de Um Grupo Só
+e Bote Coletivo usam `skill`; Uma Mão Lava a Outra aponta para Mão Amiga. Para
+Espírito de União ("Exército de Um Grupo Só, outro poder de grupo"), o `power`
+cobre o primeiro e um `categoryCount` de 2 cobre o segundo — `acquiredPowerIds`
+não inclui o poder sendo validado, então "2 outros poderes de grupo" é
+exatamente Exército mais um.
+

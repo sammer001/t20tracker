@@ -76,7 +76,7 @@ import { tibaresSpaces } from "../character/tibares";
 // resolver só restringe poderes DE classe; poderes gerais (sem
 // sourceClasses) sempre aparecem, então o picker já oferece as duas opções
 // numa escolha só.
-const GENERAL_POWER_CATEGORIES = ["combat", "destiny", "magic", "tormenta", "race"];
+const GENERAL_POWER_CATEGORIES = ["combat", "destiny", "magic", "tormenta", "race", "group"];
 
 export function classGrants(cls: Class, classLevel = 1): Grant[] {
   const grants: Grant[] = [];

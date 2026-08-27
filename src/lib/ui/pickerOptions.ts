@@ -23,6 +23,7 @@ export type OptionGroup =
   | "concedido"
   | "tormenta"
   | "raca"
+  | "grupo"
   | "pericia"
   | "item";
 
@@ -34,6 +35,7 @@ const POWER_GROUP: Record<PowerCategory, OptionGroup> = {
   granted: "concedido",
   tormenta: "tormenta",
   race: "raca",
+  group: "grupo",
 };
 
 export const OPTION_GROUP_LABEL: Record<OptionGroup, string> = {
@@ -44,6 +46,7 @@ export const OPTION_GROUP_LABEL: Record<OptionGroup, string> = {
   concedido: "Concedido",
   tormenta: "Tormenta",
   raca: "Raça",
+  grupo: "Grupo",
   pericia: "Perícias",
   item: "Itens",
 };
