@@ -47,12 +47,12 @@ export default function DevMesaPresencaPage() {
           <h2 className="font-semibold text-ink">Participantes</h2>
           <p className="text-sm text-inkSoft">{frasePresenca(resumo)}</p>
         </div>
-        <RosterList roster={ROSTER} presencas={PRESENCAS} isMestre meuUserId="u1" />
+        <RosterList roster={ROSTER} presencas={PRESENCAS} isMestre meuUserId="u1" mesaId="demo" />
       </section>
 
       <section>
-        <h2 className="mb-2 font-semibold text-ink">Visão do jogador (sem link pra ficha)</h2>
-        <RosterList roster={ROSTER} presencas={PRESENCAS} meuUserId="u2" />
+        <h2 className="mb-2 font-semibold text-ink">Visão do jogador (só a própria ficha abre)</h2>
+        <RosterList roster={ROSTER} presencas={PRESENCAS} meuUserId="u2" mesaId="demo" />
       </section>
     </main>
   );

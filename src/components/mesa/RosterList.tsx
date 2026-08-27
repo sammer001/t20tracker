@@ -5,19 +5,23 @@ import type { RosterRow } from "@/lib/mesa/api";
 import { statusDe, type Presenca } from "@/lib/mesa/presence";
 import { PresenceIndicator, useMinutoAtual } from "./PresenceIndicator";
 
-// isMestre: só o mestre vê o link pra ficha — o backend (can_view_character)
-// também recusaria um jogador comum, mas evitar o link já poupa um clique
-// morto pra quem não é mestre da mesa.
+// Quem abre a ficha de quem: o mestre abre a de qualquer jogador (somente
+// leitura) e cada jogador abre a sua. O backend (can_view_character) recusaria
+// o resto de qualquer jeito, mas não pintar o link poupa o clique morto.
+// Com `mesaId` a ficha abre DENTRO da sala, sob o mesmo layout — quem está
+// olhando a ficha continua on-line pros outros.
 export function RosterList({
   roster,
   presencas,
   isMestre = false,
   meuUserId,
+  mesaId,
 }: {
   roster: RosterRow[];
   presencas: Map<string, Presenca>;
   isMestre?: boolean;
   meuUserId?: string | null;
+  mesaId?: string;
 }) {
   const agora = useMinutoAtual();
 
@@ -26,6 +30,12 @@ export function RosterList({
       {roster.map((r) => {
         const presenca = presencas.get(r.user_id);
         const status = statusDe(presencas, r.user_id);
+        const podeVerFicha = !!r.character_id && (isMestre || r.user_id === meuUserId);
+        const hrefFicha = !r.character_id
+          ? null
+          : mesaId
+            ? `/mesas/${mesaId}/ficha/${r.character_id}`
+            : `/personagens/${r.character_id}`;
         return (
           <li
             key={r.user_id}
@@ -48,11 +58,8 @@ export function RosterList({
                   "Conduz a mesa"
                 ) : r.character_name ? (
                   <>
-                    {isMestre && r.character_id ? (
-                      <Link
-                        href={`/personagens/${r.character_id}`}
-                        className="underline hover:text-brand"
-                      >
+                    {podeVerFicha && hrefFicha ? (
+                      <Link href={hrefFicha} className="underline hover:text-brand">
                         {r.character_name}
                       </Link>
                     ) : (

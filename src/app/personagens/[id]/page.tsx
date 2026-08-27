@@ -1,22 +1,16 @@
 // ============================================================
 // FICHA DE UM PERSONAGEM SALVO — hidrata a store a partir do banco
 // ============================================================
-// Server Component: sessão + ownership via Prisma (mesmo padrão de
-// /personagens). Dono sempre pode ver e editar. Não-dono só entra se for
-// mestre de uma mesa onde esse personagem está ativo (mesa_members.character_id
-// — ver can_view_character()), e nesse caso a ficha renderiza read-only: sem
-// isso o mestre não teria como consultar a ficha do jogador na sessão.
-// Nenhum dos dois casos deu match → 404 (não revela existência do
-// personagem de outro usuário nem vaza dado — mesmo tratamento de "não
-// encontrado" pra ambos).
+// Server Component: sessão + autorização em carregarFichaVisivel (dono edita,
+// mestre da mesa vê read-only, resto toma 404 — sem revelar se o personagem
+// existe). A mesma ficha também abre dentro da sala, em
+// /mesas/[id]/ficha/[characterId], pra não derrubar a presença do jogador.
 
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { prisma } from "@/lib/prisma";
 import { CharacterSheetFromDb } from "@/components/character-sheet/CharacterSheetFromDb";
 import { DeleteCharacterButton } from "@/components/character-sheet/DeleteCharacterButton";
-import { characterFromDbRow, type DbCharacterRow } from "@/lib/character/fromDb";
-import type { Grant } from "@/types/grants";
+import { carregarFichaVisivel } from "@/lib/character/loadForView";
 
 export const dynamic = "force-dynamic";
 
@@ -27,54 +21,36 @@ export default async function PersonagemPage({ params }: { params: Promise<{ id:
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=/personagens/${id}`);
 
-  const character = await prisma.character.findFirst({
-    where: { id },
-    include: {
-      race: true,
-      god: true,
-      classes: { include: { class: true } },
-      inventory: { include: { item: true } },
-    },
-  });
-  if (!character) notFound();
-
-  const isOwner = character.userId === user.id;
-  let readOnly = false;
-  if (!isOwner) {
-    const { data: canView } = await supabase.rpc("can_view_character", { _character_id: id });
-    if (!canView) notFound();
-    readOnly = true;
-  }
-
-  const { resolvedChoices, creationState, ...rest } = character;
+  const ficha = await carregarFichaVisivel(id, user.id);
+  if (!ficha) notFound();
 
   return (
     <main className="min-h-screen bg-canvas">
-      {readOnly && (
+      {ficha.readOnly && (
         <div className="max-w-5xl mx-auto px-4 pt-3">
           <p className="rounded-lg border border-line bg-surface2 px-3 py-2 text-sm text-inkSoft">
             Visualizando ficha de jogador (somente leitura) — mestre da mesa.
           </p>
         </div>
       )}
-      {!readOnly && (
+      {!ficha.readOnly && (
         /* Em flow normal (não fixed): um `fixed top-4 right-4` cai bem em cima
            do botão de menu do SiteNav (sticky top-0, mesmo canto, mesmo
            z-50) no mobile — os dois brigando pelo mesmo pixel. */
         <div className="max-w-5xl mx-auto px-4 pt-3 flex justify-end">
           <DeleteCharacterButton
-            characterId={character.id}
-            characterName={character.name}
+            characterId={ficha.id}
+            characterName={ficha.nome}
             variant="full"
             redirectTo="/personagens"
           />
         </div>
       )}
       <CharacterSheetFromDb
-        character={characterFromDbRow(rest as unknown as DbCharacterRow)}
-        resolvedChoices={resolvedChoices as Record<string, Grant[]>}
-        creationState={creationState}
-        readOnly={readOnly}
+        character={ficha.character}
+        resolvedChoices={ficha.resolvedChoices}
+        creationState={ficha.creationState}
+        readOnly={ficha.readOnly}
       />
     </main>
   );

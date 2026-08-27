@@ -30,6 +30,15 @@ Presença do Supabase Realtime, canal `mesa:<id>`, chaveado por `user_id`
 (`useMesaPresence`). Cada aba publica um meta
 `{ user_id, display_name, status, desde }`.
 
+O canal é aberto pelo `MesaSalaProvider`, que mora no **layout** de
+`/mesas/[id]` e não na página. O Next preserva o layout entre rotas do mesmo
+segmento, então navegar pra `/mesas/[id]/ficha/[characterId]` e voltar não
+desmonta o canal — sem isso, cada ida à ficha faria a sala inteira ver o
+jogador sair e entrar de novo. Trocar de mesa (a `key` do provider muda) ou
+sair de `/mesas/[id]/*` derruba o canal, que é o comportamento certo. O
+provider também é o dono do roster, de `meuUserId` e do `isMestre`, que a
+página e a ficha leem por `useMesaSala()`.
+
 - **Off-line** é implícito: o Supabase remove o meta quando o socket cai
   (fechou a aba, dormiu o notebook, caiu a internet). Sair da sala chama
   `removeChannel`, que faz o untrack na hora em vez de esperar o socket expirar.
@@ -57,12 +66,24 @@ desconhecido, senão o recém-chegado ficaria invisível até um F5 de todo mund
 - **Não existe "visto por último"**: presença é volátil, nada é gravado no
   banco. Off-line é off-line, sem "esteve aqui às 21h". Se isso for necessário,
   precisa de uma coluna (`mesa_members.last_seen_at`) atualizada por RPC.
-- A presença vale só enquanto a página da mesa está aberta. Quem está na ficha
-  do personagem, mesmo jogando, aparece off-line pros outros. O dia em que a
-  sala virar layout persistente (ou a ficha entrar como painel dentro dela),
-  isso se resolve sozinho.
+- A presença vale enquanto se está em `/mesas/[id]/*`. A ficha aberta pela sala
+  entra nesse escopo (é por isso que ela existe como rota aninhada), mas quem
+  chega em `/personagens/[id]` por fora — pelo menu, por link direto — continua
+  off-line pros outros. Se isso incomodar, o passo seguinte é subir o provider
+  pro layout raiz com a mesa ativa em estado global.
 - `AUSENTE_APOS_MS` é fixo no código. Se virar preferência de mesa, é candidato
   natural a morar junto de `needGreedTimeoutSeconds` nas configurações.
+
+## A ficha dentro da sala
+
+`/mesas/[id]/ficha/[characterId]` renderiza a mesma ficha de `/personagens/[id]`
+— mesmo `carregarFichaVisivel`, mesmo gate (dono edita, mestre vê em somente
+leitura, resto toma 404) — só que sob o layout da mesa, com a presença de pé.
+Além do gate de sempre, a rota exige que o personagem esteja **nesta** mesa:
+uma ficha de outra mesa do mesmo mestre não abre por esta URL.
+
+No roster, o nome do personagem vira link pra essa rota: o mestre abre a de
+qualquer jogador, cada jogador abre a sua (e pode editar sem sair da sala).
 
 ## Playground
 
