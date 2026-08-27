@@ -8,6 +8,25 @@ const URL = process.env.SUPABASE_URL!;
 const ANON = process.env.SUPABASE_ANON_KEY!;
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
+// Sem as variáveis, o createClient abaixo estoura com "supabaseUrl is required"
+// — uma mensagem que não diz o que fazer. Estes testes exigem um Supabase de
+// verdade; quem os roda sem preparo merece saber disso na primeira linha.
+const faltando = (
+  [
+    ["SUPABASE_URL", URL],
+    ["SUPABASE_ANON_KEY", ANON],
+    ["SUPABASE_SERVICE_ROLE_KEY", SERVICE],
+  ] as const
+).filter(([, v]) => !v).map(([k]) => k);
+
+if (faltando.length > 0) {
+  throw new Error(
+    `Testes de integração precisam de um Supabase real. Faltam em .env.test: ${faltando.join(", ")}.\n` +
+      `Prepare o banco com \`npm run db:test:setup\` e rode com \`npm run test:int\`.\n` +
+      `A suíte unitária (\`npm test\`) não depende de nada disso.`
+  );
+}
+
 export const admin = createClient(URL, SERVICE, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
