@@ -11,7 +11,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
-import { CREATION_ITEMS } from "../../lib/constants/items";
+import { CREATION_ITEMS, isSupplementItem, itemSupplement } from "../../lib/constants/items";
+import type { CreationItemDef } from "../../lib/constants/items";
 import { effectiveWeaponRange } from "../../lib/engine/itemChoice";
 import {
   FIXED_KIT_ITEMS,
@@ -164,9 +165,18 @@ function Label({ children }: { children: React.ReactNode }) {
 // Cabeçalho de agrupamento do item no dropdown. Arma → alcance (derivado de
 // `groups`, mesma fonte que o resolvedor de itemChoice usa); armadura → a
 // categoria de proficiência, que é o que muda a decisão do jogador.
+// Item de suplemento vai para um optgroup próprio ("Corpo a corpo · Heróis de
+// Arton"): `<option>` nativa não aceita selo, e sem a separação a arma de
+// suplemento se mistura às do básico no meio da lista, sem aviso nenhum.
 export function groupOf(name: string): string {
   const def = CREATION_ITEMS[name];
   if (!def) return "Outros";
+  return isSupplementItem(def)
+    ? `${baseGroupOf(def)} · ${itemSupplement(def)}`
+    : baseGroupOf(def);
+}
+
+function baseGroupOf(def: CreationItemDef): string {
   if (def.category === "weapon") {
     return effectiveWeaponRange(def) === "ranged" ? "À distância" : "Corpo a corpo";
   }

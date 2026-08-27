@@ -6,7 +6,7 @@
 // sumiam calados.
 
 import { describe, it, expect } from "vitest";
-import { CREATION_ITEMS, toCreationItem } from "./items";
+import { CREATION_ITEMS, HEROIS_DE_ARTON, isSupplementItem, itemSupplement, toCreationItem } from "./items";
 import { TRAIT_BY_ID } from "./itemTraits";
 import { ORIGINS } from "./origins";
 
@@ -130,6 +130,22 @@ describe("itens da expansão Novos Equipamentos", () => {
       expect(def, n).toBeDefined();
       expect(def.equipSlot, n).toBe("none");
       expect(def.spaces, n).toBeGreaterThan(0);
+    }
+  });
+
+  it("todo item da expansão é marcado como Heróis de Arton", () => {
+    for (const n of [...ARMAS, ...PROTECOES, ...MUNICOES]) {
+      const def = CREATION_ITEMS[n];
+      expect(itemSupplement(def), n).toBe(HEROIS_DE_ARTON);
+      expect(isSupplementItem(def), n).toBe(true);
+    }
+  });
+
+  it("item do Livro Básico continua sem selo de suplemento", () => {
+    // O selo é o que avisa o jogador que a mesa pode não ter o livro — marcar
+    // item do básico por engano faria o aviso perder o sentido.
+    for (const n of ["Adaga", "Espada Longa", "Brunea", "Escudo Leve", "Mochila"]) {
+      expect(isSupplementItem(CREATION_ITEMS[n]), n).toBe(false);
     }
   });
 

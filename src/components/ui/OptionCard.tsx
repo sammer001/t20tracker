@@ -1,6 +1,7 @@
 "use client";
 
 import type { OptionVM } from "../../lib/ui/pickerOptions";
+import { SupplementBadge } from "./SupplementBadge";
 
 const TONE_CLS: Record<NonNullable<OptionVM["typeTag"]>["tone"], string> = {
   skill: "text-pmInk border-pmInk",
@@ -38,6 +39,7 @@ export function OptionCard({ vm, onClick }: { vm: OptionVM; onClick?: () => void
           {vm.title}
         </span>
         <div className="ml-auto flex items-center gap-1.5 shrink-0">
+          <SupplementBadge source={vm.sourceTag} />
           {selected && vm.inactive && (
             <span className="text-[8px] font-sans uppercase tracking-wider text-inkSoft border border-line rounded px-1.5 py-0.5">
               inativo

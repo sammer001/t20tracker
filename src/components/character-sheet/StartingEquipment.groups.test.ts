@@ -22,6 +22,14 @@ describe("groupOf", () => {
     expect(groupOf("Brunea")).toBe("Pesada");
   });
 
+  it("arma de suplemento vai para um optgroup próprio, com o nome do livro", () => {
+    // `<option>` não aceita selo — o optgroup é o único lugar onde a
+    // procedência cabe no dropdown nativo.
+    expect(groupOf("Rapieira")).toBe("Corpo a corpo · Heróis de Arton");
+    expect(groupOf("Arco de Guerra")).toBe("À distância · Heróis de Arton");
+    expect(groupOf("Brigantina")).toBe("Pesada · Heróis de Arton");
+  });
+
   it("nenhuma opção dos dropdowns cai em 'Outros'", () => {
     const todas = [
       ...weaponsByCategory("simples"),
@@ -29,7 +37,7 @@ describe("groupOf", () => {
       ...LIGHT_ARMOR_OPTIONS,
       ...HEAVY_ARMOR_OPTIONS,
     ];
-    const orfas = todas.filter((n) => groupOf(n) === "Outros");
+    const orfas = todas.filter((n) => groupOf(n).startsWith("Outros"));
     expect(orfas).toEqual([]);
   });
 

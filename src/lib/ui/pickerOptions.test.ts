@@ -8,6 +8,7 @@ const catalogs: QueryCatalogs = {
   items: {
     "Espada Longa": { name: "Espada Longa", category: "weapon", equipSlot: "mainHand", weaponCategory: "marcial", weight: 1.5, price: "70 TO" } as never,
     "Maça": { name: "Maça", category: "weapon", equipSlot: "mainHand", weaponCategory: "simples", weight: 2.5, price: "35 TO" } as never,
+    "Rapieira": { name: "Rapieira", category: "weapon", equipSlot: "mainHand", weaponCategory: "simples", weight: 1, price: "50 TO", supplementSource: "Heróis de Arton" } as never,
   },
   powers: [{ id: "pa", name: "Patrono", description: "um contato", category: "destiny", prerequisites: [], grants: [] }],
 };
@@ -21,6 +22,13 @@ describe("buildPickerOptions", () => {
     const vms = buildPickerOptions(choice({ query: { entity: "item", weaponCategory: "marcial" } }), catalogs, []);
     expect(vms).toHaveLength(1);
     expect(vms[0]).toMatchObject({ id: "Espada Longa", title: "Espada Longa", state: "available", typeTag: { tone: "item" } });
+  });
+
+  it("opção de item de suplemento carrega o livro (o card mostra o selo)", () => {
+    const vms = buildPickerOptions(choice({ options: [{ type: "item", itemId: "Rapieira" }, { type: "item", itemId: "Maça" }] }), catalogs, []);
+    expect(vms[0]).toMatchObject({ id: "Rapieira", sourceTag: "Heróis de Arton" });
+    // Item do básico não ganha tag nenhuma.
+    expect(vms[1].sourceTag).toBeUndefined();
   });
 
   it("mapeia options estáticas de perícia", () => {

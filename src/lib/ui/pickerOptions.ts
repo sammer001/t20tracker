@@ -2,6 +2,7 @@
 import type { EntityQuery, Grant, PendingChoice } from "../../types/grants";
 import { resolveEntityQuery, type QueryCatalogs } from "../engine/queryResolver";
 import { ATTR_ABBR, skillSummary } from "../constants/skills";
+import { isSupplementItem, itemSupplement } from "../constants/items";
 import type { PowerCategory } from "../../types/powers";
 
 // Grupo = filtro (badge) da UI. É 1:1 com PowerCategory: a badge que o
@@ -62,6 +63,10 @@ export interface OptionVM {
   grant?: Grant;
   inactive?: boolean; // selecionado mas mecanicamente inativo (ex: poder sem símbolo sagrado)
   group?: OptionGroup; // p/ filtro por categoria na UI (badge) — 1:1 com PowerCategory
+  // Livro de origem da opção, quando NÃO é o básico (ex.: "Heróis de Arton").
+  // Só apresentação: escolher continua permitido, o card apenas avisa que o
+  // conteúdo é de suplemento.
+  sourceTag?: string;
 }
 
 function grantKey(g: Grant): string {
@@ -103,14 +108,21 @@ function cleanDesc(d: string | undefined): string | undefined {
 function grantView(
   g: Grant,
   catalogs: QueryCatalogs
-): Pick<OptionVM, "id" | "title" | "description" | "typeTag" | "group"> {
+): Pick<OptionVM, "id" | "title" | "description" | "typeTag" | "group" | "sourceTag"> {
   switch (g.type) {
     case "item": {
       const def = catalogs.items[g.itemId];
       const description = def?.damage
         ? `Dano ${def.damage} · crítico ${def.critMargin ?? 20}-20/×${def.critMultiplier ?? 2}`
         : undefined;
-      return { id: g.itemId, title: def?.name ?? g.itemId, description, typeTag: { label: "Item", tone: "item" }, group: "item" };
+      return {
+        id: g.itemId,
+        title: def?.name ?? g.itemId,
+        description,
+        typeTag: { label: "Item", tone: "item" },
+        group: "item",
+        ...(def && isSupplementItem(def) ? { sourceTag: itemSupplement(def) } : {}),
+      };
     }
     case "ability": {
       const p = catalogs.powers?.find((pw) => pw.id === g.abilityId);

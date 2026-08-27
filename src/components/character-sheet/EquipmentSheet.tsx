@@ -21,6 +21,7 @@ import { CATEGORY_LABEL, EQUIP_SLOT_LABEL, TIER_META } from "../../lib/constants
 import { DamageBadge } from "../ui/DamageBadge";
 import { CompanionSlots } from "../inventory/CompanionSlots";
 import { TibaresWallet } from "./TibaresWallet";
+import { SupplementBadge } from "../ui/SupplementBadge";
 import { critProfile } from "../../lib/engine/weaponBonuses";
 import type {
   CreationItem,
@@ -489,6 +490,7 @@ function SlottedItemCard({ item }: { item: CreationItem }) {
         <TierDot tier={item.tier} />
         <span className="truncate">{item.name}</span>
       </p>
+      <SupplementBadge source={item.supplementSource} className="mt-0.5" />
       {item.damage && (
         // <div>, não <p>: o DamageBadge tem raiz <div> (com o tooltip dentro),
         // e <div> dentro de <p> é HTML inválido — o parser fecha o <p> sozinho
@@ -593,6 +595,7 @@ function BackpackItemCard({
           <p className="text-[11px] font-semibold text-ink truncate flex items-center gap-1.5">
             <TierDot tier={item.tier} />
             <span className="truncate">{item.name}</span>
+            <SupplementBadge source={item.supplementSource} />
           </p>
           <div className="text-[9px] font-sans text-inkSoft flex items-center flex-wrap gap-1">
             <span>
@@ -748,6 +751,7 @@ function DragGhost({ item }: { item: CreationItem }) {
   return (
     <div className="bg-surface border border-brand rounded-xl px-3 py-2.5 shadow-2xl shadow-black/70 rotate-2 w-48 pointer-events-none">
       <p className="text-sm text-brand font-semibold">{item.name}</p>
+      <SupplementBadge source={item.supplementSource} className="mb-0.5" />
       <p className="text-[9px] font-sans text-inkSoft">
         {CATEGORY_LABEL[item.category]}
         {item.equipSlot !== "none" ? ` · ${EQUIP_SLOT_LABEL[item.equipSlot]}` : " · mochila"}

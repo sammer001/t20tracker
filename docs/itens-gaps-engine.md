@@ -80,6 +80,23 @@ automaticamente nos dropdowns do kit inicial (`weaponsByCategory` filtra o
 catálogo) e nas queries de item das origens (que varrem `CREATION_ITEMS` por
 preço/categoria).
 
+## Procedência (suplemento)
+
+`CreationItemDef` ganhou `supplementSource?: string` (ausente = Livro Básico,
+mesma convenção de `Origin`/`Race`). Os 58 itens acima estão marcados
+`HEROIS_DE_ARTON` e a UI avisa a procedência em quatro lugares: selo
+`<SupplementBadge>` no card da mochila, no item equipado do paper doll e no
+ghost do arraste; `sourceTag` no card do picker (`OptionVM`); e optgroup
+próprio no dropdown do kit inicial ("Corpo a corpo · Heróis de Arton"), já que
+`<option>` nativa não aceita selo.
+
+**Isso é indicador, não gate.** `entitledBooks()` (lib/entitlements.ts) filtra
+raça/classe/deus no servidor via Prisma; o catálogo de itens é estático e roda
+no browser, então nada impede escolher um item de suplemento — o jogador só
+passa a ver de onde ele vem. Fechar o gate de verdade exige levar o resultado
+de `entitledBooks()` até o cliente (ou filtrar `CREATION_ITEMS` num server
+component antes de mandar as opções). Fica registrado como pendência 16.
+
 ## Decisões que valem registro
 
 - **`azagaias-lancas-tridentes` continua fechado.** Lança de Justa e Lança de
@@ -113,3 +130,5 @@ preço/categoria).
     carga.** O item concede 2 (até 10) espaços fora da carga pessoal, ao custo
     de penalidade — parecido com `cargoCapacity` de montaria/veículo, mas em
     item vestido. Não modelado.
+16. **Item de suplemento não é filtrado por entitlement.** Só marcado. Ver
+    "Procedência (suplemento)" acima.
