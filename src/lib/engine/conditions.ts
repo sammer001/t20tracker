@@ -91,8 +91,20 @@ const SITUATIONAL = new Set<string>([
   // Companhia e público (Lobo Solitário, Torcida).
   "sem-aliados-por-perto",
   "com-torcida",
-  // Deslocou-se 6m ou mais neste turno (Escaramuça).
+  // Deslocou-se 6m ou mais neste turno (Escaramuça, Mobilidade).
   "apos-mover-6m",
+  // Posição em combate e estado do próprio herói (Heróis de Arton).
+  "cercado-por-inimigos",
+  "ferido",
+  "alvo-muito-maior",
+  // Empunhadura: o pipeline conhece armadura e escudo, mas ainda não recebe a
+  // arma equipada, então "usando arma de duas mãos" fica situacional em vez de
+  // intrínseco (ver ConditionContext).
+  "empunhando-duas-maos",
+  // Estado do alvo em relação a VOCÊ (Ameaça Brutal) e uso específico da
+  // perícia (Finta Acrobática).
+  "alvo-ferido-por-voce",
+  "fintando",
 ]);
 
 export function isSituationalCondition(when: string): boolean {

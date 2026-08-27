@@ -6,6 +6,7 @@ import { useDerivedCharacter } from "../../lib/engine/character";
 import { CREATION_ITEMS } from "../../lib/constants/items";
 import { ALL_POWERS, POWER_BY_ID } from "../../lib/data/powers";
 import { SKILL_BY_NAME } from "../../lib/constants/skills";
+import { classSlug } from "../../lib/constants/classAbilities";
 import type { QueryCatalogs } from "../../lib/engine/queryResolver";
 import { shouldPickerHandle } from "../../lib/engine/claimedChoices";
 import { buildPickerOptions, OPTION_GROUP_LABEL, type OptionGroup, type OptionVM } from "../../lib/ui/pickerOptions";
@@ -30,6 +31,7 @@ const GROUP_ORDER: OptionGroup[] = [
   "combate",
   "destino",
   "magia",
+  "raca",
   "concedido",
   "tormenta",
   "pericia",
@@ -70,6 +72,8 @@ export function PendingChoicesDrawer() {
   const isPersisted = useCharacterStore((s) => s.isPersisted);
   const level = useCharacterStore((s) => s.character?.level);
   const deity = useCharacterStore((s) => s.devotion?.godId);
+  const raceName = useCharacterStore((s) => s.character?.race?.name);
+  const knownSpells = useCharacterStore((s) => s.knownSpells);
   const allTrained = useAllTrainedSkills();
 
   const [open, setOpen] = useState(false);
@@ -98,8 +102,13 @@ export function PendingChoicesDrawer() {
       hasSpellcasting: derived.maxCircle > 0,
       deity,
       maxCircle: derived.maxCircle,
+      // Poderes de RAÇA (Heróis de Arton) exigem pertencer a uma raça.
+      raceSlug: raceName ? classSlug(raceName) : undefined,
+      // Magias da classe + as concedidas por poder/devoção (Contramágica
+      // Aprimorada exige conhecer Dissipar Magia).
+      knownSpells: [...new Set([...knownSpells, ...derived.resolved.grantedSpells])],
     };
-  }, [derived, level, deity, allTrained]);
+  }, [derived, level, deity, allTrained, raceName, knownSpells]);
 
   const validatePower = useCallback(
     (powerId: string) => (validatorCtx ? validatePrerequisites(powerId, validatorCtx) : true),

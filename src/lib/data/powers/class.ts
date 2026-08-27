@@ -185,7 +185,12 @@ const ARCANISTA_POWERS: Power[] = [
   {
     id: "arcanista-contramagica-aprimorada", name: "Contramágica Aprimorada", category: "class",
     description: "Uma vez por rodada, você pode fazer uma contramágica como reação.",
-    prerequisites: [{ type: "power", powerId: "dissipar-magia" }], grants: [], sourceClasses: ["arcanista"],
+    // Dissipar Magia é MAGIA, não poder: como `power` o pré-requisito nunca era
+    // cumprido e o poder ficava para sempre travado (e, com ele, Contramágica
+    // Superior, que o exige).
+    prerequisites: [{ type: "spellKnown", spellId: "dissipar-magia" }],
+    grants: [],
+    sourceClasses: ["arcanista"],
   },
   {
     id: "arcanista-envolto-em-misterio", name: "Envolto em Mistério", category: "class",
@@ -276,6 +281,191 @@ const ARCANISTA_POWERS: Power[] = [
     description: "Você pode criar pergaminhos, como se tivesse o poder Escrever Pergaminho. Se tiver ambos, o custo para criar pergaminhos é reduzido à metade.",
     prerequisites: [{ type: "skill", skillId: "Ofício (escriba)" }], grants: [], sourceClasses: ["arcanista"],
   },
+  // ── Heróis de Arton ──────────────────────────────────────
+  {
+    id: "arcanista-agrilhoar-os-caidos", name: "Agrilhoar os Caídos", category: "class",
+    description: "Quando uma de suas magias de necromancia reduz os PV de um inimigo vivo a 0 ou menos, você aprisiona parte do espírito dele. Para cada espírito, você recebe +2 na Defesa e em testes de resistência; pode libertar um para causar +2d6 de dano de trevas.",
+    prerequisites: [{ type: "level", min: 3 }],
+    grants: [],
+    sourceClasses: ["arcanista"],
+    // ponytail: o bônus escala com espíritos ACUMULADOS em jogo — recurso de
+    // cena que a ficha não rastreia.
+  },
+  {
+    id: "arcanista-alquimia-arcana", name: "Alquimia Arcana", category: "class",
+    description: "A CD para resistir aos preparados alquímicos e poções que você usa aumenta em +1 para cada círculo de magia a que você tiver acesso.",
+    prerequisites: [{ type: "skill", skillId: "Ofício" }],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-apoteose-celestial", name: "Apoteose Celestial", category: "class",
+    description: "Você recebe +1 em Sabedoria e aprende uma magia divina de cada círculo a que tenha acesso. Entretanto, sua Constituição diminui em –1.",
+    prerequisites: [
+      { type: "power", powerId: "arcanista-heranca-superior" },
+      { type: "level", min: 17 },
+    ],
+    grants: [
+      { type: "attribute", attr: "wis", value: 1 },
+      { type: "attribute", attr: "con", value: -1 },
+      {
+        type: "choice",
+        choiceId: "arcanista-apoteose-celestial:magias",
+        pick: 1,
+        label: "Uma magia divina por círculo acessível",
+        options: [],
+        query: { entity: "spell", upToMaxCircle: true, tradition: "divina", divine: true },
+      },
+    ],
+    sourceClasses: ["arcanista"],
+    // ponytail: "uma magia de CADA círculo" viraria N escolhas separadas; o
+    // choice cobra uma e o resto fica a cargo da mesa.
+  },
+  {
+    id: "arcanista-apoteose-draconica", name: "Apoteose Dracônica", category: "class",
+    description: "As magias do seu elemento escolhido causam +1 ponto de dano por dado e, contra criaturas imunes a esse elemento, ainda causam metade do dano. Contudo, você não pode mais lançar magias do tipo oposto.",
+    prerequisites: [
+      { type: "power", powerId: "arcanista-heranca-superior" },
+      { type: "level", min: 17 },
+    ],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-apoteose-feerica", name: "Apoteose Feérica", category: "class",
+    description: "Sempre que um ou mais inimigos falharem em um teste de Vontade contra uma de suas magias, você recebe 1 PM temporário cumulativo até o fim da cena (2 se a magia for de encantamento ou ilusão). Contudo, não pode mais lançar magias de convocação e necromancia.",
+    prerequisites: [
+      { type: "power", powerId: "arcanista-heranca-superior" },
+      { type: "level", min: 17 },
+    ],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-apoteose-rubra", name: "Apoteose Rubra", category: "class",
+    description: "Escolha uma magia que cause dano de cada círculo a que tem acesso: o tipo de dano dessas magias muda para psíquico. Quando lança uma magia de dano psíquico, você soma seu total de poderes da Tormenta na rolagem de dano. Conta como poder da Tormenta (exceto para perda de Carisma).",
+    prerequisites: [
+      { type: "power", powerId: "arcanista-heranca-superior" },
+      { type: "level", min: 17 },
+    ],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-linha-de-frente", name: "Arcanista de Linha de Frente", category: "class",
+    description: "Quando você lança uma magia, criaturas adjacentes sofrem –2 em seus testes de resistência contra ela e, se ela causar dano, causa um dado extra do mesmo tipo.",
+    prerequisites: [],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-asas-de-sapo", name: "Asas de Sapo", category: "class",
+    description: "Você pode empunhar dois catalisadores diferentes em uma mão ao mesmo tempo e, quando lança uma magia, pode gastar ambos para aplicar seus efeitos.",
+    prerequisites: [{ type: "skill", skillId: "Ofício" }],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-contingencia-arcana", name: "Contingência Arcana", category: "class",
+    description: "Quando lança Runa de Proteção com o aprimoramento que muda o alvo para \"você\", pode substituir o componente material da magia por uma penalidade em PM igual ao círculo da magia inscrita na runa.",
+    prerequisites: [],
+    grants: [],
+    sourceClasses: ["arcanista"],
+    // ponytail: o livro pede a magia Runa de Proteção como pré-requisito; ela
+    // não está no catálogo de magias, e um id inexistente travaria o poder.
+  },
+  {
+    id: "arcanista-contramagica-superior", name: "Contramágica Superior", category: "class",
+    description: "Quando anula uma magia com uma contramágica, você recebe PM temporários iguais ao círculo da magia anulada (limitado pelos PM que gastou para anular).",
+    prerequisites: [
+      { type: "power", powerId: "arcanista-contramagica-aprimorada" },
+      { type: "level", min: 9 },
+    ],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-especialista-em-invocacoes", name: "Especialista em Invocações", category: "class",
+    description: "Você soma seu atributo-chave na Defesa de suas criaturas conjuradas por habilidades mágicas (incluindo capangas) e a ação necessária para comandá-las diminui em um passo.",
+    prerequisites: [],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-familiar-aprimorado", name: "Familiar Aprimorado", category: "class",
+    description: "Seu familiar pode falar e passa a fornecer um segundo benefício, escolhido entre os tipos comuns de familiares.",
+    prerequisites: [
+      { type: "power", powerId: "arcanista-familiar" },
+      { type: "level", min: 5 },
+    ],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-ingrediente-especial", name: "Ingrediente Especial", category: "class",
+    description: "Quando usa uma poção, você pode usar um catalisador e aplicar seus efeitos a ela.",
+    prerequisites: [
+      { type: "power", powerId: "arcanista-caldeirao-do-bruxo" },
+      { type: "level", min: 5 },
+    ],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-magia-performatica", name: "Magia Performática", category: "class",
+    description: "Ao lançar uma magia diante de criaturas inteligentes, pode fazer um teste de Atuação (CD 20 + custo em PM da magia). Se passar, a CD da magia aumenta em +1 (mais +1 por 10 pontos acima da CD). Se falhar, a magia não funciona.",
+    prerequisites: [
+      { type: "attribute", attr: "cha", min: 1 },
+      { type: "skill", skillId: "Atuação" },
+    ],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-memoria-subita", name: "Memória Súbita", category: "class",
+    description: "Escolha uma de suas magias que não esteja memorizada. Você pode gastar uma ação de movimento para memorizá-la até o fim da cena; em troca, uma de suas outras magias memorizadas deixa de estar memorizada.",
+    prerequisites: [{ type: "power", powerId: "arcanista-caminho:mago" }],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-o-proprio-sangue", name: "O Próprio Sangue", category: "class",
+    description: "Se você aprender novamente como feiticeiro uma magia que já possa lançar por outra habilidade, a CD para resistir a ela aumenta em +2.",
+    prerequisites: [{ type: "power", powerId: "arcanista-caminho:feiticeiro" }],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-raio-dividido", name: "Raio Dividido", category: "class",
+    description: "Você pode usar Raio Arcano como uma ação completa, em vez de padrão. Se fizer isso, ele afeta um número de alvos igual ao seu atributo-chave.",
+    prerequisites: [
+      { type: "power", powerId: "arcanista-raio-arcano" },
+      { type: "level", min: 5 },
+    ],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-sifao-de-mana", name: "Sifão de Mana", category: "class",
+    description: "Quando você lança uma magia e pelo menos um inimigo falha no teste de resistência contra ela, você recupera PM iguais ao círculo da magia (limitado pelo total gasto nela).",
+    prerequisites: [{ type: "level", min: 17 }],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-trama-celere", name: "Trama Célere", category: "class",
+    description: "Uma vez por rodada, quando usa uma ação padrão para lançar uma magia, você pode gastar 2 PM para lançar uma segunda magia de 1º círculo como ação livre, pagando seu custo em PM normalmente.",
+    prerequisites: [{ type: "level", min: 9 }],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
+  {
+    id: "arcanista-transliteracao-impossivel", name: "Transliteração Impossível", category: "class",
+    description: "Quando usa um pergaminho de uma magia que conheça, você recebe +2 PM para gastar em aprimoramentos e a magia não pode ser anulada por contramágica.",
+    prerequisites: [{ type: "power", powerId: "arcanista-escriba-arcano" }],
+    grants: [],
+    sourceClasses: ["arcanista"],
+  },
 ];
 
 // ── Bárbaro ────────────────────────────────────────────────
@@ -288,7 +478,10 @@ const BARBARO_POWERS: Power[] = [
   {
     id: "barbaro-brado-assustador", name: "Brado Assustador", category: "class",
     description: "Ação de movimento + 1 PM: todos os inimigos em alcance curto ficam vulneráveis até o fim da cena.",
-    prerequisites: [{ type: "skill", skillId: "Intimidação" }, { type: "power", powerId: "barbaro-medo" }],
+    // ponytail: o livro também exige o poder "Medo", que não existe no
+    // catálogo — apontar para um id inexistente deixava Brado Assustador
+    // impossível de escolher (o pré-requisito nunca era cumprido).
+    prerequisites: [{ type: "skill", skillId: "Intimidação" }],
     grants: [], sourceClasses: ["barbaro"],
   },
   {
@@ -613,6 +806,50 @@ const BUCANEIRO_POWERS: Power[] = [
     ],
     sourceClasses: ["bucaneiro"],
   },
+  // ── Heróis de Arton ──────────────────────────────────────
+  // En Garde já existe no catálogo (versão do livro básico) — o suplemento
+  // repete o poder com outro texto, então não entra de novo.
+  {
+    id: "bucaneiro-contar-vantagem", name: "Contar Vantagem", category: "class",
+    description: "Depois de concluir uma aventura, você pode gastar uma hora recontando-a de forma criativa a um NPC e fazer um teste de Enganação (CD 15, +5 por uso na mesma aventura). Se passar, pode usar um poder qualquer cujos pré-requisitos cumpra até o fim do dia.",
+    prerequisites: [{ type: "skill", skillId: "Enganação" }, { type: "level", min: 11 }],
+    grants: [],
+    sourceClasses: ["bucaneiro"],
+  },
+  {
+    id: "bucaneiro-pirouette", name: "Pirouette", category: "class",
+    description: "Enquanto está sob efeito de En Garde, você pode gastar uma ação de movimento para receber +5 na Defesa por 1 rodada.",
+    prerequisites: [{ type: "power", powerId: "bucaneiro-en-garde" }],
+    grants: [],
+    sourceClasses: ["bucaneiro"],
+  },
+  {
+    id: "bucaneiro-remise", name: "Remise", category: "class",
+    description: "Enquanto está sob efeito de En Garde, uma vez por rodada, quando usa a ação agredir, você pode gastar 2 PM para realizar um ataque adicional.",
+    prerequisites: [
+      { type: "power", powerId: "bucaneiro-en-garde" },
+      { type: "level", min: 7 },
+    ],
+    grants: [],
+    sourceClasses: ["bucaneiro"],
+  },
+  {
+    id: "bucaneiro-sucesso-atrai-sucesso", name: "Sucesso Atrai Sucesso", category: "class",
+    description: "Você pode gastar 2 PM para invocar uma onda de boa sorte: sempre que fizer um acerto crítico em um inimigo, recebe um bônus cumulativo de +2 nas rolagens de dano (limitado pelo seu Carisma) até o fim da cena.",
+    prerequisites: [],
+    grants: [],
+    sourceClasses: ["bucaneiro"],
+  },
+  {
+    id: "bucaneiro-pernas-do-mar-aprimoradas", name: "Pernas do Mar Aprimoradas", category: "class",
+    description: "Você aprende e pode lançar a magia Passo das Águas (atributo-chave Carisma). A CD para resistir a ela aumenta em +2 se o alvo estiver submerso ou navegando, e você não sofre as penalidades normais por lutar submerso ou em um navio.",
+    prerequisites: [{ type: "power", powerId: "bucaneiro-pernas-do-mar" }],
+    // ponytail: Passo das Águas ainda não está no catálogo de magias — sem a
+    // entrada, o grant apontaria para um id inexistente (o teste de índice de
+    // magias pega isso). Volta a ser um `spell` real quando a magia existir.
+    grants: [],
+    sourceClasses: ["bucaneiro"],
+  },
 ];
 
 // ── Caçador ────────────────────────────────────────────────
@@ -795,7 +1032,10 @@ const CAVALEIRO_POWERS: Power[] = [
   {
     id: "cavaleiro-montaria-corajosa", name: "Montaria Corajosa", category: "class",
     description: "Sua montaria concede +1d6 em rolagens de dano corpo a corpo.",
-    prerequisites: [{ type: "power", powerId: "cavaleiro-montaria" }], grants: [], sourceClasses: ["cavaleiro"],
+    // ponytail: exige a habilidade Montaria, que ainda não está no catálogo de
+    // habilidades do Cavaleiro — como `power` apontando para um id inexistente,
+    // o pré-requisito nunca era cumprido e o poder ficava travado para sempre.
+    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
   },
   {
     id: "cavaleiro-pajem", name: "Pajem", category: "class",
@@ -1558,6 +1798,198 @@ const LADINO_POWERS: Power[] = [
     id: "ladino-veneno-potente", name: "Veneno Potente", category: "class",
     description: "A CD para resistir aos venenos que você usa aumenta em +5.",
     prerequisites: [{ type: "skill", skillId: "Ofício (alquimista)" }], grants: [], sourceClasses: ["ladino"],
+  },
+  // ── Heróis de Arton ──────────────────────────────────────
+  {
+    id: "ladino-ameaca-brutal", name: "Ameaça Brutal", category: "class",
+    description: "Se fizer um teste de Intimidação para assustar uma criatura na qual tenha causado dano desde a última rodada, você recebe +5 no teste e ela fica apavorada se você passar por 5 ou mais (em vez de 10 ou mais).",
+    prerequisites: [],
+    grants: [
+      {
+        type: "conditional",
+        when: "alvo-ferido-por-voce",
+        grants: [{ type: "skillBonus", skill: "Intimidação", value: 5 }],
+      },
+    ],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-assassino-em-serie", name: "Assassino em Série", category: "class",
+    description: "Você pode gastar 2 PM para usar Ataque Furtivo uma segunda vez na rodada.",
+    prerequisites: [{ type: "level", min: 11 }],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-ataque-furtivo-letal", name: "Ataque Furtivo Letal", category: "class",
+    description: "Quando você faz um ataque furtivo, sempre que rolar o resultado máximo ou um ponto abaixo em um dado da habilidade (por exemplo, um 5 ou 6 ao rolar 1d6), role um dado extra.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-bombardeiro-furtivo", name: "Bombardeiro Furtivo", category: "class",
+    description: "Você pode usar Ataque Furtivo ao utilizar preparados alquímicos de dano.",
+    prerequisites: [{ type: "skill", skillId: "Ofício" }],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-chefe-de-gangue", name: "Chefe de Gangue", category: "class",
+    description: "Seus capangas podem usar Ataque Furtivo +1d6 e Evasão, e podem fazer testes de Reflexos usando o seu valor nessa perícia.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-conhecimento-anatomico", name: "Conhecimento Anatômico", category: "class",
+    description: "Contra humanoides, os dados do seu Ataque Furtivo aumentam em um passo.",
+    prerequisites: [{ type: "skill", skillId: "Cura" }],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-enganar-os-olhos", name: "Enganar os Olhos", category: "class",
+    description: "Quando você faz um teste de Acrobacia para passar por inimigo, a criatura o considera invisível por 1 rodada (Reflexos CD Des evita).",
+    prerequisites: [],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-finta-acrobatica", name: "Finta Acrobática", category: "class",
+    description: "Você soma sua Destreza em testes de Enganação para fintar.",
+    prerequisites: [
+      { type: "skill", skillId: "Acrobacia" },
+      { type: "skill", skillId: "Enganação" },
+    ],
+    grants: [
+      {
+        type: "conditional",
+        when: "fintando",
+        grants: [{ type: "skillBonus", skill: "Enganação", value: { attr: "dex" } }],
+      },
+    ],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-improvisacao-arcana", name: "Improvisação Arcana", category: "class",
+    description: "Quando passa em um teste de Misticismo para lançar uma magia arcana que não conhece de um pergaminho, para cada 2 pontos acima da CD você pode gastar 1 PM em aprimoramentos da magia.",
+    prerequisites: [{ type: "skill", skillId: "Misticismo" }],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-investida-rasteira", name: "Investida Rasteira", category: "class",
+    description: "Se você acertar um ataque corpo a corpo contra uma criatura que sofreu uma investida desde a última rodada, ela fica desprevenida por 1 rodada e caída (Reflexos CD Des evita).",
+    prerequisites: [],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-mestre-assassino", name: "Mestre Assassino", category: "class",
+    description: "Quando usa Assassinar, pode gastar +2 PM por efeito: usar como ação livre, rolar dois dados no ataque e usar o melhor, ou ignorar a imunidade a acertos críticos do alvo. Pode combinar quantos quiser.",
+    prerequisites: [
+      { type: "skill", skillId: "Cura" },
+      { type: "skill", skillId: "Percepção" },
+      { type: "power", powerId: "ladino-assassinar" },
+      { type: "power", powerId: "ladino-ataque-furtivo-letal" },
+      { type: "level", min: 11 },
+    ],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-mestre-envenenador", name: "Mestre Envenenador", category: "class",
+    description: "Quando afeta uma criatura com um veneno, pode gastar +2 PM por efeito: aumentar os efeitos do veneno em mais um dado, aumentar a CD em +5, ou ignorar a imunidade a venenos da criatura.",
+    prerequisites: [
+      { type: "skill", skillId: "Cura" },
+      { type: "power", powerId: "ladino-veneno-persistente" },
+      { type: "level", min: 11 },
+    ],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-papo-furado", name: "Papo Furado", category: "class",
+    description: "Quando você passa em um teste de Diplomacia contra uma criatura, se passar também em um teste de Enganação contra ela até o fim do seu próximo turno, a atitude dela em relação a você melhora em uma categoria.",
+    prerequisites: [
+      { type: "skill", skillId: "Diplomacia" },
+      { type: "skill", skillId: "Enganação" },
+    ],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-precisao-furtiva", name: "Precisão Furtiva", category: "class",
+    description: "O alcance do seu Ataque Furtivo aumenta em uma categoria. Além disso, quando você ataca uma criatura desprevenida ou que esteja flanqueando, sua margem de ameaça aumenta em +2.",
+    prerequisites: [{ type: "skill", skillId: "Pontaria" }],
+    grants: [
+      {
+        type: "conditional",
+        when: "alvo-vulneravel",
+        grants: [{ type: "critModifier", rangeBonus: 2 }],
+      },
+    ],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-rei-do-crime", name: "Rei do Crime", category: "class",
+    description: "Uma vez por cena, você pode gastar 6 PM para invocar 2d4+2 assassinos capangas em alcance curto (deslocamento 9m, Defesa 17, dano 1d6+5 de corte, Ataque Furtivo +4d6). Uma vez por rodada pode sacrificar um capanga adjacente para ignorar um efeito.",
+    prerequisites: [
+      { type: "power", powerId: "ladino-chefe-de-gangue" },
+      { type: "power", powerId: "ladino-contatos-no-submundo" },
+      { type: "power", powerId: "ladino-mente-criminosa" },
+      { type: "level", min: 17 },
+    ],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-sabotagem-corrosiva", name: "Sabotagem Corrosiva", category: "class",
+    description: "Ao testar Ladinagem para abrir fechaduras ou sabotar, você pode gastar um ácido para receber +5 no teste. Também pode gastar uma ação de movimento e um ácido para um teste de Ladinagem oposto a Reflexos: vencendo, o alvo fica desprevenido e sofre –5 em ataques por 1 rodada.",
+    prerequisites: [],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-senhor-do-submundo", name: "Senhor do Submundo", category: "class",
+    description: "Você recebe +5 em Intimidação e imunidade a medo. Quando fica adjacente a outra criatura, pode deixá-la apavorada e desprevenida por 1 rodada (uma vez por criatura em cada cena).",
+    prerequisites: [
+      { type: "skill", skillId: "Intimidação" },
+      { type: "level", min: 17 },
+    ],
+    grants: [{ type: "skillBonus", skill: "Intimidação", value: 5 }],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-truque-de-palco", name: "Truque de Palco", category: "class",
+    description: "Escolha três magias arcanas de 1º círculo que possuam o aprimoramento truque. Você aprende e pode lançá-las (atributo-chave Inteligência), mas apenas com esse aprimoramento. Não é uma habilidade mágica.",
+    prerequisites: [{ type: "skill", skillId: "Atuação" }],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "ladino-truque-de-palco:magias",
+        pick: 3,
+        label: "Três magias arcanas de 1º círculo (só o truque)",
+        options: [],
+        query: { entity: "spell", circle: 1, tradition: "arcana", castingAttr: "int" },
+      },
+    ],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-truque-do-chapeu", name: "Truque do Chapéu", category: "class",
+    description: "Uma vez por rodada, você pode gastar uma ação de movimento para tirar e arremessar um item que esteja vestindo em uma criatura em alcance curto, podendo fazer junto um ataque com arma de arremesso ou arremessar um preparado alquímico.",
+    prerequisites: [{ type: "skill", skillId: "Enganação" }],
+    grants: [],
+    sourceClasses: ["ladino"],
+  },
+  {
+    id: "ladino-vestido-para-a-ocasiao", name: "Vestido Para a Ocasião", category: "class",
+    description: "Usando um traje da corte ou de viajante, você pode gastar uma ação completa e 1 PM para transformá-lo em outro item de vestuário mundano até o fim da cena. Isso fornece +5 em testes de Enganação para disfarce.",
+    prerequisites: [{ type: "skill", skillId: "Enganação" }],
+    grants: [],
+    sourceClasses: ["ladino"],
   },
 ];
 

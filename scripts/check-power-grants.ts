@@ -45,7 +45,11 @@ interface Rule {
 const RULES: Rule[] = [
   {
     id: "skill",
-    promises: /\+\d+\s+em\s+[A-ZÀ-Ú]/,
+    // "+1 em Sabedoria" é ATRIBUTO, não perícia — o grant certo é `attribute`.
+    // Sem a exclusão, todo poder que sobe atributo caía nesta regra.
+    promises: new RegExp(
+      `\\+\\d+\\s+em\\s+(?!(?:${["Força", "Destreza", "Constituição", "Inteligência", "Sabedoria", "Carisma"].join("|")})\\b)[A-ZÀ-Ú]`
+    ),
     delivers: ["skillBonus", "skillAttrScaling", "attributeSwap"],
     label: "bônus em perícia sem skillBonus",
   },

@@ -1,0 +1,321 @@
+// ============================================================
+// TESTES — poderes novos de Heróis de Arton
+// ============================================================
+// Não basta o poder existir no catálogo: ele precisa aparecer no picker certo,
+// ser gated pelo pré-requisito certo e mexer nos números da ficha. Estes
+// testes cobrem as três pontas para a leva de Heróis de Arton (raça, combate,
+// arcanista, bucaneiro e ladino).
+
+import { describe, it, expect } from "vitest";
+import { deriveCharacter } from "../../engine/character";
+import { ALL_POWERS, POWER_BY_ID } from "./index";
+import { RACE_POWERS } from "./race";
+import { validatePrerequisites, describePrerequisites, type ValidatorContext } from "../../utils/prerequisites";
+import { resolveEntityQuery } from "../../engine/queryResolver";
+import { CREATION_ITEMS } from "../../constants/items";
+import { SKILL_BY_NAME } from "../../constants/skills";
+import { SPELLS } from "../../constants/spells";
+import { damageModifiers, attackModifiers } from "../../engine/weaponBonuses";
+import type { Grant } from "../../../types/grants";
+
+const CHOICE = "classe-poder-nivel-2";
+
+function derive(powerId: string, opts: { level?: number; extra?: Record<string, Grant[]> } = {}) {
+  const level = opts.level ?? 5;
+  return deriveCharacter({
+    baseScores: { str: 14, dex: 14, con: 14, int: 14, wis: 14, cha: 14 },
+    level,
+    pmClasses: [{ pmPerLevel: 3, level }],
+    pmAttr: "int",
+    grants: [
+      { type: "choice", choiceId: CHOICE, pick: 1, options: [], query: { entity: "power" } } as Grant,
+    ],
+    resolvedChoices: { [CHOICE]: [{ type: "ability", abilityId: powerId }], ...(opts.extra ?? {}) },
+    trainedSkills: new Set(),
+    inventory: [],
+    tibares: 0,
+    hasMochila: false,
+    powerCatalog: ALL_POWERS,
+  });
+}
+
+function base(level = 5) {
+  return derive("__nenhum__", { level });
+}
+
+const ctx = (over: Partial<ValidatorContext> = {}): ValidatorContext => ({
+  level: 20,
+  finalAttributes: { str: 4, dex: 4, con: 4, int: 4, wis: 4, cha: 4 },
+  trainedSkills: [],
+  acquiredPowerIds: [],
+  proficiencies: [],
+  ...over,
+});
+
+// ─── Catálogo ─────────────────────────────────────────────────
+
+describe("catálogo", () => {
+  it("ids são únicos em todo o catálogo", () => {
+    const ids = ALL_POWERS.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("todo poder de raça é category `race` e exige uma raça", () => {
+    for (const p of RACE_POWERS) {
+      expect(p.category, p.id).toBe("race");
+      expect(p.prerequisites.some((r) => r.type === "race"), p.id).toBe(true);
+    }
+  });
+
+  it("nenhum pré-requisito aponta para poder/habilidade inexistente", () => {
+    // Um id que não resolve para nome é sinal de pré-requisito impossível de
+    // cumprir: foi assim que Contramágica Aprimorada exigia a MAGIA Dissipar
+    // Magia como se fosse poder, travando o poder para sempre.
+    for (const p of ALL_POWERS) {
+      for (const req of p.prerequisites) {
+        const ids =
+          req.type === "power" ? [req.powerId] : req.type === "powerAnyOf" ? req.powerIds : [];
+        for (const id of ids) {
+          // Pode ser um Power do catálogo OU uma habilidade de classe/raça —
+          // describePrerequisites resolve os dois; o que não pode é sobrar o id cru.
+          const [texto] = describePrerequisites(p.id).filter((t) => t.includes(id));
+          expect(texto, `${p.id} → ${id} não resolve para um nome`).toBeUndefined();
+        }
+      }
+    }
+  });
+});
+
+// ─── Poderes de raça: gating ──────────────────────────────────
+
+describe("pré-requisito de raça", () => {
+  it("Arquearia Élfica só para elfo", () => {
+    expect(validatePrerequisites("raca-arquearia-elfica", ctx({ raceSlug: "elfo" }))).toBe(true);
+    expect(validatePrerequisites("raca-arquearia-elfica", ctx({ raceSlug: "anao" }))).toBe(false);
+    expect(validatePrerequisites("raca-arquearia-elfica", ctx())).toBe(false);
+  });
+
+  it("slug da raça-mãe cobre as sublinhagens do Suraggel", () => {
+    expect(validatePrerequisites("raca-asas-de-aco", ctx({ raceSlug: "suraggel aggelus" }))).toBe(true);
+    expect(validatePrerequisites("raca-asas-de-aco", ctx({ raceSlug: "suraggel sulfure" }))).toBe(true);
+  });
+
+  it("sublinhagem específica não vale para a outra", () => {
+    expect(validatePrerequisites("raca-crianca-da-luz", ctx({ raceSlug: "suraggel aggelus" }))).toBe(true);
+    expect(validatePrerequisites("raca-crianca-da-luz", ctx({ raceSlug: "suraggel sulfure" }))).toBe(false);
+  });
+
+  it("o card mostra a raça exigida por extenso", () => {
+    expect(describePrerequisites("raca-citadino")[0]).toBe("raça Humano, Hynne, Kliren ou Meio-Elfo");
+  });
+
+  it("poder de raça entra no pool de poder geral do level-up", () => {
+    const opcoes = resolveEntityQuery(
+      { entity: "power", category: ["combat", "destiny", "magic", "tormenta", "race"] },
+      { items: CREATION_ITEMS as never, powers: ALL_POWERS, skills: SKILL_BY_NAME }
+    );
+    const ids = opcoes.map((g) => (g as { abilityId: string }).abilityId);
+    expect(ids).toContain("raca-citadino");
+    expect(ids).toContain("precisao-letal");
+  });
+});
+
+// ─── Poderes de raça: efeito real na ficha ────────────────────
+
+describe("poderes de raça mexem na ficha", () => {
+  it("Citadino: +2 nas cinco perícias de Carisma", () => {
+    const com = derive("raca-citadino");
+    const sem = base();
+    for (const skill of ["Atuação", "Diplomacia", "Enganação", "Intimidação", "Jogatina"]) {
+      expect(com.skillModifiers[skill] - sem.skillModifiers[skill], skill).toBe(2);
+    }
+    // Adestramento é a exceção que o livro faz.
+    expect(com.skillModifiers["Adestramento"]).toBe(sem.skillModifiers["Adestramento"]);
+  });
+
+  it("Estirpe Arcana: +2 PM por patamar e +2 em Misticismo", () => {
+    const com = derive("raca-estirpe-arcana", { level: 11 });
+    const sem = base(11);
+    // 11º nível = patamar campeão (3º) → +6 PM.
+    expect(com.maxPm - sem.maxPm).toBe(6);
+    expect(com.skillModifiers["Misticismo"] - sem.skillModifiers["Misticismo"]).toBe(2);
+  });
+
+  it("Coração de Pedra: +1 PV por nível", () => {
+    expect(derive("raca-coracao-de-pedra", { level: 8 }).maxPv - base(8).maxPv).toBe(8);
+  });
+
+  it("Vitalidade das Fadas: Carisma nos PV e em Fortitude", () => {
+    const com = derive("raca-vitalidade-das-fadas", { level: 4 });
+    const sem = base(4);
+    // +Car (4) nos PV iniciais e +1 PV por nível a partir do 2º (3 níveis).
+    expect(com.maxPv - sem.maxPv).toBe(com.modifiers.cha + 3);
+    expect(com.skillModifiers["Fortitude"] - sem.skillModifiers["Fortitude"]).toBe(com.modifiers.cha);
+  });
+
+  it("Criança da Luz: resistências e o delta do bônus racial", () => {
+    const com = derive("raca-crianca-da-luz");
+    expect(com.resistances["eletricidade"]).toBe(5);
+    expect(com.resistances["frio"]).toBe(5);
+    expect(com.skillModifiers["Diplomacia"] - base().skillModifiers["Diplomacia"]).toBe(3);
+  });
+
+  it("Asas de Aço: +2 de Defesa e arma natural rolável", () => {
+    const com = derive("raca-asas-de-aco");
+    expect(com.defense - base().defense).toBe(2);
+    expect(com.resolved.naturalWeapons.map((w) => w.name)).toContain("Asas");
+  });
+
+  it("Arquearia Élfica: +2 de dano com arco, nada com espada", () => {
+    const r = derive("raca-arquearia-elfica").resolved;
+    const arco = CREATION_ITEMS["Arco Longo"];
+    const espada = CREATION_ITEMS["Espada Longa"];
+    expect(damageModifiers(arco, { str: 2 }, r.damageBonuses)).toContainEqual({ label: "poder", value: 2 });
+    expect(damageModifiers(espada, { str: 2 }, r.damageBonuses)).not.toContainEqual({ label: "poder", value: 2 });
+  });
+
+  it("Atração pela Pólvora: +1 ataque e +2 dano só com armas de fogo", () => {
+    const r = derive("raca-atracao-pela-polvora").resolved;
+    const pistola = CREATION_ITEMS["Pistola"];
+    const arco = CREATION_ITEMS["Arco Longo"];
+    expect(attackModifiers(pistola, {}, r.attackBonuses)).toEqual([{ label: "poder", value: 1 }]);
+    expect(attackModifiers(arco, {}, r.attackBonuses)).toEqual([]);
+    expect(damageModifiers(pistola, {}, r.damageBonuses)).toContainEqual({ label: "poder", value: 2 });
+  });
+
+  it("Herança Erudita cobra a perícia que vai somar Carisma", () => {
+    const pendentes = derive("raca-heranca-erudita").pendingChoices.map((c) => c.choiceId);
+    expect(pendentes.some((id) => id.endsWith("raca-heranca-erudita:pericia"))).toBe(true);
+  });
+
+  it("Glamour cobra três magias de 1º círculo", () => {
+    const escolha = derive("raca-glamour").pendingChoices.find((c) =>
+      c.choiceId.endsWith("raca-glamour:magias")
+    )!;
+    expect(escolha.pick).toBe(3);
+    for (const opt of escolha.options) {
+      const sp = SPELLS.find((s) => s.id === (opt as { spellId: string }).spellId)!;
+      expect(sp.circle).toBe(1);
+    }
+  });
+
+  it("Conforto do Aço: +2 de Defesa só com armadura pesada", () => {
+    const semArmadura = derive("raca-conforto-do-aco");
+    const comum = base();
+    expect(semArmadura.defense).toBe(comum.defense);
+  });
+});
+
+// ─── Poderes de combate ───────────────────────────────────────
+
+describe("poderes de combate novos", () => {
+  it("Precisão Letal: margem de ameaça +1 em qualquer arma", () => {
+    expect(derive("precisao-letal", { level: 11 }).resolved.critModifiers).toEqual([
+      { rangeBonus: 1, multiplierBonus: undefined, weaponGroup: undefined, weaponNames: undefined },
+    ]);
+  });
+
+  it("Precisão Letal exige 11º nível", () => {
+    expect(validatePrerequisites("precisao-letal", ctx({ level: 10 }))).toBe(false);
+    expect(validatePrerequisites("precisao-letal", ctx({ level: 11 }))).toBe(true);
+  });
+
+  it("Coragem Aguerrida vira bônus situacional de ferido", () => {
+    const situacionais = derive("coragem-aguerrida").situationalBonuses.map((s) => s.when);
+    expect(situacionais).toContain("ferido");
+  });
+
+  it("Encastelado: RD 2 só com armadura pesada", () => {
+    const semArmadura = derive("encastelado", { level: 5 });
+    expect(semArmadura.resistances["geral"]).toBeUndefined();
+  });
+
+  it("Mobilidade exige Esquiva", () => {
+    expect(validatePrerequisites("mobilidade", ctx())).toBe(false);
+    expect(validatePrerequisites("mobilidade", ctx({ acquiredPowerIds: ["esquiva"] }))).toBe(true);
+  });
+
+  it("Matador de Monstros: dado extra vs. alvo Grande", () => {
+    const linha = derive("matador-de-monstros", { level: 5 }).situationalBonuses.find(
+      (s) => s.when === "alvo-muito-maior"
+    );
+    expect(linha).toBeDefined();
+    expect(linha!.grants[0].type).toBe("damageDice");
+  });
+});
+
+// ─── Poderes de classe novos ──────────────────────────────────
+
+describe("pré-requisito de MAGIA conhecida", () => {
+  it("Contramágica Aprimorada exige conhecer Dissipar Magia", () => {
+    expect(validatePrerequisites("arcanista-contramagica-aprimorada", ctx())).toBe(false);
+    expect(
+      validatePrerequisites("arcanista-contramagica-aprimorada", ctx({ knownSpells: ["dissipar-magia"] }))
+    ).toBe(true);
+  });
+
+  it("o card diz o nome da magia, não o id", () => {
+    expect(describePrerequisites("arcanista-contramagica-aprimorada")).toEqual([
+      "magia Dissipar Magia",
+    ]);
+  });
+});
+
+describe("poderes de classe novos", () => {
+  it("Apoteose Celestial mexe nos atributos nos dois sentidos", () => {
+    const com = derive("arcanista-apoteose-celestial", { level: 17 });
+    const sem = base(17);
+    expect(com.finalAttributes.wis - sem.finalAttributes.wis).toBe(1);
+    expect(com.finalAttributes.con - sem.finalAttributes.con).toBe(-1);
+  });
+
+  it("Senhor do Submundo: +5 em Intimidação", () => {
+    expect(
+      derive("ladino-senhor-do-submundo", { level: 17 }).skillModifiers["Intimidação"] -
+        base(17).skillModifiers["Intimidação"]
+    ).toBe(5);
+  });
+
+  it("Truque de Palco cobra três magias arcanas de 1º círculo", () => {
+    const escolha = derive("ladino-truque-de-palco").pendingChoices.find((c) =>
+      c.choiceId.endsWith("ladino-truque-de-palco:magias")
+    )!;
+    expect(escolha.pick).toBe(3);
+    for (const opt of escolha.options) {
+      const sp = SPELLS.find((s) => s.id === (opt as { spellId: string }).spellId)!;
+      expect(sp.circle).toBe(1);
+      expect(["arcana", "ambas"]).toContain(sp.tradition);
+    }
+  });
+
+  it("Mestre Assassino exige a cadeia inteira", () => {
+    const quase = ctx({
+      trainedSkills: ["Cura", "Percepção"],
+      acquiredPowerIds: ["ladino-assassinar"],
+    });
+    expect(validatePrerequisites("ladino-mestre-assassino", quase)).toBe(false);
+    expect(
+      validatePrerequisites("ladino-mestre-assassino", {
+        ...quase,
+        acquiredPowerIds: ["ladino-assassinar", "ladino-ataque-furtivo-letal"],
+      })
+    ).toBe(true);
+  });
+
+  it("sourceClasses mantém o poder na lista da classe certa", () => {
+    const soLadino = resolveEntityQuery(
+      { entity: "power", category: ["class"], sourceClasses: ["ladino"] },
+      { items: CREATION_ITEMS as never, powers: ALL_POWERS, skills: SKILL_BY_NAME }
+    ).map((g) => (g as { abilityId: string }).abilityId);
+    expect(soLadino).toContain("ladino-senhor-do-submundo");
+    expect(soLadino).not.toContain("arcanista-sifao-de-mana");
+  });
+
+  it("Pirouette e Remise dependem de En Garde", () => {
+    for (const id of ["bucaneiro-pirouette", "bucaneiro-remise"]) {
+      expect(POWER_BY_ID[id]?.prerequisites.some(
+        (r) => r.type === "power" && r.powerId === "bucaneiro-en-garde"
+      ), id).toBe(true);
+    }
+  });
+});

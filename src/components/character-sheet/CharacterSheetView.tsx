@@ -76,6 +76,10 @@ function describeGrant(
       ? `+${resolveScaled(g.value, level, categoryCounts)} em testes de perícia`
       : `+${resolveScaled(g.value, level, categoryCounts)} ${g.skill}`;
     case "maneuverBonus": return `+${g.value} para ${g.maneuver}`;
+    case "damageDice": {
+      const faixa = [...g.byLevel].filter((f) => level >= f.min).sort((a, b) => b.min - a.min)[0];
+      return faixa ? `+${faixa.dice} dano` : "";
+    }
     case "critModifier": return g.rangeBonus
       ? `+${g.rangeBonus} margem de ameaça`
       : `+${g.multiplierBonus ?? 0} no multiplicador de crítico`;
@@ -133,6 +137,12 @@ const SITUATIONAL_LABEL: Record<string, string> = {
   "sem-aliados-por-perto": "sem aliados em alcance curto",
   "com-torcida": "com a torcida a seu favor",
   "apos-mover-6m": "depois de se mover 6m+",
+  "cercado-por-inimigos": "cercado por 2+ inimigos",
+  ferido: "com metade ou menos dos PV",
+  "alvo-muito-maior": "vs. alvo Grande ou maior",
+  "empunhando-duas-maos": "com arma de duas mãos",
+  "alvo-ferido-por-voce": "vs. alvo que você feriu",
+  fintando: "ao fintar",
 };
 const TYPE_LABEL: Record<string, string> = {
   "morto-vivo": "mortos-vivos",
@@ -186,7 +196,10 @@ export function CharacterSheetView({ readOnly = false }: { readOnly?: boolean })
         label: describeGrants(sb.grants, character.level, derived.modifiers, derived.categoryCounts),
         value: situationalValue(sb.grants, character.level, derived.modifiers, derived.categoryCounts),
       }))
-      .filter((o) => o.value !== 0);
+      // Uma linha situacional pode ser puramente de DADOS ("+1d10 dano" do
+      // Matador de Monstros): valor 0 e mesmo assim informação útil. Filtrar
+      // por valor a escondia por completo.
+      .filter((o) => o.value !== 0 || o.label !== "");
   }, [character, derived]);
 
   if (!character || !stats) return null;

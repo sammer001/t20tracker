@@ -286,6 +286,43 @@ Ressalva registrada em comentário: Aumentar Repertório e Segredos da Natureza
 não filtram pelas ESCOLAS conhecidas — a escolha de escolas é de criação e o
 resolvedor de query ainda não recebe esse filtro.
 
+### 7. Leva Heróis de Arton: raça, combate, arcanista, bucaneiro e ladino
+
+**Categoria nova: poderes de RAÇA.** O livro os define como poderes gerais cujo
+pré-requisito é pertencer a uma raça. Viraram `PowerCategory "race"` (badge
+própria no picker, mas dentro de `GENERAL_POWER_CATEGORIES`, então aparecem no
+poder de nível e em toda troca por "poder geral") mais um `Prerequisite` novo,
+`race`, que casa por slug de `RACE_GRANTS`. O slug da raça-mãe cobre as
+sublinhagens: "suraggel" vale para aggelus e sulfure, e uma sublinhagem
+específica ("suraggel aggelus", da Criança da Luz) não vale para a outra. Raças
+do livro que o app ainda não tem (Gnoll, Orc, Nagah…) ficam listadas: o
+pré-requisito simplesmente não é cumprido hoje e passa a valer sozinho quando a
+raça existir.
+
+**Pré-requisito novo: `spellKnown`.** Contramágica Aprimorada exige a MAGIA
+Dissipar Magia, que estava modelada como `power` — nunca cumprida, então o poder
+(e Contramágica Superior, que depende dele) era impossível de escolher. O
+validador agora recebe as magias conhecidas (classe + concedidas).
+
+**Poderes com pré-requisito impossível** (mesma família do achado acima, todos
+apontando para ids que não existem no catálogo): Brado Assustador (bárbaro,
+exigia "barbaro-medo") e Montaria Corajosa (cavaleiro, exigia a habilidade
+Montaria, ausente do catálogo de classe). Os dois estavam permanentemente
+travados. Um teste de catálogo passa a falhar se qualquer pré-requisito voltar
+a apontar para um id que não resolve para nome.
+
+**Dois consertos de UI que apareceram no caminho:**
+- `activeTogglesFor` só olhava o TOPO dos grants: uma ativa cujo efeito está
+  dentro de um `conditional` (Camuflagem Mimética) não ganhava chip e ficava
+  inligável. A varredura passou a ser recursiva.
+- Bônus situacional composto só de DADOS ("+1d10 vs. alvo Grande", do Matador
+  de Monstros) somava 0 e era filtrado antes de chegar à ficha. `describeGrant`
+  passou a descrever `damageDice` e o filtro passou a olhar o rótulo.
+
+O check `npm run check:poderes` também ficou mais preciso: "+1 em Sabedoria" é
+ATRIBUTO, não perícia, e antes caía na regra de `skillBonus` — todo poder que
+sobe atributo dava falso positivo.
+
 ### Guarda contra regressão
 `npm run check:poderes` (`scripts/check-power-grants.ts`) falha quando um poder
 promete um número no texto (perícia, deslocamento, Defesa, redução de dano,

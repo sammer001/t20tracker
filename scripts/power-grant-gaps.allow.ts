@@ -40,8 +40,30 @@ export const ACCEPTED_POWER_GRANT_GAPS = new Set<string>([
   // magia) não existe no projeto. Sem ela, um choice de magia ofereceria o
   // catálogo inteiro, que é pior que a lacuna.
   "barbaro-totem-espiritual::spell-learning",
+  // Passo das Águas ainda não existe no catálogo de magias; sem a entrada, o
+  // grant apontaria para um spellId inexistente.
+  "bucaneiro-pernas-do-mar-aprimoradas::spell-learning",
+
+  // ── Ativo: transformação temporária do próprio corpo ────────
+  // "+3m ao esticar as pernas" e "+5 em Furtividade virando pilha de ossos"
+  // duram enquanto a forma durar e custam PM — o motor não tem efeito
+  // temporário de cena.
+  "raca-manipulacao-esqueletica::skill",
+  "raca-manipulacao-esqueletica::movement",
+
+  // Escala pelo NÍVEL DO PARCEIRO da montaria (iniciante/veterano/mestre),
+  // que não é valor derivado da ficha — Scaled não alcança companheiros.
+  "catafractario::defense",
+
+  // O +2 escala com ESPÍRITOS acumulados na cena (um recurso em jogo, não um
+  // valor da ficha).
+  "arcanista-agrilhoar-os-caidos::defense",
+  // +5 de Defesa por 1 rodada, gastando ação — efeito de rodada.
+  "bucaneiro-pirouette::defense",
 
   // ── Terceiros ────────────────────────────────────────────────
+  // O deslocamento 9m é dos CAPANGAS invocados, não do ladino.
+  "ladino-rei-do-crime::movement",
   "clerigo-missa-escudo-divino::defense",   // o +1 é dos participantes da missa
 
   // ── Modelado de propósito em outro lugar ─────────────────────

@@ -12,6 +12,9 @@ import { POWER_BY_ID } from "../data/powers";
 import { ATTRIBUTE_LABELS } from "../../types/index";
 import { PROFICIENCY_BY_ID } from "../constants/proficiencies";
 import { DIVINDADE_BY_ID } from "../data/divindades";
+import { ABILITY_DEFS } from "../data/abilities";
+import { SPELLS } from "../constants/spells";
+import { CLASS_ABILITIES } from "../constants/classAbilities";
 
 export interface ValidatorContext {
   level: number;
@@ -31,6 +34,17 @@ export interface ValidatorContext {
   deity?: string;
   // Círculo máximo de magia acessível (DerivedCharacter.maxCircle).
   maxCircle?: number;
+  // Magias que o personagem conhece (as da classe + as concedidas por grant).
+  knownSpells?: string[];
+  // Slug da raça do personagem (classSlug do nome — ver RACE_GRANTS).
+  // Ausente = raça desconhecida: nenhum poder de raça é elegível.
+  raceSlug?: string;
+}
+
+// "suraggel" casa com "suraggel aggelus"; "aggelus" sozinho não casa nada.
+function raceMatches(slug: string | undefined, alvo: string): boolean {
+  if (!slug) return false;
+  return slug === alvo || slug.startsWith(`${alvo} `);
 }
 
 function checkPrerequisite(req: Prerequisite, ctx: ValidatorContext): boolean {
@@ -61,6 +75,10 @@ function checkPrerequisite(req: Prerequisite, ctx: ValidatorContext): boolean {
       );
     case "spellCircle":
       return (ctx.maxCircle ?? 0) >= req.min;
+    case "race":
+      return req.races.some((r) => raceMatches(ctx.raceSlug, r));
+    case "spellKnown":
+      return ctx.knownSpells?.includes(req.spellId) ?? false;
     default: {
       // Exaustividade: se uma nova variante de Prerequisite for adicionada
       // sem tratamento acima, o TypeScript acusa neste ponto (mesmo padrão
@@ -93,6 +111,41 @@ export function validatePrerequisites(
 // jogador tinha que abrir o livro para descobrir por que o card estava
 // travado. Estas funções são a fonte única desse texto.
 
+// Um pré-requisito de "poder" pode apontar para um Power do catálogo OU para
+// uma habilidade de classe/raça (Fúria, Caminho do Arcanista) — as duas moram
+// em catálogos diferentes e o card não pode mostrar um id cru.
+function nomeDoPoder(id: string): string {
+  const direto = POWER_BY_ID[id]?.name ?? ABILITY_DEFS[id]?.name;
+  if (direto) return direto;
+  // Opção de uma escolha de habilidade de classe ("arcanista-caminho:mago"):
+  // o id é sintético (habilidade + valor escolhido) e só o rótulo da opção
+  // tem nome humano.
+  const opcao = OPCOES_DE_HABILIDADE[id];
+  return opcao ?? id;
+}
+
+// "<abilityId>:<valor>" → "Mago (Caminho do Arcanista)".
+const OPCOES_DE_HABILIDADE: Record<string, string> = Object.fromEntries(
+  Object.values(CLASS_ABILITIES).flatMap((abilities) =>
+    abilities.flatMap((a) =>
+      (a.choiceOptions ?? []).map((opt) => [`${a.id}:${opt.value}`, `${opt.label} (${a.name})`])
+    )
+  )
+);
+
+// Slug de raça → nome apresentável ("meio-elfo" → "Meio-Elfo").
+function nomeDaRaca(slug: string): string {
+  return slug
+    .split(" ")
+    .map((parte) =>
+      parte
+        .split("-")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join("-")
+    )
+    .join(" ");
+}
+
 function listar(itens: string[], conector: "e" | "ou"): string {
   if (itens.length <= 1) return itens[0] ?? "";
   return `${itens.slice(0, -1).join(", ")} ${conector} ${itens[itens.length - 1]}`;
@@ -118,12 +171,9 @@ export function describePrerequisite(req: Prerequisite): string {
     case "skillAnyOf":
       return `treinado em ${listar(req.skillIds, "ou")}`;
     case "power":
-      return `poder ${POWER_BY_ID[req.powerId]?.name ?? req.powerId}`;
+      return `poder ${nomeDoPoder(req.powerId)}`;
     case "powerAnyOf":
-      return `poder ${listar(
-        req.powerIds.map((id) => POWER_BY_ID[id]?.name ?? id),
-        "ou"
-      )}`;
+      return `poder ${listar(req.powerIds.map(nomeDoPoder), "ou")}`;
     case "level":
       return `${req.min}º nível`;
     case "proficiency":
@@ -141,6 +191,10 @@ export function describePrerequisite(req: Prerequisite): string {
       }`;
     case "spellCircle":
       return `lançar magias de ${ORDINAL[req.min] ?? `${req.min}º`} círculo`;
+    case "race":
+      return `raça ${listar(req.races.map(nomeDaRaca), "ou")}`;
+    case "spellKnown":
+      return `magia ${SPELLS.find((sp) => sp.id === req.spellId)?.name ?? req.spellId}`;
     default: {
       const _exhaustive: never = req;
       void _exhaustive;

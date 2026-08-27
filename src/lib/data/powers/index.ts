@@ -11,6 +11,7 @@ import { DESTINY_POWERS } from "./destiny";
 import { MAGIC_POWERS } from "./magic";
 import { TORMENTA_POWERS } from "./tormenta";
 import { ORIGIN_POWERS } from "./origin";
+import { RACE_POWERS } from "./race";
 import { CLASS_POWERS } from "./class";
 
 export const ALL_POWERS: Power[] = [
@@ -18,6 +19,7 @@ export const ALL_POWERS: Power[] = [
   ...DESTINY_POWERS,
   ...MAGIC_POWERS,
   ...TORMENTA_POWERS,
+  ...RACE_POWERS,
   ...ORIGIN_POWERS,
   ...CLASS_POWERS,
 ];

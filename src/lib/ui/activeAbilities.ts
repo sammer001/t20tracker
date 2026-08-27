@@ -41,6 +41,21 @@ export function activeDefOf(id: string): ActiveDef | null {
 // Habilidades ativas do personagem cujos grants tocam alguma das famílias
 // pedidas (ataque/dano/crítico no drawer de combate, perícia na aba de
 // perícias, cura no picker de cura).
+// A família do grant pode estar ANINHADA: uma ativa cujo efeito é
+// `conditional` (Camuflagem Mimética: +10 em Furtividade sem armadura) tem
+// `conditional` no topo e o skillBonus lá dentro. Olhar só o topo escondia o
+// toggle e o poder ficava inligável.
+function tocaAlgumaFamilia(grants: Grant[], grantTypes: Set<string>): boolean {
+  return grants.some((g) => {
+    if (grantTypes.has(g.type)) return true;
+    if (g.type === "conditional" || g.type === "grantBundle") {
+      return tocaAlgumaFamilia(g.grants, grantTypes);
+    }
+    if (g.type === "choice") return tocaAlgumaFamilia(g.options, grantTypes);
+    return false;
+  });
+}
+
 export function activeTogglesFor(
   abilityIds: Iterable<string>,
   grantTypes: Set<string>
@@ -48,7 +63,7 @@ export function activeTogglesFor(
   const out: { id: string; def: ActiveDef }[] = [];
   for (const id of abilityIds) {
     const def = activeDefOf(id);
-    if (def && def.grants.some((g) => grantTypes.has(g.type))) out.push({ id, def });
+    if (def && tocaAlgumaFamilia(def.grants, grantTypes)) out.push({ id, def });
   }
   return out;
 }
