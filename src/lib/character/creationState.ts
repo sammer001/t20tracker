@@ -10,12 +10,19 @@
 
 import { CREATION_ITEMS, type CreationItem, type EquipSlot, type WeaponGrip } from "../constants/items";
 import type { ClassAbilityChoice } from "../constants/classAbilities";
+import { normalizeTibares } from "./tibares";
 import type { ChosenEnergy } from "../../types/devotion";
 
 export interface CreationItemRef {
   name: string;
   instanceId: string;
   granted?: boolean;
+  // Reskin por instância (ver CreationItem em constants/items.ts). Persistido
+  // JUNTO da ref porque não tem de onde ser re-derivado: `name` re-resolve a
+  // def contra o catálogo, mas o nome/descrição que o jogador escreveu só
+  // existe aqui. Ausente = item usa o original do catálogo.
+  customName?: string;
+  customDescription?: string;
 }
 
 export interface CreationDevotionRef {
@@ -37,6 +44,9 @@ export interface CreationStateBlob {
   mainHandGrip: WeaponGrip;
   creationInventory: CreationItemRef[];
   equippedItems: Partial<Record<EquipSlot, CreationItemRef>>;
+  // Dinheiro do personagem (T$). Rolado no passo de equipamento (4d6) e
+  // ajustado depois pela carteira da mochila; entra na carga a cada 1.000.
+  tibares: number;
   devotion: CreationDevotionRef | null;
   // Perícias treinadas escolhidas no passo Perícias (Bloco 1 = classe, Bloco
   // 2 = bônus de INT). Sem persistir isso, hydrateFromDb tinha que zerar as
@@ -57,6 +67,7 @@ export interface CreationStateSource {
   mainHandGrip: WeaponGrip;
   creationInventory: CreationItem[];
   equippedItems: Partial<Record<EquipSlot, CreationItem>>;
+  tibares: number;
   devotion: { godId: string; chosenPowers: string[]; energyChoice?: ChosenEnergy; pmBlocked?: boolean } | null;
   classTrainedSkills: string[];
   intTrainedSkills: string[];
@@ -66,6 +77,8 @@ const toRef = (it: CreationItem): CreationItemRef => ({
   name: it.name,
   instanceId: it.instanceId,
   ...(it.granted ? { granted: true } : {}),
+  ...(it.customName ? { customName: it.customName } : {}),
+  ...(it.customDescription ? { customDescription: it.customDescription } : {}),
 });
 
 export function serializeCreationState(s: CreationStateSource): CreationStateBlob {
@@ -81,6 +94,7 @@ export function serializeCreationState(s: CreationStateSource): CreationStateBlo
     mainHandGrip: s.mainHandGrip,
     creationInventory: s.creationInventory.map(toRef),
     equippedItems,
+    tibares: normalizeTibares(s.tibares),
     classTrainedSkills: s.classTrainedSkills,
     intTrainedSkills: s.intTrainedSkills,
     devotion: s.devotion
@@ -100,7 +114,15 @@ export function serializeCreationState(s: CreationStateSource): CreationStateBlo
 function resolveRef(ref: CreationItemRef): CreationItem | null {
   const def = CREATION_ITEMS[ref.name];
   if (!def) return null;
-  return { ...def, instanceId: ref.instanceId, ...(ref.granted ? { granted: true } : {}) };
+  // O reskin entra DEPOIS do spread da def — é overlay sobre o catálogo, que
+  // segue sendo a fonte de toda a mecânica (dano, defesa, traits, grants).
+  return {
+    ...def,
+    instanceId: ref.instanceId,
+    ...(ref.granted ? { granted: true } : {}),
+    ...(typeof ref.customName === "string" ? { customName: ref.customName } : {}),
+    ...(typeof ref.customDescription === "string" ? { customDescription: ref.customDescription } : {}),
+  };
 }
 
 const EMPTY_STATE: CreationStateBlob = {
@@ -111,6 +133,7 @@ const EMPTY_STATE: CreationStateBlob = {
   mainHandGrip: "1H",
   creationInventory: [],
   equippedItems: {},
+  tibares: 0,
   devotion: null,
   classTrainedSkills: [],
   intTrainedSkills: [],
@@ -129,6 +152,8 @@ export function parseCreationStateBlob(raw: unknown): CreationStateBlob {
     mainHandGrip: r.mainHandGrip === "2H" ? "2H" : "1H",
     creationInventory: Array.isArray(r.creationInventory) ? r.creationInventory : [],
     equippedItems: r.equippedItems ?? {},
+    // Ficha salva antes da carteira existir não tem o campo → 0.
+    tibares: typeof r.tibares === "number" ? normalizeTibares(r.tibares) : 0,
     devotion: r.devotion && typeof r.devotion.godId === "string" ? r.devotion : null,
     classTrainedSkills: Array.isArray(r.classTrainedSkills) ? r.classTrainedSkills : [],
     intTrainedSkills: Array.isArray(r.intTrainedSkills) ? r.intTrainedSkills : [],

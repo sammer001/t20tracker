@@ -17,8 +17,19 @@ import { OptionCard } from "../ui/OptionCard";
 import type { Grant } from "../../types/grants";
 
 // Ordem fixa de exibição dos filtros de categoria (só aparecem os que têm
-// pelo menos 1 opção no choice atual — ver `groupCounts` abaixo).
-const GROUP_ORDER: OptionGroup[] = ["classe", "geral", "tormenta", "pericia", "item"];
+// pelo menos 1 opção no choice atual — ver `groupCounts` abaixo). Uma badge
+// por categoria de poder (ver OptionGroup): clicar "Combate" tem que mostrar
+// poderes de combate, e só eles.
+const GROUP_ORDER: OptionGroup[] = [
+  "classe",
+  "combate",
+  "destino",
+  "magia",
+  "concedido",
+  "tormenta",
+  "pericia",
+  "item",
+];
 
 const CATALOGS: QueryCatalogs = { items: CREATION_ITEMS as never, powers: ALL_POWERS, skills: SKILL_BY_NAME };
 
@@ -29,6 +40,22 @@ const CATALOGS: QueryCatalogs = { items: CREATION_ITEMS as never, powers: ALL_PO
 // sair) — nunca lockedLimit/alreadyOwned/lockedPrereq.
 export function canToggleOption(vm: OptionVM | undefined): boolean {
   return vm?.state === "available" || vm?.state === "selected";
+}
+
+// Filtro da lista: badge (categoria) + busca por nome. ESTRITO — vale para
+// todo card, inclusive os já selecionados. O passe-livre que existia aqui
+// (`state === "selected" ||`) furava o filtro: depois de escolher um poder de
+// classe, clicar na badge "Tormenta" continuava mostrando ele. A seleção não
+// se perde por sumir da tela (mora em `selectedIds`); "Todos" traz tudo de
+// volta.
+export function filterVisibleOptions(
+  vms: OptionVM[],
+  activeGroup: OptionGroup | null,
+  query: string
+): OptionVM[] {
+  return vms.filter(
+    (v) => (activeGroup == null || v.group === activeGroup) && matchesQuery(v.title, query)
+  );
 }
 
 export function PendingChoicesDrawer() {
@@ -103,12 +130,7 @@ export function PendingChoicesDrawer() {
   const availableGroups = GROUP_ORDER.filter((g) => groupCounts.has(g));
 
   const vms = useMemo(
-    () =>
-      allVms.filter(
-        (v) =>
-          (v.state === "selected" || (activeGroup == null || v.group === activeGroup)) &&
-          (v.state === "selected" || matchesQuery(v.title, query))
-      ),
+    () => filterVisibleOptions(allVms, activeGroup, query),
     [allVms, query, activeGroup]
   );
 

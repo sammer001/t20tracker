@@ -56,6 +56,7 @@ import {
 } from "./devotion";
 import { DIVINDADE_BY_ID } from "../data/divindades";
 import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
+import { tibaresSpaces } from "../character/tibares";
 
 // ============================================================
 // ADAPTADORES DE FONTES → Grant[] (inlined from sources.ts)
@@ -392,6 +393,21 @@ function countPowerCategories(
   return counts;
 }
 
+// Uma escolha é identificada pelo choiceId — é essa a chave de
+// `resolvedChoices`. Se a mesma escolha chega duas vezes na fila (o mesmo
+// grant vindo de duas fontes, ou um conditional ativo que repete um grant
+// fixo), são o MESMO pedido ao jogador: resolver uma resolve as duas. Manter
+// as cópias só inflava o contador do FAB e a fila de bolinhas do drawer.
+// Preserva a primeira ocorrência (ordem de resolução das fontes).
+function dedupePendingChoices(choices: PendingChoice[]): PendingChoice[] {
+  const seen = new Set<string>();
+  return choices.filter((c) => {
+    if (seen.has(c.choiceId)) return false;
+    seen.add(c.choiceId);
+    return true;
+  });
+}
+
 // ─── O pipeline (puro) ────────────────────────────────────────
 export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // (1→2) base em modificadores T20, depois soma dos grants 'attribute'.
@@ -461,7 +477,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const spacesUsed = input.inventory
     .filter((it) => !CARRIED_OUTSIDE.has(it.category ?? ""))
     .reduce((sum, it) => sum + itemSpaces(it), 0);
-  const currentLoad = spacesUsed + Math.floor(input.tibares / 1000);
+  const currentLoad = spacesUsed + tibaresSpaces(input.tibares);
   const overloaded = currentLoad > maxLoad;
   // Penalidade de sobrecarga — coexiste com a de armadura (somadas UMA vez).
   const overloadPenalty = overloaded ? 2 : 0; // valor ainda não conferido contra o livro (ver docs/content-gaps.md)
@@ -697,7 +713,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     resistances: effectiveResistances,
     situationalBonuses,
     resolved,
-    pendingChoices: resolved.pendingChoices,
+    pendingChoices: dedupePendingChoices(resolved.pendingChoices),
     tormentaCharismaPenalty,
     categoryCounts,
   };
@@ -749,6 +765,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
   const resolvedChoices = useCharacterStore((s) => s.resolvedChoices);
   const devotion = useCharacterStore((s) => s.devotion);
   const activeToggles = useCharacterStore((s) => s.activeToggles);
+  const tibares = useCharacterStore((s) => s.tibares);
   const allTrained = useAllTrainedSkills();
 
   return useMemo(() => {
@@ -809,7 +826,8 @@ export function useDerivedCharacter(): DerivedCharacter | null {
       resolvedChoices,
       trainedSkills: new Set(allTrained),
       inventory: creationInventory,
-      tibares: 0,
+      // Dinheiro carregado entra na carga: 1.000 T$ = 1 espaço (tibares.ts).
+      tibares,
       hasMochila: creationInventory.some((i) =>
         i.name.toLowerCase().includes("mochila")
       ),
@@ -825,7 +843,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
       deityWeapons: deityWeapons(devotion?.godId, DIVINDADE_BY_ID, CREATION_ITEMS),
       activeToggles,
     });
-  }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, allTrained]);
+  }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, tibares, allTrained]);
 }
 
 // ============================================================

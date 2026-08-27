@@ -1,26 +1,45 @@
 // src/lib/ui/pickerOptions.ts
-import type { Grant, PendingChoice } from "../../types/grants";
+import type { EntityQuery, Grant, PendingChoice } from "../../types/grants";
 import { resolveEntityQuery, type QueryCatalogs } from "../engine/queryResolver";
 import { ATTR_ABBR, skillSummary } from "../constants/skills";
 import type { PowerCategory } from "../../types/powers";
 
-// Agrupamento amplo p/ filtro da UI. Poderes de combate/destino/magia/
-// concedido caem em "geral" (mesmo "pool" que o jogador pode escolher no
-// lugar de um poder de classe — ver "Substituindo Poderes de Classe").
-export type OptionGroup = "classe" | "geral" | "tormenta" | "pericia" | "item";
+// Grupo = filtro (badge) da UI. É 1:1 com PowerCategory: a badge que o
+// jogador clica ("Combate", "Destino"…) tem que casar exatamente com a
+// categoria do poder, senão o filtro mente — antes, combate/destino/magia/
+// concedido eram achatados num único "geral", então clicar numa badge ainda
+// trazia poderes de 4 categorias diferentes (no nível 1, os ~65 poderes de
+// origem "concedidos" apareciam junto com os gerais).
+//
+// Isto é SÓ apresentação: quais poderes entram na lista continua sendo
+// decidido pela query do choice no motor (ex.: "Substituindo Poderes de
+// Classe" — a query de level-up já traz classe + combate/destino/magia/
+// tormenta juntos; agora só ficam separáveis na tela).
+export type OptionGroup =
+  | "classe"
+  | "combate"
+  | "destino"
+  | "magia"
+  | "concedido"
+  | "tormenta"
+  | "pericia"
+  | "item";
 
 const POWER_GROUP: Record<PowerCategory, OptionGroup> = {
   class: "classe",
+  combat: "combate",
+  destiny: "destino",
+  magic: "magia",
+  granted: "concedido",
   tormenta: "tormenta",
-  combat: "geral",
-  destiny: "geral",
-  magic: "geral",
-  granted: "geral",
 };
 
 export const OPTION_GROUP_LABEL: Record<OptionGroup, string> = {
   classe: "Classe",
-  geral: "Geral",
+  combate: "Combate",
+  destino: "Destino",
+  magia: "Magia",
+  concedido: "Concedido",
   tormenta: "Tormenta",
   pericia: "Perícias",
   item: "Itens",
@@ -42,7 +61,7 @@ export interface OptionVM {
   reason?: string;
   grant?: Grant;
   inactive?: boolean; // selecionado mas mecanicamente inativo (ex: poder sem símbolo sagrado)
-  group?: OptionGroup; // p/ filtro por categoria na UI (classe/geral/tormenta/perícia/item)
+  group?: OptionGroup; // p/ filtro por categoria na UI (badge) — 1:1 com PowerCategory
 }
 
 function grantKey(g: Grant): string {
@@ -50,6 +69,30 @@ function grantKey(g: Grant): string {
   if (g.type === "ability") return g.abilityId;
   if (g.type === "skill") return g.skill;
   return g.type;
+}
+
+// Grupo de uma query de poder — só quando ela aponta para UMA categoria
+// (ex.: { entity: "power", category: ["tormenta"] }). Query multi-categoria
+// (a de level-up) não tem badge única; devolve undefined.
+function powerQueryGroup(query: EntityQuery | undefined): OptionGroup | undefined {
+  if (!query || query.entity !== "power") return undefined;
+  if (!query.category || query.category.length !== 1) return undefined;
+  return POWER_GROUP[query.category[0] as PowerCategory];
+}
+
+// Identidade de uma opção — a MESMA usada como `OptionVM.id` em grantView.
+// Serve pra unir options × query sem repetir card (ver buildPickerOptions).
+// Grants sem identidade estável (attribute, skillBonus… — options cruas de
+// benefício, ex.: Deformidade do Lefou) NUNCA são deduplicados: recebem uma
+// chave posicional, senão duas opções distintas do mesmo tipo viravam uma.
+function optionKey(g: Grant, index: number): string {
+  switch (g.type) {
+    case "item": return `item:${g.itemId}`;
+    case "ability": return `ability:${g.abilityId}`;
+    case "skill": return `skill:${g.skill}`;
+    case "choice": return `choice:${g.choiceId}`;
+    default: return `#${index}`;
+  }
 }
 
 // Descrições placeholder do catálogo (começam com "//") não vão pra UI.
@@ -72,7 +115,10 @@ function grantView(
     case "ability": {
       const p = catalogs.powers?.find((pw) => pw.id === g.abilityId);
       const group = p ? POWER_GROUP[p.category] : undefined;
-      const label = p?.category === "class" ? "Classe" : p?.category === "tormenta" ? "Tormenta" : "Poder";
+      // A etiqueta do card É o label da badge — se divergirem, o jogador
+      // filtra por "Combate" e vê cards escritos "Poder", que parece filtro
+      // quebrado. Poder fora do catálogo (sem grupo) fica no genérico.
+      const label = group ? OPTION_GROUP_LABEL[group] : "Poder";
       return { id: g.abilityId, title: p?.name ?? g.abilityId, description: cleanDesc(p?.description), typeTag: { label, tone: "power" }, group };
     }
     case "skill": {
@@ -87,8 +133,19 @@ function grantView(
     // via o mesmo mecanismo recursivo que já resolve itemChoice de arma/
     // armadura de origem. Sem isso, espalhar a query inteira (ex.: TODOS os
     // poderes de combate) direto nesta tela lotava a lista de escolher.
-    case "choice":
-      return { id: g.choiceId, title: g.label ?? "Escolha adicional", typeTag: { label: "Poder", tone: "power" }, group: "geral" };
+    case "choice": {
+      // O grupo do card sai da própria query aninhada (ex.: "um poder da
+      // Tormenta a sua escolha" → badge Tormenta). Fixá-lo em "geral" jogava
+      // o card na badge errada. Sem categoria única identificável, fica sem
+      // grupo — aparece só em "Todos".
+      const group = powerQueryGroup(g.query);
+      return {
+        id: g.choiceId,
+        title: g.label ?? "Escolha adicional",
+        typeTag: { label: group ? OPTION_GROUP_LABEL[group] : "Poder", tone: "power" },
+        ...(group ? { group } : {}),
+      };
+    }
     default:
       return { id: grantKey(g), title: grantKey(g) };
   }
@@ -122,7 +179,19 @@ export function buildPickerOptions(
         (g) => !(g.type === "skill" && choice.collidingSkills?.includes(g.skill))
       )
     : [];
-  const rawGrants: Grant[] = [...choice.options, ...queryGrants];
+  // UNIÃO, não concatenação. `choice.options` de um pendingChoice vindo do
+  // motor JÁ contém a query resolvida (engine/grants.ts faz o mesmo merge ao
+  // enfileirar), então concatenar com a query resolvida de novo aqui repetia
+  // TODA opção de pool dinâmica exatamente 2x — os 109 poderes do level-up
+  // viravam 218 cards. Dedup por identidade preservando a PRIMEIRA ocorrência:
+  // a ordem final é a das options estáticas e, depois, a do catálogo.
+  const seenKeys = new Set<string>();
+  const rawGrants: Grant[] = [...choice.options, ...queryGrants].filter((g, i) => {
+    const key = optionKey(g, i);
+    if (seenKeys.has(key)) return false;
+    seenKeys.add(key);
+    return true;
+  });
   const atLimit = selectedIds.length >= choice.pick;
 
   const main: OptionVM[] = rawGrants.map((g) => {
@@ -156,15 +225,20 @@ export function buildPickerOptions(
     };
   });
 
-  const colliding: OptionVM[] = (choice.collidingSkills ?? []).map((skill) => ({
-    id: skill,
-    title: skill,
-    typeTag: { label: "Perícia", tone: "skill" as const },
-    state: "alreadyOwned" as const,
-    reason: "já treinada",
-    grant: { type: "skill", skill } as Grant,
-    group: "pericia" as const,
-  }));
+  // Uma perícia em colisão que (por dado inconsistente) também esteja nas
+  // options não pode virar dois cards — o card "já treinada" só entra se a
+  // perícia não apareceu antes.
+  const colliding: OptionVM[] = (choice.collidingSkills ?? [])
+    .filter((skill, i, arr) => arr.indexOf(skill) === i && !seenKeys.has(`skill:${skill}`))
+    .map((skill) => ({
+      id: skill,
+      title: skill,
+      typeTag: { label: "Perícia", tone: "skill" as const },
+      state: "alreadyOwned" as const,
+      reason: "já treinada",
+      grant: { type: "skill", skill } as Grant,
+      group: "pericia" as const,
+    }));
 
   // Parte D (troca): choices como "Versátil" do Humano dizem no texto que dá
   // pra trocar uma das perícias por um poder geral, mas isso nunca virou uma
@@ -180,11 +254,15 @@ export function buildPickerOptions(
     const id = `swap:${to.type === "choice" ? to.choiceId : grantKey(to)}`;
     const selected = selectedIds.includes(id);
     const state: OptionState = selected ? "selected" : atLimit ? "lockedLimit" : "available";
+    // A troca aponta para uma pool multi-categoria (combate/destino/magia/
+    // tormenta), então não pertence a UMA badge — fica sem grupo, visível em
+    // "Todos". Se a pool for de categoria única, herda a badge dela.
+    const swapGroup = to.type === "choice" ? powerQueryGroup(to.query) : undefined;
     swap.push({
       id,
       title: "Trocar por um poder geral",
       typeTag: { label: "Troca", tone: "power" },
-      group: "geral",
+      ...(swapGroup ? { group: swapGroup } : {}),
       state,
       grant: to,
       reason: state === "lockedLimit" ? `limite ${choice.pick}/${choice.pick} atingido` : undefined,

@@ -1,6 +1,7 @@
 // src/lib/character/creationState.test.ts
 import { describe, it, expect } from "vitest";
 import { serializeCreationState, parseCreationStateBlob, resolveCreationState } from "./creationState";
+import { CREATION_ITEMS } from "../constants/items";
 import type { CreationItem } from "../constants/items";
 
 const adaga = (instanceId: string, granted?: boolean): CreationItem =>
@@ -16,6 +17,7 @@ describe("serializeCreationState", () => {
       mainHandGrip: "2H",
       creationInventory: [adaga("Adaga-0"), adaga("Adaga-1", true)],
       equippedItems: { mainHand: adaga("Adaga-0") },
+      tibares: 17,
       devotion: { godId: "khalmyr", chosenPowers: ["p1"], energyChoice: "positiva" },
       classTrainedSkills: [],
       intTrainedSkills: [],
@@ -34,7 +36,7 @@ describe("serializeCreationState", () => {
   it("devotion null vira null", () => {
     const blob = serializeCreationState({
       origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
-      mainHandGrip: "1H", creationInventory: [], equippedItems: {}, devotion: null,
+      mainHandGrip: "1H", creationInventory: [], equippedItems: {}, tibares: 0, devotion: null,
       classTrainedSkills: [], intTrainedSkills: [],
     });
     expect(blob.devotion).toBeNull();
@@ -54,6 +56,7 @@ describe("parseCreationStateBlob", () => {
       mainHandGrip: "1H",
       creationInventory: [],
       equippedItems: {},
+      tibares: 0,
       devotion: null,
       classTrainedSkills: [],
       intTrainedSkills: [],
@@ -98,5 +101,74 @@ describe("resolveCreationState", () => {
     const resolved = resolveCreationState(blob);
     expect(resolved.creationInventory).toEqual([]);
     expect(resolved.equippedItems.mainHand).toBeUndefined();
+  });
+});
+
+// ─── Reskin (customName/customDescription por instância) ──────
+describe("reskin de item", () => {
+  const comReskin = (instanceId: string, custom: Partial<CreationItem>): CreationItem =>
+    ({ name: "Adaga", instanceId, ...custom } as unknown as CreationItem);
+
+  it("serialize leva o custom junto da ref — não tem de onde re-derivar", () => {
+    const blob = serializeCreationState({
+      origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
+      mainHandGrip: "1H", tibares: 0, devotion: null, classTrainedSkills: [], intTrainedSkills: [],
+      creationInventory: [
+        comReskin("Adaga-0", { customName: "Presa da Víbora", customDescription: "Herança do mestre." }),
+      ],
+      equippedItems: {
+        mainHand: comReskin("Adaga-0", { customName: "Presa da Víbora", customDescription: "Herança do mestre." }),
+      },
+    });
+    expect(blob.creationInventory[0]).toEqual({
+      name: "Adaga",
+      instanceId: "Adaga-0",
+      customName: "Presa da Víbora",
+      customDescription: "Herança do mestre.",
+    });
+    expect(blob.equippedItems.mainHand).toMatchObject({ customName: "Presa da Víbora" });
+  });
+
+  it("item sem reskin não ganha chave nenhuma (blob continua enxuto)", () => {
+    const blob = serializeCreationState({
+      origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
+      mainHandGrip: "1H", tibares: 0, devotion: null, classTrainedSkills: [], intTrainedSkills: [],
+      creationInventory: [comReskin("Adaga-0", {})],
+      equippedItems: {},
+    });
+    expect(Object.keys(blob.creationInventory[0]).sort()).toEqual(["instanceId", "name"]);
+  });
+
+  it("round-trip: o custom sobrevive ao salvar/carregar e SOBREPÕE, não substitui", () => {
+    const blob = parseCreationStateBlob({
+      creationInventory: [
+        { name: "Adaga", instanceId: "Adaga-0", customName: "Presa da Víbora", customDescription: "Herança." },
+      ],
+    });
+    const item = resolveCreationState(blob).creationInventory[0];
+    // custom preservado…
+    expect(item.customName).toBe("Presa da Víbora");
+    expect(item.customDescription).toBe("Herança.");
+    // …e o catálogo continua sendo a fonte de tudo que é mecânica.
+    expect(item.name).toBe("Adaga");
+    expect(item.category).toBe(CREATION_ITEMS["Adaga"].category);
+    expect(item.damage).toBe(CREATION_ITEMS["Adaga"].damage);
+    expect(item.equipSlot).toBe(CREATION_ITEMS["Adaga"].equipSlot);
+  });
+
+  it("custom não salva o item órfão: nome fora do catálogo continua sumindo", () => {
+    const blob = parseCreationStateBlob({
+      creationInventory: [{ name: "Item Que Não Existe Mais", instanceId: "x-0", customName: "Espada Lendária" }],
+    });
+    expect(resolveCreationState(blob).creationInventory).toEqual([]);
+  });
+
+  it("custom malformado no json (número, objeto) é ignorado em vez de vazar pra UI", () => {
+    const blob = parseCreationStateBlob({
+      creationInventory: [{ name: "Adaga", instanceId: "Adaga-0", customName: 42, customDescription: {} }],
+    });
+    const item = resolveCreationState(blob).creationInventory[0];
+    expect(item.customName).toBeUndefined();
+    expect(item.customDescription).toBeUndefined();
   });
 });

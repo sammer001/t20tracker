@@ -135,6 +135,19 @@ describe("carga / sobrecarga", () => {
     expect(d.overloaded).toBe(false);
     expect(d.overloadPenalty).toBe(0);
   });
+
+  it("dinheiro carregado pesa: 1 espaço a cada 1.000 tibares", () => {
+    // Trocados não ocupam nada; 2.500 T$ ocupam 2 espaços (fração não conta).
+    expect(deriveCharacter(input({ tibares: 999 })).currentLoad).toBe(0);
+    const d = deriveCharacter(input({ inventory: [{ spaces: 1 }], tibares: 2500 }));
+    expect(d.currentLoad).toBe(3); // 1 do item + 2 do dinheiro
+  });
+
+  it("bolsa gorda sozinha sobrecarrega o personagem", () => {
+    const d = deriveCharacter(input({ tibares: 11_000 })); // maxLoad 10
+    expect(d.overloaded).toBe(true);
+    expect(d.overloadPenalty).toBe(2);
+  });
 });
 
 // ─── PM ─────────────────────────────────────────────────────────
@@ -414,5 +427,48 @@ describe("Grant 'attributeSwap'", () => {
       pvClasses: [{ pvBase: 10, pvPerLevel: 2, level: 1 }],
     }));
     expect(semSwap.maxPv - d.maxPv).toBe(2); // Con+4 → Sab+2: -2 PV
+  });
+});
+
+// ─── Fila de escolhas pendentes ────────────────────────────────
+describe("pendingChoices expostos pelo pipeline", () => {
+  const powerChoice: Grant = {
+    type: "choice",
+    choiceId: "classe-poder-nivel-2",
+    pick: 1,
+    options: [],
+    query: { entity: "power", category: ["combat"] },
+  };
+
+  // Regressão: o mesmo choiceId chegando por duas fontes (ou repetido por um
+  // conditional ativo) enfileirava a MESMA escolha duas vezes — o FAB dizia
+  // "2 escolhas pendentes" e o drawer mostrava duas bolinhas para um pedido
+  // só (resolver uma resolvia as duas).
+  it("a mesma escolha vinda de duas fontes entra uma vez só na fila", () => {
+    const d = deriveCharacter(input({
+      grants: [powerChoice, powerChoice],
+      powerCatalog: ALL_POWERS,
+    }));
+    expect(d.pendingChoices.filter((c) => c.choiceId === "classe-poder-nivel-2")).toHaveLength(1);
+  });
+
+  it("escolhas distintas continuam todas na fila, na ordem das fontes", () => {
+    const d = deriveCharacter(input({
+      grants: [
+        powerChoice,
+        { ...powerChoice, choiceId: "classe-poder-nivel-3" },
+      ],
+      powerCatalog: ALL_POWERS,
+    }));
+    expect(d.pendingChoices.map((c) => c.choiceId)).toEqual([
+      "classe-poder-nivel-2",
+      "classe-poder-nivel-3",
+    ]);
+  });
+
+  it("as opções da pool não repetem poder", () => {
+    const d = deriveCharacter(input({ grants: [powerChoice], powerCatalog: ALL_POWERS }));
+    const ids = d.pendingChoices[0].options.map((o) => (o.type === "ability" ? o.abilityId : o.type));
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

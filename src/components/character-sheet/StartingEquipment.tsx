@@ -21,6 +21,7 @@ import {
   weaponsByCategory,
 } from "../../lib/data/startingKit";
 import { WizardBackButton } from "./WizardBackButton";
+import { StartingTibaresRoll } from "./TibaresWallet";
 
 export function StartingEquipment({
   onConfirm,
@@ -129,6 +130,9 @@ export function StartingEquipment({
             </div>
           )}
 
+          {/* Dinheiro inicial — T$ 4d6 (rolado, ver lib/character/tibares.ts) */}
+          <StartingTibaresRoll />
+
           <div className="flex gap-3">
             <WizardBackButton onBack={onBack} />
             <button
@@ -141,7 +145,8 @@ export function StartingEquipment({
         </div>
 
         <p className="text-center text-inkSoft text-[11px] font-sans mt-4">
-          Os itens escolhidos entram no inventário e contam na carga.
+          Os itens escolhidos entram no inventário e contam na carga. Cada 1.000 tibares
+          carregados ocupam 1 espaço.
         </p>
       </div>
     </div>

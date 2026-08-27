@@ -24,7 +24,13 @@ import { GRANTED_POWER_BY_ID } from "../lib/data/grantedPowers";
 import { makeDevotionContext, resolveGrantedPowerCount, hasHolySymbol } from "../lib/engine/devotion";
 import { maxPM } from "../lib/engine/grants";
 import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
-import { resolveCreationState, type CreationStateBlob } from "../lib/character/creationState";
+import {
+  resolveCreationState,
+  serializeCreationState,
+  type CreationStateBlob,
+  type CreationStateSource,
+} from "../lib/character/creationState";
+import { normalizeTibares, rollStartingTibares, type TibaresRoll } from "../lib/character/tibares";
 
 interface CharacterState {
   character: Character | null;
@@ -98,6 +104,22 @@ interface CharacterState {
   // (idempotente) a partir dos nomes escolhidos nos dropdowns do passo.
   setStartingKit: (itemNames: string[]) => void;
   clearCreationInventory: () => void;
+  // Reskin: nome/descrição próprios de UMA instância da mochila. Campo vazio
+  // (ou ausente) APAGA o custom — é assim que o "Restaurar original" funciona,
+  // sem precisar guardar o valor do catálogo em lugar nenhum.
+  setItemCustomization: (
+    instanceId: string,
+    custom: { customName?: string; customDescription?: string }
+  ) => void;
+
+  // Carteira: dinheiro do personagem em tibares (T$). Rolado no passo de
+  // equipamento (4d6) e ajustado na mochila depois — inteiro, nunca negativo.
+  tibares: number;
+  setTibares: (value: number) => void;
+  adjustTibares: (delta: number) => void;
+  // Rola T$ 4d6 (dinheiro inicial de 1º nível), grava e devolve os dados
+  // rolados para a UI mostrar a rolagem.
+  rollTibares: () => TibaresRoll;
 
   // Equipamentos da ficha (paper doll)
   mainHandGrip: WeaponGrip;
@@ -191,6 +213,7 @@ export const useCharacterStore = create<CharacterState>()(
     classTrainedSkills: [],
     intTrainedSkills: [],
     creationInventory: [],
+    tibares: 0,
     activeToggles: [],
     equippedItems: {},
     vehicleStorage: {},
@@ -247,6 +270,7 @@ export const useCharacterStore = create<CharacterState>()(
         state.classTrainedSkills = [];
         state.intTrainedSkills = [];
         state.creationInventory = [];
+        state.tibares = 0;
         state.equippedItems = {};
         state.vehicleStorage = {};
         state.origin = null;
@@ -271,6 +295,7 @@ export const useCharacterStore = create<CharacterState>()(
         state.classTrainedSkills = resolved.classTrainedSkills;
         state.intTrainedSkills = resolved.intTrainedSkills;
         state.creationInventory = resolved.creationInventory;
+        state.tibares = resolved.tibares;
         state.equippedItems = resolved.equippedItems;
         state.vehicleStorage = {};
         state.origin = resolved.origin;
@@ -391,6 +416,7 @@ export const useCharacterStore = create<CharacterState>()(
         state.classTrainedSkills = [];
         state.intTrainedSkills = [];
         state.creationInventory = [];
+        state.tibares = 0;
         state.equippedItems = {};
         state.vehicleStorage = {};
         state.origin = null;
@@ -522,6 +548,60 @@ export const useCharacterStore = create<CharacterState>()(
       set((state) => {
         state.creationInventory = [];
       }),
+
+    setItemCustomization: (instanceId, custom) =>
+      set((state) => {
+        // A MESMA instância pode estar em três lugares ao mesmo tempo:
+        // creationInventory (sempre), equippedItems (se equipada) e
+        // vehicleStorage (se estiver no cargo de uma montaria/veículo).
+        // equipItem guarda o item por VALOR, então escrever só num deles
+        // deixava a ficha divergindo de si mesma — o nome novo aparecia na
+        // mochila e o antigo continuava no slot equipado.
+        const alvos: CreationItem[] = [];
+        for (const it of state.creationInventory) {
+          if (it.instanceId === instanceId) alvos.push(it);
+        }
+        for (const it of Object.values(state.equippedItems)) {
+          if (it && it.instanceId === instanceId) alvos.push(it);
+        }
+        for (const carga of Object.values(state.vehicleStorage)) {
+          for (const it of carga) {
+            if (it.instanceId === instanceId) alvos.push(it);
+          }
+        }
+
+        const nome = custom.customName?.trim();
+        const desc = custom.customDescription?.trim();
+        for (const item of alvos) {
+          if (nome) item.customName = nome;
+          else delete item.customName;
+          if (desc) item.customDescription = desc;
+          else delete item.customDescription;
+        }
+      }),
+
+    setTibares: (value) =>
+      set((state) => {
+        state.tibares = normalizeTibares(value);
+        state.isDirty = true;
+      }),
+
+    // Botões +/− da mochila. O piso em 0 vive em normalizeTibares: gastar mais
+    // do que se tem zera a bolsa em vez de deixar saldo negativo.
+    adjustTibares: (delta) =>
+      set((state) => {
+        state.tibares = normalizeTibares(state.tibares + delta);
+        state.isDirty = true;
+      }),
+
+    rollTibares: () => {
+      const roll = rollStartingTibares();
+      set((state) => {
+        state.tibares = roll.total;
+        state.isDirty = true;
+      });
+      return roll;
+    },
 
     setMainHandGrip: (grip) =>
       set((state) => {
@@ -942,6 +1022,27 @@ function applyArcanePathEffects(state: CharacterState, data: ArcanePathChoiceDat
 //   fixas da classe  +  escolhas de classe (Bloco 1)  +  bônus de INT (Bloco 2)
 // Fonte única da verdade para travas anti-duplicação (ex.: Origens).
 // Versão pura (recebe o state) — útil fora de componentes React.
+// Fatia da store que vira Character.creationState no banco. Existe para os
+// pontos de gravação (POST de criação, PATCH da ficha viva) montarem o MESMO
+// blob sem repetir a lista de campos — esquecer um aqui é perder dado salvo.
+// Uso NÃO reativo (devolve objeto novo a cada chamada): chame de dentro de um
+// handler/efeito com useCharacterStore.getState(), nunca como seletor.
+export function selectCreationSource(state: CharacterState): CreationStateSource {
+  return {
+    origin: state.origin,
+    classAbilitiesChoices: state.classAbilitiesChoices,
+    knownSpells: state.knownSpells,
+    bonusSpellsLimit: state.bonusSpellsLimit,
+    mainHandGrip: state.mainHandGrip,
+    creationInventory: state.creationInventory,
+    equippedItems: state.equippedItems,
+    tibares: state.tibares,
+    devotion: state.devotion,
+    classTrainedSkills: state.classTrainedSkills,
+    intTrainedSkills: state.intTrainedSkills,
+  };
+}
+
 export function selectAllTrainedSkills(state: CharacterState): string[] {
   const fixed = state.character?.classes[0]?.class.fixedSkills ?? [];
   return [...fixed, ...state.classTrainedSkills, ...state.intTrainedSkills];
@@ -957,4 +1058,13 @@ export function useAllTrainedSkills(): string[] {
     () => [...(fixedSkills ?? []), ...classTrainedSkills, ...intTrainedSkills],
     [fixedSkills, classTrainedSkills, intTrainedSkills]
   );
+}
+
+// ─── Snapshot do creationState pra persistência ───────────────
+// Blob pronto pro PATCH da ficha JÁ SALVA (a rota substitui o creationState
+// inteiro, não mescla). Fica em cima de selectCreationSource de propósito:
+// duas listas de campos concorrentes acabariam divergindo, e o lado que
+// esquecesse um campo novo apagaria esse dado de quem salvasse por ali.
+export function snapshotCreationState(): CreationStateBlob {
+  return serializeCreationState(selectCreationSource(useCharacterStore.getState()));
 }
