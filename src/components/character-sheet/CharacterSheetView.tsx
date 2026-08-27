@@ -153,6 +153,8 @@ const SITUATIONAL_LABEL: Record<string, string> = {
   "em-cidade": "em uma cidade",
   "ocultando-itens": "para ocultar itens no corpo",
   "aliado-com-o-mesmo-poder": "com um aliado que tenha o mesmo poder",
+  "alvo-da-tormenta": "com criaturas da Tormenta e devotos de Aharadak",
+  "lutando-em-desvantagem": "lutando em desvantagem",
 };
 const TYPE_LABEL: Record<string, string> = {
   "morto-vivo": "mortos-vivos",

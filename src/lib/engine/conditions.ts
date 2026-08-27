@@ -124,6 +124,10 @@ const SITUATIONAL = new Set<string>([
   // na cena. A ficha conhece um personagem só, então essa é a condição
   // situacional por excelência — nunca soma fixo.
   "aliado-com-o-mesmo-poder",
+  // Deuses de Arton: alvo ligado à Tormenta (Mediador da Tempestade) e
+  // encontro em que o grupo está em inferioridade (Convicção Ambiciosa).
+  "alvo-da-tormenta",
+  "lutando-em-desvantagem",
 ]);
 
 export function isSituationalCondition(when: string): boolean {

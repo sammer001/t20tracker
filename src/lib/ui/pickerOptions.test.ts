@@ -251,3 +251,90 @@ describe("buildPickerOptions", () => {
     });
   });
 });
+
+// ─── Opções de MAGIA ──────────────────────────────────────────
+// A tela de Orar (paladino) mostrava dez cards escritos "spell": grantView
+// não tinha caso para `spell`, então caía no fallback que usa o TIPO do grant
+// como título E como id. Título ilegível é o sintoma visível; o id repetido é
+// o bug real — o drawer resolve a seleção com
+// `allVms.find(v => v.id === id)?.grant`, então clicar em qualquer magia
+// devolvia sempre a primeira da lista.
+
+const spellCatalogs: QueryCatalogs = {
+  ...catalogs,
+  spells: [
+    { id: "luz", name: "Luz", circle: 1, school: "Abjuração", tradition: "divina",
+      descricaoResumida: "Faz um objeto emitir luz.", execution: "Ação Padrão", cost: 1 } as never,
+    { id: "curar-ferimentos", name: "Curar Ferimentos", circle: 1, school: "Abjuração", tradition: "divina",
+      descricaoResumida: "Cura PV de uma criatura.", execution: "Ação Padrão", cost: 1 } as never,
+    { id: "bola-de-fogo", name: "Bola de Fogo", circle: 3, school: "Evocação", tradition: "arcana",
+      descricaoResumida: "Explosão de fogo em área.", execution: "Ação Padrão", cost: 3 } as never,
+  ],
+};
+
+describe("buildPickerOptions — magias", () => {
+  it("mostra o NOME da magia, não o tipo do grant", () => {
+    const vms = buildPickerOptions(
+      choice({ options: [{ type: "spell", spellId: "luz" }, { type: "spell", spellId: "curar-ferimentos" }] }),
+      spellCatalogs,
+      []
+    );
+    expect(vms.map((v) => v.title)).toEqual(["Luz", "Curar Ferimentos"]);
+    expect(vms.every((v) => v.title !== "spell")).toBe(true);
+  });
+
+  it("cada magia tem id próprio — senão o drawer devolve sempre a primeira", () => {
+    const options = [
+      { type: "spell", spellId: "luz" },
+      { type: "spell", spellId: "curar-ferimentos" },
+    ] as const;
+    const vms = buildPickerOptions(choice({ options: [...options] as never }), spellCatalogs, []);
+    expect(new Set(vms.map((v) => v.id)).size).toBe(2);
+    // O caminho exato que o PendingChoicesDrawer usa para transformar a
+    // seleção de volta em Grant.
+    const escolhido = vms.find((v) => v.id === "curar-ferimentos")?.grant;
+    expect(escolhido).toMatchObject({ type: "spell", spellId: "curar-ferimentos" });
+  });
+
+  it("etiqueta traz o círculo e a descrição resume execução e custo", () => {
+    const vms = buildPickerOptions(choice({ options: [{ type: "spell", spellId: "luz" }] }), spellCatalogs, []);
+    expect(vms[0].typeTag).toEqual({ label: "Magia · 1º", tone: "spell" });
+    expect(vms[0].description).toBe("Faz um objeto emitir luz. · Ação Padrão · 1 PM");
+  });
+
+  it("query de magia resolve pelo catálogo e respeita o círculo máximo", () => {
+    const semTeto = buildPickerOptions(
+      choice({ query: { entity: "spell", circle: 1, tradition: "divina" } }),
+      spellCatalogs,
+      []
+    );
+    expect(semTeto.map((v) => v.title).sort()).toEqual(["Curar Ferimentos", "Luz"]);
+    // upToMaxCircle sem maxCircle no catálogo cai no 1º círculo (falha
+    // fechada do queryResolver) — Bola de Fogo, de 3º, fica de fora.
+    const comTeto = buildPickerOptions(
+      choice({ query: { entity: "spell", upToMaxCircle: true } }),
+      { ...spellCatalogs, maxCircle: 3 },
+      []
+    );
+    expect(comTeto.map((v) => v.title)).toContain("Bola de Fogo");
+    const teto1 = buildPickerOptions(
+      choice({ query: { entity: "spell", upToMaxCircle: true } }),
+      spellCatalogs,
+      []
+    );
+    expect(teto1.map((v) => v.title)).not.toContain("Bola de Fogo");
+  });
+
+  it("options e query da MESMA magia não viram dois cards", () => {
+    const vms = buildPickerOptions(
+      choice({
+        options: [{ type: "spell", spellId: "luz" }],
+        query: { entity: "spell", circle: 1, tradition: "divina" },
+      }),
+      spellCatalogs,
+      []
+    );
+    expect(vms.filter((v) => v.id === "luz")).toHaveLength(1);
+  });
+});
+

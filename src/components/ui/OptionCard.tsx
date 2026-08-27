@@ -6,6 +6,7 @@ const TONE_CLS: Record<NonNullable<OptionVM["typeTag"]>["tone"], string> = {
   skill: "text-pmInk border-pmInk",
   power: "text-ok border-ok",
   item: "text-inkSoft border-line",
+  spell: "text-accentPurple border-accentPurple",
 };
 
 export function OptionCard({ vm, onClick }: { vm: OptionVM; onClick?: () => void }) {

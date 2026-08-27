@@ -72,7 +72,21 @@ const DERIVED_GROUPS: Record<string, (item: CreationItemDef) => boolean> = {
   // Estilo de Disparo: arma que DISPARA (arco, besta, funda, arma de fogo) —
   // arremessar não é disparar, então a azagaia fica de fora.
   disparo: (i) => effectiveWeaponRange(i) === "ranged" && !isThrown(i),
+  // Grupos por TIPO DE DANO ("arma de perfuração", "arma de corte") — Adaga
+  // Noturna, Corte Lacerante, Estocada Pungente e afins escopam por aí. O tipo
+  // já está registrado na string de dano ("1d4 perf", "1d8 cort", "1d6 cont"),
+  // inclusive nas armas de dano duplo ("cont/perf"), então é fato derivado e
+  // não um `groups` novo a manter em 60 itens.
+  "dano-perfuracao": (i) => hasDamageType(i, "perf"),
+  "dano-corte": (i) => hasDamageType(i, "cort"),
+  "dano-impacto": (i) => hasDamageType(i, "cont"),
 };
+
+// A string de dano cita este tipo? Cobre dano duplo ("cont/perf") e as armas
+// com duas linhas de dano ("1d8 cort/1d10 cort", da lança montada).
+function hasDamageType(item: CreationItemDef, abbrev: string): boolean {
+  return (item.damage ?? "").includes(abbrev);
+}
 
 // A arma pertence ao grupo? Derivados primeiro; o resto lê `groups` do item.
 export function weaponInGroup(item: CreationItemDef, group: string): boolean {

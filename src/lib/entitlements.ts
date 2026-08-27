@@ -6,7 +6,7 @@ export const CORE_BOOK = "Livro Básico";
 // ponytail: Heróis de Arton ainda está em dev — liberado pra todo mundo até
 // o conteúdo (raças/origens/classes) estar completo e a compra existir de
 // verdade. Tirar daqui quando o suplemento for lançado (ver PROBLEMS.md).
-const DEV_UNLOCKED_BOOKS = ["Heróis de Arton"];
+const DEV_UNLOCKED_BOOKS = ["Heróis de Arton", "Deuses de Arton"];
 
 /**
  * Livros que o usuário atual pode ver, para usar como
