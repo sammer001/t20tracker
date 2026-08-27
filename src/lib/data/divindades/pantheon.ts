@@ -37,6 +37,10 @@ export const AHARADAK: Divindade = {
     "extase-da-loucura",
     "aharadak-percepcao-temporal",
     "aharadak-rejeicao-divina",
+    "aharadak-corromper-equipamento",
+    "aharadak-espalhar-a-corrupcao",
+    "aharadak-jubilo-na-dor",
+    "aharadak-mediador-da-tempestade",
   ],
   obrigacoes:
     "No início de qualquer cena de ação, role 1d6. Com resultado ímpar, você fica fascinado na primeira rodada (mesmo que seja imune a esta condição).",
@@ -57,6 +61,11 @@ export const ALLIHANNA: Divindade = {
     "allihanna-dedo-verde",
     "allihanna-descanso-natural",
     "allihanna-voz-da-natureza",
+    "allihanna-companheiro-silvestre",
+    "allihanna-espirito-animal",
+    "allihanna-estouro-da-trobada",
+    "o-sol-que-nos-aquece",
+    "allihanna-trilha-desimpedida",
   ],
   obrigacoes:
     "Não podem usar armaduras e escudos feitos de metal (só armadura acolchoada, de couro, gibão de peles e escudo leve). Não podem descansar em nenhuma comunidade maior que uma aldeia (não perdem poderes, mas não recuperam PV/PM).",
@@ -72,7 +81,16 @@ export const ARSENAL: Divindade = {
   devotos: { races: ["anao", "minotauro"], classes: ["barbaro", "cavaleiro", "guerreiro", "lutador"] },
   canalizarEnergia: "positiva",
   armaPreferida: "Martelo de guerra",
-  poderesConcedidos: ["arsenal-conjurar-arma", "coragem-total", "arsenal-fe-guerreira", "arsenal-sangue-de-ferro"],
+  poderesConcedidos: [
+    "arsenal-conjurar-arma",
+    "coragem-total",
+    "arsenal-fe-guerreira",
+    "arsenal-sangue-de-ferro",
+    "arsenal-armas-da-destruicao",
+    "arsenal-expurgar-a-derrota",
+    "arsenal-ferramentas-da-guerra",
+    "arsenal-vitoria-a-qualquer-custo",
+  ],
   obrigacoes:
     "Proibido de ser derrotado em qualquer tipo de combate ou disputa (incluindo testes opostos). Se o grupo for derrotado, também é uma violação.",
   crencas:
@@ -90,7 +108,16 @@ export const AZGHER: Divindade = {
   },
   canalizarEnergia: "positiva",
   armaPreferida: "Cimitarra",
-  poderesConcedidos: ["azgher-espada-solar", "azgher-fulgor-solar", "azgher-habitante-do-deserto", "azgher-inimigo-de-tenebra"],
+  poderesConcedidos: [
+    "azgher-espada-solar",
+    "azgher-fulgor-solar",
+    "azgher-habitante-do-deserto",
+    "azgher-inimigo-de-tenebra",
+    "imolacao-sagrada",
+    "o-sol-que-nos-aquece",
+    "azgher-proeminencia-solar",
+    "azgher-resplendor-divino",
+  ],
   obrigacoes:
     "Deve manter o rosto sempre coberto (máscara, capuz ou trapos), revelando-o só ao sumo-sacerdote ou em seu funeral. Deve doar 20% de qualquer tesouro obtido (em ouro) à igreja de Azgher.",
   crencas:
@@ -105,7 +132,16 @@ export const HYNINN: Divindade = {
   devotos: { races: ["hynne", "goblin", "silfide"], classes: ["bardo", "bucaneiro", "ladino", "inventor", "nobre"] },
   canalizarEnergia: "escolha",
   armaPreferida: "Adaga",
-  poderesConcedidos: ["hyninn-apostar-com-o-trapaceiro", "hyninn-farsa-do-fingidor", "hyninn-forma-de-macaco", "hyninn-golpista-divino"],
+  poderesConcedidos: [
+    "hyninn-apostar-com-o-trapaceiro",
+    "hyninn-farsa-do-fingidor",
+    "hyninn-forma-de-macaco",
+    "hyninn-golpista-divino",
+    "hyninn-a-ferramenta-certa",
+    "hyninn-armadilha-divina",
+    "hyninn-dom-da-furtividade",
+    "o-dobro-ou-nada",
+  ],
   obrigacoes:
     "Não recusa participação em um golpe, trapaça ou artimanha (exceto quando prejudica os próprios aliados). Deve fazer um ato furtivo, ousado ou proibido por dia (ou por sessão) — teste de Enganação ou Ladinagem, CD mínima 15 + metade do nível.",
   crencas:
@@ -123,7 +159,17 @@ export const KALLYADRANOCH: Divindade = {
   },
   canalizarEnergia: "negativa",
   armaPreferida: "Lança",
-  poderesConcedidos: ["kallyadranoch-aura-de-medo", "kallyadranoch-escamas-dracronicas", "presas-primordiais", "kallyadranoch-servos-do-dragao"],
+  poderesConcedidos: [
+    "kallyadranoch-aura-de-medo",
+    "kallyadranoch-escamas-dracronicas",
+    "presas-primordiais",
+    "kallyadranoch-servos-do-dragao",
+    "alimentar-se-do-pavor",
+    "kallyadranoch-baforada-draconica",
+    "kallyadranoch-poder-sem-limites",
+    "kallyadranoch-temor-arcano",
+    "terror-profundo",
+  ],
   obrigacoes:
     "Para subir de nível, além do XP, deve realizar uma oferenda em tesouro igual a 20% da diferença do dinheiro inicial do nível que vai alcançar para o nível atual.",
   crencas:
@@ -138,7 +184,16 @@ export const LENA: Divindade = {
   devotos: { races: ["dahllan", "qareen"], classes: ["nobre", "paladino"] },
   canalizarEnergia: "positiva",
   armaPreferida: "Não há (servos não podem lançar Arma Espiritual e similares)",
-  poderesConcedidos: ["ataque-piedoso", "lena-aura-restauradora", "lena-cura-gentil", "lena-curandeira-perfeita"],
+  poderesConcedidos: [
+    "ataque-piedoso",
+    "lena-aura-restauradora",
+    "lena-cura-gentil",
+    "lena-curandeira-perfeita",
+    "companheiro-celeste",
+    "lena-curar-o-espirito",
+    "magia-piedosa",
+    "lena-transbordar-cura",
+  ],
   obrigacoes:
     "Não podem causar dano letal ou perda de PV a criaturas vivas (habilidades com bônus em dano letal também são proibidas). Apenas mulheres podem ser devotas (clériga precisa ter dado à luz ao menos uma vez); paladinos de Lena podem ser homens ou mulheres.",
   crencas:
@@ -153,7 +208,17 @@ export const LINWU: Divindade = {
   devotos: { races: ["anao"], classes: ["cavaleiro", "guerreiro", "nobre", "paladino"] },
   canalizarEnergia: "escolha",
   armaPreferida: "Katana",
-  poderesConcedidos: ["coragem-total", "linwu-kiai-divino", "linwu-mente-vazia", "linwu-tradicao-de-linwu"],
+  poderesConcedidos: [
+    "coragem-total",
+    "linwu-kiai-divino",
+    "linwu-mente-vazia",
+    "linwu-tradicao-de-linwu",
+    "linwu-cerimonialista-divino",
+    "linwu-exaltar-honra",
+    "jurista-divino",
+    "linwu-mestre-de-si",
+    "linwu-saque-celestial",
+  ],
   obrigacoes:
     "Deve demonstrar comportamento honrado, jamais recorrendo a mentiras e subterfúgios. Proibido de tentar qualquer ação que exigiria teste de Enganação, Furtividade ou Ladinagem.",
   crencas:
@@ -168,7 +233,16 @@ export const MARAH: Divindade = {
   devotos: { races: ["suraggel aggelus", "elfo", "hynne", "qareen"], classes: ["bardo", "nobre", "paladino"] },
   canalizarEnergia: "positiva",
   armaPreferida: "Não há (devotos não podem lançar Arma Espiritual e similares)",
-  poderesConcedidos: ["marah-aura-de-paz", "marah-dom-da-esperanca", "marah-palavras-de-bondade", "marah-talento-artistico"],
+  poderesConcedidos: [
+    "marah-aura-de-paz",
+    "marah-dom-da-esperanca",
+    "marah-palavras-de-bondade",
+    "marah-talento-artistico",
+    "marah-cancioneiro-da-esperanca",
+    "companheiro-celeste",
+    "marah-discurso-conciliador",
+    "marah-remorso-do-belicista",
+  ],
   obrigacoes:
     "Não podem causar dano, perda de PV ou condições a criaturas, exceto fascinado e pasmo (habilidades com bônus em dano também são proibidas). Em combate só podem proteger, curar, fugir, render-se ou aceitar a morte.",
   crencas:
@@ -186,7 +260,16 @@ export const MEGALOKK: Divindade = {
   },
   canalizarEnergia: "negativa",
   armaPreferida: "Maça",
-  poderesConcedidos: ["megalokk-urro-divino", "olhar-amedrontador", "presas-primordiais", "megalokk-voz-dos-monstros"],
+  poderesConcedidos: [
+    "megalokk-urro-divino",
+    "olhar-amedrontador",
+    "presas-primordiais",
+    "megalokk-voz-dos-monstros",
+    "alimentar-se-do-pavor",
+    "megalokk-armas-da-selvageria",
+    "megalokk-chamado-monstruoso",
+    "terror-profundo",
+  ],
   obrigacoes:
     "Proibido de usar perícias baseadas em Inteligência ou Carisma (exceto Adestramento e Intimidação). Não pode preparar uma ação, escolher 10 ou 20 em testes, nem lançar magias sustentadas.",
   crencas:
@@ -204,7 +287,16 @@ export const NIMB: Divindade = {
   },
   canalizarEnergia: "escolha",
   armaPreferida: "Nenhuma e todas (qualquer arma ou objeto, a critério do mestre)",
-  poderesConcedidos: ["extase-da-loucura", "nimb-poder-oculto", "nimb-sorte-dos-loucos", "nimb-transmissao-da-loucura"],
+  poderesConcedidos: [
+    "extase-da-loucura",
+    "nimb-poder-oculto",
+    "nimb-sorte-dos-loucos",
+    "nimb-transmissao-da-loucura",
+    "nimb-magia-caotica",
+    "nimb-nimb",
+    "o-dobro-ou-nada",
+    "nimb-so-os-loucos-sabem",
+  ],
   obrigacoes:
     "Não têm obrigações verdadeiras (nunca perdem PM por não cumpri-las), mas sofrem restrições: –5 em testes de perícias baseadas em Carisma. No início de cada cena de ação, role 1d6 — com resultado 1, fica confuso até o fim da cena.",
   crencas:
@@ -222,7 +314,17 @@ export const OCEANO: Divindade = {
   },
   canalizarEnergia: "escolha",
   armaPreferida: "Tridente",
-  poderesConcedidos: ["oceano-anfibio", "oceano-arsenal-das-profundezas", "oceano-mestre-dos-mares", "oceano-sopro-do-mar"],
+  poderesConcedidos: [
+    "oceano-anfibio",
+    "oceano-arsenal-das-profundezas",
+    "oceano-mestre-dos-mares",
+    "oceano-sopro-do-mar",
+    "oceano-barreira-de-coral",
+    "oceano-egide-dos-mares",
+    "oceano-golpe-tempestuoso",
+    "oceano-mar-revolto",
+    "oceano-navegador-sagrado",
+  ],
   obrigacoes:
     "Só pode usar azagaia, lança, tridente e rede como armas. Só pode usar armaduras de couro. Não pode se manter afastado do oceano por mais de um mês.",
   crencas:
@@ -237,7 +339,16 @@ export const SSZZAAS: Divindade = {
   devotos: { races: ["medusa"], classes: ["arcanista", "bardo", "bucaneiro", "inventor", "ladino", "nobre"] },
   canalizarEnergia: "negativa",
   armaPreferida: "Adaga",
-  poderesConcedidos: ["sszzaas-astucia-da-serpente", "sszzaas-familiar-ofidico", "sszzaas-presas-venenosas", "sszzaas-sangue-ofidico"],
+  poderesConcedidos: [
+    "sszzaas-astucia-da-serpente",
+    "sszzaas-familiar-ofidico",
+    "sszzaas-presas-venenosas",
+    "sszzaas-sangue-ofidico",
+    "sszzaas-dom-dos-segredos",
+    "sszzaas-magia-venenosa",
+    "sszzaas-manto-ardiloso",
+    "sszzaas-mordida-de-vibora",
+  ],
   obrigacoes:
     "Deve fazer um ato de traição, intriga ou corrupção por dia (ou por sessão) como oferenda — teste de Enganação, CD mínima 15 + metade do nível.",
   crencas:
@@ -257,6 +368,11 @@ export const TANNATOH: Divindade = {
     "tannatoh-mente-analitica",
     "tannatoh-pesquisa-abencoada",
     "tannatoh-voz-da-civilizacao",
+    "tanna-toh-biblioteca-divina",
+    "tanna-toh-espirito-do-conhecimento",
+    "tanna-toh-golpe-semantico",
+    "tanna-toh-palavra-de-poder",
+    "tanna-toh-perceber-farsas",
   ],
   obrigacoes:
     "Jamais pode recusar uma missão envolvendo busca por novo conhecimento ou informação. Deve sempre dizer a verdade e nunca pode se recusar a responder uma pergunta direta; proibido esconder qualquer conhecimento.",
@@ -272,7 +388,16 @@ export const THWOR: Divindade = {
   devotos: { races: ALL_KNOWN_RACES, classes: ALL_KNOWN_CLASSES }, // "Qualquer humanoide" — sem flag de "qualquer" no motor (ver gaps)
   canalizarEnergia: "escolha",
   armaPreferida: "Machado de guerra",
-  poderesConcedidos: ["almejar-o-impossivel", "thwor-furia-divina", "olhar-amedrontador", "thwor-tropas-duyshidakk"],
+  poderesConcedidos: [
+    "almejar-o-impossivel",
+    "thwor-furia-divina",
+    "olhar-amedrontador",
+    "thwor-tropas-duyshidakk",
+    "alma-de-mudanca",
+    "thwor-o-futuro-que-vier-disso",
+    "terror-profundo",
+    "thwor-ushultt",
+  ],
   obrigacoes:
     "Deve ser considerado duyshidakk (membro do povo goblinoide), esforçar-se para espalhar esse modo de vida, procurar sempre alianças com goblinoides e só lutar contra eles em último caso.",
   crencas:
@@ -287,7 +412,16 @@ export const THYATIS: Divindade = {
   devotos: { races: ["suraggel aggelus"], classes: ["cavaleiro", "guerreiro", "inventor", "lutador", "paladino"] },
   canalizarEnergia: "positiva",
   armaPreferida: "Espada longa",
-  poderesConcedidos: ["ataque-piedoso", "thyatis-dom-da-imortalidade", "thyatis-dom-da-profecia", "thyatis-dom-da-ressurreicao"],
+  poderesConcedidos: [
+    "ataque-piedoso",
+    "thyatis-dom-da-imortalidade",
+    "thyatis-dom-da-profecia",
+    "thyatis-dom-da-ressurreicao",
+    "thyatis-abraco-da-fenix",
+    "imolacao-sagrada",
+    "magia-piedosa",
+    "thyatis-redirecionar-destino",
+  ],
   obrigacoes:
     "Proibidos de matar seres inteligentes (Int –3 ou mais); podem atacar e causar dano, mas jamais levar à morte.",
   crencas:
@@ -302,7 +436,16 @@ export const VALKARIA: Divindade = {
   devotos: { races: [], classes: ALL_KNOWN_CLASSES }, // "membros de todas as classes"
   canalizarEnergia: "positiva",
   armaPreferida: "Mangual",
-  poderesConcedidos: ["almejar-o-impossivel", "armas-da-ambicao", "coragem-total", "valkaria-liberdade-divina"],
+  poderesConcedidos: [
+    "almejar-o-impossivel",
+    "armas-da-ambicao",
+    "coragem-total",
+    "valkaria-liberdade-divina",
+    "alma-de-mudanca",
+    "valkaria-andarilho-carregado",
+    "valkaria-aventureiro-inquieto",
+    "valkaria-conviccao-ambiciosa",
+  ],
   obrigacoes:
     "Proibidos de fixar moradia em um mesmo lugar (máx. 2d10+10 dias na mesma cidade, 1d4+2 meses no mesmo reino). Proibidos de se casar ou formar união estável.",
   crencas:

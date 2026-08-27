@@ -506,3 +506,83 @@ cobre o primeiro e um `categoryCount` de 2 cobre o segundo — `acquiredPowerIds
 não inclui o poder sendo validado, então "2 outros poderes de grupo" é
 exatamente Exército mais um.
 
+---
+
+## Deuses de Arton — 75 poderes concedidos
+
+Primeira leva de um suplemento NOVO no catálogo de devoção. Os 20 deuses
+maiores passaram de 4 para 8–9 poderes concedidos cada.
+
+### A etiqueta
+`GrantedPower.supplementSource` segue a convenção que já existia em
+`Race`/`ClassDef`/`OriginDef`: **ausente = Livro Básico**, presente = nome do
+suplemento (ver `lib/entitlements.ts`, `CORE_BOOK`). O card do picker de
+devoção mostra a etiqueta no lugar do genérico "Poder", então o jogador vê de
+qual livro veio cada poder numa lista que agora tem o dobro do tamanho.
+"Deuses de Arton" entrou em `DEV_UNLOCKED_BOOKS` junto de Heróis de Arton —
+liberado enquanto o suplemento está em dev.
+
+### Ativos com números de verdade
+Seis poderes custam PM e entregam número. Em vez de virarem flag, seguem o
+padrão que já existia para Fúria Divina e Sangue de Ferro: o `GrantedPower`
+emite `{ type:"ability" }` e o efeito mora em `data/abilities.ts` como
+`type:"active"` + `pmCost`. Assim os números só entram na ficha com o toggle
+ligado — que é exatamente o que "gaste 2 PM" quer dizer.
+
+Armadura de Ossos (+2 Defesa, +2 Intimidação, RD corte/frio/trevas 5), Pilar
+de Heredrimm (+2 Defesa, RD 5), Barreira de Coral (+5 Defesa), Imolação
+Sagrada (+1d6 corpo a corpo), Adaga Noturna (+1d6 em arma de perfuração) e
+Espírito Animal (a arma natural).
+
+### Grupos de arma por TIPO DE DANO
+Adaga Noturna vale em "arma de perfuração" — um escopo que o motor não sabia
+expressar. Como o tipo já está registrado na string de dano de cada item
+(`"1d4 perf"`, `"1d8 cort"`, `"1d6 cont"`, e o duplo `"cont/perf"`), os grupos
+`dano-perfuracao`, `dano-corte` e `dano-impacto` entraram como DERIVADOS em
+`weaponBonuses.ts` — fato calculado, não um `groups` novo para manter em 60
+itens. Serve para Corte Lacerante, Estocada Pungente e Pancada Estonteante
+quando essas mecânicas ganharem vocabulário.
+
+### O que virou número passivo
+Dom da Vontade (+2 Vontade), Perceber Farsas (+5 Intuição), Terror Profundo
+(+2 Intimidação), Dom da Furtividade (+Sab em Furtividade), Jurista Divino
+(Nobreza passa a usar Sabedoria) e Navegador Sagrado (Pilotagem idem, via
+`attributeSwap`), Mordida de Víbora (`naturalWeapon`), Quebrar Encanto
+(`maneuverBonus`), Armas da Destruição (+1 dano e +1 no multiplicador de
+crítico), Armas da Selvageria (+2 dano em armas naturais) e Biblioteca Divina
+(a primeira perícia treinada, via `choice`).
+
+Os quatro poderes que ensinam magia — Palavra de Poder (Comando), Trilha
+Desimpedida (Caminhos da Natureza), Chamado Monstruoso (Conjurar Monstro) e
+Manto Ardiloso (Disfarce Ilusório) — emitem `spell` de verdade: as quatro
+magias existem no catálogo divino.
+
+Duas condições situacionais novas: `alvo-da-tormenta` (Mediador da Tempestade,
++5 Diplomacia/Intuição) e `lutando-em-desvantagem` (Convicção Ambiciosa, +2 em
+perícias).
+
+### Lacunas honestas desta leva
+**Parceiros** (Companheiro Celeste, Companheiro Silvestre, Égide dos Mares,
+Familiar Elemental) e **buffs em aliados** (Cancioneiro da Esperança, Ushultt)
+esbarram no mesmo teto dos poderes de grupo: a ficha modela um personagem.
+
+**Imunidade** (Abraço da Fênix a fogo, Perceber Farsas a ilusão) não é redução
+de dano — modelar como `resistance` com número alto mentiria na ficha, que
+mostraria "RD 20". Mesma lacuna já aceita em Coragem Total.
+
+**Auras** (Resplendor Divino, Mar Revolto, Exaltar Honra, O Sol que nos
+Aquece) reduzem custo ou aplicam penalidade dentro de um raio;
+`pmCostReduction` é do próprio personagem e não conhece escopo espacial.
+
+**Itens temporários** (A Ferramenta Certa, Corromper Equipamento, Ferramentas
+da Guerra): `item`/`itemChoice` colocam a coisa no inventário para sempre.
+
+Andarilho Carregado quer trocar Força por Sabedoria no **limite de carga** —
+`attributeSwap` só cobre perícia e PV; o limite lê Força direto no pipeline.
+Golpe Semântico e Jurista Divino querem substituir uma **perícia por outra**,
+o que também não tem grant (attributeSwap troca o atributo, não a perícia).
+
+Cada um desses tem uma `AbilityDef` própria com nome e texto do livro — sem
+ela o `{ type:"ability" }` não resolveria nada e o card ficaria sem nome (é o
+que `engine/abilityLinks.test.ts` cobra).
+

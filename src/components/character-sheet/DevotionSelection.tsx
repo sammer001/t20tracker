@@ -110,7 +110,10 @@ export function DevotionSelection({ onConfirm, onBack }: DevotionSelectionProps)
       description: power.description?.trim().startsWith("//")
         ? "Efeito aplicado via Grants — descrição do livro pendente."
         : power.description || undefined,
-      typeTag: { label: "Poder", tone: "power" },
+      // Etiqueta do suplemento: a leva de Deuses de Arton dobra a lista de
+      // poderes de vários deuses, e o jogador precisa saber de qual livro cada
+      // um veio. Ausente = Livro Básico (mesma convenção de supplementSource).
+      typeTag: { label: power.supplementSource ?? "Poder", tone: "power" },
       state,
       reason: excludingChoice
         ? `excludente com ${GRANTED_POWER_BY_ID[excludingChoice]?.nome ?? excludingChoice}`

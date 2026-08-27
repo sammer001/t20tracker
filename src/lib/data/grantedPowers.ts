@@ -18,6 +18,7 @@
 // funcional do livro (não mais placeholder).
 
 import type { Grant } from "../../types/grants";
+import { ALL_SKILLS } from "../../types/grants";
 
 export interface GrantedPower {
   id: string;
@@ -30,7 +31,14 @@ export interface GrantedPower {
   // a exclusão em prosa, mas nada validava isso até este campo existir).
   // Relação bidirecional: liste em AMBOS os poderes do par.
   excludes?: string[];
+  // Suplemento de origem. AUSENTE = "Livro Básico" — mesma convenção de
+  // Race.supplementSource / ClassDef.supplementSource / OriginDef
+  // (ver lib/entitlements.ts CORE_BOOK). A UI mostra a etiqueta no card.
+  supplementSource?: string;
 }
+
+// Etiqueta única desta leva — repetida em 75 entradas, então vale a constante.
+const DEUSES_DE_ARTON = "Deuses de Arton";
 
 export const GRANTED_POWERS: GrantedPower[] = [
   // ─── Compartilhados ──────────────────────────────────────
@@ -760,6 +768,844 @@ export const GRANTED_POWERS: GrantedPower[] = [
     description:
       "Até uma magia de cada círculo que você aprender poderá ser escolhida entre magias divinas (se arcano) ou arcanas (se divino). Pré-requisito: habilidade de classe Magias.",
     grants: [{ type: "ability", abilityId: "wynna-teurgista-mistico" }],
+  },
+
+  // ══════════════════════════════════════════════════════════
+  // DEUSES DE ARTON — cap. 02, "Novos Poderes Concedidos"
+  // ══════════════════════════════════════════════════════════
+  // Mesma convenção do bloco do Livro Básico acima: bônus passivo e numérico
+  // vira Grant de verdade; efeito ATIVO (custa PM/ação) delega para um
+  // AbilityDef `type:"active"` em data/abilities.ts, para que os números só
+  // entrem com o toggle ligado; o resto fica como flag com `ponytail:`.
+  //
+  // Os poderes marcados com **e** no livro (exigem símbolo sagrado) não
+  // ganham campo próprio: o gate de símbolo já é global na devoção
+  // (OptionVM.inactive / HolySymbolBanner).
+
+  // ─── Compartilhados entre deuses ─────────────────────────
+  {
+    // Kallyadranoch, Megalokk
+    id: "alimentar-se-do-pavor",
+    nome: "Alimentar-se do Pavor",
+    godId: "shared",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Quando uma criatura em alcance curto sob efeito de uma condição de medo morre, você recebe pontos de vida temporários iguais ao dobro do seu ND, que duram até o fim da cena.",
+    // ponytail: PV temporário por gatilho de morte alheia — sem grant type.
+    grants: [{ type: "ability", abilityId: "alimentar-se-do-pavor" }],
+  },
+  {
+    // Thwor, Valkaria
+    id: "alma-de-mudanca",
+    nome: "Alma de Mudança",
+    godId: "shared",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "No início de cada aventura, você pode trocar uma quantidade de poderes (limitada por sua Sabedoria) por poderes diferentes cujos pré-requisitos cumpra. Você não pode trocar este poder.",
+    // ponytail: retreinar poderes entre aventuras é operação de ficha, não
+    // efeito derivado — precisaria de um fluxo de edição próprio.
+    grants: [{ type: "ability", abilityId: "alma-de-mudanca" }],
+  },
+  {
+    // Lena, Marah
+    id: "companheiro-celeste",
+    nome: "Companheiro Celeste",
+    godId: "shared",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você possui um luminar que o acompanha como um parceiro iniciante. Se perder esse luminar, pode receber outro com uma cerimônia que exige 1 dia e T$ 100 em oferendas.",
+    // ponytail: parceiro é ficha à parte — o app modela um personagem.
+    grants: [{ type: "ability", abilityId: "companheiro-celeste" }],
+  },
+  {
+    // Azgher, Thyatis
+    id: "imolacao-sagrada",
+    nome: "Imolação Sagrada",
+    godId: "shared",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você pode gastar uma ação padrão e 1 PM para cobrir seus braços com chamas com duração sustentada. Nesse estado, seus ataques corpo a corpo causam +1d6 pontos de dano de fogo.",
+    grants: [{ type: "ability", abilityId: "imolacao-sagrada" }],
+  },
+  {
+    // Khalmyr, Lin-Wu
+    id: "jurista-divino",
+    nome: "Jurista Divino",
+    godId: "shared",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você pode usar Sabedoria para Nobreza (em vez de Inteligência) e pode usar essa perícia no lugar de Diplomacia e Intimidação.",
+    // ponytail: a SUBSTITUIÇÃO de perícia (rolar Nobreza no lugar de
+    // Diplomacia) não tem grant — attributeSwap troca o atributo, não a
+    // perícia. A troca Int→Sab, essa é real.
+    grants: [
+      { type: "attributeSwap", scope: { kind: "skill", skill: "Nobreza" }, from: "int", to: "wis" },
+      { type: "ability", abilityId: "jurista-divino" },
+    ],
+  },
+  {
+    // Lena, Thyatis
+    id: "magia-piedosa",
+    nome: "Magia Piedosa",
+    godId: "shared",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Quando lança uma magia que causa dano, você pode fazer com que ela cause dano não letal.",
+    grants: [{ type: "ability", abilityId: "magia-piedosa" }],
+  },
+  {
+    // Hyninn, Nimb
+    id: "o-dobro-ou-nada",
+    nome: "O Dobro ou Nada",
+    godId: "shared",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Quando usa uma habilidade com custo em PM, você pode pagar o dobro desse custo para aumentar a CD da habilidade em +5. Se pelo menos um alvo passar no teste de resistência, você fica alquebrado. Não vale para magias, incluindo simuladas.",
+    grants: [{ type: "ability", abilityId: "o-dobro-ou-nada" }],
+  },
+  {
+    // Allihanna, Azgher
+    id: "o-sol-que-nos-aquece",
+    nome: "O Sol que nos Aquece",
+    godId: "shared",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você pode gastar uma ação padrão e 2 PM para projetar uma aura de luz solar em um raio de 6m. Na área, habilidades mágicas de fogo, luz e de plantas custam –1 PM (cumulativo) e criaturas com sensibilidade a luz e mortos-vivos ficam vulneráveis.",
+    // ponytail: a redução de PM vale na ÁREA, para todos — pmCostReduction é
+    // do próprio personagem e não conhece escopo espacial.
+    grants: [{ type: "ability", abilityId: "o-sol-que-nos-aquece" }],
+  },
+  {
+    // Kallyadranoch, Megalokk, Thwor
+    id: "terror-profundo",
+    nome: "Terror Profundo",
+    godId: "shared",
+    supplementSource: DEUSES_DE_ARTON,
+    description: "Você recebe +2 em Intimidação e na CD de seus efeitos de medo.",
+    // ponytail: "+2 na CD dos seus efeitos de medo" — a ficha calcula CD de
+    // habilidade por atributo, sem um bucket por TIPO de efeito.
+    grants: [
+      { type: "skillBonus", skill: "Intimidação", value: 2 },
+      { type: "ability", abilityId: "terror-profundo" },
+    ],
+  },
+
+  // ─── Aharadak ────────────────────────────────────────────
+  {
+    id: "aharadak-corromper-equipamento",
+    nome: "Corromper Equipamento",
+    godId: "aharadak",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você pode gastar 2 PM para cobrir uma arma, escudo ou esotérico que esteja empunhando com carapaça quitinosa. Até o fim da cena, o item recebe os benefícios de matéria vermelha, cumulativo com outros materiais especiais. Em arma produzida com Armamento Aberrante, custa –1 PM.",
+    // ponytail: aplicar material especial a um item em runtime — o inventário
+    // não tem camada de "material temporário".
+    grants: [{ type: "ability", abilityId: "aharadak-corromper-equipamento" }],
+  },
+  {
+    id: "aharadak-espalhar-a-corrupcao",
+    nome: "Espalhar a Corrupção",
+    godId: "aharadak",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ao chegar em uma comunidade, você pode gastar um dia e testar Religião (CD 20). Se passar, a categoria de atitude das pessoas da área umas em relação às outras piora em um passo por uma semana ou até você partir.",
+    grants: [{ type: "ability", abilityId: "aharadak-espalhar-a-corrupcao" }],
+  },
+  {
+    id: "aharadak-jubilo-na-dor",
+    nome: "Júbilo na Dor",
+    godId: "aharadak",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Quando causa ou sofre dano, você recebe redução de dano 1. Esse efeito é cumulativo e limitado por sua Sabedoria, e termina se você passar 1 rodada sem causar ou sofrer dano.",
+    // ponytail: RD que SOBE a cada gatilho e zera fora de combate — número
+    // dinâmico de rodada, não valor de ficha.
+    grants: [{ type: "ability", abilityId: "aharadak-jubilo-na-dor" }],
+  },
+  {
+    id: "aharadak-mediador-da-tempestade",
+    nome: "Mediador da Tempestade",
+    godId: "aharadak",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você pode se comunicar com lefeu inteligentes (Int –3 ou maior) livremente e recebe +5 em testes de Diplomacia e Intuição com criaturas da Tormenta e devotos de Aharadak.",
+    grants: [
+      {
+        type: "conditional",
+        when: "alvo-da-tormenta",
+        grants: [
+          { type: "skillBonus", skill: "Diplomacia", value: 5 },
+          { type: "skillBonus", skill: "Intuição", value: 5 },
+        ],
+      },
+      { type: "ability", abilityId: "aharadak-mediador-da-tempestade" },
+    ],
+  },
+
+  // ─── Allihanna ───────────────────────────────────────────
+  {
+    id: "allihanna-companheiro-silvestre",
+    nome: "Companheiro Silvestre",
+    godId: "allihanna",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você possui um espírito da natureza que o acompanha como um parceiro perseguidor iniciante. Se perder esse parceiro, pode receber outro com uma cerimônia que exige 1 dia e T$ 100 em oferendas.",
+    grants: [{ type: "ability", abilityId: "allihanna-companheiro-silvestre" }],
+  },
+  {
+    id: "allihanna-espirito-animal",
+    nome: "Espírito Animal",
+    godId: "allihanna",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ação de movimento e 2 PM: até o fim da cena você não pode ser flanqueado, recebe 10 PV temporários e uma arma natural (1d6, crítico x2). PM adicionais, limitados pela Sabedoria, dão +5 PV temporários cada.",
+    grants: [{ type: "ability", abilityId: "allihanna-espirito-animal" }],
+  },
+  {
+    id: "allihanna-estouro-da-trobada",
+    nome: "Estouro da Trobada",
+    godId: "allihanna",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ação completa e 2 PM: convoca uma manada Enorme de trobos em alcance curto, com duração sustentada. Uma ação de movimento a desloca 12m em linha reta; criaturas atropeladas sofrem 3d6 de impacto e ficam caídas (Fort CD Sab reduz à metade e evita).",
+    grants: [{ type: "ability", abilityId: "allihanna-estouro-da-trobada" }],
+  },
+  {
+    id: "allihanna-trilha-desimpedida",
+    nome: "Trilha Desimpedida",
+    godId: "allihanna",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você aprende e pode lançar a magia Caminhos da Natureza. Se já souber essa magia, o custo dela diminui em –1 PM.",
+    grants: [{ type: "spell", spellId: "caminhos-da-natureza", divine: true, bonusKnown: 1 }],
+  },
+
+  // ─── Arsenal ─────────────────────────────────────────────
+  {
+    id: "arsenal-armas-da-destruicao",
+    nome: "Armas da Destruição",
+    godId: "arsenal",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você recebe +1 nas rolagens de dano e no multiplicador de crítico com armas nas quais é proficiente.",
+    // ponytail: "nas quais é proficiente" não é checado — mesma lacuna já
+    // aceita em armas-da-ambicao e linwu-tradicao-de-linwu.
+    grants: [
+      { type: "damageBonus", source: { flat: 1 } },
+      { type: "critModifier", multiplierBonus: 1 },
+    ],
+  },
+  {
+    id: "arsenal-expurgar-a-derrota",
+    nome: "Expurgar a Derrota",
+    godId: "arsenal",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Com 0 PM, você pode gastar pontos de vida no lugar de mana, à taxa de 3 PV por 1 PM. Não pode reduzir seus PV a 0 assim, e esses PV só voltam com descanso.",
+    grants: [{ type: "ability", abilityId: "arsenal-expurgar-a-derrota" }],
+  },
+  {
+    id: "arsenal-ferramentas-da-guerra",
+    nome: "Ferramentas da Guerra",
+    godId: "arsenal",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Uma vez por dia, gasta 1 hora e T$ 10 por item para abençoar itens (quantidade limitada pela Sabedoria) por 1 dia: armas dão +2 em rolagens de dano; armaduras e escudos dão RD 2. Se o portador for derrotado em combate, o item é destruído.",
+    // ponytail: bênção temporária em itens de terceiros, com quantidade
+    // escolhida por dia — não é bônus do personagem.
+    grants: [{ type: "ability", abilityId: "arsenal-ferramentas-da-guerra" }],
+  },
+  {
+    id: "arsenal-vitoria-a-qualquer-custo",
+    nome: "Vitória a Qualquer Custo",
+    godId: "arsenal",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Quando faz um teste de ataque, de resistência ou de Guerra, você pode gastar 2 PM para rolar novamente esse teste. Pode repetir no mesmo teste, mas cada novo uso custa +1 PM.",
+    grants: [{ type: "ability", abilityId: "arsenal-vitoria-a-qualquer-custo" }],
+  },
+
+  // ─── Azgher ──────────────────────────────────────────────
+  {
+    id: "azgher-proeminencia-solar",
+    nome: "Proeminência Solar",
+    godId: "azgher",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Suas magias que causam dano de fogo e têm teste de resistência recebem o aprimoramento: +1 PM, criaturas que falharem ficam em chamas e lentas até apagarem as chamas.",
+    grants: [{ type: "ability", abilityId: "azgher-proeminencia-solar" }],
+  },
+  {
+    id: "azgher-resplendor-divino",
+    nome: "Resplendor Divino",
+    godId: "azgher",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "2 PM: aura de luz solar de 9m de raio até o fim da cena. Além dos efeitos de exposição à luz, criaturas na aura perdem toda camuflagem por escuridão.",
+    grants: [{ type: "ability", abilityId: "azgher-resplendor-divino" }],
+  },
+
+  // ─── Hyninn ──────────────────────────────────────────────
+  {
+    id: "hyninn-a-ferramenta-certa",
+    nome: "A Ferramenta Certa",
+    godId: "hyninn",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "1 PM: faz uma ferramenta ou equipamento de aventura de até T$ 400 aparecer na sua mão ou em espaço adjacente. O item dura até o fim da cena, ou até deixar sua posse.",
+    // ponytail: item CONJURADO e temporário — `item`/`itemChoice` colocam a
+    // coisa no inventário para sempre, o que seria pior que a lacuna.
+    grants: [{ type: "ability", abilityId: "hyninn-a-ferramenta-certa" }],
+  },
+  {
+    id: "hyninn-armadilha-divina",
+    nome: "Armadilha Divina",
+    godId: "hyninn",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você recebe um poder de Armadilha do caçador a sua escolha. Por ser criada com energia divina, essa armadilha pode ser preparada em locais sem os materiais propícios.",
+    // ponytail: a escolha aponta para os poderes de Armadilha do caçador, que
+    // o catálogo ainda não tem — um `choice` com query vazia travaria a ficha.
+    grants: [{ type: "ability", abilityId: "hyninn-armadilha-divina" }],
+  },
+  {
+    id: "hyninn-dom-da-furtividade",
+    nome: "Dom da Furtividade",
+    godId: "hyninn",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você soma sua Sabedoria em Furtividade e, para você, lançar magias é pouco chamativo: a penalidade para se esconder após conjurar cai para –10.",
+    grants: [
+      { type: "skillBonus", skill: "Furtividade", value: { attr: "wis" } },
+      { type: "ability", abilityId: "hyninn-dom-da-furtividade" },
+    ],
+  },
+
+  // ─── Kallyadranoch ───────────────────────────────────────
+  {
+    id: "kallyadranoch-baforada-draconica",
+    nome: "Baforada Dracônica",
+    godId: "kallyadranoch",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Escolha um elemento entre ácido, eletricidade, fogo, frio, luz ou trevas (definitivo). Uma vez por rodada, gasta PM (limitados pela Constituição) para um sopro em alcance curto: 1d10 de dano do tipo escolhido por PM (Reflexos CD Con reduz à metade). Recarga (movimento).",
+    grants: [{ type: "ability", abilityId: "kallyadranoch-baforada-draconica" }],
+  },
+  {
+    id: "kallyadranoch-poder-sem-limites",
+    nome: "Poder sem Limites",
+    godId: "kallyadranoch",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "A CD e os limites de PM de suas habilidades (exceto magias e habilidades que as simulem) aumentam em um valor igual ao seu patamar.",
+    grants: [{ type: "ability", abilityId: "kallyadranoch-poder-sem-limites" }],
+  },
+  {
+    id: "kallyadranoch-temor-arcano",
+    nome: "Temor Arcano",
+    godId: "kallyadranoch",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Quando um inimigo em alcance médio sob efeito de uma condição de medo falha em um teste de resistência contra uma de suas magias, você recebe 1 PM temporário cumulativo (máximo por cena igual ao seu nível).",
+    grants: [{ type: "ability", abilityId: "kallyadranoch-temor-arcano" }],
+  },
+
+  // ─── Khalmyr ─────────────────────────────────────────────
+  {
+    id: "khalmyr-dom-da-vontade",
+    nome: "Dom da Vontade",
+    godId: "khalmyr",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você recebe +2 em Vontade e, uma vez por cena, quando passa em um teste de Vontade contra um efeito de um inimigo ou perigo, recebe 1d4 PM temporários.",
+    grants: [
+      { type: "skillBonus", skill: "Vontade", value: 2 },
+      { type: "ability", abilityId: "khalmyr-dom-da-vontade" },
+    ],
+  },
+  {
+    id: "khalmyr-pilar-de-heredrimm",
+    nome: "Pilar de Heredrimm",
+    godId: "khalmyr",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "2 PM: +2 na Defesa e redução de dano 5 até o fim da cena ou até encerrar (ação livre). Enquanto ativo, seu deslocamento é reduzido à metade.",
+    grants: [{ type: "ability", abilityId: "khalmyr-pilar-de-heredrimm" }],
+  },
+  {
+    id: "khalmyr-quebrar-encanto",
+    nome: "Quebrar Encanto",
+    godId: "khalmyr",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você recebe +2 em testes de ataque para quebrar. Ao usar essa manobra, pode gastar 2 PM: se acertar, o item e seu portador sofrem o efeito de Dissipar Magia, usando o resultado do teste de quebrar como teste de Misticismo e CD.",
+    grants: [
+      { type: "maneuverBonus", maneuver: "quebrar", value: 2 },
+      { type: "ability", abilityId: "khalmyr-quebrar-encanto" },
+    ],
+  },
+
+  // ─── Lena ────────────────────────────────────────────────
+  {
+    id: "lena-curar-o-espirito",
+    nome: "Curar o Espírito",
+    godId: "lena",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ação completa: inspira esperança em uma criatura que possa tocar. Teste de Carisma (CD 10); se passar, ela recupera 1d4+1 PM. Uma vez por dia por criatura.",
+    grants: [{ type: "ability", abilityId: "lena-curar-o-espirito" }],
+  },
+  {
+    id: "lena-transbordar-cura",
+    nome: "Transbordar Cura",
+    godId: "lena",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Quando você usa um efeito de cura, os pontos de vida excedentes viram pontos de vida temporários, até o dobro do nível do alvo.",
+    // ponytail: excedente de cura vira PV temporário — o pipeline de cura
+    // calcula o total curado, não o que sobrou do máximo do alvo.
+    grants: [{ type: "ability", abilityId: "lena-transbordar-cura" }],
+  },
+
+  // ─── Lin-Wu ──────────────────────────────────────────────
+  {
+    id: "linwu-cerimonialista-divino",
+    nome: "Cerimonialista Divino",
+    godId: "lin-wu",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Uma vez por dia, gasta 1 hora numa cerimônia que afeta até 1 + seu Carisma criaturas por 1 dia. Teste de Religião com bônus igual ao Carisma; a cada 10 pontos do resultado, cada afetado recebe um dado de auxílio (+1d6, ou +1d8 com T$ 25 em oferendas) para gastar em testes.",
+    grants: [{ type: "ability", abilityId: "linwu-cerimonialista-divino" }],
+  },
+  {
+    id: "linwu-exaltar-honra",
+    nome: "Exaltar Honra",
+    godId: "lin-wu",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "2 PM: aura de honradez de 9m de raio até o fim da cena. Na área, devotos de Lin-Wu e personagens com código de conduta recebem +5 em Diplomacia e Nobreza, e todas as criaturas sofrem –5 em Enganação, Furtividade e Ladinagem.",
+    grants: [{ type: "ability", abilityId: "linwu-exaltar-honra" }],
+  },
+  {
+    id: "linwu-mestre-de-si",
+    nome: "Mestre de Si",
+    godId: "lin-wu",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você passa automaticamente no primeiro teste de Vontade contra um efeito de um inimigo que fizer a cada cena.",
+    grants: [{ type: "ability", abilityId: "linwu-mestre-de-si" }],
+  },
+  {
+    id: "linwu-saque-celestial",
+    nome: "Saque Celestial",
+    godId: "lin-wu",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "1 PM: saca ou guarda uma arma como ação livre. Se sacar e atacar corpo a corpo no mesmo turno, recebe +2 nesse ataque e seu dano aumenta em dois passos (uma vez por criatura por cena).",
+    // ponytail: o bônus vale só no turno em que sacou a arma — condição de
+    // turno, não estado de ficha; e o "uma vez por criatura por cena" não tem
+    // contador. Fica flag inteiro para não somar sempre.
+    grants: [{ type: "ability", abilityId: "linwu-saque-celestial" }],
+  },
+
+  // ─── Marah ───────────────────────────────────────────────
+  {
+    id: "marah-cancioneiro-da-esperanca",
+    nome: "Cancioneiro da Esperança",
+    godId: "marah",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ação padrão e 2 PM: criaturas escolhidas (limitadas pelo Carisma) em alcance curto recebem +2 em testes (exceto ataque) e +3m de deslocamento até o fim da cena. A criatura perde os bônus se executar uma ação hostil.",
+    // ponytail: o alvo são os ALIADOS — a ficha não modela buff concedido a
+    // terceiros (o próprio devoto pode se incluir, mas o motor não tem como
+    // separar isso de um bônus permanente).
+    grants: [{ type: "ability", abilityId: "marah-cancioneiro-da-esperanca" }],
+  },
+  {
+    id: "marah-discurso-conciliador",
+    nome: "Discurso Conciliador",
+    godId: "marah",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ao testar Diplomacia para mudar atitude, você pode rolar dois dados e usar o melhor ou ambos (como se tivesse usado mudar atitude duas vezes). Se passar em ambos, as mudanças são cumulativas.",
+    grants: [{ type: "ability", abilityId: "marah-discurso-conciliador" }],
+  },
+  {
+    id: "marah-remorso-do-belicista",
+    nome: "Remorso do Belicista",
+    godId: "marah",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Uma vez por rodada, quando sofre dano de um inimigo, você pode gastar 1 PM para que ele sofra –2 cumulativo em testes de ataque e rolagens de dano até o fim da cena. Mental.",
+    grants: [{ type: "ability", abilityId: "marah-remorso-do-belicista" }],
+  },
+
+  // ─── Megalokk ────────────────────────────────────────────
+  {
+    id: "megalokk-armas-da-selvageria",
+    nome: "Armas da Selvageria",
+    godId: "megalokk",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Para você, armas naturais são armas favoritas de Megalokk. Você recebe +2 em rolagens de dano com elas, pode usar Abençoar Arma nelas e, ao usar esse poder ou a magia Armamento da Natureza, aplica os benefícios a todas as suas armas naturais sem custo adicional.",
+    grants: [
+      { type: "damageBonus", source: { flat: 2 }, weaponGroup: "natural" },
+      { type: "ability", abilityId: "megalokk-armas-da-selvageria" },
+    ],
+  },
+  {
+    id: "megalokk-chamado-monstruoso",
+    nome: "Chamado Monstruoso",
+    godId: "megalokk",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você aprende e pode lançar Conjurar Monstro, e pode lançar e sustentar essa magia sem violar suas Obrigações & Restrições. Se já souber essa magia, o custo dela diminui em –1 PM.",
+    grants: [{ type: "spell", spellId: "conjurar-monstro", divine: true, bonusKnown: 1 }],
+  },
+
+  // ─── Nimb ────────────────────────────────────────────────
+  {
+    id: "nimb-magia-caotica",
+    nome: "Magia Caótica",
+    godId: "nimb",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Quando lança uma magia, você pode gastar +2 PM. Se fizer isso, a CD para resistir a essa magia é calculada com 1d20 + seus modificadores, em vez de 10 + seus modificadores.",
+    grants: [{ type: "ability", abilityId: "nimb-magia-caotica" }],
+  },
+  {
+    id: "nimb-nimb",
+    nome: "Nimb",
+    godId: "nimb",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ação padrão e 2 PM: gera uma habilidade única, rolando 1d6 para a área/alvo e 1d6 para o efeito na tabela do livro (de deixar criaturas verdes a curar 3d6 PV ou conceder Poder Oculto).",
+    grants: [{ type: "ability", abilityId: "nimb-nimb" }],
+  },
+  {
+    id: "nimb-so-os-loucos-sabem",
+    nome: "Só os Loucos Sabem",
+    godId: "nimb",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Role duas perícias na tabela aleatória: você se torna treinado nelas (ou recebe +3, se já for treinado). No começo de cada dia, pode gastar 3 PM para rolar novas perícias.",
+    // ponytail: as perícias são ALEATÓRIAS e trocam a cada dia — um
+    // `skillChoice` deixaria o jogador escolher, que é o oposto do poder.
+    grants: [{ type: "ability", abilityId: "nimb-so-os-loucos-sabem" }],
+  },
+
+  // ─── Oceano ──────────────────────────────────────────────
+  {
+    id: "oceano-barreira-de-coral",
+    nome: "Barreira de Coral",
+    godId: "oceano",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ação de movimento e 3 PM: até o fim da cena, +5 na Defesa e todo atacante corpo a corpo sofre 1d6 + sua Constituição de dano de perfuração (+1d6 por patamar acima de iniciante).",
+    grants: [{ type: "ability", abilityId: "oceano-barreira-de-coral" }],
+  },
+  {
+    id: "oceano-egide-dos-mares",
+    nome: "Égide dos Mares",
+    godId: "oceano",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você possui um espírito das águas que o acompanha como um parceiro guardião iniciante. Se perder esse parceiro, pode receber outro com uma cerimônia que exige 1 dia e T$ 100 em oferendas.",
+    grants: [{ type: "ability", abilityId: "oceano-egide-dos-mares" }],
+  },
+  {
+    id: "oceano-golpe-tempestuoso",
+    nome: "Golpe Tempestuoso",
+    godId: "oceano",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Quando acerta um ataque corpo a corpo, você pode gastar 2 PM: a criatura é empurrada 3m na direção que você escolher e fica desprevenida por 1 rodada.",
+    grants: [{ type: "ability", abilityId: "oceano-golpe-tempestuoso" }],
+  },
+  {
+    id: "oceano-mar-revolto",
+    nome: "Mar Revolto",
+    godId: "oceano",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "1 PM: aura de 6m de raio com duração sustentada. No início de seus turnos, criaturas a sua escolha na área devem passar em Acrobacia (CD Sab, +5 dentro da água) para não cair.",
+    grants: [{ type: "ability", abilityId: "oceano-mar-revolto" }],
+  },
+  {
+    id: "oceano-navegador-sagrado",
+    nome: "Navegador Sagrado",
+    godId: "oceano",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você pode usar Sabedoria para Pilotagem (em vez de Destreza) e, enquanto estiver em uma embarcação aquática, suas magias divinas custam –2 PM.",
+    // ponytail: o –2 PM vale só a bordo — pmCostReduction não tem escopo
+    // condicional (e `conditional` não expõe redução de custo).
+    grants: [
+      { type: "attributeSwap", scope: { kind: "skill", skill: "Pilotagem" }, from: "dex", to: "wis" },
+      { type: "ability", abilityId: "oceano-navegador-sagrado" },
+    ],
+  },
+
+  // ─── Sszzaas ─────────────────────────────────────────────
+  {
+    id: "sszzaas-dom-dos-segredos",
+    nome: "Dom dos Segredos",
+    godId: "sszzaas",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ação padrão e 2 PM: teste de Carisma (CD 10, +2 por uso anterior no mesmo dia). Se passar, você aprende e pode lançar uma magia de 1º círculo até o fim da cena (atributo-chave Carisma ou seu atributo de conjuração).",
+    // ponytail: a magia é escolhida NA HORA e dura uma cena — um `choice` a
+    // fixaria na ficha para sempre.
+    grants: [{ type: "ability", abilityId: "sszzaas-dom-dos-segredos" }],
+  },
+  {
+    id: "sszzaas-magia-venenosa",
+    nome: "Magia Venenosa",
+    godId: "sszzaas",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Suas magias com resistência de Fortitude recebem o aprimoramento: +1 PM, criaturas que falharem perdem 1d12 PV por veneno, ou 1d6 se passarem na resistência.",
+    grants: [{ type: "ability", abilityId: "sszzaas-magia-venenosa" }],
+  },
+  {
+    id: "sszzaas-manto-ardiloso",
+    nome: "Manto Ardiloso",
+    godId: "sszzaas",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você aprende a magia Disfarce Ilusório (CD Car). Na primeira interação sob efeito dessa magia, recebe +10 no teste de Diplomacia para mudar a atitude do alvo. Se já souber essa magia, o custo dela diminui em –1 PM.",
+    grants: [
+      { type: "spell", spellId: "disfarce-ilusorio", divine: true, castingAttr: "cha", bonusKnown: 1 },
+      { type: "ability", abilityId: "sszzaas-manto-ardiloso" },
+    ],
+  },
+  {
+    id: "sszzaas-mordida-de-vibora",
+    nome: "Mordida de Víbora",
+    godId: "sszzaas",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você recebe uma arma natural de mordida (dano 1d6, crítico x2, perfuração). Suas presas são retráteis e armazenam até 2 doses de veneno de contato. Uma vez por rodada, ao agredir com outra arma, pode gastar 1 PM para um ataque extra com a mordida e inocular uma dose.",
+    grants: [
+      { type: "naturalWeapon", name: "Mordida", damage: "1d6 perf", critMultiplier: 2 },
+      { type: "ability", abilityId: "sszzaas-mordida-de-vibora" },
+    ],
+  },
+
+  // ─── Tanna-Toh ───────────────────────────────────────────
+  {
+    id: "tanna-toh-biblioteca-divina",
+    nome: "Biblioteca Divina",
+    godId: "tanna-toh",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você recebe uma perícia treinada. A cada patamar de jogo acima de iniciante, recebe mais uma perícia treinada.",
+    // ponytail: `choice.pick` é number, não Scaled — a perícia do 1º patamar é
+    // real; as dos patamares seguintes ainda não abrem escolha sozinhas.
+    grants: [
+      { type: "choice", choiceId: "tanna-toh-biblioteca-divina", pick: 1, options: [], query: { entity: "skill" } },
+      { type: "ability", abilityId: "tanna-toh-biblioteca-divina" },
+    ],
+  },
+  {
+    id: "tanna-toh-espirito-do-conhecimento",
+    nome: "Espírito do Conhecimento",
+    godId: "tanna-toh",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ação padrão e 2 PM: invoca uma manifestação do saber (espírito Minúsculo, voo 6m, Defesa 15, 1 PV) em alcance curto. Você percebe o que ela percebe e pode lançar magias a partir dela. Desaparece quando morre ou no fim da cena.",
+    grants: [{ type: "ability", abilityId: "tanna-toh-espirito-do-conhecimento" }],
+  },
+  {
+    id: "tanna-toh-golpe-semantico",
+    nome: "Golpe Semântico",
+    godId: "tanna-toh",
+    supplementSource: DEUSES_DE_ARTON,
+    description: "Você pode substituir testes de Diplomacia e Intimidação por Conhecimento.",
+    // ponytail: substituir uma PERÍCIA por outra não tem grant — attributeSwap
+    // troca o atributo dentro da mesma perícia.
+    grants: [{ type: "ability", abilityId: "tanna-toh-golpe-semantico" }],
+  },
+  {
+    id: "tanna-toh-palavra-de-poder",
+    nome: "Palavra de Poder",
+    godId: "tanna-toh",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você aprende e pode lançar Comando. Se já souber essa magia, o custo dela diminui em –1 PM.",
+    grants: [{ type: "spell", spellId: "comando", divine: true, bonusKnown: 1 }],
+  },
+  {
+    id: "tanna-toh-perceber-farsas",
+    nome: "Perceber Farsas",
+    godId: "tanna-toh",
+    supplementSource: DEUSES_DE_ARTON,
+    description: "Você recebe +5 em Intuição e se torna imune a efeitos de ilusão.",
+    // ponytail: imunidade a uma ESCOLA de efeito não tem grant type (mesma
+    // lacuna de Coragem Total, imune a medo).
+    grants: [
+      { type: "skillBonus", skill: "Intuição", value: 5 },
+      { type: "ability", abilityId: "tanna-toh-perceber-farsas" },
+    ],
+  },
+
+  // ─── Tenebra ─────────────────────────────────────────────
+  {
+    id: "tenebra-adaga-noturna",
+    nome: "Adaga Noturna",
+    godId: "tenebra",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "1 PM: uma arma de perfuração que esteja usando causa +1d6 pontos de dano de frio até o fim da cena.",
+    grants: [{ type: "ability", abilityId: "tenebra-adaga-noturna" }],
+  },
+  {
+    id: "tenebra-armadura-de-ossos",
+    nome: "Armadura de Ossos",
+    godId: "tenebra",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ação de movimento e 2 PM: +2 na Defesa e em Intimidação, e redução de corte, frio e trevas 5 até o fim da cena.",
+    grants: [{ type: "ability", abilityId: "tenebra-armadura-de-ossos" }],
+  },
+  {
+    id: "tenebra-passo-sombrio",
+    nome: "Passo Sombrio",
+    godId: "tenebra",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Uma vez por rodada, 2 PM para se teleportar a um espaço desocupado em alcance curto. Se você e o espaço estiverem sob escuridão, custa –1 PM. Não funciona se você estiver imóvel.",
+    grants: [{ type: "ability", abilityId: "tenebra-passo-sombrio" }],
+  },
+  {
+    id: "tenebra-toque-de-nao-vida",
+    nome: "Toque de Não Vida",
+    godId: "tenebra",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ação de movimento e 2 PM: você ou uma criatura adjacente recebe 2d12 PV temporários (sempre os primeiros a serem perdidos) e camuflagem leve enquanto eles durarem.",
+    grants: [{ type: "ability", abilityId: "tenebra-toque-de-nao-vida" }],
+  },
+
+  // ─── Thwor ───────────────────────────────────────────────
+  {
+    id: "thwor-o-futuro-que-vier-disso",
+    nome: "O Futuro que Vier Disso",
+    godId: "thwor",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Quando faz um teste, você pode rolar um dado a sua escolha (d4 a d20) e somar ao teste. O mestre recebe um dado igual, que pode gastar como penalidade em um teste seu até o fim da próxima sessão. Você não pode repetir até o mestre usar o dado dele.",
+    grants: [{ type: "ability", abilityId: "thwor-o-futuro-que-vier-disso" }],
+  },
+  {
+    id: "thwor-ushultt",
+    nome: "Ushultt",
+    godId: "thwor",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Escolha um aliado como seu ushultt. Em alcance curto um do outro, vocês recebem +2 em testes de ataque e rolagens de dano (+3 se o ushultt também for duyshidakk). Pode trocar de ushultt uma vez por aventura.",
+    // ponytail: o bônus depende de um ALIADO em alcance — a ficha conhece um
+    // personagem só (mesmo teto dos poderes de grupo).
+    grants: [{ type: "ability", abilityId: "thwor-ushultt" }],
+  },
+
+  // ─── Thyatis ─────────────────────────────────────────────
+  {
+    id: "thyatis-abraco-da-fenix",
+    nome: "Abraço da Fênix",
+    godId: "thyatis",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você se torna imune a fogo. Se fosse sofrer dano mágico de fogo, em vez disso cura PV em quantidade igual à metade desse dano (a quantidade completa, se já fizer isso por outro efeito).",
+    // ponytail: IMUNIDADE não é redução — `resistance` com número alto mentiria
+    // na ficha (a RD apareceria como 15, 20…); e converter dano em cura não
+    // tem grant type nenhum.
+    grants: [{ type: "ability", abilityId: "thyatis-abraco-da-fenix" }],
+  },
+  {
+    id: "thyatis-redirecionar-destino",
+    nome: "Redirecionar Destino",
+    godId: "thyatis",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "No início de cada dia, role um d20 e anote o valor. Uma vez por rodada, quando uma criatura em alcance curto faz um teste, você pode gastar 3 PM para trocar o d20 desse teste pelo valor anotado — e o resultado substituído vira seu novo valor anotado.",
+    grants: [{ type: "ability", abilityId: "thyatis-redirecionar-destino" }],
+  },
+
+  // ─── Valkaria ────────────────────────────────────────────
+  {
+    id: "valkaria-andarilho-carregado",
+    nome: "Andarilho Carregado",
+    godId: "valkaria",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Sua mochila de aventureiro não conta no seu limite de itens vestidos e, vestindo uma, você pode usar Sabedoria em vez de Força para estabelecer seu limite de carga.",
+    // ponytail: `attributeSwap` só cobre perícia e PV — o limite de carga lê
+    // Força direto no pipeline (character.ts), sem ponto de troca.
+    grants: [{ type: "ability", abilityId: "valkaria-andarilho-carregado" }],
+  },
+  {
+    id: "valkaria-aventureiro-inquieto",
+    nome: "Aventureiro Inquieto",
+    godId: "valkaria",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Uma vez por busca, você pode rolar novamente um teste recém-realizado (aceitando o novo resultado) e, ao receber recompensa ou castigo aleatório por uma busca, rola dois dados e escolhe o resultado.",
+    grants: [{ type: "ability", abilityId: "valkaria-aventureiro-inquieto" }],
+  },
+  {
+    id: "valkaria-conviccao-ambiciosa",
+    nome: "Convicção Ambiciosa",
+    godId: "valkaria",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Quando luta em desvantagem (o dobro de inimigos que seu grupo, ou ND maior que o do grupo), você recebe +2 em testes de perícia até o fim da cena. Se houver inimigo de ND igual ou maior que seu nível, ganha uma ação padrão extra no primeiro turno.",
+    grants: [
+      {
+        type: "conditional",
+        when: "lutando-em-desvantagem",
+        grants: [{ type: "skillBonus", skill: ALL_SKILLS, value: 2 }],
+      },
+      { type: "ability", abilityId: "valkaria-conviccao-ambiciosa" },
+    ],
+  },
+
+  // ─── Wynna ───────────────────────────────────────────────
+  {
+    id: "wynna-belo-presente",
+    nome: "Belo Presente",
+    godId: "wynna",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Uma vez por cena, ação padrão e teste de Religião (CD 15 + custo em PM da magia): você pode lançar até o fim do seu próximo turno uma magia que tenha visto sendo lançada nessa aventura e cujo círculo você alcance, pagando os custos normais.",
+    grants: [{ type: "ability", abilityId: "wynna-belo-presente" }],
+  },
+  {
+    id: "wynna-familiar-elemental",
+    nome: "Familiar Elemental",
+    godId: "wynna",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Você possui um espírito arcano que o acompanha como um familiar com as habilidades de um adepto iniciante. Se perder esse parceiro, pode receber outro com uma cerimônia que exige 1 dia e T$ 100 em oferendas.",
+    grants: [{ type: "ability", abilityId: "wynna-familiar-elemental" }],
+  },
+  {
+    id: "wynna-poder-do-vinculo",
+    nome: "Poder do Vínculo",
+    godId: "wynna",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Ação de movimento e PM (limitados pelo círculo de magias a que tem acesso) para tocar uma criatura capaz de lançar magias: o custo da próxima magia dela diminui em um valor igual aos PM que você gastou.",
+    grants: [{ type: "ability", abilityId: "wynna-poder-do-vinculo" }],
+  },
+  {
+    id: "wynna-sorvo-de-mana",
+    nome: "Sorvo de Mana",
+    godId: "wynna",
+    supplementSource: DEUSES_DE_ARTON,
+    description:
+      "Sempre que falhar no teste de resistência contra uma magia de um inimigo, você recupera uma quantidade de PM igual ao círculo dela.",
+    grants: [{ type: "ability", abilityId: "wynna-sorvo-de-mana" }],
   },
 ];
 
