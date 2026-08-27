@@ -10,13 +10,21 @@
 // de mesa, fecha a aba ou deixa de ser membro.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { getMesaConfig, getRoster, listMyMesas, type RosterRow } from "@/lib/mesa/api";
+import {
+  getMesaConfig,
+  getRoster,
+  listLootContainers,
+  listLootItems,
+  listMyMesas,
+  type RosterRow,
+} from "@/lib/mesa/api";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useMesaPresence, type PresentUser } from "@/hooks/useMesaPresence";
 import { useMesaAtivaStore } from "@/store/mesa-ativa-store";
 import { ehErroDeNaoMembro } from "@/lib/mesa/mesaAtiva";
 import type { Presenca } from "@/lib/mesa/presence";
 import { CONFIG_PADRAO, ausenteAposMs, type MesaConfig } from "@/lib/mesa/settings";
+import { bauVisivelPara } from "@/lib/mesa/loot";
 
 type DadosMesa = { nome: string | null; inviteCode: string | null; status: string | null };
 
@@ -30,6 +38,8 @@ export type MesaSala = {
   isMestre: boolean;
   /** Regras da mesa; padrão enquanto carrega ou se a leitura falhar. */
   config: MesaConfig;
+  /** Há baú com algo dentro pra este usuário — decide se a sala mostra o atalho. */
+  temEspolios: boolean;
   recarregar: () => void;
   sair: () => void;
 };
@@ -56,6 +66,7 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
   const [roster, setRoster] = useState<RosterRow[]>([]);
   const [mesa, setMesa] = useState<DadosMesa>(SEM_MESA);
   const [config, setConfig] = useState<MesaConfig>(CONFIG_PADRAO);
+  const [temEspolios, setTemEspolios] = useState(false);
   const [meuUserId, setMeuUserId] = useState<string | null>(null);
   const [nomeFallback, setNomeFallback] = useState("Jogador");
 
@@ -68,6 +79,7 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
       setRoster([]);
       setMesa(SEM_MESA);
       setConfig(CONFIG_PADRAO);
+      setTemEspolios(false);
       return;
     }
     getRoster(mesaId)
@@ -97,6 +109,19 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
     getMesaConfig(mesaId)
       .then(setConfig)
       .catch(() => setConfig(CONFIG_PADRAO));
+    // A RLS já esconde do jogador o baú não liberado; bauVisivelPara — a mesma
+    // função da tela de espólios — ainda tira da conta o baú vazio, pra sala
+    // não anunciar um atalho que leva a lugar nenhum.
+    listLootContainers(mesaId)
+      .then(async (baus) => {
+        if (baus.length === 0) return false;
+        const linhas = await listLootItems(baus.map((b) => b.id));
+        return baus.some((b) =>
+          bauVisivelPara(b, linhas.filter((i) => i.container_id === b.id), false)
+        );
+      })
+      .then(setTemEspolios)
+      .catch(() => setTemEspolios(false));
   }, [mesaId, sair, definirNome]);
 
   useEffect(() => {
@@ -155,10 +180,11 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
       meuUserId,
       isMestre: !!meuUserId && roster.some((r) => r.user_id === meuUserId && r.role === "mestre"),
       config,
+      temEspolios,
       recarregar: carregar,
       sair,
     }),
-    [mesaId, mesa, roster, presencas, meuUserId, config, carregar, sair]
+    [mesaId, mesa, roster, presencas, meuUserId, config, temEspolios, carregar, sair]
   );
 
   return <MesaSalaContext.Provider value={valor}>{children}</MesaSalaContext.Provider>;

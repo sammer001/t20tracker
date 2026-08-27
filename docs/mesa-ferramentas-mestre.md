@@ -14,7 +14,7 @@ continua de pé enquanto o mestre trabalha):
 |---|---|---|
 | Notas | `/mesas/[id]/notas` | funcionando |
 | Configurações | `/mesas/[id]/configuracoes` | funcionando |
-| Loot | — | em breve |
+| Loot | `/mesas/[id]/loot` | funcionando (fase 1 — ver `mesa-loot.md`) |
 | Iniciativa | — | em breve |
 
 ### Configurações da mesa
@@ -81,11 +81,6 @@ mestre da vez. Esses testes precisam de um Supabase de pé (`npm run test:int`).
 
 ## O que falta (e por quê)
 
-- **Loot** — bloqueado por decisão de modelagem, não por UI: o inventário do
-  personagem vive no Prisma (`character_inventory`) e a mesa vive no Supabase,
-  com `mesa_members.character_id` sendo `text` sem FK justamente por causa
-  dessa fronteira. Um baú que move item pro jogador atravessa os dois mundos;
-  de que lado ele mora é o que precisa ser decidido primeiro.
 - **Iniciativa** — depende de estado compartilhado ao vivo. A infra existe (o
   canal `mesa:<id>` da presença), falta a modelagem da ordem de turno.
 - **Transferência de cargo** — seção 4 inteira, com pergunta em aberto sobre

@@ -27,7 +27,12 @@ const FERRAMENTAS: Ferramenta[] = [
     Icon: Settings,
     href: (id) => `/mesas/${id}/configuracoes`,
   },
-  { titulo: "Loot", descricao: "Baú de espólios do grupo.", Icon: Coins },
+  {
+    titulo: "Loot",
+    descricao: "Baú de espólios do grupo — libere e deixe se servirem.",
+    Icon: Coins,
+    href: (id) => `/mesas/${id}/loot`,
+  },
   { titulo: "Iniciativa", descricao: "Ordem de turno compartilhada.", Icon: Swords },
 ];
 

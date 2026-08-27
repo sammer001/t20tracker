@@ -1,6 +1,7 @@
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { configDaLinha, linhaDaConfig, type MesaConfig } from "./settings";
 import type { Nota, RascunhoNota } from "./notes";
+import type { BauDeEspolios, ItemDoBau, QuinhaoDaDivisao } from "./loot";
 
 export type RosterRow = {
   user_id: string;
@@ -120,3 +121,106 @@ export async function deleteNote(noteId: string) {
   const { error } = await supabase.from("mesa_notes").delete().eq("id", noteId);
   if (error) throw error;
 }
+
+// ─── Espólios ──────────────────────────────────────────────────
+// A RLS já decide o que cada papel enxerga: o jogador só recebe baú liberado.
+
+export async function listLootContainers(mesaId: string): Promise<BauDeEspolios[]> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_loot_containers")
+    .select("id, mesa_id, nome, tibares, visible_to_players, created_at, updated_at")
+    .eq("mesa_id", mesaId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as BauDeEspolios[];
+}
+
+export async function listLootItems(containerIds: string[]): Promise<ItemDoBau[]> {
+  if (containerIds.length === 0) return [];
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_loot_items")
+    .select("id, container_id, item_nome, quantidade, claimed_by, claimed_character_id, claimed_at, created_at")
+    .in("container_id", containerIds)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as ItemDoBau[];
+}
+
+export async function createLootContainer(
+  mesaId: string,
+  nome: string,
+  tibares: number
+): Promise<BauDeEspolios> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_loot_containers")
+    .insert({ mesa_id: mesaId, nome, tibares })
+    .select("id, mesa_id, nome, tibares, visible_to_players, created_at, updated_at")
+    .single();
+  if (error) throw error;
+  return data as BauDeEspolios;
+}
+
+export async function updateLootContainer(
+  containerId: string,
+  campos: Partial<Pick<BauDeEspolios, "nome" | "tibares" | "visible_to_players">>
+) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase
+    .from("mesa_loot_containers")
+    .update(campos)
+    .eq("id", containerId);
+  if (error) throw error;
+}
+
+export async function deleteLootContainer(containerId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.from("mesa_loot_containers").delete().eq("id", containerId);
+  if (error) throw error;
+}
+
+export async function addLootItem(
+  containerId: string,
+  itemNome: string,
+  quantidade: number
+): Promise<ItemDoBau> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_loot_items")
+    .insert({ container_id: containerId, item_nome: itemNome, quantidade })
+    .select("id, container_id, item_nome, quantidade, claimed_by, claimed_character_id, claimed_at, created_at")
+    .single();
+  if (error) throw error;
+  return data as ItemDoBau;
+}
+
+export async function removeLootItem(itemId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.from("mesa_loot_items").delete().eq("id", itemId);
+  if (error) throw error;
+}
+
+/**
+ * Move o item pro personagem do jogador. Não é um update do cliente: o RPC faz
+ * as duas escritas (baú e mochila) na mesma transação, com o item travado
+ * (`for update`) pra dois cliques simultâneos não levarem a mesma espada.
+ */
+export async function pegarItemDoLoot(itemId: string): Promise<ItemDoBau> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.rpc("pegar_item_do_loot", { _item_id: itemId });
+  if (error) throw error;
+  return data as ItemDoBau;
+}
+
+export type LinhaDaDivisao = { user_id: string; character_id: string; valor: number; levou_resto: boolean };
+
+export async function dividirTibaresDoLoot(containerId: string): Promise<LinhaDaDivisao[]> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.rpc("dividir_tibares_do_loot", { _container_id: containerId });
+  if (error) throw error;
+  return (data ?? []) as LinhaDaDivisao[];
+}
+
+export type { QuinhaoDaDivisao };

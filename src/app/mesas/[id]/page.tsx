@@ -4,13 +4,15 @@ import { use, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { RosterList } from "@/components/mesa/RosterList";
 import { FerramentasDoMestre } from "@/components/mesa/FerramentasDoMestre";
+import Link from "next/link";
+import { Coins } from "lucide-react";
 import { InviteCode } from "@/components/mesa/InviteCode";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { frasePresenca, resumirPresenca } from "@/lib/mesa/presence";
 
 export default function MesaRoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { mesaId, mesa, roster, presencas, meuUserId, isMestre, sair } = useMesaSala();
+  const { mesaId, mesa, roster, presencas, meuUserId, isMestre, temEspolios, sair } = useMesaSala();
   const router = useRouter();
 
   // Sair da sala estando DENTRO dela precisa também tirar o jogador daqui: o
@@ -65,6 +67,22 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
           meuUserId={meuUserId}
           mesaId={id}
         />
+      )}
+      {/* O baú do mestre tem cartão próprio na bancada; o jogador só vê o
+          atalho quando existe algo liberado pra ele. */}
+      {pronta && !isMestre && temEspolios && (
+        <Link
+          href={`/mesas/${id}/loot`}
+          className="mt-6 flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition-shadow hover:shadow-md"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-accentGold">
+            <Coins className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block font-medium text-ink">Espólios</span>
+            <span className="block text-sm text-inkSoft">O mestre liberou algo pro grupo.</span>
+          </span>
+        </Link>
       )}
       {pronta && isMestre && <FerramentasDoMestre mesaId={id} />}
     </main>
