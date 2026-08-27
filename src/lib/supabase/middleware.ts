@@ -3,13 +3,41 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const PROTECTED_PREFIXES = ["/mesas", "/conta"];
 
+// O middleware roda em TODA requisição (ver matcher em middleware.ts). Se a
+// leitura da sessão explodir — projeto Supabase pausado/fora do ar, variável
+// de ambiente faltando no host, rede caída — o throw sobe e o Next devolve
+// 500 em cada rota, inclusive nas páginas públicas (home, /regras, /login),
+// que nem dependem de sessão. O site inteiro sai do ar por causa da checagem
+// de login. O RootLayout já degrada graciosamente nesse caso (nav deslogada);
+// aqui não degradava.
+//
+// Política: falha ABERTA no público (segue a requisição sem sessão — nenhuma
+// dessas páginas mostra dado de usuário) e FECHADA no privado (manda para o
+// login, como faria com visitante). Nada de dado protegido passa a aparecer:
+// as próprias páginas e as policies do banco continuam sendo o gate real.
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
+  const isProtected = PROTECTED_PREFIXES.some((p) =>
+    request.nextUrl.pathname.startsWith(p)
+  );
+
+  const toLogin = () => {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.searchParams.set("next", request.nextUrl.pathname);
+    return NextResponse.redirect(url);
+  };
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  // Sem credenciais, createServerClient lança na hora ("Your project's URL and
+  // Key are required"). Checar antes evita transformar deploy mal configurado
+  // em erro 500 global.
+  if (!url || !anonKey) return isProtected ? toLogin() : response;
+
+  try {
+    const supabase = createServerClient(url, anonKey, {
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -22,20 +50,15 @@ export async function updateSession(request: NextRequest) {
           );
         },
       },
-    }
-  );
+    });
 
-  const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await supabase.auth.getUser();
 
-  const isProtected = PROTECTED_PREFIXES.some((p) =>
-    request.nextUrl.pathname.startsWith(p)
-  );
-  if (!user && isProtected) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("next", request.nextUrl.pathname);
-    return NextResponse.redirect(url);
+    if (!user && isProtected) return toLogin();
+
+    return response;
+  } catch {
+    // Supabase indisponível: público continua servindo, privado vai pro login.
+    return isProtected ? toLogin() : response;
   }
-
-  return response;
 }
