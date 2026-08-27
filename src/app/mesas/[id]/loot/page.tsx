@@ -11,15 +11,21 @@ import Link from "next/link";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { BauCard, CatalogoDeItensDatalist } from "@/components/mesa/BauCard";
 import {
+  abrirDisputa,
   addLootItem,
+  cancelarDisputa,
   createLootContainer,
   deleteLootContainer,
   dividirTibaresDoLoot,
+  encerrarDisputa,
+  listDisputes,
   listLootContainers,
   listLootItems,
+  listVotes,
   pegarItemDoLoot,
   removeLootItem,
   updateLootContainer,
+  votarNaDisputa,
 } from "@/lib/mesa/api";
 import {
   BauSchema,
@@ -31,6 +37,14 @@ import {
   type JogadorDaDivisao,
 } from "@/lib/mesa/loot";
 import { comLimiteDeTempo } from "@/lib/utils/comLimiteDeTempo";
+import { DisputaPanel } from "@/components/mesa/DisputaPanel";
+import {
+  mensagemDeErroDaDisputa,
+  type Disputa,
+  type EscolhaNeedGreed,
+  type VotoDaDisputa,
+} from "@/lib/mesa/needGreed";
+import { useLootAoVivo } from "@/hooks/useLootAoVivo";
 
 const campo =
   "rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
@@ -42,6 +56,8 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
 
   const [baus, setBaus] = useState<BauDeEspolios[]>([]);
   const [itens, setItens] = useState<ItemDoBau[]>([]);
+  const [disputas, setDisputas] = useState<Disputa[]>([]);
+  const [votos, setVotos] = useState<VotoDaDisputa[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erroAoCarregar, setErroAoCarregar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -55,15 +71,18 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
     setCarregando(true);
     setErroAoCarregar(false);
     comLimiteDeTempo(
-      listLootContainers(id).then(async (lista) => ({
-        lista,
-        itens: await listLootItems(lista.map((b) => b.id)),
-      })),
+      listLootContainers(id).then(async (lista) => {
+        const ids = lista.map((b) => b.id);
+        const [linhas, brigas] = await Promise.all([listLootItems(ids), listDisputes(ids)]);
+        return { lista, linhas, brigas, votos: await listVotes(brigas.map((d) => d.id)) };
+      }),
       10_000
     )
-      .then(({ lista, itens: linhas }) => {
+      .then(({ lista, linhas, brigas, votos: v }) => {
         setBaus(lista);
         setItens(linhas);
+        setDisputas(brigas);
+        setVotos(v);
       })
       .catch(() => setErroAoCarregar(true))
       .finally(() => setCarregando(false));
@@ -72,6 +91,10 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
   useEffect(() => {
     carregar();
   }, [carregar]);
+
+  // Votação é coisa de tempo real: sem isto, o jogador só descobriria a disputa
+  // (e o resultado) recarregando a página.
+  useLootAoVivo(pronta ? id : null, carregar);
 
   // Jogadores com personagem, na ordem de entrada na campanha — a mesma que o
   // banco usa pra decidir quem leva o resto da divisão (get_mesa_roster já
@@ -102,6 +125,25 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
     [roster]
   );
 
+  const disputaAberta = useCallback(
+    (item: ItemDoBau) =>
+      disputas.find((d) => d.item_id === item.id && d.status === "aberta") ?? null,
+    [disputas]
+  );
+
+  const disputaDoItem = useCallback(
+    (item: ItemDoBau) => disputas.find((d) => d.item_id === item.id) ?? null,
+    [disputas]
+  );
+
+  const nomePorUsuario = useCallback(
+    (userId: string) => {
+      const linha = roster.find((r) => r.user_id === userId);
+      return linha?.character_name ?? linha?.display_name ?? "Alguém";
+    },
+    [roster]
+  );
+
   const itensDoBau = useCallback(
     (bauId: string) => itens.filter((i) => i.container_id === bauId),
     [itens]
@@ -120,7 +162,7 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
       const r = await fn();
       depois?.(r);
     } catch (e) {
-      setErro(mensagemDeErroDoLoot(e));
+      setErro(mensagemDeErroDaDisputa(e) ?? mensagemDeErroDoLoot(e));
       carregar(); // o estado da tela pode ter ficado velho (item já pego, baú apagado)
     } finally {
       setOcupado(false);
@@ -223,6 +265,43 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
               temPersonagem={temPersonagem}
               nomeDeQuemPegou={nomeDeQuemPegou}
               ocupado={ocupado}
+              emDisputa={(item) => disputaAberta(item) !== null}
+              onDisputar={(item) =>
+                acao(() => abrirDisputa(item.id), (nova) => setDisputas((ds) => [nova, ...ds]))
+              }
+              painelDeDisputa={(item) => {
+                const disputa = disputaDoItem(item);
+                if (!disputa) return null;
+                return (
+                  <DisputaPanel
+                    disputa={disputa}
+                    votos={votos.filter((v) => v.dispute_id === disputa.id)}
+                    elegiveis={jogadores.map((j) => ({ userId: j.userId, nome: j.nome }))}
+                    meuUserId={meuUserId}
+                    isMestre={isMestre}
+                    nomePorUsuario={nomePorUsuario}
+                    ocupado={ocupado}
+                    onVotar={(escolha: EscolhaNeedGreed) =>
+                      acao(
+                        () => votarNaDisputa(disputa.id, escolha),
+                        (voto) => setVotos((vs) => [...vs.filter((v) => v.id !== voto.id), voto])
+                      )
+                    }
+                    onEncerrar={() =>
+                      acao(
+                        () => encerrarDisputa(disputa.id),
+                        () => carregar()
+                      )
+                    }
+                    onCancelar={() =>
+                      acao(
+                        () => cancelarDisputa(disputa.id),
+                        () => setDisputas((ds) => ds.filter((d) => d.id !== disputa.id))
+                      )
+                    }
+                  />
+                );
+              }}
               onPegar={(item) =>
                 acao(
                   () => pegarItemDoLoot(item.id),

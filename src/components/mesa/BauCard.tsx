@@ -34,6 +34,9 @@ export function BauCard({
   jogadores,
   temPersonagem,
   nomeDeQuemPegou,
+  emDisputa,
+  painelDeDisputa,
+  onDisputar,
   ocupado = false,
   onPegar,
   onLiberar,
@@ -51,6 +54,15 @@ export function BauCard({
   temPersonagem: boolean;
   /** Resolve o personagem que levou o item — "já foi" sozinho não informa nada. */
   nomeDeQuemPegou?: (item: ItemDoBau) => string | null;
+  /** Item com votação ABERTA: some o "Pegar" (o banco recusaria com item_em_disputa). */
+  emDisputa?: (item: ItemDoBau) => boolean;
+  /**
+   * Card da votação. Continua aparecendo com a disputa encerrada — é assim que
+   * a mesa lê o resultado —, e por isso não é ele que decide se dá pra pegar:
+   * quando ninguém quis o item, ele volta a ser pegável com o resultado à vista.
+   */
+  painelDeDisputa?: (item: ItemDoBau) => React.ReactNode;
+  onDisputar?: (item: ItemDoBau) => void;
   ocupado?: boolean;
   onPegar: (item: ItemDoBau) => void;
   onLiberar?: (liberado: boolean) => void;
@@ -168,37 +180,56 @@ export function BauCard({
         <p className="text-sm text-inkSoft">Nenhum item neste baú.</p>
       ) : (
         <ul className="flex flex-col gap-1.5">
-          {disponiveis.map((item) => (
-            <li
-              key={item.id}
-              className="flex items-center gap-3 rounded-lg border border-line px-3 py-2"
-            >
-              <span className="min-w-0 flex-1 truncate text-sm text-ink">
-                {item.item_nome}
-                {item.quantidade > 1 && (
-                  <span className="text-inkSoft"> ×{item.quantidade}</span>
-                )}
-              </span>
-              {isMestre && (
-                <button
-                  onClick={() => onRemoverItem?.(item)}
-                  disabled={ocupado}
-                  aria-label={`Remover ${item.item_nome}`}
-                  className="rounded p-1 text-inkSoft transition-colors hover:text-alert2 disabled:opacity-50"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
-              <button
-                onClick={() => onPegar(item)}
-                disabled={ocupado || !temPersonagem}
-                title={temPersonagem ? undefined : "Entre na mesa com um personagem pra pegar itens."}
-                className="rounded-lg border border-brand/40 bg-brand/5 px-3 py-1 text-sm font-medium text-brand transition-colors hover:bg-brand/10 disabled:opacity-50"
-              >
-                Pegar
-              </button>
-            </li>
-          ))}
+          {disponiveis.map((item) => {
+            const painel = painelDeDisputa?.(item);
+            const votando = emDisputa?.(item) ?? false;
+            return (
+              <li key={item.id} className="flex flex-col gap-2 rounded-lg border border-line px-3 py-2">
+                <div className="flex items-center gap-3">
+                  <span className="min-w-0 flex-1 truncate text-sm text-ink">
+                    {item.item_nome}
+                    {item.quantidade > 1 && (
+                      <span className="text-inkSoft"> ×{item.quantidade}</span>
+                    )}
+                  </span>
+                  {isMestre && !votando && (
+                    <>
+                      <button
+                        onClick={() => onRemoverItem?.(item)}
+                        disabled={ocupado}
+                        aria-label={`Remover ${item.item_nome}`}
+                        className="rounded p-1 text-inkSoft transition-colors hover:text-alert2 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      {onDisputar && (
+                        <button
+                          onClick={() => onDisputar(item)}
+                          disabled={ocupado}
+                          className="rounded-lg border border-line px-3 py-1 text-sm font-medium text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+                        >
+                          Disputar
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {/* Em disputa o item não se pega no grito — o banco recusa
+                      com item_em_disputa, então a tela nem oferece. */}
+                  {!votando && (
+                    <button
+                      onClick={() => onPegar(item)}
+                      disabled={ocupado || !temPersonagem}
+                      title={temPersonagem ? undefined : "Entre na mesa com um personagem pra pegar itens."}
+                      className="rounded-lg border border-brand/40 bg-brand/5 px-3 py-1 text-sm font-medium text-brand transition-colors hover:bg-brand/10 disabled:opacity-50"
+                    >
+                      Pegar
+                    </button>
+                  )}
+                </div>
+                {painel}
+              </li>
+            );
+          })}
           {pegos.map((item) => (
             <li
               key={item.id}

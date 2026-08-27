@@ -2,6 +2,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { configDaLinha, linhaDaConfig, type MesaConfig } from "./settings";
 import type { Nota, RascunhoNota } from "./notes";
 import type { BauDeEspolios, ItemDoBau, QuinhaoDaDivisao } from "./loot";
+import type { Disputa, EscolhaNeedGreed, VotoDaDisputa } from "./needGreed";
 
 export type RosterRow = {
   user_id: string;
@@ -224,3 +225,65 @@ export async function dividirTibaresDoLoot(containerId: string): Promise<LinhaDa
 }
 
 export type { QuinhaoDaDivisao };
+
+// ─── Need/greed ────────────────────────────────────────────────
+// Nenhuma escrita direta: disputa e voto não têm policy de insert/update, só
+// os RPCs. É o que garante que a rolagem d100 saia do servidor e que ninguém
+// vote duas vezes nem edite o próprio d100.
+
+export async function listDisputes(containerIds: string[]): Promise<Disputa[]> {
+  if (containerIds.length === 0) return [];
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_loot_disputes")
+    .select("id, item_id, container_id, status, prazo, vencedor_user_id, vencedor_character_id, desfecho, created_at, encerrada_em")
+    .in("container_id", containerIds)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Disputa[];
+}
+
+export async function listVotes(disputeIds: string[]): Promise<VotoDaDisputa[]> {
+  if (disputeIds.length === 0) return [];
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_loot_votes")
+    .select("id, dispute_id, user_id, character_id, escolha, rolagem, desempate, created_at")
+    .in("dispute_id", disputeIds)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as VotoDaDisputa[];
+}
+
+export async function abrirDisputa(itemId: string): Promise<Disputa> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.rpc("abrir_disputa", { _item_id: itemId });
+  if (error) throw error;
+  return data as Disputa;
+}
+
+export async function votarNaDisputa(
+  disputeId: string,
+  escolha: EscolhaNeedGreed
+): Promise<VotoDaDisputa> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.rpc("votar_na_disputa", {
+    _dispute_id: disputeId,
+    _escolha: escolha,
+  });
+  if (error) throw error;
+  return data as VotoDaDisputa;
+}
+
+export async function encerrarDisputa(disputeId: string): Promise<Disputa> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.rpc("encerrar_disputa", { _dispute_id: disputeId });
+  if (error) throw error;
+  return data as Disputa;
+}
+
+export async function cancelarDisputa(disputeId: string): Promise<void> {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.rpc("cancelar_disputa", { _dispute_id: disputeId });
+  if (error) throw error;
+}

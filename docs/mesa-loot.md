@@ -1,8 +1,8 @@
 # Espólios — loot fase 1
 
-Implementa a fase 1 da seção 3 da spec: baú compartilhado, com liberação
-controlada pelo mestre, botão "Pegar" e divisão de tibares. Need/greed (fase 2)
-continua fora.
+Implementa a seção 3 da spec inteira: **fase 1** (baú compartilhado, liberação
+pelo mestre, botão "Pegar", divisão de tibares) e **fase 2** (need/greed ao
+vivo).
 
 ## A fronteira, resolvida
 
@@ -64,16 +64,62 @@ fechado, não marca item como pego na mão, não zera tibares, não divide o ba�
 estranho não vê nem cria nada; e o item some do baú e aparece na mochila certa.
 Rodam com `npm run test:int` (precisam de Supabase de pé).
 
+## Need/greed (fase 2)
+
+O mestre marca um item como disputado ("Disputar") e abre a votação. Cada
+jogador com personagem na mesa escolhe **Preciso** (need), **Cobiço** (greed) ou
+**Passo**. Hierarquia: need ganha de greed, sempre; dentro do grupo vencedor
+decide o maior d100.
+
+Três decisões que valem registro:
+
+1. **O d100 sai do servidor**, no instante do voto (`votar_na_disputa`). Rolagem
+   no cliente é um número que o próprio interessado escolhe — não é sorteio, é
+   confiança. O voto também não se troca: o dado já saiu.
+2. **Empate desempata só entre os empatados.** A re-rolagem acontece dentro do
+   grupo que empatou no topo, e a comparação seguinte é só entre eles. Comparar
+   a rolagem nova contra o grupo inteiro deixaria um terceiro — que tinha
+   rolagem alta mas já havia perdido o topo — ganhar do desempate. Vale nos dois
+   lados: no SQL (`v_chaveia`) e no espelho de tela (`resolverDisputa`), com
+   teste dos dois.
+3. **Não existe cron.** O prazo é uma coluna; quem encerra é o primeiro cliente
+   cujo relógio estoura, e `encerrar_disputa()` reconfere no banco (prazo
+   vencido, todos votaram, ou é o mestre encerrando na mão). Chamada fora de
+   hora não encerra nada, e encerrar duas vezes não entrega o item duas vezes.
+
+Quem não votou até o prazo conta como passe — inclusive quem caiu da sessão. O
+timer é o `need_greed_timeout_seconds` das configurações da mesa, que até agora
+estava guardado sem uso; `null` ali significa "sem timer", e aí a votação fecha
+quando todos votam ou quando o mestre encerra.
+
+Ninguém escreve em `mesa_loot_disputes`/`mesa_loot_votes` pelo Data API — as
+tabelas não têm policy de insert/update, só leitura. Toda escrita passa pelos
+RPCs.
+
+Item em disputa não pode ser pego por fora da votação (`item_em_disputa`), e um
+resultado "ninguém quis" devolve o item pra prateleira: a tela continua
+mostrando o placar da votação, mas o botão "Pegar" volta.
+
+## Tempo real
+
+As quatro tabelas do loot entram na publicação `supabase_realtime`, e
+`useLootAoVivo` recarrega o baú quando qualquer uma muda — respeitando RLS, então
+cada cliente só é avisado do que já podia ler. É o que faz a votação existir
+como votação (o card aparece pros outros sem F5) e o que resolve o "quem chega
+atrasado só descobre no clique" que era o limite da fase 1.
+
 ## Limites conhecidos
 
 - **Pegar leva a pilha inteira.** "Pegar 2 de 5" exigiria dividir a linha em
   duas dentro da mesma transação; fase 1 não precisa disso.
 - **Não há desfazer.** Item pego vai pra mochila e o baú marca `claimed_by`;
   devolver é manual (o mestre remove da ficha, o jogador tira da mochila).
-- **Sem realtime.** O baú não se atualiza sozinho na tela dos outros — quem
-  chega atrasado descobre no clique, com a mensagem de "já foi". O canal
-  `mesa:<id>` da presença é o caminho natural pra isso na fase 2, junto do
-  need/greed.
+- **O realtime depende da publicação `supabase_realtime`.** A migração adiciona
+  as tabelas se ela existir; num self-hosted sem ela, a tela não quebra — só
+  volta a depender de recarregar.
+- **A votação não avisa fora da tela do baú.** Quem está na ficha não vê que
+  abriram disputa; a presença sabe que a pessoa está on-line, mas não há
+  notificação. Um aviso na sala é o próximo passo natural.
 - **Drag-and-drop não existe**, como a spec pede: o botão é o caminho
   principal, e arrastar fica pro enfeite de desktop depois.
 - **Nome do item é a chave.** Se um item for renomeado no catálogo, baús antigos

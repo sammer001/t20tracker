@@ -8,7 +8,9 @@
 // Rota: /dev/mesa-loot — pode ser apagada quando não precisar mais.
 
 import { BauCard, CatalogoDeItensDatalist } from "@/components/mesa/BauCard";
+import { DisputaPanel } from "@/components/mesa/DisputaPanel";
 import type { BauDeEspolios, ItemDoBau, JogadorDaDivisao } from "@/lib/mesa/loot";
+import type { Disputa, VotoDaDisputa } from "@/lib/mesa/needGreed";
 
 const AGORA = "2026-08-27T20:00:00Z";
 
@@ -48,6 +50,40 @@ const JOGADORES: JogadorDaDivisao[] = [
 ];
 
 const nada = () => {};
+
+const disputa = (over: Partial<Disputa> = {}): Disputa => ({
+  id: "d1",
+  item_id: "i1",
+  container_id: "b1",
+  status: "aberta",
+  // Longe o suficiente pra não encerrar sozinho enquanto se olha a tela.
+  prazo: new Date(Date.now() + 25_000).toISOString(),
+  vencedor_user_id: null,
+  vencedor_character_id: null,
+  desfecho: null,
+  created_at: AGORA,
+  encerrada_em: null,
+  ...over,
+});
+
+const votoDe = (
+  user_id: string,
+  escolha: VotoDaDisputa["escolha"],
+  rolagem: number | null,
+  desempate: number | null = null
+): VotoDaDisputa => ({
+  id: `v-${user_id}`,
+  dispute_id: "d1",
+  user_id,
+  character_id: `c-${user_id.slice(1)}`,
+  escolha,
+  rolagem,
+  desempate,
+  created_at: AGORA,
+});
+
+const ELEGIVEIS = JOGADORES.map((j) => ({ userId: j.userId, nome: j.nome }));
+const NOME = (uid: string) => JOGADORES.find((j) => j.userId === uid)?.nome ?? "Alguém";
 
 export default function DevMesaLootPage() {
   return (
@@ -106,6 +142,57 @@ export default function DevMesaLootPage() {
           temPersonagem
           nomeDeQuemPegou={(i) => (i.claimed_character_id === "c2" ? "Nimb" : null)}
           onPegar={nada}
+        />
+      </section>
+
+      <section>
+        <h2 className="mb-2 font-semibold text-ink">Votação — ainda não votei</h2>
+        <DisputaPanel
+          disputa={disputa()}
+          votos={[votoDe("u2", "greed", 40)]}
+          elegiveis={ELEGIVEIS}
+          meuUserId="u1"
+          isMestre={false}
+          nomePorUsuario={NOME}
+          onVotar={nada}
+          onEncerrar={nada}
+          onCancelar={nada}
+        />
+      </section>
+
+      <section>
+        <h2 className="mb-2 font-semibold text-ink">Votação — já votei, e o mestre acompanha</h2>
+        <DisputaPanel
+          disputa={disputa({ prazo: null })}
+          votos={[votoDe("u1", "need", 88), votoDe("u2", "need", 88)]}
+          elegiveis={ELEGIVEIS}
+          meuUserId="u1"
+          isMestre
+          nomePorUsuario={NOME}
+          onVotar={nada}
+          onEncerrar={nada}
+          onCancelar={nada}
+        />
+      </section>
+
+      <section>
+        <h2 className="mb-2 font-semibold text-ink">Votação encerrada — need ganha de greed</h2>
+        <DisputaPanel
+          disputa={disputa({
+            status: "encerrada",
+            desfecho: "need",
+            vencedor_user_id: "u1",
+            vencedor_character_id: "c1",
+            encerrada_em: AGORA,
+          })}
+          votos={[votoDe("u1", "need", 88, 71), votoDe("u2", "need", 88, 30), votoDe("u3", "greed", 99)]}
+          elegiveis={ELEGIVEIS}
+          meuUserId="u3"
+          isMestre={false}
+          nomePorUsuario={NOME}
+          onVotar={nada}
+          onEncerrar={nada}
+          onCancelar={nada}
         />
       </section>
 
