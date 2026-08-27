@@ -105,6 +105,13 @@ const SITUATIONAL = new Set<string>([
   // perícia (Finta Acrobática).
   "alvo-ferido-por-voce",
   "fintando",
+  // Estado do alvo, da arma e do momento (Heróis de Arton: Último Sangue,
+  // Enigma do Aço, Lâminas Guardiãs, Primeiro Sangue, Portas da Fama).
+  "alvo-sangrando",
+  "empunhando-arma-mundana",
+  "empunhando-duas-armas",
+  "primeira-rodada",
+  "entrando-em-lugar-proibido",
 ]);
 
 export function isSituationalCondition(when: string): boolean {

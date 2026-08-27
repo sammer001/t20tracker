@@ -105,6 +105,11 @@ describe("pré-requisito de raça", () => {
     expect(validatePrerequisites("raca-crianca-da-luz", ctx({ raceSlug: "suraggel sulfure" }))).toBe(false);
   });
 
+  it("slug normalizado volta a exibir o acento do nome da raça", () => {
+    expect(describePrerequisites("raca-conforto-do-aco")[0]).toBe("raça Anão");
+    expect(describePrerequisites("raca-camuflagem-mimetica")[0]).toBe("raça Sereia/Tritão ou Trog");
+  });
+
   it("o card mostra a raça exigida por extenso", () => {
     expect(describePrerequisites("raca-citadino")[0]).toBe("raça Humano, Hynne, Kliren ou Meio-Elfo");
   });
@@ -309,6 +314,96 @@ describe("poderes de classe novos", () => {
     ).map((g) => (g as { abilityId: string }).abilityId);
     expect(soLadino).toContain("ladino-senhor-do-submundo");
     expect(soLadino).not.toContain("arcanista-sifao-de-mana");
+  });
+
+  it("Armas da Cavalaria: +2 ataque e dano só nas armas da lista", () => {
+    const r = derive("cavaleiro-armas-da-cavalaria").resolved;
+    const espada = CREATION_ITEMS["Espada Longa"];
+    const machado = CREATION_ITEMS["Machado de Guerra"];
+    expect(attackModifiers(espada, {}, r.attackBonuses)).toEqual([{ label: "poder", value: 2 }]);
+    expect(attackModifiers(machado, {}, r.attackBonuses)).toEqual([]);
+    expect(damageModifiers(espada, {}, r.damageBonuses)).toContainEqual({ label: "poder", value: 2 });
+  });
+
+  it("Grão-Mestre: +5 em Diplomacia e Nobreza", () => {
+    const com = derive("cavaleiro-grao-mestre", { level: 17 });
+    const sem = base(17);
+    expect(com.skillModifiers["Diplomacia"] - sem.skillModifiers["Diplomacia"]).toBe(5);
+    expect(com.skillModifiers["Nobreza"] - sem.skillModifiers["Nobreza"]).toBe(5);
+  });
+
+  it("Herói do Povo: +2 na Defesa e nas três resistências", () => {
+    const com = derive("cacador-heroi-do-povo");
+    const sem = base();
+    expect(com.defense - sem.defense).toBe(2);
+    for (const skill of ["Fortitude", "Reflexos", "Vontade"]) {
+      expect(com.skillModifiers[skill] - sem.skillModifiers[skill], skill).toBe(2);
+    }
+  });
+
+  it("Lanceiro: +2 ataque e dano só com lança", () => {
+    const r = derive("cacador-lanceiro").resolved;
+    expect(attackModifiers(CREATION_ITEMS["Lança"], {}, r.attackBonuses)).toEqual([
+      { label: "poder", value: 2 },
+    ]);
+    expect(attackModifiers(CREATION_ITEMS["Espada Longa"], {}, r.attackBonuses)).toEqual([]);
+  });
+
+  it("Acólito Escudeiro: +2 em Religião", () => {
+    expect(
+      derive("clerigo-acolito-escudeiro").skillModifiers["Religião"] -
+        base().skillModifiers["Religião"]
+    ).toBe(2);
+  });
+
+  it("Espiritualista cobra a magia do totem, todas divinas e existentes", () => {
+    const escolha = derive("barbaro-espiritualista", { level: 6 }).pendingChoices.find((c) =>
+      c.choiceId.endsWith("barbaro-espiritualista:magia")
+    )!;
+    expect(escolha.pick).toBe(1);
+    for (const opt of escolha.options) {
+      const sp = SPELLS.find((s) => s.id === (opt as { spellId: string }).spellId);
+      expect(sp, JSON.stringify(opt)).toBeDefined();
+    }
+  });
+
+  it("Elo Com a Natureza Maior cobra duas magias", () => {
+    const escolha = derive("cacador-elo-com-a-natureza-maior").pendingChoices.find((c) =>
+      c.choiceId.endsWith("cacador-elo-com-a-natureza-maior:magias")
+    )!;
+    expect(escolha.pick).toBe(2);
+    expect(escolha.options.length).toBeGreaterThanOrEqual(7);
+  });
+
+  it("Cavaleiro Sagrado abre a escolha de um poder de paladino", () => {
+    const escolha = derive("cavaleiro-sagrado").pendingChoices.find((c) =>
+      c.choiceId.endsWith("cavaleiro-sagrado:poder")
+    )!;
+    expect(escolha).toBeDefined();
+    const ids = escolha.options.map((o) => (o as { abilityId: string }).abilityId);
+    expect(ids.some((id) => id.startsWith("paladino-"))).toBe(true);
+    expect(ids.some((id) => id.startsWith("ladino-"))).toBe(false);
+  });
+
+  it("poderes ativos novos entregam número quando ligados", () => {
+    const casos: [string, string][] = [
+      ["barbaro-furia-bestial", "damageStep"],
+      ["barbaro-furia-elemental", "damageDice"],
+      ["cacador-tiro-de-abate", "attackBonus"],
+      ["clerigo-liturgia-marcial", "attackBonus"],
+      ["cavaleiro-postura-armamento-pesado", "damageBonus"],
+    ];
+    for (const [id, tipo] of casos) {
+      const p = POWER_BY_ID[id]!;
+      expect(p.activation, id).toBe("active");
+      expect(p.grants.some((g) => g.type === tipo), `${id} → ${tipo}`).toBe(true);
+    }
+  });
+
+  it("todo poder ATIVO tem pelo menos um grant (senão o toggle não liga nada)", () => {
+    for (const p of ALL_POWERS.filter((x) => x.activation === "active")) {
+      expect(p.grants.length, p.id).toBeGreaterThan(0);
+    }
   });
 
   it("Pirouette e Remise dependem de En Garde", () => {

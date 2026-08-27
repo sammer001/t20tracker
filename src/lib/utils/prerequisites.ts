@@ -133,8 +133,19 @@ const OPCOES_DE_HABILIDADE: Record<string, string> = Object.fromEntries(
   )
 );
 
+// Slugs cujo nome tem acento — o slug é normalizado (classSlug remove acento),
+// então capitalizar de volta não basta: "anao" viraria "Anao".
+const NOME_DA_RACA: Record<string, string> = {
+  anao: "Anão",
+  satiro: "Sátiro",
+  silfide: "Sílfide",
+  "sereia/tritao": "Sereia/Tritão",
+};
+
 // Slug de raça → nome apresentável ("meio-elfo" → "Meio-Elfo").
 function nomeDaRaca(slug: string): string {
+  const comAcento = NOME_DA_RACA[slug];
+  if (comAcento) return comAcento;
   return slug
     .split(" ")
     .map((parte) =>

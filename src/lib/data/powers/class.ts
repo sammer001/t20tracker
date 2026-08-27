@@ -13,6 +13,11 @@ import type { Power } from "../../../types/powers";
 import { WEAPON_FAMILIES } from "../../constants/weaponFamilies";
 import { DEITY_WEAPON } from "../../../types/grants";
 
+// "espadas longas e bastardas, escudos leves e pesados, lanças montadas e de
+// justa, maças e alabardas" (Armas da Cavalaria). Escudos e lanças de justa não
+// são armas do catálogo — sobram as que existem.
+const ARMAS_DA_CAVALARIA = ["Espada Longa", "Espada Bastarda", "Lança", "Maça", "Alabarda"];
+
 const ALL_CLASSES = [
   "arcanista", "barbaro", "bardo", "bucaneiro", "cacador", "cavaleiro",
   "clerigo", "druida", "guerreiro", "inventor", "ladino", "lutador",
@@ -572,6 +577,197 @@ const BARBARO_POWERS: Power[] = [
     description: "Ação de movimento + 1 PM: recupera 1d12 PV (mais 1d12 a cada 2 PM extras).",
     prerequisites: [], grants: [], sourceClasses: ["barbaro"],
   },
+  // ── Heróis de Arton ──────────────────────────────────────
+  // Brados: ação de movimento + 1 PM, alcance curto (quadro do livro). Todos
+  // são ativos com alvo — ficam como flag, salvo a parte passiva.
+  {
+    id: "barbaro-alma-inabalavel", name: "Alma Inabalável", category: "class",
+    description: "Quando faz um teste de resistência, você pode gastar 1 PM para substituir a perícia normal por Intimidação. Se passar e a fonte for uma criatura, ela fica abalada por 1d4 rodadas.",
+    prerequisites: [{ type: "skill", skillId: "Intimidação" }],
+    grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-ampliar-brado", name: "Ampliar Brado", category: "class",
+    description: "O alcance de seus brados aumenta para médio e a CD para resistir a eles aumenta em +2.",
+    prerequisites: [], grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-arremesso-violento", name: "Arremesso Violento", category: "class",
+    description: "Enquanto está em fúria, o dano e o alcance de suas armas de arremesso aumentam em um passo e a penalidade por arremessar armas sem alcance diminui para –2.",
+    prerequisites: [{ type: "power", powerId: "barbaro-furia-da-savana" }],
+    activation: "active",
+    grants: [{ type: "damageStep", value: 1, weaponGroup: "arremesso" }],
+    sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-beberrao-selvagem", name: "Beberrão Selvagem", category: "class",
+    description: "Você pode gastar uma ação de movimento para ingerir um preparado alquímico de dano, armazenando 3 cargas na boca. Até o fim da cena, ao acertar um ataque corpo a corpo pode gastar uma carga para causar o dano do preparado.",
+    prerequisites: [{ type: "attribute", attr: "con", min: 3 }],
+    grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-brado-assombroso", name: "Brado: Assombroso", category: "class",
+    description: "Gaste PM limitado pela sua Constituição: para cada PM, causa 1d6 de dano psíquico em todos os inimigos no alcance do brado (Von CD Con reduz à metade). Medo.",
+    prerequisites: [{ type: "power", powerId: "barbaro-brado-assustador" }],
+    grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-brado-retardante", name: "Brado: Retardante", category: "class",
+    description: "Você dá um berro que faz seus inimigos hesitarem. Criaturas a sua escolha no alcance do brado ficam lentas por 1 rodada. Medo.",
+    prerequisites: [], grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-brado-sismico", name: "Brado: Sísmico", category: "class",
+    description: "Um brado que faz o chão tremer: criaturas no alcance ficam vulneráveis por 1d4 rodadas e caídas (Fort CD For reduz para vulneráveis por 1 rodada). Quem já estava vulnerável fica desprevenido pelo mesmo tempo.",
+    prerequisites: [
+      { type: "powerAnyOf", powerIds: ["barbaro-brado-assustador", "barbaro-brado-retardante", "barbaro-brado-assombroso"] },
+    ],
+    grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-brado-vitorioso", name: "Brado Vitorioso", category: "class",
+    description: "Quando faz um acerto crítico ou reduz um inimigo a 0 ou menos PV enquanto está em fúria, você pode usar um dos seus poderes de brado como ação livre.",
+    prerequisites: [
+      { type: "power", powerId: "barbaro-brado-assustador" },
+      { type: "power", powerId: "barbaro-sangue-dos-inimigos" },
+    ],
+    grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-enigma-do-aco", name: "Enigma do Aço", category: "class",
+    description: "Se estiver empunhando uma arma mundana, você recebe +5 em testes de ataque e causa dois dados extras de dano do mesmo tipo.",
+    prerequisites: [{ type: "level", min: 17 }],
+    grants: [
+      {
+        type: "conditional",
+        when: "empunhando-arma-mundana",
+        grants: [{ type: "attackBonus", source: { flat: 5 } }],
+      },
+    ],
+    sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-espiritualista", name: "Espiritualista", category: "class",
+    description: "Você recebe +1 PM a cada nível ímpar. Além disso, aprende e pode lançar uma magia adicional definida pelo seu animal totêmico (atributo-chave Sabedoria), podendo lançá-la e sustentá-la mesmo em fúria.",
+    prerequisites: [
+      { type: "attribute", attr: "wis", min: 2 },
+      { type: "power", powerId: "barbaro-totem-espiritual" },
+      { type: "level", min: 6 },
+    ],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "barbaro-espiritualista:magia",
+        pick: 1,
+        label: "A magia do seu animal totêmico",
+        options: [
+          "augurio", "voz-divina", "fisico-divino", "localizacao",
+          "camuflagem-ilusoria", "vestimenta-da-fe", "soco-de-arsenal",
+        ].map((spellId) => ({ type: "spell" as const, spellId, castingAttr: "wis" as const, divine: true })),
+      },
+    ],
+    sourceClasses: ["barbaro"],
+    // ponytail: o "+1 PM a cada nível ímpar" não cabe em Scaled (que é linear
+    // por nível/patamar) e a magia do Falcão (Mapear) não está no catálogo.
+  },
+  {
+    id: "barbaro-furia-bestial", name: "Fúria Bestial", category: "class",
+    description: "Enquanto você está em fúria, o dano das suas armas naturais aumenta em dois passos e o multiplicador de crítico delas aumenta em +1.",
+    prerequisites: [],
+    activation: "active",
+    grants: [
+      { type: "damageStep", value: 2, weaponGroup: "natural" },
+      { type: "critModifier", multiplierBonus: 1, weaponGroup: "natural" },
+    ],
+    sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-furia-elemental", name: "Fúria Elemental", category: "class",
+    description: "Escolha um elemento entre ácido, eletricidade, fogo ou frio. Enquanto está em fúria e faz um ataque em que aplique seus benefícios, você causa +1d12 pontos de dano do tipo escolhido.",
+    prerequisites: [
+      { type: "power", powerId: "barbaro-totem-espiritual" },
+      { type: "level", min: 11 },
+    ],
+    activation: "active",
+    grants: [{ type: "damageDice", byLevel: [{ min: 1, dice: "1d12" }] }],
+    sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-impiedoso", name: "Impiedoso", category: "class",
+    description: "Você recebe +2 em testes de ataque, rolagens de dano e na CD de suas habilidades contra criaturas vulneráveis.",
+    prerequisites: [],
+    grants: [
+      {
+        type: "conditional",
+        when: "alvo-vulneravel",
+        grants: [
+          { type: "attackBonus", source: { flat: 2 } },
+          { type: "damageBonus", source: { flat: 2 } },
+        ],
+      },
+    ],
+    sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-invocar-os-ancestrais", name: "Invocar os Ancestrais", category: "class",
+    description: "Ação completa + 2 PM: invoca 1d4+1 ancestrais capangas incorpóreos em alcance curto. Cada um fornece +2 cumulativo em rolagens de dano a um personagem adjacente e pode ser gasto para um ataque adicional.",
+    prerequisites: [
+      { type: "power", powerId: "barbaro-totem-espiritual" },
+      { type: "level", min: 11 },
+    ],
+    grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-manifestar-totem", name: "Manifestar Totem", category: "class",
+    description: "Escolha um tipo de parceiro. Você pode gastar 3 PM e uma ação de movimento para invocar uma manifestação espiritual do seu animal totêmico até o fim da cena, como parceiro veterano do tipo escolhido.",
+    prerequisites: [
+      { type: "power", powerId: "barbaro-totem-espiritual" },
+      { type: "level", min: 7 },
+    ],
+    grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-recuperacao-gutural", name: "Recuperação Gutural", category: "class",
+    description: "Quando usa um brado enquanto está em fúria, você recebe PV temporários iguais à metade do seu nível + sua Força.",
+    prerequisites: [
+      { type: "power", powerId: "barbaro-alma-de-bronze" },
+      { type: "powerAnyOf", powerIds: ["barbaro-brado-assustador", "barbaro-brado-retardante", "barbaro-brado-assombroso", "barbaro-brado-sismico"] },
+    ],
+    grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-regeneracao-sobrenatural", name: "Regeneração Sobrenatural", category: "class",
+    description: "Enquanto está em fúria e com menos da metade de seus PV máximos, você tem Cura Acelerada 5.",
+    prerequisites: [
+      { type: "attribute", attr: "con", min: 5 },
+      { type: "power", powerId: "barbaro-vigor-primal" },
+      { type: "level", min: 5 },
+    ],
+    grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-revide", name: "Revide", category: "class",
+    description: "Uma vez por rodada, quando sofre dano de um ataque corpo a corpo enquanto está em fúria, você pode gastar 2 PM para fazer um ataque corpo a corpo contra quem o atacou.",
+    prerequisites: [
+      { type: "power", powerId: "barbaro-frenesi" },
+      { type: "level", min: 11 },
+    ],
+    grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-rigidez-selvagem", name: "Rigidez Selvagem", category: "class",
+    description: "Enquanto está em fúria, você soma o bônus da fúria na Defesa, em Fortitude e em redução de dano.",
+    prerequisites: [], grants: [], sourceClasses: ["barbaro"],
+  },
+  {
+    id: "barbaro-sede-sanguinaria", name: "Sede Sanguinária", category: "class",
+    description: "Enquanto está em fúria, quando faz um acerto crítico ou reduz um inimigo a 0 PV ou menos, você recupera 10 PV e 2 PM.",
+    prerequisites: [
+      { type: "power", powerId: "barbaro-sangue-dos-inimigos" },
+      { type: "level", min: 5 },
+    ],
+    grants: [], sourceClasses: ["barbaro"],
+  },
 ];
 
 // ── Bardo ──────────────────────────────────────────────────
@@ -695,6 +891,135 @@ const BARDO_POWERS: Power[] = [
     id: "bardo-prestidigitacao", name: "Prestidigitação", category: "class",
     description: "Em uma ação padrão, testa Atuação (CD 15 + custo em PM) para lançar uma magia de ação completa ou menor como ação livre, dissimuladamente.",
     prerequisites: [], grants: [], sourceClasses: ["bardo"],
+  },
+  // ── Heróis de Arton ──────────────────────────────────────
+  // "Triunfo do Amor" não entrou: o documento não traz o texto do poder.
+  {
+    id: "bardo-acorde-mistico", name: "Acorde Místico", category: "class",
+    description: "Empunhando um instrumento musical, gaste uma ação padrão para um teste de Atuação oposto à Vontade de uma criatura em alcance curto. Vencendo, ela sofre 1d6 de dano de essência (+1d6 por círculo acima do 1º) e fica vulnerável por 1 rodada.",
+    prerequisites: [], grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-acorde-poderoso", name: "Acorde Poderoso", category: "class",
+    description: "Os dados de dano do seu Acorde Místico aumentam para d10, o alcance aumenta para médio e, vencendo o teste oposto, a vítima fica desprevenida em vez de vulnerável.",
+    prerequisites: [{ type: "power", powerId: "bardo-acorde-mistico" }],
+    grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-adereco-musical", name: "Adereço Musical", category: "class",
+    description: "Gaste 10 minutos para acoplar (ou desacoplar) um item esotérico a um instrumento musical. Isso permite empunhar o esotérico com a mesma mão do instrumento e usar seu efeito em Acorde Místico.",
+    prerequisites: [{ type: "power", powerId: "bardo-acorde-mistico" }],
+    grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-apresentacao-impactante", name: "Apresentação Impactante", category: "class",
+    description: "Quando usa Inspiração, você impacta também os inimigos no alcance: na próxima vez que um deles fizer um teste de ataque ou resistência na cena, rola dois dados e usa o pior (uma vez por cena).",
+    prerequisites: [], grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-balada-do-atirador", name: "Balada do Atirador", category: "class",
+    description: "Você pode usar Esgrima Mágica, e qualquer poder de bardo que a tenha como pré-requisito, com armas à distância leves ou de uma mão. Quando faz isso, pode substituir testes de Pontaria por Atuação.",
+    prerequisites: [{ type: "power", powerId: "bardo-esgrima-magica" }],
+    grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-celebridade-artoniana", name: "Celebridade Artoniana", category: "class",
+    description: "No início de cada cena, gaste 3 PM para um teste de Atuação oposto à Vontade de uma criatura inteligente. Vencendo, ela se revela sua fã: você recebe +5 em testes de perícia contra ela e ela sofre –5 contra você até o fim da aventura.",
+    prerequisites: [
+      { type: "power", powerId: "bardo-estrelato" },
+      { type: "level", min: 17 },
+    ],
+    grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-danca-acrobatica", name: "Dança Acrobática", category: "class",
+    description: "Você pode substituir testes de Acrobacia por Atuação. Quando faz isso para passar por um inimigo, ele só pode usar Acrobacia ou Iniciativa no teste oposto.",
+    prerequisites: [], grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-espada-encantada", name: "Espada Encantada", category: "class",
+    description: "Quando você causa dano com seu Golpe Elemental, o alvo sofre uma condição conforme o tipo de dano: ácido (vulnerável), eletricidade (ofuscado), fogo (em chamas) ou frio (lento).",
+    prerequisites: [{ type: "power", powerId: "bardo-golpe-elemental" }],
+    grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-historia-de-acampamento", name: "História de Acampamento", category: "class",
+    description: "Gaste 1 hora para entreter um número de pessoas igual ao seu nível. A recuperação de PM por descanso dessas pessoas aumenta em +1 por nível nesse dia.",
+    prerequisites: [], grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-inspiracao-espirituosa", name: "Inspiração Espirituosa", category: "class",
+    description: "Na primeira vez que você usa Inspiração em cada combate, você e seus aliados recebem PM temporários iguais ao bônus fornecido por essa habilidade.",
+    prerequisites: [{ type: "level", min: 11 }],
+    grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-inspiracao-resoluta", name: "Inspiração Resoluta", category: "class",
+    description: "Quando você usa Inspiração, você e seus aliados aplicam o bônus recebido na Defesa (além de testes de perícia).",
+    prerequisites: [], grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-inspiracao-revigorante", name: "Inspiração Revigorante", category: "class",
+    description: "Quando você usa Inspiração, você e seus aliados recebem PV temporários iguais a 5 vezes o bônus fornecido.",
+    prerequisites: [], grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-magia-performatica", name: "Magia Performática", category: "class",
+    description: "Ao lançar uma magia diante de criaturas inteligentes, pode fazer um teste de Atuação (CD 20 + custo em PM da magia). Se passar, a CD da magia aumenta em +1 (mais +1 por 10 pontos acima da CD). Se falhar, a magia não funciona.",
+    prerequisites: [
+      { type: "attribute", attr: "cha", min: 1 },
+      { type: "skill", skillId: "Atuação" },
+    ],
+    grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-mago-vermelho", name: "Mago Vermelho", category: "class",
+    description: "Empunhando uma arma leve ou ágil, você soma o círculo máximo de magias que pode lançar nos testes de ataque e nas rolagens de dano com ela. Além disso, a mão da arma é considerada livre para lançar magias.",
+    prerequisites: [{ type: "skill", skillId: "Misticismo" }],
+    grants: [], sourceClasses: ["bardo"],
+    // ponytail: escala pelo CÍRCULO máximo de magia, que Scaled não expressa.
+  },
+  {
+    id: "bardo-musica-marcha-vitoriosa", name: "Música: Marcha Vitoriosa", category: "class",
+    description: "Faça um teste de Atuação. Para cada 10 pontos no resultado, seus aliados dentro do alcance recebem +1 em rolagens de dano por 1 rodada.",
+    prerequisites: [
+      { type: "power", powerId: "bardo-inspiracao-marcial" },
+      { type: "level", min: 5 },
+    ],
+    grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-musica-requiem-sombrio", name: "Música: Réquiem Sombrio", category: "class",
+    description: "Um cadáver de criatura Média ou menor no alcance se ergue como morto-vivo sob seu comando, como parceiro iniciante que não conta no seu limite. Você pode animar um máximo simultâneo igual ao seu Carisma.",
+    prerequisites: [], grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-musica-sonata-da-distracao", name: "Música: Sonata da Distração", category: "class",
+    description: "Faça um teste de Atuação oposto pela Vontade de cada criatura a sua escolha no alcance. Alvos que falharem ficam desprevenidos por 1 rodada; os que passarem ficam imunes por 1 dia. Mental.",
+    prerequisites: [], grants: [], sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-portas-da-fama", name: "Portas da Fama", category: "class",
+    description: "Você recebe +10 em testes de Diplomacia, Enganação e Furtividade para entrar em lugares proibidos — as pessoas simplesmente presumem que você tem acesso a tudo.",
+    prerequisites: [{ type: "power", powerId: "bardo-estrelato" }],
+    grants: [
+      {
+        type: "conditional",
+        when: "entrando-em-lugar-proibido",
+        grants: [
+          { type: "skillBonus", skill: "Diplomacia", value: 10 },
+          { type: "skillBonus", skill: "Enganação", value: 10 },
+          { type: "skillBonus", skill: "Furtividade", value: 10 },
+        ],
+      },
+    ],
+    sourceClasses: ["bardo"],
+  },
+  {
+    id: "bardo-ressoar", name: "Ressoar", category: "class",
+    description: "Quando lança uma magia que tenha apenas você como alvo, pode gastar 2 PM e fazer um teste de Atuação (CD 15 + custo em PM). Se passar, um aliado sob sua Inspiração em alcance curto é afetado pelo efeito básico da magia.",
+    prerequisites: [{ type: "level", min: 17 }],
+    grants: [], sourceClasses: ["bardo"],
   },
 ];
 
@@ -956,6 +1281,213 @@ const CACADOR_POWERS: Power[] = [
     description: "Marca da Presa: ataques contra a criatura marcada recebem +2 na margem de ameaça (dobra com Inimigo).",
     prerequisites: [], grants: [], sourceClasses: ["cacador"],
   },
+  // ── Heróis de Arton ──────────────────────────────────────
+  {
+    id: "cacador-armadilha-alquimica", name: "Armadilha Alquímica", category: "class",
+    description: "Quando prepara uma armadilha, você pode gastar uma dose de um preparado alquímico. As criaturas afetadas pela armadilha também sofrem os efeitos desse preparado automaticamente.",
+    prerequisites: [],
+    grants: [], sourceClasses: ["cacador"],
+    // ponytail: o livro exige o poder Armadilheiro, ausente do catálogo.
+  },
+  {
+    id: "cacador-avanco-do-predador", name: "Avanço do Predador", category: "class",
+    description: "Uma vez por rodada, quando uma criatura marcada por sua Marca da Presa se afasta voluntariamente de você, você pode gastar 1 PM para se mover na direção dela.",
+    prerequisites: [
+      { type: "power", powerId: "classe-impeto" },
+      { type: "level", min: 11 },
+    ],
+    grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-batedor-marcial", name: "Batedor Marcial", category: "class",
+    description: "Você pode usar testes de Sobrevivência no lugar de testes de Guerra. Além disso, se passar em um teste para analisar terreno, na próxima vez que usar Marca da Presa nessa cena você recupera 1 PM.",
+    prerequisites: [], grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-curandeiro-dos-ermos", name: "Curandeiro dos Ermos", category: "class",
+    description: "Você pode usar Ervas Curativas como uma ação de movimento e os dados de cura dessa habilidade aumentam para d8.",
+    prerequisites: [{ type: "power", powerId: "cacador-ervas-curativas" }],
+    grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-elo-com-a-natureza-maior", name: "Elo Com a Natureza Maior", category: "class",
+    description: "Escolha duas magias entre Abençoar Alimentos, Acalmar Animal, Alarme, Aviso, Detectar Ameaças, Orientação ou Suporte Ambiental. Você aprende e pode lançá-las (atributo-chave Sabedoria). Repetível para magias diferentes.",
+    prerequisites: [{ type: "power", powerId: "cacador-elo-com-a-natureza" }],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "cacador-elo-com-a-natureza-maior:magias",
+        pick: 2,
+        label: "Duas magias do elo com a natureza",
+        options: [
+          "abencoar-alimentos", "acalmar-animal", "alarme", "aviso",
+          "detectar-ameacas", "orientacao", "suporte-ambiental",
+        ].map((spellId) => ({ type: "spell" as const, spellId, castingAttr: "wis" as const, divine: true })),
+      },
+    ],
+    sourceClasses: ["cacador"],
+    // ponytail: Conjurar Armadilhas, da lista do livro, não está no catálogo.
+  },
+  {
+    id: "cacador-explorador-viajado", name: "Explorador Viajado", category: "class",
+    description: "Você pode escolher dois tipos de terrenos extras para sua habilidade Explorador. Repetível para terrenos adicionais.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-flecheiro", name: "Flecheiro", category: "class",
+    description: "Você pode usar Sobrevivência no lugar de Ofício para fabricar munições e pode fabricar munições com uma melhoria.",
+    prerequisites: [{ type: "level", min: 3 }],
+    grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-golpe-do-predador", name: "Golpe do Predador", category: "class",
+    description: "Se você causar dano em uma criatura analisada por sua Marca da Presa, ela fica sangrando. Se já estiver sangrando, a perda de vida aumenta em um passo (até d12) e ela falha automaticamente no próximo teste para remover a condição.",
+    prerequisites: [], grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-heroi-do-povo", name: "Herói do Povo", category: "class",
+    description: "Você recebe +2 na Defesa e em testes de resistência. Além disso, ao acertar um ataque em um vilão que ameace pessoas comuns, recebe 2 PM temporários (máximo por cena igual ao seu nível).",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [
+      { type: "defense", value: 2 },
+      { type: "skillBonus", skill: "Fortitude", value: 2 },
+      { type: "skillBonus", skill: "Reflexos", value: 2 },
+      { type: "skillBonus", skill: "Vontade", value: 2 },
+    ],
+    sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-identificar-presas", name: "Identificar Presas", category: "class",
+    description: "Você pode identificar criaturas como uma ação de movimento. Se passar no teste, para cada informação obtida recebe +1 em rolagens de dano contra criaturas dessa espécie até o fim da cena.",
+    prerequisites: [], grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-laminas-guardias", name: "Lâminas Guardiãs", category: "class",
+    description: "Enquanto estiver empunhando duas armas corpo a corpo, você recebe +2 na Defesa e em testes de resistência contra inimigos em seu alcance natural.",
+    prerequisites: [
+      { type: "power", powerId: "classe-ambidestria" },
+      { type: "level", min: 5 },
+    ],
+    grants: [
+      {
+        type: "conditional",
+        when: "empunhando-duas-armas",
+        grants: [
+          { type: "defense", value: 2 },
+          { type: "skillBonus", skill: "Fortitude", value: 2 },
+          { type: "skillBonus", skill: "Reflexos", value: 2 },
+          { type: "skillBonus", skill: "Vontade", value: 2 },
+        ],
+      },
+    ],
+    sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-lanceiro", name: "Lanceiro", category: "class",
+    description: "Você recebe +2 em testes de ataque e rolagens de dano com lanças. Além disso, empunhando uma dessas armas com as duas mãos, seu dano com ela aumenta em um passo e ela é considerada alongada.",
+    prerequisites: [],
+    grants: [
+      { type: "attackBonus", source: { flat: 2 }, weaponNames: ["Lança"] },
+      { type: "damageBonus", source: { flat: 2 }, weaponNames: ["Lança"] },
+    ],
+    sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-pega", name: "Pega!", category: "class",
+    description: "Ação de movimento + 1 PM: faça a manobra agarrar contra uma criatura em alcance curto usando Adestramento em vez de Luta, com seu companheiro animal. Sob Marca da Presa, soma os dados dessa habilidade no teste.",
+    prerequisites: [{ type: "power", powerId: "cacador-companheiro-animal" }],
+    grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-primeiro-sangue", name: "Primeiro Sangue", category: "class",
+    description: "Na primeira rodada de cada combate, você recebe +2 em testes de ataque e todos os seus dados de dano aumentam em dois passos.",
+    prerequisites: [{ type: "power", powerId: "classe-emboscar" }],
+    grants: [
+      {
+        type: "conditional",
+        when: "primeira-rodada",
+        grants: [
+          { type: "attackBonus", source: { flat: 2 } },
+          { type: "damageStep", value: 2 },
+        ],
+      },
+    ],
+    sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-sequencia-diladeradora", name: "Sequência Dilaceradora", category: "class",
+    description: "Quando usa Ambidestria, se acertar ambos os ataques, você pode gastar 1 PM para causar +2d8 pontos de dano no segundo ataque.",
+    prerequisites: [
+      { type: "power", powerId: "classe-ambidestria" },
+      { type: "level", min: 11 },
+    ],
+    grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-sequencia-do-predador", name: "Sequência do Predador", category: "class",
+    description: "Quando usa Ambidestria com armas de tipos de dano diferentes, se acertar ambos os ataques, pode gastar 1 PM para fazer uma manobra entre desarmar, derrubar ou quebrar contra o mesmo alvo.",
+    prerequisites: [
+      { type: "power", powerId: "classe-ambidestria" },
+      { type: "level", min: 8 },
+    ],
+    grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-sombra-dos-ermos", name: "Sombra dos Ermos", category: "class",
+    description: "Você pode gastar uma ação de movimento e 1 PM para receber camuflagem leve com duração sustentada.",
+    prerequisites: [{ type: "power", powerId: "cacador-camuflagem" }],
+    grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-tiro-de-abate", name: "Tiro de Abate", category: "class",
+    description: "Quando usa a ação mirar, até o fim do turno você recebe +2 em testes de ataque e na margem de ameaça com ataques à distância, e os dados extras da Marca da Presa também são multiplicados no crítico.",
+    prerequisites: [
+      { type: "attribute", attr: "wis", min: 1 },
+      { type: "power", powerId: "cacador-espreitar" },
+    ],
+    activation: "active",
+    grants: [
+      { type: "attackBonus", source: { flat: 2 }, weaponGroup: "ranged" },
+      { type: "critModifier", rangeBonus: 2, weaponGroup: "ranged" },
+    ],
+    sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-tiro-trespassante", name: "Tiro Trespassante", category: "class",
+    description: "Quando faz um ataque à distância com uma arma de disparo e reduz os PV do alvo a 0 ou menos, pode gastar 1 PM para atacar outra criatura adiante na mesma linha, com a mesma arma e munição.",
+    prerequisites: [{ type: "power", powerId: "classe-arqueiro" }],
+    grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-tempestade-de-laminas", name: "Tempestade de Lâminas", category: "class",
+    description: "Quando usa Chuva de Lâminas, você pode fazer um ataque adicional com sua arma secundária (para um total de quatro ataques na ação).",
+    prerequisites: [
+      { type: "power", powerId: "cacador-chuva-de-laminas" },
+      { type: "level", min: 17 },
+    ],
+    grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-tocaia-habilidosa", name: "Tocaia Habilidosa", category: "class",
+    description: "Sua Marca da Presa também fornece +1 na CD de suas habilidades contra a criatura marcada para cada PM gasto. Esse bônus dobra com a habilidade Inimigo.",
+    prerequisites: [], grants: [], sourceClasses: ["cacador"],
+  },
+  {
+    id: "cacador-ultimo-sangue", name: "Último Sangue", category: "class",
+    description: "Seus ataques contra criaturas sangrando causam um dado extra de dano do mesmo tipo.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [
+      {
+        type: "conditional",
+        when: "alvo-sangrando",
+        grants: [{ type: "damageDice", byLevel: [{ min: 1, dice: "1d6" }] }],
+      },
+    ],
+    sourceClasses: ["cacador"],
+    // ponytail: "um dado extra do mesmo tipo" depende da arma; o 1d6 é uma
+    // aproximação para a linha situacional aparecer com um número.
+  },
 ];
 
 // ── Cavaleiro ──────────────────────────────────────────────
@@ -1091,6 +1623,159 @@ const CAVALEIRO_POWERS: Power[] = [
     description: "Quando um inimigo erra um ataque contra você, gasta 1 PM para +5 em rolagens de dano contra ele até o próximo turno.",
     prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
   },
+  // ── Heróis de Arton ──────────────────────────────────────
+  // Paixões e Posturas são famílias novas: Paixão custa um teste de Carisma
+  // por aventura (sem grant), Postura é ativa e sustentada.
+  {
+    id: "cavaleiro-armas-da-cavalaria", name: "Armas da Cavalaria", category: "class",
+    description: "Você recebe +2 em testes de ataque e rolagens de dano com espadas longas e bastardas, escudos leves e pesados, lanças montadas e de justa, maças e alabardas.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [
+      { type: "attackBonus", source: { flat: 2 }, weaponNames: ARMAS_DA_CAVALARIA },
+      { type: "damageBonus", source: { flat: 2 }, weaponNames: ARMAS_DA_CAVALARIA },
+    ],
+    sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-das-paixoes", name: "Cavaleiro das Paixões", category: "class",
+    description: "Você recebe +5 em testes de atributo para usar suas Paixões.",
+    prerequisites: [
+      { type: "powerAnyOf", powerIds: ["cavaleiro-paixao-amor", "cavaleiro-paixao-honra", "cavaleiro-paixao-hospitalidade", "cavaleiro-paixao-lealdade"] },
+    ],
+    grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-bandido", name: "Cavaleiro Bandido", category: "class",
+    description: "Você abandonou sua honra em favor de vitórias fáceis. Perde as habilidades Código de Honra e Duelo, mas recebe Ataque Furtivo como se fosse um ladino do seu nível de cavaleiro.",
+    prerequisites: [{ type: "power", powerId: "codigo-de-honra" }],
+    grants: [], sourceClasses: ["cavaleiro"],
+    // ponytail: PERDER habilidades não tem grant (o contrato só soma).
+  },
+  {
+    id: "cavaleiro-sagrado", name: "Cavaleiro Sagrado", category: "class",
+    description: "Você recebe um poder de paladino cujos pré-requisitos cumpra, usando seu nível de cavaleiro como nível de paladino.",
+    prerequisites: [{ type: "skill", skillId: "Religião" }, { type: "devotion" }],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "cavaleiro-sagrado:poder",
+        pick: 1,
+        label: "Um poder de paladino",
+        options: [],
+        query: { entity: "power", category: ["class"], sourceClasses: ["paladino"] },
+      },
+    ],
+    sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-duelista-escudado", name: "Duelista Escudado", category: "class",
+    description: "Enquanto sua habilidade Duelo estiver ativa e você estiver empunhando um escudo, você recebe RD igual ao bônus concedido pela habilidade.",
+    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-duelo-irrecusavel", name: "Duelo Irrecusável", category: "class",
+    description: "Enquanto sua habilidade Duelo estiver ativa, a criatura escolhida sofre uma penalidade em testes de ataque e rolagens de dano contra seus aliados igual ao bônus concedido pela habilidade.",
+    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-grao-mestre", name: "Grão-Mestre", category: "class",
+    description: "Você é um cavaleiro lendário. Recebe +5 em testes de Diplomacia e Nobreza e, ao atacar um inimigo sob efeito de Duelo ou ao fazer uma investida, causa dois dados de dano extras do mesmo tipo.",
+    prerequisites: [{ type: "level", min: 17 }],
+    grants: [
+      { type: "skillBonus", skill: "Diplomacia", value: 5 },
+      { type: "skillBonus", skill: "Nobreza", value: 5 },
+    ],
+    sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-honra-compartilhada", name: "Honra Compartilhada", category: "class",
+    description: "Quando usa o poder Armadura da Honra, você pode fornecer seu benefício a todos os aliados em alcance curto.",
+    prerequisites: [{ type: "power", powerId: "cavaleiro-armadura-da-honra" }],
+    grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-inercia-do-aco", name: "Inércia do Aço", category: "class",
+    description: "Quando acerta um ataque com uma arma de duas mãos em uma criatura, você pode gastar 3 PM para causar metade do dano desse ataque a cada inimigo adjacente a ela.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-investida-defensiva", name: "Investida Defensiva", category: "class",
+    description: "Quando faz uma investida, você não sofre a penalidade de –2 na Defesa e seu deslocamento não ativa reações de inimigos.",
+    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-mestre-das-posturas", name: "Mestre das Posturas", category: "class",
+    description: "O custo para assumir uma postura de combate diminui em –1 PM e você pode assumir e manter duas posturas ao mesmo tempo.",
+    prerequisites: [
+      { type: "powerAnyOf", powerIds: ["cavaleiro-postura-armamento-pesado", "cavaleiro-postura-quebra-magia", "cavaleiro-postura-sequencia-blindada"] },
+      { type: "level", min: 11 },
+    ],
+    grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-paixao-amor", name: "Paixão: Amor", category: "class",
+    description: "Escolha a quem esta Paixão se aplica. Evoque-a para extrair forças desse amor: se passar no teste de Carisma, recupera 2d4 PM por ponto de bônus máximo que sua habilidade Duelo pode fornecer.",
+    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-paixao-honra", name: "Paixão: Honra", category: "class",
+    description: "Evoque esta Paixão para resistir aos mais severos ferimentos: se passar, recupera 2d12 PV por ponto de bônus máximo que sua habilidade Duelo pode fornecer.",
+    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-paixao-hospitalidade", name: "Paixão: Hospitalidade", category: "class",
+    description: "Evoque esta Paixão para proteger seus aliados: se passar, emana uma aura de 6m em que você e seus aliados recebem bônus na Defesa e em testes de resistência igual ao bônus máximo do seu Duelo.",
+    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-paixao-lealdade", name: "Paixão: Lealdade", category: "class",
+    description: "Escolha a quem sua lealdade é dedicada. Evoque esta Paixão para buscar forças nesse compromisso: se passar, recebe bônus em testes de ataque e rolagens de dano igual ao bônus máximo do seu Duelo.",
+    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-postura-armamento-pesado", name: "Postura de Combate: Armamento Pesado", category: "class",
+    description: "Empunhando uma arma corpo a corpo de duas mãos, você recebe +2 em Fortitude e em rolagens de dano com ela (+1 por PM adicional, até +5) e pode empurrar o alvo 1,5m ao acertar. Precisa atacar todo turno para manter.",
+    prerequisites: [],
+    activation: "active",
+    grants: [
+      { type: "skillBonus", skill: "Fortitude", value: 2 },
+      { type: "damageBonus", source: { flat: 2 }, weaponGroup: "duas-maos" },
+    ],
+    sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-postura-quebra-magia", name: "Postura de Combate: Quebra-Magia", category: "class",
+    description: "Você recebe resistência a magia +2 (+1 por PM adicional). Uma vez por rodada, quando uma criatura em seu alcance usa uma habilidade mágica, pode gastar 1 PM para fazer um ataque corpo a corpo contra ela.",
+    prerequisites: [],
+    activation: "active",
+    grants: [
+      {
+        type: "conditional",
+        when: "vs-magia",
+        grants: [
+          { type: "skillBonus", skill: "Fortitude", value: 2 },
+          { type: "skillBonus", skill: "Reflexos", value: 2 },
+          { type: "skillBonus", skill: "Vontade", value: 2 },
+        ],
+      },
+    ],
+    sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-postura-sequencia-blindada", name: "Postura de Combate: Sequência Blindada", category: "class",
+    description: "Para assumir esta postura você precisa estar vestindo armadura pesada. Quando faz a ação agredir, pode fazer um ataque desarmado além dos demais ataques.",
+    // Sem `activation`: o efeito é um ataque extra, que não tem grant. Marcar
+    // como ativa criaria um toggle que não liga nada (o teste de
+    // activeAbilities cobre justamente isso).
+    prerequisites: [],
+    grants: [], sourceClasses: ["cavaleiro"],
+  },
+  {
+    id: "cavaleiro-presenca-de-muralha", name: "Presença de Muralha", category: "class",
+    description: "Gaste 1 PM para gerar uma aura de 9m com duração sustentada. Inimigos que começarem o turno na área testam Vontade (CD Car) ou têm o deslocamento reduzido à metade. Medo.",
+    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
+  },
 ];
 // Solidez do Cavaleiro é idêntica à de Guerreiro — já coberta por SOLIDEZ (compartilhada).
 const CAVALEIRO_POWERS_FILTERED = CAVALEIRO_POWERS.filter((p) => p.id !== "cavaleiro-solidez-alt");
@@ -1212,6 +1897,142 @@ const CLERIGO_POWERS: Power[] = [
     id: "clerigo-simbolo-sagrado-abencoado", name: "Símbolo Sagrado Abençoado", category: "class",
     description: "Ação de movimento + 1 PM: energiza o símbolo sagrado até o fim da cena, reduzindo o custo de magias divinas em 1 PM.",
     prerequisites: [], grants: [], sourceClasses: ["clerigo"],
+  },
+  // ── Heróis de Arton ──────────────────────────────────────
+  {
+    id: "clerigo-acolito-escudeiro", name: "Acólito Escudeiro", category: "class",
+    description: "Você recebe os serviços de um acólito escudeiro, que não conta em seu limite de parceiros. Recebe +2 em Religião e o custo de uma de suas magias de 1º círculo diminui em –1 PM. Pode gastar 1 PM para receber os efeitos de um esotérico ou catalisador do inventário sem empunhá-lo.",
+    prerequisites: [{ type: "power", powerId: "clerigo-autoridade-eclesiastica" }],
+    grants: [{ type: "skillBonus", skill: "Religião", value: 2 }],
+    sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-arma-divina", name: "Arma Divina", category: "class",
+    description: "Quando você usa Abençoar Arma, além dos efeitos normais, a arma adquire os efeitos do encanto sagrado (energia positiva) ou profano (energia negativa).",
+    prerequisites: [
+      { type: "power", powerId: "clerigo-abencoar-arma" },
+      { type: "level", min: 7 },
+    ],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-bencao-de-batalha", name: "Bênção de Batalha", category: "class",
+    description: "Bênção passa a afetar também você (em vez de apenas seus aliados). Além disso, na primeira rodada de combate, você pode lançar essa magia como ação de movimento.",
+    prerequisites: [{ type: "spellKnown", spellId: "bencao" }],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-canalizar-abencoado", name: "Canalizar Abençoado", category: "class",
+    description: "Quando usa Canalizar Energia Positiva, pode gastar 1 PM para que as criaturas afetadas também recebam 10 PV temporários.",
+    prerequisites: [{ type: "level", min: 11 }],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-canalizar-concentrado", name: "Canalizar Concentrado", category: "class",
+    description: "Quando usa Canalizar Energia, pode afetar apenas uma criatura no alcance. Se fizer isso, a cura ou o dano aumenta em +1 por dado e a CD aumenta em +2.",
+    prerequisites: [{ type: "level", min: 11 }],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-canalizar-profanado", name: "Canalizar Profanado", category: "class",
+    description: "Quando usa Canalizar Energia Negativa, pode gastar 1 PM para que criaturas que falhem na resistência não possam recuperar PV por 1 rodada.",
+    prerequisites: [{ type: "level", min: 11 }],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-canalizar-poderoso", name: "Canalizar Poderoso", category: "class",
+    description: "Os dados de seu Canalizar Energia mudam para d10.",
+    prerequisites: [
+      { type: "power", powerId: "clerigo-canalizar-amplo" },
+      { type: "level", min: 9 },
+    ],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-conversao-de-fe", name: "Conversão de Fé", category: "class",
+    description: "Uma vez por cena, ação completa + 3 PM para pregar sua fé a um lacaio inteligente em alcance curto: teste de Religião oposto à Vontade dele. Vencendo, ele fica prestativo e atua como parceiro iniciante até o fim da cena.",
+    prerequisites: [{ type: "power", powerId: "clerigo-autoridade-eclesiastica" }],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-dizimar-infieis", name: "Dizimar Infiéis", category: "class",
+    description: "Usando uma arma afetada por Abençoar Arma, gaste uma ação padrão e 2 PM: faça um ataque corpo a corpo e compare com a Defesa de cada criatura em alcance curto, aplicando uma única rolagem de dano em todas as atingidas.",
+    prerequisites: [
+      { type: "power", powerId: "clerigo-abencoar-arma" },
+      { type: "level", min: 5 },
+    ],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-egide-da-fe", name: "Égide da Fé", category: "class",
+    description: "Quando você lança Escudo da Fé, a magia também fornece 5 PV temporários para cada +1 na Defesa, até o fim da cena.",
+    prerequisites: [{ type: "spellKnown", spellId: "escudo-da-fe" }],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-forca-da-devocao", name: "Força da Devoção", category: "class",
+    description: "Quando você lança uma magia de clérigo, sua CD aumenta em +1 para cada dois poderes concedidos de sua divindade que você possui.",
+    prerequisites: [{ type: "level", min: 6 }],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-liturgia-marcial", name: "Liturgia Marcial", category: "class",
+    description: "Você pode gastar uma ação de movimento para executar uma breve liturgia: recebe +2 no teste de ataque e na rolagem de dano do seu próximo ataque corpo a corpo nesse turno.",
+    prerequisites: [],
+    activation: "active",
+    grants: [
+      { type: "attackBonus", source: { flat: 2 }, weaponGroup: "melee" },
+      { type: "damageBonus", source: { flat: 2 }, weaponGroup: "melee" },
+    ],
+    sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-missa-compartilhar-milagre", name: "Missa: Compartilhar Milagre", category: "class",
+    description: "Escolha um dos seus poderes concedidos. Até o fim do dia, cada participante desta Missa pode usar esse poder durante 1 rodada, como se fosse devoto da sua divindade.",
+    prerequisites: [{ type: "level", min: 17 }],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-missa-imposicao-da-vontade", name: "Missa: Imposição da Vontade", category: "class",
+    description: "A CD para resistir às habilidades dos participantes aumenta em +1.",
+    prerequisites: [], grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-missa-mente-abencoada", name: "Missa: Mente Abençoada", category: "class",
+    description: "Os participantes recebem +2 em testes de perícias baseadas em Sabedoria.",
+    prerequisites: [], grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-presente-dos-deuses", name: "Presente dos Deuses", category: "class",
+    description: "Você recebe uma arma superior e mágica, com duas melhorias e um encanto a sua escolha — normalmente a arma preferida de seu deus. A cada quatro níveis ela ganha mais uma melhoria e um encanto.",
+    prerequisites: [{ type: "level", min: 9 }],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-punicao-divina", name: "Punição Divina", category: "class",
+    description: "Uma vez por rodada, quando lança uma magia divina de execução de ação de movimento em si mesmo, você pode gastar +2 PM para fazer um ataque como ação livre.",
+    prerequisites: [{ type: "power", powerId: "clerigo-prece-de-combate" }],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-representante-divino", name: "Representante Divino", category: "class",
+    description: "Escolha uma magia divina que possa lançar com execução de ação padrão ou completa. Você pode lançá-la como ação de movimento, sem gesticular nem se concentrar.",
+    prerequisites: [{ type: "level", min: 17 }],
+    grants: [], sourceClasses: ["clerigo"],
+  },
+  {
+    id: "clerigo-solo-profanado", name: "Solo Profanado", category: "class",
+    description: "Quando você lança uma magia de dano de trevas dentro de uma área de Profanar, criaturas que falhem no teste de resistência não podem curar PV por rodadas iguais ao círculo da magia.",
+    prerequisites: [],
+    grants: [], sourceClasses: ["clerigo"],
+    // ponytail: o livro exige o poder Profanar, ausente do catálogo.
+  },
+  {
+    id: "clerigo-solo-sagrado", name: "Solo Sagrado", category: "class",
+    description: "Quando você lança uma magia de luz dentro de uma área de Consagrar, criaturas a sua escolha na área recebem RD igual ao dobro do círculo da magia contra o próximo dano que sofrerem.",
+    prerequisites: [],
+    grants: [], sourceClasses: ["clerigo"],
+    // ponytail: o livro exige o poder Consagrar, ausente do catálogo.
   },
 ];
 

@@ -61,6 +61,10 @@ export const ACCEPTED_POWER_GRANT_GAPS = new Set<string>([
   // +5 de Defesa por 1 rodada, gastando ação — efeito de rodada.
   "bucaneiro-pirouette::defense",
 
+  // O "+1 na Defesa" citado é o da MAGIA Escudo da Fé, não do poder — ele só
+  // converte esse bônus em PV temporários.
+  "clerigo-egide-da-fe::defense",
+
   // ── Terceiros ────────────────────────────────────────────────
   // O deslocamento 9m é dos CAPANGAS invocados, não do ladino.
   "ladino-rei-do-crime::movement",

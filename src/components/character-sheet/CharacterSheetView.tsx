@@ -143,6 +143,11 @@ const SITUATIONAL_LABEL: Record<string, string> = {
   "empunhando-duas-maos": "com arma de duas mãos",
   "alvo-ferido-por-voce": "vs. alvo que você feriu",
   fintando: "ao fintar",
+  "alvo-sangrando": "vs. alvo sangrando",
+  "empunhando-arma-mundana": "com arma mundana",
+  "empunhando-duas-armas": "empunhando duas armas",
+  "primeira-rodada": "na 1ª rodada do combate",
+  "entrando-em-lugar-proibido": "para entrar em lugar proibido",
 };
 const TYPE_LABEL: Record<string, string> = {
   "morto-vivo": "mortos-vivos",

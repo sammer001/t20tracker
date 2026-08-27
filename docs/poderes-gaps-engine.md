@@ -323,6 +323,32 @@ O check `npm run check:poderes` também ficou mais preciso: "+1 em Sabedoria" é
 ATRIBUTO, não perícia, e antes caía na regra de `skillBonus` — todo poder que
 sobe atributo dava falso positivo.
 
+### 8. Segunda leva Heróis de Arton: bárbaro, cavaleiro, clérigo, caçador e bardo
+
+Mais ~100 poderes (catálogo de 576 → 676). Passivo numérico virou Grant real
+(Armas da Cavalaria, Grão-Mestre, Herói do Povo, Lanceiro, Acólito Escudeiro,
+Impiedoso, Fúria Bestial…); ativo e de rodada ficou como flag.
+
+Duas famílias novas de poder — **Paixões** (cavaleiro) e **Posturas de
+Combate** — entraram como poderes normais: a Paixão custa um teste de Carisma
+por aventura e a Postura é ativa e sustentada, então nenhuma das duas tem
+mecânica de grant além dos números que a postura concede enquanto ligada.
+
+`Prerequisite.spellKnown` (criado na leva anterior) já pagou: Bênção de Batalha
+e Égide da Fé exigem MAGIAS, não poderes.
+
+**Poder ativo sem grant nenhum** virou erro de teste: Sequência Blindada estava
+marcada `activation:"active"` com `grants: []`, o que geraria um toggle que não
+liga coisa alguma. O teste `activeAbilities` já cobria isso e pegou na hora.
+
+Ficaram de fora, por falta de conteúdo no projeto: os poderes que exigem
+Canalizar Energia, Explorador, Armadilheiro, Profanar e Consagrar (habilidades/
+poderes ausentes do catálogo — o pré-requisito foi omitido com `ponytail` em vez
+de apontar para um id inexistente, que travaria o poder para sempre), a magia
+Mapear (totem do Falcão em Espiritualista), Conjurar Armadilhas (lista do Elo
+com a Natureza Maior) e o poder **Triunfo do Amor** do bardo, cujo texto não
+veio no documento.
+
 ### Guarda contra regressão
 `npm run check:poderes` (`scripts/check-power-grants.ts`) falha quando um poder
 promete um número no texto (perícia, deslocamento, Defesa, redução de dano,
