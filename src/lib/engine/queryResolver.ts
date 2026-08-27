@@ -25,6 +25,9 @@ export interface QueryCatalogs {
   powers?: Power[];
   skills?: Record<string, SkillDef>;
   spells?: SpellDef[];
+  // Círculo máximo que o personagem já alcança — corta as opções de
+  // { entity:"spell", upToMaxCircle:true }. Ausente = 1º círculo.
+  maxCircle?: number;
 }
 
 // "50 TO" → 50; "1.500 TO" → 1500; "—"/vazio/não-numérico → 0 (sempre passa em maxPrice).
@@ -63,12 +66,17 @@ export function resolveEntityQuery(query: EntityQuery, catalogs: QueryCatalogs):
       const spells = catalogs.spells ?? [];
       return spells
         .filter((s) => query.circle === undefined || s.circle === query.circle)
+        // "qualquer círculo que você possa lançar": sem maxCircle no contexto,
+        // não dá para saber o teto — cai no 1º círculo em vez de oferecer o
+        // catálogo inteiro (falha fechada, como no resto do motor).
+        .filter((s) => !query.upToMaxCircle || s.circle <= (catalogs.maxCircle ?? 1))
         .filter((s) => !query.school || query.school.includes(s.school))
         .filter((s) => !query.tradition || s.tradition === query.tradition || s.tradition === "ambas")
         .map((s) => ({
           type: "spell",
           spellId: s.id,
           ...(query.castingAttr ? { castingAttr: query.castingAttr } : {}),
+          ...(query.divine ? { divine: true } : {}),
         }));
     }
     case "skill": {

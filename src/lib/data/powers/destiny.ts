@@ -91,6 +91,9 @@ export const DESTINY_POWERS: Power[] = [
   {
     id: "foco-em-pericia",
     name: "Foco em Perícia",
+    // "várias vezes para perícias diferentes": sem o marcador, o picker
+    // travava o card como "já adquirido" depois da primeira escolha.
+    repeatable: true,
     description:
       "Escolha uma perícia. Ao testá-la, pode gastar 1 PM para rolar dois dados e usar o melhor. Não pode ser aplicado em Luta ou Pontaria (veja Foco em Arma). Pode ser escolhido várias vezes para perícias diferentes.",
     category: "destiny",
@@ -221,6 +224,7 @@ export const DESTINY_POWERS: Power[] = [
   {
     id: "treinamento-em-pericia",
     name: "Treinamento em Perícia",
+    repeatable: true,
     description:
       "Você se torna treinado em uma perícia à sua escolha. Pode ser escolhido várias vezes para perícias diferentes.",
     category: "destiny",

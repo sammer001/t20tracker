@@ -833,7 +833,10 @@ function SpellRollPicker({
     pushRoll({ kind: "d20", id: rollId(sp.name), label: sp.name, d20, modifier, situational: 0, total, nat });
   }
 
-  if (!sheetIsCaster) {
+  // Classe que não conjura mas TEM magia (Orar do paladino, dom de devoção)
+  // continua podendo rolar o que ganhou — o aviso só vale quando não há magia
+  // nenhuma para lançar.
+  if (!sheetIsCaster && spells.length === 0) {
     return <p className="text-[11px] font-sans text-inkSoft px-1">Esta classe não conjura magias.</p>;
   }
 

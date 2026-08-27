@@ -417,6 +417,12 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     (input.powerCatalog ?? []).map((p) => [p.id, { grants: p.grants, type: p.activation }])
   );
   const categoryCounts = countPowerCategories(input.grants, input.resolvedChoices ?? {});
+  // Círculo máximo: só depende de nível × progressão da classe, então pode ser
+  // calculado ANTES de resolver os grants — é o que permite a query
+  // "qualquer magia de círculo que você possa lançar" (Conhecimento Mágico).
+  const computedMaxCircle = input.spellProgression
+    ? classMaxCircle(input.spellProgression, input.level)
+    : maxCircle(input.level);
   const resolveCtx = {
     level: input.level,
     resolvedChoices: input.resolvedChoices,
@@ -428,6 +434,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     spells: SPELLS,
     skills: SKILL_BY_NAME,
     categoryCounts,
+    maxCircle: computedMaxCircle,
     deityWeapons: input.deityWeapons,
   };
   const resolved = resolveGrants(input.grants, resolveCtx);
@@ -662,10 +669,8 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     size: sizeData.defenseAtk,
   };
 
-  // ── (Parte E) Progressão de magias: círculo máx + conhecidas por nível ──
-  const computedMaxCircle = input.spellProgression
-    ? classMaxCircle(input.spellProgression, input.level)
-    : maxCircle(input.level);
+  // ── (Parte E) Progressão de magias: conhecidas por nível ──
+  // (o círculo máximo já foi calculado lá em cima — ver computedMaxCircle)
   const spellsKnown = input.spellProgression
     ? classSpellsKnown(input.spellProgression, input.level)
     : null;

@@ -60,6 +60,10 @@ export interface OptionVM {
   state: OptionState;
   reason?: string;
   grant?: Grant;
+  // Pré-requisitos do poder em texto — mostrados no card SEMPRE que existirem,
+  // não só quando travam a escolha: saber o que o poder exige é parte de
+  // decidir se vale a pena mirar nele.
+  requirements?: string[];
   inactive?: boolean; // selecionado mas mecanicamente inativo (ex: poder sem símbolo sagrado)
   group?: OptionGroup; // p/ filtro por categoria na UI (badge) — 1:1 com PowerCategory
 }
@@ -162,7 +166,10 @@ export function buildPickerOptions(
   catalogs: QueryCatalogs,
   selectedIds: string[],
   validatePower?: (powerId: string) => boolean,
-  isOwned?: (powerId: string) => boolean
+  isOwned?: (powerId: string) => boolean,
+  // Pré-requisitos do poder em texto: `all` aparece no card, `unmet` vira o
+  // motivo do travamento. Ausente → cai no texto genérico de antes.
+  prereqs?: (powerId: string) => { all: string[]; unmet: string[] }
 ): OptionVM[] {
   // query é resolvido de novo aqui (catálogo pode ter mudado desde que o
   // pendingChoice foi montado), mas collidingSkills já foi filtrado por
@@ -201,6 +208,7 @@ export function buildPickerOptions(
     const owned = !selected && isPower && isOwned != null && isOwned(g.abilityId);
     const failsPrereq =
       !selected && !owned && isPower && validatePower != null && !validatePower(g.abilityId);
+    const requisitos = isPower && prereqs ? prereqs(g.abilityId) : undefined;
     const state: OptionState = selected
       ? "selected"
       : owned
@@ -214,11 +222,14 @@ export function buildPickerOptions(
       ...view,
       grant: g,
       state,
+      ...(requisitos?.all.length ? { requirements: requisitos.all } : {}),
       reason:
         state === "alreadyOwned"
           ? "já adquirido"
           : state === "lockedPrereq"
-          ? "pré-requisitos não cumpridos"
+          ? requisitos?.unmet.length
+            ? `falta: ${requisitos.unmet.join(" · ")}`
+            : "pré-requisitos não cumpridos"
           : state === "lockedLimit"
           ? `limite ${choice.pick}/${choice.pick} atingido`
           : undefined,

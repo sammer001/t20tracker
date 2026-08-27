@@ -247,11 +247,51 @@ Abençoar Arma virou ATIVA (custa 3 PM e uma ação) com `damageStep` +1 e
 Sabedoria em ataque/dano na arma do deus. A proficiência com a arma continua
 sem grant: `proficiency` é por id de proficiência, não por arma nomeada.
 
+### 6. Requisitos invisíveis, repetição quebrada e poderes que ensinam magia — RESOLVIDO
+
+**Requisitos.** O card travado dizia só "pré-requisitos não cumpridos", sem
+contar quais — para saber, o jogador tinha que abrir o livro.
+`describePrerequisite` (em `utils/prerequisites.ts`) vira a fonte única do
+texto: cobre as 11 variantes de `Prerequisite` e cita poder, perícia,
+proficiência e divindade pelo NOME, não pelo id. O card agora mostra os
+requisitos SEMPRE que existirem (não só quando travam) e o motivo do
+travamento lista exatamente o que falta ("falta: Força 2+").
+
+**Repetição.** `classe-aumento-de-atributo` é repetível, mas a escolha interna
+dele tinha `choiceId` FIXO: pegar o poder no 4º e no 8º nível gravava as duas
+na mesma chave e a segunda sobrescrevia a primeira — o jogador ficava com um
++1 só. O resolvedor passou a dar NAMESPACE às escolhas aninhadas de um poder
+repetível, usando o choiceId em que ele foi adquirido
+(`classe-poder-nivel-4/classe-aumento-atributo`). Poder não repetível mantém a
+chave crua, então nenhum dado salvo existente muda de significado. Mesmo bug
+atingia Especialização em Arma. Quatro poderes que o livro deixa repetir
+(Foco em Perícia, Treinamento em Perícia, Foco em Magia, Herança) também não
+tinham o marcador `repeatable` — o picker os travava como "já adquirido".
+
+**Poderes que ensinam magia.** Orar (Paladino), Truque Mágico (Ladino), os dois
+Conhecimento Mágico, Aumentar Repertório, Segredos da Natureza e os quatro
+Aspectos do Druida tinham `grants: []`. Agora emitem um `choice` de magia. Duas
+extensões pequenas de vocabulário: `EntityQuery{entity:"spell"}` ganhou
+`upToMaxCircle` ("qualquer círculo que você possa lançar", cortado pelo
+`maxCircle` do personagem, que passou a ser calculado ANTES da resolução) e
+`divine`, para a magia resultante contar como divina.
+
+E o elo que faltava na ficha: `ResolvedGrants.grantedSpells` era coletado e
+**nunca exibido**. Um paladino com Orar — e qualquer devoto com magia de dom —
+via "esta classe não conjura magias". O bloco de Magias agora lista as magias
+concedidas (marcadas como tal, fora do orçamento da classe) e o dock deixa
+rolá-las mesmo em classe sem conjuração.
+
+Ressalva registrada em comentário: Aumentar Repertório e Segredos da Natureza
+não filtram pelas ESCOLAS conhecidas — a escolha de escolas é de criação e o
+resolvedor de query ainda não recebe esse filtro.
+
 ### Guarda contra regressão
 `npm run check:poderes` (`scripts/check-power-grants.ts`) falha quando um poder
 promete um número no texto (perícia, deslocamento, Defesa, redução de dano,
-espaços) sem emitir o Grant correspondente — e quando cita a "arma preferida da
-divindade" sem escopar pelo coringa `DEITY_WEAPON`. As lacunas aceitas ficam em
+espaços) sem emitir o Grant correspondente; quando cita a "arma preferida da
+divindade" sem escopar pelo coringa `DEITY_WEAPON`; e quando diz que o
+personagem "aprende uma magia" sem um `choice` de magia por trás. As lacunas aceitas ficam em
 `scripts/power-grant-gaps.allow.ts`, cada uma com o motivo; entrada podre
 (poder renomeado ou lacuna já fechada) também derruba o check, para a lista
 encolher sozinha.

@@ -9,6 +9,9 @@
 import type { AttrKey } from "../../types/grants";
 import type { Prerequisite } from "../../types/powers";
 import { POWER_BY_ID } from "../data/powers";
+import { ATTRIBUTE_LABELS } from "../../types/index";
+import { PROFICIENCY_BY_ID } from "../constants/proficiencies";
+import { DIVINDADE_BY_ID } from "../data/divindades";
 
 export interface ValidatorContext {
   level: number;
@@ -82,4 +85,82 @@ export function validatePrerequisites(
   const power = POWER_BY_ID[powerId];
   if (!power) return false;
   return power.prerequisites.every((req) => checkPrerequisite(req, ctx));
+}
+
+
+// ─── Texto legível de um pré-requisito ────────────────────────
+// A ficha dizia só "pré-requisitos não cumpridos", sem contar QUAIS — o
+// jogador tinha que abrir o livro para descobrir por que o card estava
+// travado. Estas funções são a fonte única desse texto.
+
+function listar(itens: string[], conector: "e" | "ou"): string {
+  if (itens.length <= 1) return itens[0] ?? "";
+  return `${itens.slice(0, -1).join(", ")} ${conector} ${itens[itens.length - 1]}`;
+}
+
+const ORDINAL = ["", "1º", "2º", "3º", "4º", "5º"];
+
+const CATEGORIA_LABEL: Record<string, string> = {
+  combat: "de Combate",
+  destiny: "de Destino",
+  magic: "de Magia",
+  tormenta: "da Tormenta",
+  granted: "concedidos",
+  class: "de classe",
+};
+
+export function describePrerequisite(req: Prerequisite): string {
+  switch (req.type) {
+    case "attribute":
+      return `${ATTRIBUTE_LABELS[req.attr]} ${req.min}+`;
+    case "skill":
+      return `treinado em ${req.skillId}`;
+    case "skillAnyOf":
+      return `treinado em ${listar(req.skillIds, "ou")}`;
+    case "power":
+      return `poder ${POWER_BY_ID[req.powerId]?.name ?? req.powerId}`;
+    case "powerAnyOf":
+      return `poder ${listar(
+        req.powerIds.map((id) => POWER_BY_ID[id]?.name ?? id),
+        "ou"
+      )}`;
+    case "level":
+      return `${req.min}º nível`;
+    case "proficiency":
+      return `proficiência em ${PROFICIENCY_BY_ID[req.proficiencyId]?.name ?? req.proficiencyId}`;
+    case "spellcasting":
+      return "saber lançar magias";
+    case "devotion": {
+      if (!req.deities || req.deities.length === 0) return "ser devoto de uma divindade";
+      const nomes = req.deities.map((id) => DIVINDADE_BY_ID[id]?.nome ?? id);
+      return `devoto de ${listar(nomes, "ou")}`;
+    }
+    case "categoryCount":
+      return `${req.min} outro${req.min > 1 ? "s" : ""} poder${req.min > 1 ? "es" : ""} ${
+        CATEGORIA_LABEL[req.category] ?? req.category
+      }`;
+    case "spellCircle":
+      return `lançar magias de ${ORDINAL[req.min] ?? `${req.min}º`} círculo`;
+    default: {
+      const _exhaustive: never = req;
+      void _exhaustive;
+      return "";
+    }
+  }
+}
+
+// Todos os pré-requisitos do poder, em texto. Lista vazia = poder sem
+// pré-requisito (a maioria dos poderes de classe).
+export function describePrerequisites(powerId: string): string[] {
+  return (POWER_BY_ID[powerId]?.prerequisites ?? []).map(describePrerequisite);
+}
+
+// Só os que o personagem AINDA não cumpre — é o que a ficha destaca no card
+// travado ("Falta: Força 2, treinado em Luta").
+export function unmetPrerequisites(powerId: string, ctx: ValidatorContext): string[] {
+  const power = POWER_BY_ID[powerId];
+  if (!power) return [];
+  return power.prerequisites
+    .filter((req) => !checkPrerequisite(req, ctx))
+    .map(describePrerequisite);
 }

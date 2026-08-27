@@ -77,6 +77,14 @@ const RULES: Rule[] = [
     label: "arma preferida da divindade sem escopo DEITY_WEAPON",
   },
   {
+    id: "spell-learning",
+    // "Aprende (e pode lançar) uma magia": sem um choice de magia, o poder é
+    // escolhido e o personagem não ganha magia nenhuma — foi o caso de Orar.
+    promises: /aprende\b[^.]*\bmagias?\b/i,
+    delivers: ["spell", "choice"],
+    label: "aprende magia sem choice/grant de magia",
+  },
+  {
     id: "carry",
     promises: /limite de carga aumenta|\+\d+ espaços/i,
     delivers: ["carryCapacity"],

@@ -35,6 +35,12 @@ export const ACCEPTED_POWER_GRANT_GAPS = new Set<string>([
   // Ataques desarmados ignoram RD do alvo — é redução do OUTRO, não sua.
   "lutador-punhos-de-adamante::resistance",
 
+  // ── Falta catálogo ──────────────────────────────────────────
+  // A magia vem do ANIMAL totêmico escolhido, e a lista de totens (animal →
+  // magia) não existe no projeto. Sem ela, um choice de magia ofereceria o
+  // catálogo inteiro, que é pior que a lacuna.
+  "barbaro-totem-espiritual::spell-learning",
+
   // ── Terceiros ────────────────────────────────────────────────
   "clerigo-missa-escudo-divino::defense",   // o +1 é dos participantes da missa
 

@@ -194,6 +194,13 @@ export function CharacterSheetView({ readOnly = false }: { readOnly?: boolean })
   const levelData = T20_LEVEL_TABLE[character.level];
   const currentClass = character.classes[0]?.class;
   const sheetIsCaster = currentClass?.isCaster ?? false;
+  // Magias vindas de grant (Orar, Truque Mágico, dons de devoção). Ficavam
+  // coletadas no motor e não eram exibidas em lugar nenhum.
+  const grantedSpells = derived?.resolved.grantedSpells ?? [];
+  // Tudo que o personagem pode lançar — o dock rola as duas origens juntas.
+  const spellsParaRolar = [
+    ...new Set([...(sheetIsCaster ? knownSpells : []), ...grantedSpells]),
+  ];
   const deityName = devotionDisplayName(devotion?.godId);
   const levelFeatures = (levelData?.featuresUnlocked ?? []).filter(
     (f) => !/^Habilidade de Classe/i.test(f)
@@ -339,9 +346,13 @@ export function CharacterSheetView({ readOnly = false }: { readOnly?: boolean })
 
                 <div>
                   <SectionTitle>Magias</SectionTitle>
-                  {sheetIsCaster && currentClass ? (
+                  {/* Uma classe que não conjura (Paladino) ainda pode ter magia
+                      vinda de poder ou de devoção — nesse caso o bloco aparece
+                      do mesmo jeito, só sem orçamento de classe. */}
+                  {(sheetIsCaster || grantedSpells.length > 0) && currentClass ? (
                     <SpellsBlock
-                      spellIds={knownSpells}
+                      spellIds={sheetIsCaster ? knownSpells : []}
+                      grantedSpellIds={grantedSpells}
                       derived={derived}
                       primaryClass={currentClass}
                       level={character.level}
@@ -379,7 +390,7 @@ export function CharacterSheetView({ readOnly = false }: { readOnly?: boolean })
       <FloatingRollDock
         skillModifiers={derived?.skillModifiers ?? {}}
         situationalOptions={situationalOptions}
-        knownSpells={knownSpells}
+        knownSpells={spellsParaRolar}
         derived={derived}
         sheetIsCaster={sheetIsCaster}
         history={rollHistory}
@@ -1031,18 +1042,25 @@ function VitalButton({
 // catálogo SPELLS (populado pelo usuário) — não embute dados de magia.
 function SpellsBlock({
   spellIds,
+  grantedSpellIds = [],
   derived,
   primaryClass,
   level,
 }: {
   spellIds: string[];
+  // Magias vindas de GRANT (Orar do paladino, Truque Mágico do ladino, dons de
+  // devoção): não saem do orçamento da classe e antes não apareciam em lugar
+  // nenhum — o poder era escolhido e a magia sumia.
+  grantedSpellIds?: string[];
   derived: DerivedCharacter | null;
   primaryClass: { name: string; primaryAttribute: AttrKey };
   level: number;
 }) {
-  const known = spellIds
-    .map((id) => SPELLS.find((s) => s.id === id))
-    .filter((s): s is SpellDef => !!s);
+  const byId = (id: string) => SPELLS.find((s) => s.id === id);
+  const known = spellIds.map(byId).filter((s): s is SpellDef => !!s);
+  const grantedSet = new Set(grantedSpellIds.filter((id) => !spellIds.includes(id)));
+  const granted = [...grantedSet].map(byId).filter((s): s is SpellDef => !!s);
+  const todas = [...known, ...granted];
 
   // Capacidade: spellsKnown do motor (se a classe tem progressão) ou o
   // orçamento inicial da classe como fallback. "atual" = nº de conhecidas.
@@ -1070,7 +1088,7 @@ function SpellsBlock({
 
   // Agrupa por círculo (0 = truques, depois 1..5 ascendente).
   const byCircle = new Map<number, SpellDef[]>();
-  for (const sp of known) {
+  for (const sp of todas) {
     const arr = byCircle.get(sp.circle) ?? [];
     arr.push(sp);
     byCircle.set(sp.circle, arr);
@@ -1081,15 +1099,16 @@ function SpellsBlock({
     <div className="space-y-3">
       <div className="bg-surface border border-line rounded-lg p-3 flex flex-wrap gap-x-6 gap-y-2">
         <HeaderStat label="Conhecidas" value={`${known.length} / ${capacity}`} />
+        {granted.length > 0 && <HeaderStat label="Concedidas" value={`${granted.length}`} />}
         <HeaderStat label="Círculo máx." value={`${maxCircleVal}º`} />
         <HeaderStat label={isDivine ? "Chave · divina" : "Chave"} value={ATTR_ABBR[keyAttr]} />
         <HeaderStat label="CD" value={`${cd}`} />
       </div>
 
       {/* Aviso de que o detalhe completo existe (texto adapta ao dispositivo). */}
-      {known.length > 0 && <SpellDetailHint className="px-1" />}
+      {todas.length > 0 && <SpellDetailHint className="px-1" />}
 
-      {known.length === 0 ? (
+      {todas.length === 0 ? (
         <p className="text-[11px] font-sans text-inkSoft px-1">Nenhuma magia conhecida ainda.</p>
       ) : (
         circles.map((circle) => (
@@ -1105,6 +1124,7 @@ function SpellsBlock({
                   cd={spellCd(sp)}
                   keyAttr={spellKeyAttr(sp)}
                   overridden={!!derived?.spellCastingAttr[sp.id]}
+                  granted={grantedSet.has(sp.id)}
                 />
               ))}
             </div>
@@ -1129,11 +1149,13 @@ function SpellCard({
   cd,
   keyAttr,
   overridden,
+  granted = false,
 }: {
   spell: SpellDef;
   cd: number;
   keyAttr: AttrKey;
   overridden: boolean;
+  granted?: boolean;
 }) {
   const colors = SCHOOL_COLORS[spell.school];
   // Mesmo popover do passo de seleção (DRY): resumida sempre no card, detalhe
@@ -1149,6 +1171,11 @@ function SpellCard({
           >
             {spell.school}
           </span>
+          {granted && (
+            <span className="text-[8px] font-sans uppercase tracking-wider px-1.5 py-0.5 rounded-full border border-line text-inkSoft shrink-0">
+              concedida
+            </span>
+          )}
         </div>
         <p className="text-[10px] font-sans text-inkSoft leading-snug line-clamp-2">
           {spellSummary(spell)}

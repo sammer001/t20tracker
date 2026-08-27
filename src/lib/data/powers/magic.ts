@@ -43,6 +43,7 @@ export const MAGIC_POWERS: Power[] = [
   {
     id: "foco-em-magia",
     name: "Foco em Magia",
+    repeatable: true,
     description:
       "Escolha uma magia. Seu custo diminui em –1 PM (cumulativo com outras reduções). Pode ser escolhido outras vezes para magias diferentes.",
     category: "magic",

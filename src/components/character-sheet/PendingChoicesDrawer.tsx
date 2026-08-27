@@ -9,7 +9,12 @@ import { SKILL_BY_NAME } from "../../lib/constants/skills";
 import type { QueryCatalogs } from "../../lib/engine/queryResolver";
 import { shouldPickerHandle } from "../../lib/engine/claimedChoices";
 import { buildPickerOptions, OPTION_GROUP_LABEL, type OptionGroup, type OptionVM } from "../../lib/ui/pickerOptions";
-import { validatePrerequisites, type ValidatorContext } from "../../lib/utils/prerequisites";
+import {
+  validatePrerequisites,
+  describePrerequisites,
+  unmetPrerequisites,
+  type ValidatorContext,
+} from "../../lib/utils/prerequisites";
 import { matchesQuery } from "../../lib/ui/choiceSearch";
 import { persistResolvedChoices } from "../../lib/character/persistChoices";
 import { SelectionDrawer } from "../ui/SelectionDrawer";
@@ -101,6 +106,16 @@ export function PendingChoicesDrawer() {
     [validatorCtx]
   );
 
+  // Texto dos requisitos: `all` sempre visível no card, `unmet` no motivo do
+  // travamento. Sem personagem derivado, só a lista estática do catálogo.
+  const prereqsOf = useCallback(
+    (powerId: string) => ({
+      all: describePrerequisites(powerId),
+      unmet: validatorCtx ? unmetPrerequisites(powerId, validatorCtx) : [],
+    }),
+    [validatorCtx]
+  );
+
   // Poder de escolha ÚNICA já adquirido → não pode ser repicado. Repetíveis
   // (Power.repeatable) nunca contam como "já adquirido".
   const ownedSet = useMemo(
@@ -114,8 +129,11 @@ export function PendingChoicesDrawer() {
 
   // Hooks before early return — guarded by current nullcheck
   const allVms = useMemo(
-    () => (current ? buildPickerOptions(current, CATALOGS, selectedIds, validatePower, isOwned) : []),
-    [current, selectedIds, validatePower, isOwned]
+    () =>
+      current
+        ? buildPickerOptions(current, CATALOGS, selectedIds, validatePower, isOwned, prereqsOf)
+        : [],
+    [current, selectedIds, validatePower, isOwned, prereqsOf]
   );
 
   // Categorias presentes NESTE choice (só mostra pill p/ grupo com opção).

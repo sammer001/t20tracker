@@ -45,6 +45,7 @@ export const ORIGIN_POWERS: Power[] = [
   {
     id: "heranca",
     name: "Herança",
+    repeatable: true,
     category: "granted",
     prerequisites: [],
     description: "Você herdou um item de preço de até T$ 1.000. Pode ser escolhido duas vezes, para um item de até T$ 2.000.",

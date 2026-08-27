@@ -169,7 +169,18 @@ const ARCANISTA_POWERS: Power[] = [
   {
     id: "arcanista-conhecimento-magico", name: "Conhecimento Mágico", category: "class",
     description: "Você aprende duas magias de qualquer círculo que possa lançar. Você pode escolher este poder quantas vezes quiser.",
-    prerequisites: [], grants: [], sourceClasses: ["arcanista"], // ponytail: aprender magias específicas via choice/query de spell — não modelado como grant automático aqui.
+    prerequisites: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "arcanista-conhecimento-magico:magias",
+        pick: 2,
+        label: "Duas magias arcanas",
+        options: [],
+        query: { entity: "spell", upToMaxCircle: true, tradition: "arcana" },
+      },
+    ],
+    sourceClasses: ["arcanista"], // ponytail: aprender magias específicas via choice/query de spell — não modelado como grant automático aqui.
   },
   {
     id: "arcanista-contramagica-aprimorada", name: "Contramágica Aprimorada", category: "class",
@@ -380,7 +391,22 @@ const BARDO_POWERS: Power[] = [
   {
     id: "bardo-aumentar-repertorio", name: "Aumentar Repertório", category: "class",
     description: "Aprende duas magias de qualquer círculo que possa lançar, dentro de suas escolas. Pode escolher quantas vezes quiser.",
-    prerequisites: [], grants: [], sourceClasses: ["bardo"],
+    // ponytail: a restrição "dentro das suas escolas" não é aplicada — as
+    // escolas do bardo são escolha de criação e o resolvedor de query ainda
+    // não recebe esse filtro. O picker oferece o círculo certo; a escola fica
+    // por conta do jogador/mestre.
+    prerequisites: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "bardo-aumentar-repertorio:magias",
+        pick: 2,
+        label: "Duas magias arcanas",
+        options: [],
+        query: { entity: "spell", upToMaxCircle: true, tradition: "arcana" },
+      },
+    ],
+    sourceClasses: ["bardo"],
   },
   {
     id: "bardo-danca-das-laminas", name: "Dança das Lâminas", category: "class",
@@ -879,7 +905,18 @@ const CLERIGO_POWERS: Power[] = [
   {
     id: "clerigo-conhecimento-magico", name: "Conhecimento Mágico", category: "class",
     description: "Aprende duas magias divinas de qualquer círculo que possa lançar. Repetível.",
-    prerequisites: [], grants: [], sourceClasses: ["clerigo"],
+    prerequisites: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "clerigo-conhecimento-magico:magias",
+        pick: 2,
+        label: "Duas magias divinas",
+        options: [],
+        query: { entity: "spell", upToMaxCircle: true, tradition: "divina", divine: true },
+      },
+    ],
+    sourceClasses: ["clerigo"],
   },
   {
     id: "clerigo-expulsar-comandar-mortos-vivos", name: "Expulsar/Comandar Mortos-Vivos", category: "class",
@@ -943,22 +980,67 @@ const DRUIDA_POWERS: Power[] = [
   {
     id: "druida-aspecto-do-inverno", name: "Aspecto do Inverno", category: "class",
     description: "Aprende magia de convocação/evocação; recebe redução de frio 5 e +1 dano por dado em magias de frio.",
-    prerequisites: [], grants: [{ type: "resistance", damageType: "frio", value: 5 }], sourceClasses: ["druida"],
+    prerequisites: [],
+    grants: [
+      { type: "resistance", damageType: "frio", value: 5 },
+      {
+        type: "choice",
+        choiceId: "druida-aspecto-do-inverno:magia",
+        pick: 1,
+        label: "Uma magia de convocação/evocação",
+        options: [],
+        query: { entity: "spell", upToMaxCircle: true, school: ["Convocação", "Evocação"], divine: true },
+      },
+    ],
+    sourceClasses: ["druida"],
   },
   {
     id: "druida-aspecto-do-outono", name: "Aspecto do Outono", category: "class",
     description: "Aprende magia de necromancia; 1 PM para –2 nos testes de resistência de inimigos em alcance curto até o próximo turno.",
-    prerequisites: [], grants: [], sourceClasses: ["druida"],
+    prerequisites: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "druida-aspecto-do-outono:magia",
+        pick: 1,
+        label: "Uma magia de necromancia",
+        options: [],
+        query: { entity: "spell", upToMaxCircle: true, school: ["Necromancia"], divine: true },
+      },
+    ],
+    sourceClasses: ["druida"],
   },
   {
     id: "druida-aspecto-da-primavera", name: "Aspecto da Primavera", category: "class",
     description: "Aprende magia de encantamento/ilusão; escolhe magias iguais ao Carisma com custo –1 PM.",
-    prerequisites: [], grants: [], sourceClasses: ["druida"],
+    prerequisites: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "druida-aspecto-da-primavera:magia",
+        pick: 1,
+        label: "Uma magia de encantamento/ilusão",
+        options: [],
+        query: { entity: "spell", upToMaxCircle: true, school: ["Encantamento", "Ilusão"], divine: true },
+      },
+    ],
+    sourceClasses: ["druida"],
   },
   {
     id: "druida-aspecto-do-verao", name: "Aspecto do Verão", category: "class",
     description: "Aprende magia de transmutação; 1 PM para cobrir arma de chamas (+1d6 fogo, PM temporário por acerto) até o fim da cena.",
-    prerequisites: [], grants: [], sourceClasses: ["druida"],
+    prerequisites: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "druida-aspecto-do-verao:magia",
+        pick: 1,
+        label: "Uma magia de transmutação",
+        options: [],
+        query: { entity: "spell", upToMaxCircle: true, school: ["Transmutação"], divine: true },
+      },
+    ],
+    sourceClasses: ["druida"],
   },
   {
     id: "druida-companheiro-animal", name: "Companheiro Animal", category: "class",
@@ -1079,7 +1161,20 @@ const DRUIDA_POWERS: Power[] = [
   {
     id: "druida-segredos-da-natureza", name: "Segredos da Natureza", category: "class",
     description: "Aprende duas magias, arcanas ou divinas, das escolas conhecidas. Repetível.",
-    prerequisites: [], grants: [], sourceClasses: ["druida"],
+    // ponytail: mesma ressalva do Aumentar Repertório — "das escolas
+    // conhecidas" não é filtrado.
+    prerequisites: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "druida-segredos-da-natureza:magias",
+        pick: 2,
+        label: "Duas magias divinas",
+        options: [],
+        query: { entity: "spell", upToMaxCircle: true, tradition: "divina", divine: true },
+      },
+    ],
+    sourceClasses: ["druida"],
   },
   {
     id: "druida-tranquilidade-dos-lagos", name: "Tranquilidade dos Lagos", category: "class",
@@ -1434,7 +1529,18 @@ const LADINO_POWERS: Power[] = [
   {
     id: "ladino-truque-magico", name: "Truque Mágico", category: "class",
     description: "Aprende e pode lançar uma magia arcana de 1º círculo (atributo-chave Inteligência). Repetível.",
-    prerequisites: [{ type: "attribute", attr: "int", min: 1 }], grants: [], sourceClasses: ["ladino"],
+    prerequisites: [{ type: "attribute", attr: "int", min: 1 }],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "ladino-truque-magico:magia",
+        pick: 1,
+        label: "Uma magia arcana de 1º círculo",
+        options: [],
+        query: { entity: "spell", circle: 1, tradition: "arcana", castingAttr: "int" },
+      },
+    ],
+    sourceClasses: ["ladino"],
   },
   {
     id: "ladino-velocidade-ladina", name: "Velocidade Ladina", category: "class",
@@ -1802,7 +1908,18 @@ const PALADINO_POWERS: Power[] = [
   {
     id: "paladino-orar", name: "Orar", category: "class",
     description: "Aprende e pode lançar uma magia divina de 1º círculo à escolha (atributo-chave Sabedoria). Repetível.",
-    prerequisites: [], grants: [], sourceClasses: ["paladino"],
+    prerequisites: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "paladino-orar:magia",
+        pick: 1,
+        label: "Uma magia divina de 1º círculo",
+        options: [],
+        query: { entity: "spell", circle: 1, tradition: "divina", castingAttr: "wis", divine: true },
+      },
+    ],
+    sourceClasses: ["paladino"],
   },
   {
     id: "paladino-virtude-caridade", name: "Virtude Paladinesca: Caridade", category: "class",

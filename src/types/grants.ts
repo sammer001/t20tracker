@@ -94,7 +94,12 @@ export type EntityQuery =
   // castingAttr: quando presente, é grudado em CADA opção de magia resultante
   // (ex.: Tatuagem Mística do Qareen → magia escolhida conjurada com Carisma),
   // tornando o override por-magia — multiclasse-safe (não mexe na chave da classe).
-  | { entity: "spell"; circle?: number; school?: string[]; tradition?: SpellTradition; castingAttr?: AttrKey }
+  // circle = círculo EXATO ("uma magia de 1º círculo" — Orar, Truque Mágico).
+  // upToMaxCircle = "qualquer círculo que você possa lançar" (Conhecimento
+  // Mágico e afins): o resolvedor corta pelo círculo máximo do personagem
+  // (ResolveContext.maxCircle). divine marca a magia resultante como divina
+  // (conta para hasDivineSpellcasting e para a chave da tradição).
+  | { entity: "spell"; circle?: number; upToMaxCircle?: boolean; school?: string[]; tradition?: SpellTradition; castingAttr?: AttrKey; divine?: boolean }
   // Coringa de perícia: resolve para { type:"skill" } de todas as perícias do catálogo.
   // exclude: nomes de perícias a omitir (ex.: já treinadas pela classe).
   | { entity: "skill"; exclude?: string[] };
