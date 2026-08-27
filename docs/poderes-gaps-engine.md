@@ -349,6 +349,35 @@ Mapear (totem do Falcão em Espiritualista), Conjurar Armadilhas (lista do Elo
 com a Natureza Maior) e o poder **Triunfo do Amor** do bardo, cujo texto não
 veio no documento.
 
+### 9. Terceira leva Heróis de Arton: druida, guerreiro, paladino, lutador e inventor
+
+Mais ~105 poderes (catálogo de 676 → 781). O `Prerequisite.devotion`, que já
+existia para poderes concedidos, passou a gatear os poderes de druida por deus
+("druida de Tenebra" → `{ type:"devotion", deities:["tenebra"] }`).
+
+Passaram a valer de verdade na ficha: Defesa Estratégica (`defense` com
+`attrCappedByLevel`, que já existia e não tinha consumidor), Soldado de
+Infantaria (+3m com `movement kind:"bonus"` e +6 espaços com `carryCapacity`),
+Xamã Místico (+1 PM por nível), Executor (dado extra escalado por nível numa
+linha situacional), Análise Tática, Velho de Guerra, Manto de Batalha e
+Julgamento: Redenção (magias divinas de verdade), Paladino do Reino e Cavaleiro
+Sagrado (escolha de poder da outra classe via query), Gênio Inovador (duas
+perícias que passam a usar Inteligência via `attributeSwap`).
+
+Os sete efeitos novos de **Golpe Pessoal** não viraram poderes: são modificadores
+do poder existente, então entraram na descrição dele.
+
+**Terceiro conserto de UI achado pelo teste de guarda:** uma ativa cujo único
+grant é `attributeChoice` (Força da Natureza, +4 num atributo à escolha) não
+tinha superfície de toggle. A aba de Perícias passou a aceitar as famílias
+`attribute`/`attributeChoice` — é onde o jogador vê o efeito de um atributo
+subir.
+
+Continuam sem pré-requisito por falta de conteúdo no catálogo (omitidos com
+`ponytail`, nunca apontando para id inexistente): Durão, Égide Sagrada, Montaria
+Sagrada, Encontrar Fraqueza. "Druida de Arton" também ficou sem gate — Arton não
+é um deus do panteão.
+
 ### Guarda contra regressão
 `npm run check:poderes` (`scripts/check-power-grants.ts`) falha quando um poder
 promete um número no texto (perícia, deslocamento, Defesa, redução de dano,

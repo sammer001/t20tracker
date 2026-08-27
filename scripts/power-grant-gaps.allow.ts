@@ -65,7 +65,26 @@ export const ACCEPTED_POWER_GRANT_GAPS = new Set<string>([
   // converte esse bônus em PV temporários.
   "clerigo-egide-da-fe::defense",
 
+  // ── Ativo/reativo: gasta PM ao sofrer ou desferir um golpe ──
+  "lutador-gingado-elusivo::defense",        // +5 por 2 PM contra UM efeito
+  "paladino-bloqueio-divino::defense",       // +5 por 2 PM contra UM ataque
+  "paladino-escudo-sagrado::resistance",     // RD sustentada por 1 PM
+  "paladino-investida-sagrada::movement",    // voo por 1 PM até o fim do turno
+
+  // ── Bônus cumulativo de cena (não é valor de ficha) ─────────
+  "guerreiro-resiliencia-marcial::resistance",
+  "lutador-sequencia-defensiva::defense",
+
+  // ── É a redução de dano do ALVO, não a sua ──────────────────
+  "inventor-explorar-fraqueza::resistance",
+  "paladino-luz-purificadora::resistance",
+
   // ── Terceiros ────────────────────────────────────────────────
+  // Os 10 PV temporários e o +2 de Defesa vão para OUTRA criatura.
+  "paladino-julgamento-protecao::defense",
+  // "É mágica e ganha uma melhoria": melhoria de item vive no inventário, não
+  // no contrato de grants — não há o que escopar com DEITY_WEAPON.
+  "paladino-arma-juramentada::deity-weapon",
   // O deslocamento 9m é dos CAPANGAS invocados, não do ladino.
   "ladino-rei-do-crime::movement",
   "clerigo-missa-escudo-divino::defense",   // o +1 é dos participantes da missa

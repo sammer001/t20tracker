@@ -35,7 +35,10 @@ describe("activeTogglesFor", () => {
   });
 
   it("todo poder ativo do catálogo é alcançável por alguma família", () => {
-    const familias = new Set([...COMBATE, "skillBonus", "healing", "defense", "movement", "resistance"]);
+    const familias = new Set([
+      ...COMBATE, "skillBonus", "healing", "defense", "movement", "resistance",
+      "attribute", "attributeChoice",
+    ]);
     for (const p of ALL_POWERS.filter((x) => x.activation === "active")) {
       expect(activeTogglesFor([p.id], familias), p.id).toHaveLength(1);
     }

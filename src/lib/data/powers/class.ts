@@ -11,12 +11,25 @@
 
 import type { Power } from "../../../types/powers";
 import { WEAPON_FAMILIES } from "../../constants/weaponFamilies";
-import { DEITY_WEAPON } from "../../../types/grants";
+import { ALL_SKILLS, DEITY_WEAPON } from "../../../types/grants";
 
 // "espadas longas e bastardas, escudos leves e pesados, lanças montadas e de
 // justa, maças e alabardas" (Armas da Cavalaria). Escudos e lanças de justa não
 // são armas do catálogo — sobram as que existem.
 const ARMAS_DA_CAVALARIA = ["Espada Longa", "Espada Bastarda", "Lança", "Maça", "Alabarda"];
+
+// "duas perícias a sua escolha" do Gênio Inovador: cada opção troca o
+// atributo-chave da perícia para Inteligência.
+const GENIO_INOVADOR_PERICIAS = [
+  "Acrobacia", "Atletismo", "Atuação", "Cavalgar", "Cura", "Diplomacia", "Enganação",
+  "Fortitude", "Furtividade", "Iniciativa", "Intimidação", "Intuição", "Ladinagem",
+  "Luta", "Percepção", "Pilotagem", "Pontaria", "Reflexos", "Sobrevivência", "Vontade",
+].map((skill) => ({
+  type: "attributeSwap" as const,
+  scope: { kind: "skill" as const, skill },
+  from: "cha" as const,
+  to: "int" as const,
+}));
 
 const ALL_CLASSES = [
   "arcanista", "barbaro", "bardo", "bucaneiro", "cacador", "cavaleiro",
@@ -2242,6 +2255,209 @@ const DRUIDA_POWERS: Power[] = [
     description: "+2 em Vontade; carregando recipiente com água, pode pagar 1 PM para refazer teste de resistência.",
     prerequisites: [], grants: [{ type: "skillBonus", skill: "Vontade", value: 2 }], sourceClasses: ["druida"],
   },
+  // ── Heróis de Arton ──────────────────────────────────────
+  // As Formas (Selvagem/Elemental/Aberrante/...) são ativas e custam PM sobre a
+  // Forma Selvagem — ficam como flag. "Druida de X" é devoção: vira o
+  // Prerequisite `devotion` com o deus na lista.
+  {
+    id: "druida-arma-tradicional", name: "Arma Tradicional", category: "class",
+    description: "Quando faz um ataque com uma foice, você pode gastar 2 PM para lançar uma magia de ácido, eletricidade, fogo ou frio como ação livre. A mão da arma é considerada livre para lançar essa magia.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["druida"],
+    // ponytail: "druida de Arton" não é devoção a um deus do catálogo.
+  },
+  {
+    id: "druida-auspicio-do-crepusculo", name: "Auspício do Crepúsculo", category: "class",
+    description: "Gaste 1 PM para cobrir uma de suas armas com sombras até o fim da cena: ela causa +1d6 de dano de trevas. Sob efeito de escuridão, cada acerto em combate rende 5 PV temporários cumulativos.",
+    prerequisites: [{ type: "devotion", deities: ["tenebra"] }],
+    activation: "active",
+    grants: [{ type: "damageDice", byLevel: [{ min: 1, dice: "1d6" }] }],
+    sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-auspicio-da-madrugada", name: "Auspício da Madrugada", category: "class",
+    description: "Gaste 1 PM para impor –1 em testes de perícia e na CD de habilidades de criaturas a sua escolha em alcance curto por 1 rodada. Sob efeito de escuridão, a penalidade se torna –2.",
+    prerequisites: [{ type: "devotion", deities: ["tenebra"] }],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-auspicio-da-meia-noite", name: "Auspício da Meia-Noite", category: "class",
+    description: "Ação de movimento + 2 PM para aumentar a CD das suas habilidades de druida em +1 até o fim da cena (+2 se usado sob efeito de escuridão).",
+    prerequisites: [{ type: "devotion", deities: ["tenebra"] }],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-banquete-selvagem", name: "Banquete Selvagem", category: "class",
+    description: "Em forma selvagem, gaste uma ação padrão para devorar parte de uma criatura inconsciente: recebe +2 em Força, +5 em Intimidação e 2 PV temporários por nível até o fim da cena. Lacaios morrem.",
+    prerequisites: [
+      { type: "devotion", deities: ["megalokk"] },
+      { type: "power", powerId: "druida-forma-selvagem" },
+    ],
+    activation: "active",
+    grants: [
+      { type: "attribute", attr: "str", value: 2 },
+      { type: "skillBonus", skill: "Intimidação", value: 5 },
+    ],
+    sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-ciclo-da-vida", name: "Ciclo da Vida", category: "class",
+    description: "Uma vez por cena, ação padrão para fazer um cadáver em alcance curto se decompor instantaneamente: você recebe +2 pontos de mana por ND que a criatura tinha em vida, até o fim do dia.",
+    prerequisites: [], grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-companheiro-aberrante", name: "Companheiro Aberrante", category: "class",
+    description: "Escolha um de seus companheiros animais: ele recebe o tipo aberrante. Você pode gastar PM para disparar pulsos mentais que causam dano psíquico ou drenam PM de uma criatura em alcance curto.",
+    prerequisites: [
+      { type: "devotion", deities: ["aharadak"] },
+      { type: "power", powerId: "cacador-companheiro-animal" },
+      { type: "level", min: 6 },
+    ],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-companheiro-elemental", name: "Companheiro Elemental", category: "class",
+    description: "Escolha um de seus companheiros animais: ele recebe o tipo destruidor, ganhando os bônus do seu nível.",
+    prerequisites: [{ type: "power", powerId: "cacador-companheiro-animal" }],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-erupcao-elemental", name: "Erupção Elemental", category: "class",
+    description: "Em forma elemental, gaste uma ação de movimento e 2 PM: seu próximo ataque com arma natural na cena afeta todas as criaturas num cone de 6m e causa dois dados de dano extras.",
+    prerequisites: [{ type: "power", powerId: "druida-forma-elemental" }],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-forca-da-natureza", name: "Força da Natureza", category: "class",
+    description: "Em forma selvagem, gaste 4 PM para se cobrir de terra e raízes até o fim da cena. Nesse estado, você recebe +4 em um atributo a sua escolha.",
+    prerequisites: [
+      { type: "power", powerId: "druida-forma-selvagem-superior" },
+      { type: "level", min: 17 },
+    ],
+    activation: "active",
+    grants: [
+      {
+        type: "attributeChoice",
+        choiceId: "druida-forca-da-natureza:atributo",
+        value: 4,
+        count: 1,
+      },
+    ],
+    sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-forma-aberrante", name: "Forma Aberrante", category: "class",
+    description: "Quando usa Forma Selvagem, pode gastar +2 PM para assumir uma forma aberrante. Nessa forma, conta como se tivesse dois poderes da Tormenta adicionais (exceto para perda de Carisma).",
+    prerequisites: [
+      { type: "devotion", deities: ["aharadak"] },
+      { type: "power", powerId: "druida-forma-selvagem" },
+    ],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-forma-de-cardume", name: "Forma de Cardume", category: "class",
+    description: "Quando usa Forma Selvagem, pode gastar +1 PM para virar um cardume de criaturas anfíbias: imunidade a manobras, metade do dano de armas, pode entrar no espaço de inimigos.",
+    prerequisites: [
+      { type: "devotion", deities: ["oceano"] },
+      { type: "power", powerId: "druida-forma-selvagem" },
+    ],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-forma-elemental", name: "Forma Elemental", category: "class",
+    description: "Quando usa Forma Selvagem, pode gastar +2 PM para assumir uma forma elemental de ácido, eletricidade, fogo ou frio: imunidade ao tipo escolhido, vulnerabilidade ao oposto, e suas armas naturais causam esse dano com +1,5m de alcance.",
+    prerequisites: [{ type: "power", powerId: "druida-forma-selvagem" }],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-forma-esqueletica", name: "Forma Esquelética", category: "class",
+    description: "Quando usa Forma Selvagem, pode gastar +2 PM para assumir forma esquelética: seu tipo vira morto-vivo e você recebe redução de corte, frio e perfuração 5, além de imunidade a cansaço, metabólicos e veneno.",
+    prerequisites: [
+      { type: "devotion", deities: ["tenebra"] },
+      { type: "power", powerId: "druida-forma-selvagem" },
+    ],
+    activation: "active",
+    grants: [
+      { type: "resistance", damageType: "corte", value: 5 },
+      { type: "resistance", damageType: "frio", value: 5 },
+      { type: "resistance", damageType: "perfuração", value: 5 },
+    ],
+    sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-forma-vegetal", name: "Forma Vegetal", category: "class",
+    description: "Quando usa Forma Selvagem, pode gastar +2 PM para assumir forma vegetal: RD 5 contra corte ou fogo e Natureza Vegetal (imune a atordoamento e metamorfose).",
+    prerequisites: [
+      { type: "devotion", deities: ["allihanna"] },
+      { type: "power", powerId: "druida-forma-selvagem" },
+    ],
+    activation: "active",
+    grants: [{ type: "resistance", damageType: "corte", value: 5 }],
+    sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-instinto-venenoso", name: "Instinto Venenoso", category: "class",
+    description: "Você pode usar Sabedoria como atributo-chave de venenos (em vez de Inteligência). Além disso, em Forma Selvagem, pode aplicar venenos de contato em suas armas naturais como ação livre.",
+    prerequisites: [{ type: "power", powerId: "druida-coracao-da-selva" }],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-metamorfose-instantanea", name: "Metamorfose Instantânea", category: "class",
+    description: "Uma vez por rodada, quando usa Forma Selvagem, você pode gastar +2 PM para usar essa habilidade como ação livre.",
+    prerequisites: [
+      { type: "power", powerId: "druida-forma-selvagem" },
+      { type: "level", min: 11 },
+    ],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-oraculo-da-natureza", name: "Oráculo da Natureza", category: "class",
+    description: "Ação de movimento para se conectar às energias naturais. Enquanto permanecer no mesmo lugar, a CD para resistir a suas magias aumenta em +2 e cada magia lançada rende 2 PM para aprimoramentos.",
+    prerequisites: [
+      { type: "power", powerId: "druida-xama-mistico" },
+      { type: "level", min: 11 },
+    ],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-orador-dos-elementos", name: "Orador dos Elementos", category: "class",
+    description: "Você aprende e pode lançar uma magia de dano de ácido, eletricidade, fogo ou frio, arcana ou divina, de qualquer círculo que possa lançar. Além disso, pode aprender magias arcanas desses elementos como se fossem divinas.",
+    prerequisites: [],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "druida-orador-dos-elementos:magia",
+        pick: 1,
+        label: "Uma magia elemental (evocação)",
+        options: [],
+        query: { entity: "spell", upToMaxCircle: true, school: ["Evocação"], divine: true },
+      },
+    ],
+    sourceClasses: ["druida"],
+    // ponytail: o filtro é por ESCOLA (evocação, onde moram as magias de dano
+    // elemental) porque o catálogo não classifica magia por tipo de dano.
+  },
+  {
+    id: "druida-protecao-fungica", name: "Proteção Fúngica", category: "class",
+    description: "Gaste 1 PM para cobrir seu corpo de esporos com duração sustentada: sempre que sofrer um ataque corpo a corpo de uma criatura adjacente, ela perde 1d8 PV. Veneno.",
+    prerequisites: [{ type: "power", powerId: "druida-coracao-da-selva" }],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-transformacao-repugnante", name: "Transformação Repugnante", category: "class",
+    description: "Quando usa Forma Selvagem, pode gastar +2 PM: inimigos em alcance curto sofrem 1d6 de dano psíquico por poder da Tormenta que você possui e ficam alquebrados e frustrados (Vontade CD Sab reduz).",
+    prerequisites: [{ type: "power", powerId: "druida-forma-aberrante" }],
+    grants: [], sourceClasses: ["druida"],
+  },
+  {
+    id: "druida-xama-mistico", name: "Xamã Místico", category: "class",
+    description: "Você recebe +1 PM por nível de druida, pode aprender e lançar magias de uma escola adicional e a CD para resistir a suas magias aumenta em +1.",
+    prerequisites: [],
+    grants: [{ type: "pm", value: { porNivel: 1 } }],
+    sourceClasses: ["druida"],
+    // ponytail: "não possuir Forma Selvagem" é um pré-requisito NEGATIVO, que o
+    // vocabulário de Prerequisite não expressa.
+  },
 ];
 
 // ── Guerreiro ──────────────────────────────────────────────
@@ -2297,7 +2513,7 @@ const GUERREIRO_POWERS: Power[] = [
   },
   {
     id: "guerreiro-golpe-pessoal", name: "Golpe Pessoal", category: "class",
-    description: "Constrói uma técnica de ataque única combinando efeitos (À Distância, Amplo, Atordoante, Brutal, etc.) com arma específica. Repetível para golpes diferentes.",
+    description: "Constrói uma técnica de ataque única combinando efeitos (À Distância, Amplo, Atordoante, Brutal, etc.) com arma específica. Repetível para golpes diferentes. Heróis de Arton acrescenta os efeitos Avanço (+1 PM), Brando (+0 PM), Carregado (+1 PM), Sequencial (+2 PM), Sifão (+2 PM), Golpe de Abertura (–2 PM) e Truque Secreto (–2 PM).",
     prerequisites: [{ type: "level", min: 5 }], grants: [], sourceClasses: ["guerreiro"],
   },
   {
@@ -2320,6 +2536,178 @@ const GUERREIRO_POWERS: Power[] = [
     id: "guerreiro-tornado-de-dor", name: "Tornado de Dor", category: "class",
     description: "Ação padrão + 2 PM: ataque corpo a corpo contra todos os inimigos adjacentes com dano cumulativo +2 por acerto.",
     prerequisites: [{ type: "level", min: 6 }], grants: [], sourceClasses: ["guerreiro"],
+  },
+  // ── Heróis de Arton ──────────────────────────────────────
+  {
+    id: "guerreiro-analise-tatica", name: "Análise Tática", category: "class",
+    description: "Você recebe +2 em Guerra e pode fazer testes dessa perícia para identificar criatura contra humanoides.",
+    prerequisites: [{ type: "skill", skillId: "Guerra" }],
+    grants: [{ type: "skillBonus", skill: "Guerra", value: 2 }],
+    sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-arremesso-de-investida", name: "Arremesso de Investida", category: "class",
+    description: "Quando faz uma investida, você pode gastar 1 PM para realizar um ataque à distância adicional com uma arma de arremesso contra o alvo da investida.",
+    prerequisites: [], grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-bloqueio-brutal", name: "Bloqueio Brutal", category: "class",
+    description: "Uma vez por rodada, quando é atingido por um ataque, você pode gastar 2 PM para fazer uma rolagem de dano corpo a corpo e subtrair o resultado do dano causado pelo ataque.",
+    prerequisites: [{ type: "attribute", attr: "str", min: 5 }],
+    grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-corte-agil", name: "Corte Ágil", category: "class",
+    description: "Uma vez por rodada, quando faz um ataque com uma arma ágil ou leve, pode gastar 1 PM para se mover até metade do seu deslocamento antes ou depois do ataque, sem ativar reações.",
+    prerequisites: [{ type: "attribute", attr: "dex", min: 1 }],
+    grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-criar-oportunidade", name: "Criar Oportunidade", category: "class",
+    description: "Quando você ou um aliado em alcance curto atacar uma criatura sob efeito do seu Xadrez de Batalha, pode gastar 1 PM para que esse ataque cause +1d10 pontos de dano.",
+    prerequisites: [{ type: "power", powerId: "guerreiro-xadrez-de-batalha" }],
+    grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-defesa-estrategica", name: "Defesa Estratégica", category: "class",
+    description: "Você soma sua Inteligência na Defesa, limitada pelo seu nível.",
+    prerequisites: [{ type: "attribute", attr: "int", min: 1 }],
+    grants: [{ type: "defense", value: { attrCappedByLevel: "int" } }],
+    sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-determinacao-inabalavel", name: "Determinação Inabalável", category: "class",
+    description: "Enquanto estiver com metade dos seus pontos de vida ou menos, você recebe +2 em testes de resistência e o custo da sua habilidade Durão diminui em –1 PM.",
+    prerequisites: [{ type: "level", min: 11 }],
+    grants: [
+      {
+        type: "conditional",
+        when: "ferido",
+        grants: [
+          { type: "skillBonus", skill: "Fortitude", value: 2 },
+          { type: "skillBonus", skill: "Reflexos", value: 2 },
+          { type: "skillBonus", skill: "Vontade", value: 2 },
+        ],
+      },
+    ],
+    sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-estrategista-inspirador", name: "Estrategista Inspirador", category: "class",
+    description: "No seu primeiro turno de combate, gaste uma ação padrão e faça um teste de Guerra: para cada 10 pontos no resultado, você e seus aliados em alcance curto recebem 1 PM temporário.",
+    prerequisites: [{ type: "skill", skillId: "Guerra" }],
+    grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-executor", name: "Executor", category: "class",
+    description: "Você recebe +1d6 nas rolagens de dano contra criaturas que estejam com menos da metade dos pontos de vida. A cada quatro níveis além do 1º, esse dano extra aumenta em um passo.",
+    prerequisites: [],
+    grants: [
+      {
+        type: "conditional",
+        when: "alvo-ferido",
+        grants: [
+          {
+            type: "damageDice",
+            byLevel: [
+              { min: 1, dice: "1d6" },
+              { min: 5, dice: "1d8" },
+              { min: 9, dice: "1d10" },
+              { min: 13, dice: "1d12" },
+            ],
+          },
+        ],
+      },
+    ],
+    sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-fender-defesas", name: "Fender Defesas", category: "class",
+    description: "Quando você acerta um ataque usando Ataque Especial, a criatura sofre uma penalidade na Defesa igual ao total de PM gastos nessa habilidade por 1 rodada.",
+    prerequisites: [], grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-inercia-do-aco", name: "Inércia do Aço", category: "class",
+    description: "Quando acerta um ataque com uma arma de duas mãos, você pode gastar 3 PM para causar metade do dano desse ataque a cada inimigo adjacente ao alvo.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-investida-ricochete", name: "Investida Ricochete", category: "class",
+    description: "Uma vez por rodada, quando faz uma investida e acerta o ataque, você pode gastar 2 PM para atacar outra criatura que consiga alcançar como parte dessa investida.",
+    prerequisites: [
+      { type: "power", powerId: "guerreiro-bater-e-correr" },
+      { type: "level", min: 5 },
+    ],
+    grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-manobra-dupla", name: "Manobra Dupla", category: "class",
+    description: "Uma vez por rodada, quando faz uma manobra de combate usando uma arma versátil, você pode pagar 1 PM para executar uma manobra diferente extra.",
+    prerequisites: [], grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-mente-disciplinada", name: "Mente Disciplinada", category: "class",
+    description: "Sempre que você é afetado por uma habilidade de um aliado que forneça bônus numérico em testes de perícia, rolagens de dano ou na Defesa, para você esse bônus aumenta em +1.",
+    prerequisites: [{ type: "level", min: 6 }],
+    grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-operacoes-combinadas", name: "Operações Combinadas", category: "class",
+    description: "Quando usa Ordens de Engajamento, pode gastar +3 PM para atacar junto do aliado, compartilhando os bônus de habilidades com custo em PM que se apliquem ao ataque.",
+    prerequisites: [
+      { type: "power", powerId: "guerreiro-ordens-de-engajamento" },
+      { type: "level", min: 14 },
+    ],
+    grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-ordens-de-engajamento", name: "Ordens de Engajamento", category: "class",
+    description: "Uma vez por rodada, quando acerta um ataque em uma criatura sob efeito do seu Xadrez de Batalha, pode gastar 2 PM para que um aliado em alcance curto faça um ataque contra ela.",
+    prerequisites: [
+      { type: "power", powerId: "guerreiro-criar-oportunidade" },
+      { type: "level", min: 11 },
+    ],
+    grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-recuperar-folego", name: "Recuperar Fôlego", category: "class",
+    description: "Uma vez por cena, se estiver com 0 PM, você pode gastar uma ação de movimento para recuperar 1d8 PM.",
+    prerequisites: [], grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-resiliencia-marcial", name: "Resiliência Marcial", category: "class",
+    description: "Sempre que sofrer dano letal, você recebe redução de dano 1 cumulativa (limitada pelo seu nível), até o fim da cena ou até recuperar pontos de vida.",
+    prerequisites: [{ type: "level", min: 4 }],
+    grants: [], sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-soldado-de-infantaria", name: "Soldado de Infantaria", category: "class",
+    description: "Você recebe +3m em seu deslocamento e seu limite de carga aumenta em 6 espaços.",
+    prerequisites: [],
+    grants: [
+      { type: "movement", mode: "walk", value: 3, kind: "bonus" },
+      { type: "carryCapacity", value: 6 },
+    ],
+    sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-velho-de-guerra", name: "Velho de Guerra", category: "class",
+    description: "Você recebe +5 em Intimidação e imunidade a medo. Uma vez por cena pode gastar 5 PM para evitar completamente um efeito usado contra você por outra criatura.",
+    prerequisites: [{ type: "level", min: 17 }],
+    grants: [{ type: "skillBonus", skill: "Intimidação", value: 5 }],
+    sourceClasses: ["guerreiro"],
+  },
+  {
+    id: "guerreiro-xadrez-de-batalha", name: "Xadrez de Batalha", category: "class",
+    description: "Ação de movimento + 1 PM para analisar um oponente em alcance curto: você recebe +2 na Defesa e em testes de Reflexos contra essa criatura até o fim da cena (+1 por outro poder que tenha este como pré-requisito).",
+    prerequisites: [{ type: "skill", skillId: "Guerra" }],
+    activation: "active",
+    grants: [
+      { type: "defense", value: 2 },
+      { type: "skillBonus", skill: "Reflexos", value: 2 },
+    ],
+    sourceClasses: ["guerreiro"],
   },
 ];
 
@@ -2491,6 +2879,155 @@ const INVENTOR_POWERS: Power[] = [
     id: "inventor-sintese-rapida", name: "Síntese Rápida", category: "class",
     description: "Não sofre a penalidade de –5 em Ofício para fabricar o dobro de doses de itens alquímicos e poções.",
     prerequisites: [{ type: "power", powerId: "inventor-alquimista-iniciado" }], grants: [], sourceClasses: ["inventor"],
+  },
+  // ── Heróis de Arton ──────────────────────────────────────
+  {
+    id: "inventor-alquimista-eximio", name: "Alquimista Exímio", category: "class",
+    description: "Quando você usa um preparado alquímico ou uma poção, a CD para resistir a ele aumenta em +2 e, se ele causar dano ou recuperar PV ou PM, esse efeito aumenta em +1 por dado.",
+    prerequisites: [{ type: "power", powerId: "inventor-alquimista-iniciado" }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-alterar-programacao", name: "Alterar Programação", category: "class",
+    description: "Ação completa + 3 PM para alterar a programação de um construto não inteligente adjacente: teste de Ofício oposto à Vontade dele. Vencendo, fica confuso e vulnerável; se for lacaio, fica sob seu controle até o fim da aventura.",
+    prerequisites: [{ type: "skill", skillId: "Ofício" }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-aparato-personalizado", name: "Aparato Personalizado", category: "class",
+    description: "O primeiro aparato de cada uma de suas engenhocas não aumenta a CD para ativá-la.",
+    prerequisites: [{ type: "power", powerId: "inventor-engenhoqueiro" }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-armadura-avancada", name: "Armadura Avançada", category: "class",
+    description: "Quando ativa uma engenhoca acoplada, você recebe um bônus no teste de ativação igual ao número de melhorias da armadura. Além disso, pode gastar 4 PM para ativá-la como ação livre.",
+    prerequisites: [
+      { type: "power", powerId: "inventor-armadura-mecanizada" },
+      { type: "level", min: 7 },
+    ],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-armadura-mecanizada", name: "Armadura Mecanizada", category: "class",
+    description: "Gaste T$ 100 e 1 dia de trabalho para acoplar uma engenhoca em sua armadura. Armaduras leves comportam uma; pesadas, até três. Engenhoca acoplada não conta no limite de itens vestidos.",
+    prerequisites: [{ type: "power", powerId: "inventor-engenhoqueiro" }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-artesao-criativo", name: "Artesão Criativo", category: "class",
+    description: "Você pode usar Ofício (artesão) no lugar de qualquer outro Ofício para qualquer fim, inclusive pré-requisitos.",
+    prerequisites: [{ type: "skill", skillId: "Ofício" }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-automato-alquimico", name: "Autômato Alquímico", category: "class",
+    description: "Seu autômato pode armazenar itens alquímicos e poções, com capacidade de carga igual à sua Inteligência. Uma vez por rodada, você pode gastar 1 PM para usar um desses itens como ação livre.",
+    prerequisites: [{ type: "power", powerId: "inventor-automato" }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-automato-engenhocado", name: "Autômato Engenhocado", category: "class",
+    description: "Gaste T$ 100 e 1 dia de trabalho para acoplar em seu autômato uma engenhoca que simule uma magia de 1º círculo. Uma vez por rodada, pode gastar +2 PM para ativá-la como ação de movimento, com origem no autômato.",
+    prerequisites: [{ type: "power", powerId: "inventor-automato-prototipado" }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-catalisador-experimental", name: "Catalisador Experimental", category: "class",
+    description: "Quando ativa uma engenhoca, você pode usar um catalisador e aplicar seus efeitos a ela.",
+    prerequisites: [
+      { type: "power", powerId: "inventor-engenhoqueiro" },
+      { type: "level", min: 5 },
+    ],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-estilista", name: "Estilista", category: "class",
+    description: "Vestindo um item de vestuário feito por você, o bônus em perícias fornecido por ele aumenta em +1 e se aplica também a testes de Diplomacia e Enganação com criaturas inteligentes.",
+    prerequisites: [
+      { type: "attribute", attr: "cha", min: 1 },
+      { type: "skill", skillId: "Ofício" },
+    ],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-explicacao-cientifica", name: "Explicação Científica", category: "class",
+    description: "Ação de movimento + PM limitado pela sua Inteligência: você recebe resistência a magia igual aos PM gastos até o fim da cena.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-explorar-fraqueza", name: "Explorar Fraqueza", category: "class",
+    description: "Quando usa Encontrar Fraqueza em um inimigo, você também ignora 5 pontos da redução de dano dele até o fim da cena.",
+    prerequisites: [],
+    grants: [], sourceClasses: ["inventor"],
+    // ponytail: o livro exige Encontrar Fraqueza, ausente do catálogo.
+  },
+  {
+    id: "inventor-farmacia-magica", name: "Farmácia Mágica", category: "class",
+    description: "Você pode usar Farmacêutico em poções de cura.",
+    prerequisites: [
+      { type: "power", powerId: "inventor-alquimista-iniciado" },
+      { type: "power", powerId: "inventor-farmaceutico" },
+    ],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-forcar-a-calibragem", name: "Forçar a Calibragem", category: "class",
+    description: "Quando faz um teste para ativar uma engenhoca, você pode sofrer –5 nesse teste para aumentar a CD para resistir à engenhoca em +2.",
+    prerequisites: [{ type: "power", powerId: "inventor-engenhoqueiro" }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-galvanizacao", name: "Galvanização", category: "class",
+    description: "Ação padrão para adicionar um material especial a um item adequado, a 5% do preço e sem teste de Ofício — mas só dura até o fim da cena. Não conta no limite de melhorias.",
+    prerequisites: [{ type: "skill", skillId: "Ofício" }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-genio-inovador", name: "Gênio Inovador", category: "class",
+    description: "Você pode usar Inteligência como atributo-chave de até duas perícias a sua escolha. Além disso, itens superiores que fabrica ganham uma melhoria extra gratuita e podem ter dois materiais especiais.",
+    prerequisites: [{ type: "level", min: 17 }],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "inventor-genio-inovador:pericias",
+        pick: 2,
+        label: "Duas perícias que passam a usar Inteligência",
+        options: GENIO_INOVADOR_PERICIAS,
+      },
+    ],
+    sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-golpe-de-genio", name: "Golpe de Gênio", category: "class",
+    description: "Uma vez por aventura, você pode usar Engenhosidade duas vezes em um mesmo teste, ou fabricar um item superior ou mágico com uma semana de trabalho em vez de um mês.",
+    prerequisites: [{ type: "level", min: 11 }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-infusao-distante", name: "Infusão Distante", category: "class",
+    description: "Quando usa um item alquímico ou poção que afetaria apenas um alvo adjacente, pode gastar 1 PM para afetar um alvo em alcance curto (médio, se tiver Granadeiro).",
+    prerequisites: [{ type: "power", powerId: "inventor-alquimista-iniciado" }],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-oficina-esoterica", name: "Oficina Esotérica", category: "class",
+    description: "Você pode usar Oficina de Campo em itens esotéricos, poções e pergaminhos: esotéricos aumentam o limite de PM em +1, poções rendem duas doses e pergaminhos permitem +1 PM em aprimoramentos.",
+    prerequisites: [
+      { type: "skill", skillId: "Misticismo" },
+      { type: "power", powerId: "inventor-oficina-de-campo" },
+    ],
+    grants: [], sourceClasses: ["inventor"],
+  },
+  {
+    id: "inventor-saraivada-alquimica", name: "Saraivada Alquímica", category: "class",
+    description: "Quando usa um preparado alquímico ou poção de dano, pode gastar 2 PM e uma dose extra do mesmo item para aumentar o dano causado em 50%.",
+    prerequisites: [
+      { type: "power", powerId: "inventor-granadeiro" },
+      { type: "level", min: 7 },
+    ],
+    grants: [], sourceClasses: ["inventor"],
   },
 ];
 
@@ -2955,6 +3492,152 @@ const LUTADOR_POWERS: Power[] = [
     description: "Numa investida desarmada, gasta 2 PM para +1d6 de dano por cada 3m percorridos, limitado pelo nível.",
     prerequisites: [], grants: [], sourceClasses: ["lutador"],
   },
+  // ── Heróis de Arton ──────────────────────────────────────
+  // Combinações desarmadas: todas custam PM no ataque e escalam por uma
+  // "contagem" que só existe durante a cena — flags por construção.
+  {
+    id: "lutador-aquecimento", name: "Aquecimento", category: "class",
+    description: "No primeiro turno de combate, gaste uma ação completa para aquecer os músculos: soma sua Constituição nos testes de ataque desarmado (limitada pelo nível) e recebe PV temporários iguais a Constituição + nível, até o fim da cena.",
+    prerequisites: [],
+    activation: "active",
+    grants: [
+      { type: "attackBonus", source: { attr: "con" }, weaponGroup: "unarmed" },
+    ],
+    sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-caminhar-pelas-paredes", name: "Caminhar pelas Paredes", category: "class",
+    description: "Você recebe +10 em testes de Atletismo para saltar e pode se deslocar por paredes e tetos. Se terminar o movimento numa parede, você cai.",
+    prerequisites: [{ type: "skill", skillId: "Atletismo" }],
+    grants: [
+      {
+        type: "conditional",
+        when: "saltando",
+        grants: [{ type: "skillBonus", skill: "Atletismo", value: 10 }],
+      },
+    ],
+    sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-caminho-suave", name: "Caminho Suave", category: "class",
+    description: "Quando faz um teste de manobra com um ataque desarmado, você pode gastar PM (limitado pela sua Sabedoria): para cada PM gasto, recebe +2 no teste.",
+    prerequisites: [{ type: "attribute", attr: "wis", min: 1 }],
+    grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-combinacao-boca-do-estomago", name: "Combinação: Boca do Estômago", category: "class",
+    description: "Gaste 1 PM para um golpe debilitante: se acertar, recebe bônus na rolagem de dano igual à sua contagem de combinações e o oponente fica enjoado até o fim do seu próximo turno.",
+    prerequisites: [], grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-combinacao-chute-circular", name: "Combinação: Chute Circular", category: "class",
+    description: "Gaste 2 PM para um golpe giratório: se acertar, causa +1d6 por ponto da sua contagem de combinações e pode fazer uma manobra empurrar como ação livre.",
+    prerequisites: [
+      { type: "powerAnyOf", powerIds: ["lutador-combinacao-boca-do-estomago", "lutador-combinacao-chute-no-joelho", "lutador-combinacao-quebra-guarda", "lutador-combinacao-um-dois"] },
+    ],
+    grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-combinacao-chute-no-joelho", name: "Combinação: Chute no Joelho", category: "class",
+    description: "Gaste 1 PM para um chute baixo cruel: se acertar, até o fim do seu próximo turno o oponente fica lento e sofre penalidade em ataques e dano igual à sua contagem de combinações.",
+    prerequisites: [], grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-combinacao-esquiva-tecnica", name: "Combinação: Esquiva Técnica", category: "class",
+    description: "Uma vez por rodada, ao sofrer um ataque corpo a corpo, gaste 2 PM para um teste de Reflexos oposto à Percepção do atacante, com bônus igual à contagem de combinações. Vencendo, evita o ataque e recebe +5 no próximo ataque desarmado contra ele.",
+    prerequisites: [
+      { type: "powerAnyOf", powerIds: ["lutador-combinacao-boca-do-estomago", "lutador-combinacao-chute-no-joelho", "lutador-combinacao-quebra-guarda", "lutador-combinacao-um-dois"] },
+    ],
+    grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-combinacao-quebra-guarda", name: "Combinação: Quebra-guarda", category: "class",
+    description: "Gaste 1 PM para um golpe que supera defesas: recebe bônus no ataque igual à contagem de combinações e, se acertar, o oponente não pode reduzir o dano e fica vulnerável.",
+    prerequisites: [], grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-combinacao-rilhar-os-dentes", name: "Combinação: Rilhar os Dentes", category: "class",
+    description: "Quando sofre dano de um ataque corpo a corpo, você pode gastar 1 PM para receber RD igual a 5 + sua Constituição contra esse dano.",
+    prerequisites: [], grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-combinacao-um-dois", name: "Combinação: Um-Dois", category: "class",
+    description: "Gaste 1 PM para atacar de vários lados: você flanqueia sozinho e, se acertar, recebe bônus na Defesa igual à sua contagem de combinações até o fim do seu próximo turno.",
+    prerequisites: [{ type: "power", powerId: "lutador-jogo-de-pernas" }],
+    grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-corpo-fechado", name: "Corpo Fechado", category: "class",
+    description: "Quando faz um teste de resistência, você pode gastar 1 PM para somar sua Constituição no teste.",
+    prerequisites: [], grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-danca-marcial", name: "Dança Marcial", category: "class",
+    description: "Ação de movimento + 2 PM para receber +2 na Defesa, em Acrobacia e em testes de Enganação para fintar. A partir do 6º nível pode gastar +1 PM para aumentar esses bônus em +1.",
+    prerequisites: [
+      { type: "skill", skillId: "Acrobacia" },
+      { type: "skill", skillId: "Atuação" },
+    ],
+    activation: "active",
+    grants: [
+      { type: "defense", value: 2 },
+      { type: "skillBonus", skill: "Acrobacia", value: 2 },
+    ],
+    sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-gingado-elusivo", name: "Gingado Elusivo", category: "class",
+    description: "Sob efeito da Dança Marcial, uma vez por rodada, ao sofrer um efeito hostil, você pode gastar 2 PM para receber +5 na Defesa e em Reflexos contra ele e depois saltar para um espaço adjacente.",
+    prerequisites: [
+      { type: "power", powerId: "lutador-danca-marcial" },
+      { type: "level", min: 7 },
+    ],
+    grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-invencivel", name: "Invencível", category: "class",
+    description: "Quando faz um teste de perícia baseada em Carisma, você pode gastar 2 PM para somar a sua Força no teste. Além disso, ao ser reduzido a 0 ou menos PV, pode gastar 5 PM para recuperar metade dos seus PV máximos.",
+    prerequisites: [
+      { type: "power", powerId: "lutador-nome-na-arena" },
+      { type: "level", min: 17 },
+    ],
+    grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-jogo-de-pernas", name: "Jogo de Pernas", category: "class",
+    description: "Uma vez por rodada, quando faz um ataque corpo a corpo, você pode se mover 1,5m em qualquer direção, antes ou depois do ataque, sem ativar reações.",
+    prerequisites: [{ type: "attribute", attr: "dex", min: 1 }],
+    grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-mestre-das-combinacoes", name: "Mestre das Combinações", category: "class",
+    description: "Sua contagem de combinações aumenta em +2 (em vez de +1) para cada ataque de Combinação diferente com o qual você acertar o oponente.",
+    prerequisites: [
+      { type: "powerAnyOf", powerIds: ["lutador-combinacao-boca-do-estomago", "lutador-combinacao-chute-no-joelho", "lutador-combinacao-quebra-guarda", "lutador-combinacao-um-dois", "lutador-combinacao-chute-circular"] },
+    ],
+    grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-rolamento-escapatorio", name: "Rolamento Escapatório", category: "class",
+    description: "Quando falha em um teste para evitar uma condição de movimento, você pode gastar 2 PM para rolá-lo novamente usando Acrobacia.",
+    prerequisites: [{ type: "skill", skillId: "Acrobacia" }],
+    grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-ruas-furiosas", name: "Ruas Furiosas", category: "class",
+    description: "Quando destrói um objeto empunhado por um inimigo com a manobra quebrar, você recebe PV temporários iguais a 1d6 × sua Constituição.",
+    prerequisites: [], grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-sequencia-defensiva", name: "Sequência Defensiva", category: "class",
+    description: "Quando acerta um ataque desarmado em uma criatura, você recebe um bônus cumulativo de +2 na Defesa contra essa criatura até o início do seu próximo turno.",
+    prerequisites: [], grants: [], sourceClasses: ["lutador"],
+  },
+  {
+    id: "lutador-tecnica-de-sacrificio", name: "Técnica de Sacrifício", category: "class",
+    description: "Gaste 1 PM para um movimento de projeção: faça uma manobra agarrar com bônus igual à contagem de combinações. Vencendo, ambos ficam caídos e o oponente sofre dano como se você tivesse acertado um ataque desarmado.",
+    prerequisites: [], grants: [], sourceClasses: ["lutador"],
+  },
 ];
 
 // ── Nobre ──────────────────────────────────────────────────
@@ -3198,6 +3881,165 @@ const PALADINO_POWERS: Power[] = [
     id: "paladino-virtude-temperanca", name: "Virtude Paladinesca: Temperança", category: "class",
     description: "Ao ingerir alimento/item alquímico/poção, consome apenas metade, rendendo duas doses.",
     prerequisites: [], grants: [], sourceClasses: ["paladino"],
+  },
+  // ── Heróis de Arton ──────────────────────────────────────
+  {
+    id: "paladino-arma-juramentada", name: "Arma Juramentada", category: "class",
+    description: "Empunhando a arma preferida de sua divindade, ela é considerada mágica em suas mãos e recebe os benefícios de uma melhoria a sua escolha, que não conta no limite da arma.",
+    prerequisites: [{ type: "devotion" }],
+    grants: [], sourceClasses: ["paladino"],
+    // ponytail: "é mágica e ganha uma melhoria" não tem grant — melhorias de
+    // item vivem no inventário, não no contrato de grants.
+  },
+  {
+    id: "paladino-arma-sacramentada", name: "Arma Sacramentada", category: "class",
+    description: "Sua arma juramentada também recebe os benefícios de um encanto a sua escolha, que não conta no limite da arma.",
+    prerequisites: [
+      { type: "power", powerId: "paladino-arma-juramentada" },
+      { type: "level", min: 11 },
+    ],
+    grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-aura-vingadora", name: "Aura Vingadora", category: "class",
+    description: "Enquanto sua aura estiver ativa, você e cada aliado dentro dela recebem +1d6 de luz em uma rolagem de dano corpo a corpo uma vez por rodada.",
+    prerequisites: [{ type: "level", min: 8 }],
+    activation: "active",
+    grants: [{ type: "damageDice", byLevel: [{ min: 1, dice: "1d6" }], weaponGroup: "melee" }],
+    sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-bloqueio-divino", name: "Bloqueio Divino", category: "class",
+    description: "Quando sofre um ataque, se estiver empunhando um escudo, você pode gastar 2 PM para receber +5 na Defesa contra esse ataque.",
+    prerequisites: [{ type: "proficiency", proficiencyId: "shields" }],
+    grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-conviccao-heroica", name: "Convicção Heroica", category: "class",
+    description: "Uma vez por cena, quando seus pontos de vida forem reduzidos a 0 ou menos, você pode gastar 5 PM para curar 50 PV.",
+    prerequisites: [{ type: "level", min: 11 }],
+    grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-escudo-fraterno", name: "Escudo Fraterno", category: "class",
+    description: "Se você estiver empunhando um escudo, sua Égide Sagrada afeta aliados até 9m (em vez de apenas adjacentes).",
+    prerequisites: [],
+    grants: [], sourceClasses: ["paladino"],
+    // ponytail: o livro exige Égide Sagrada, ausente do catálogo.
+  },
+  {
+    id: "paladino-escudo-sagrado", name: "Escudo Sagrado", category: "class",
+    description: "Empunhando um escudo, gaste uma ação de movimento e 1 PM para criar uma barreira sagrada com duração sustentada: você recebe redução de dano igual ao seu Carisma.",
+    prerequisites: [
+      { type: "power", powerId: "paladino-bloqueio-divino" },
+      { type: "level", min: 7 },
+    ],
+    grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-expurgo-sagrado", name: "Expurgo Sagrado", category: "class",
+    description: "Quando você usa Golpe Divino contra um abissal ou um morto-vivo, seu custo diminui em –1 PM e o bônus de dano da habilidade aumenta em mais um dado.",
+    prerequisites: [], grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-fulgor-ardente", name: "Fulgor Ardente", category: "class",
+    description: "Quando usa Golpe Divino, pode gastar +1 PM: se acertar, todos os inimigos a até 6m do alvo sofrem dano de luz igual ao dano extra causado pela habilidade.",
+    prerequisites: [{ type: "power", powerId: "paladino-fulgor-divino" }],
+    grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-hoste-celestial", name: "Hoste Celestial", category: "class",
+    description: "Ação padrão + 10 PM para convocar guerreiros espirituais incorpóreos com 100 pontos de luz. Eles absorvem dano que você sofreria e, por 2 PM, atacam uma criatura em alcance curto (4d8 + Carisma de dano de luz).",
+    prerequisites: [
+      { type: "skill", skillId: "Religião" },
+      { type: "power", powerId: "paladino-orar" },
+      { type: "level", min: 17 },
+    ],
+    grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-investida-sagrada", name: "Investida Sagrada", category: "class",
+    description: "Quando faz uma investida montada, pode pagar 1 PM para receber deslocamento de voo igual ao seu deslocamento base até o fim do turno e causar +1d8 pontos de dano.",
+    prerequisites: [{ type: "level", min: 10 }],
+    grants: [], sourceClasses: ["paladino"],
+    // ponytail: o livro exige Montaria Sagrada, ausente do catálogo.
+  },
+  {
+    id: "paladino-julgamento-desafio", name: "Julgamento Divino: Desafio", category: "class",
+    description: "Gaste 2 PM para marcar um inimigo em alcance curto: sempre que ele atacar um aliado seu, recebe penalidade cumulativa de –1 em testes de ataque (limitada pelo seu Carisma).",
+    prerequisites: [], grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-julgamento-protecao", name: "Julgamento Divino: Proteção", category: "class",
+    description: "Você pode gastar 2 PM para conceder 10 PV temporários e +2 na Defesa para uma criatura em alcance curto.",
+    prerequisites: [], grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-julgamento-redencao", name: "Julgamento Divino: Redenção", category: "class",
+    description: "Você é capaz de criar um vínculo espiritual com um aliado: pode lançar Escudo da Fé, mas apenas com o aprimoramento que divide o dano entre o alvo e você.",
+    prerequisites: [],
+    grants: [{ type: "spell", spellId: "escudo-da-fe", divine: true, castingAttr: "cha" }],
+    sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-julgamento-retribuicao", name: "Julgamento Divino: Retribuição", category: "class",
+    description: "Marque um inimigo em alcance curto: na próxima vez que ele causar dano em você, pode gastar 2 PM para fazer um ataque corpo a corpo contra ele.",
+    prerequisites: [], grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-luz-purificadora", name: "Luz Purificadora", category: "class",
+    description: "Quando usa Golpe Divino, você pode gastar +1 PM para converter todo o dano causado para luz e ignorar 10 pontos de redução de dano do alvo.",
+    prerequisites: [], grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-manto-de-batalha", name: "Manto de Batalha", category: "class",
+    description: "Você aprende e pode lançar Vestimenta da Fé, e pode usar seus aprimoramentos como se tivesse acesso aos mesmos círculos de magia que um clérigo de seu nível.",
+    prerequisites: [{ type: "level", min: 5 }],
+    grants: [{ type: "spell", spellId: "vestimenta-da-fe", divine: true, castingAttr: "cha" }],
+    sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-do-reino", name: "Paladino do Reino", category: "class",
+    description: "Você recebe um poder de cavaleiro cujos pré-requisitos cumpra, usando seu nível como nível de cavaleiro.",
+    prerequisites: [{ type: "skill", skillId: "Nobreza" }],
+    grants: [
+      {
+        type: "choice",
+        choiceId: "paladino-do-reino:poder",
+        pick: 1,
+        label: "Um poder de cavaleiro",
+        options: [],
+        query: { entity: "power", category: ["class"], sourceClasses: ["cavaleiro"] },
+      },
+    ],
+    sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-rajada-divina", name: "Rajada Divina", category: "class",
+    description: "Quando faz um Golpe Divino com Luz Purificadora, você pode gastar +1 PM para aumentar o alcance desse ataque para curto (ele ainda conta como ataque corpo a corpo).",
+    prerequisites: [{ type: "power", powerId: "paladino-luz-purificadora" }],
+    grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-sacrificio", name: "Sacrifício", category: "class",
+    description: "Uma vez por rodada, quando faz um ataque corpo a corpo, você pode sacrificar 5 PV por patamar para aumentar o dano desse ataque em +1d10 por patamar.",
+    prerequisites: [], grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-sentenca-dobrada", name: "Sentença Dobrada", category: "class",
+    description: "Quando profere um julgamento, você pode gastar +1 PM para proferir um segundo julgamento com a mesma ação, pagando o custo de ambos.",
+    prerequisites: [], grants: [], sourceClasses: ["paladino"],
+  },
+  {
+    id: "paladino-virtude-paciencia", name: "Virtude Paladinesca: Paciência", category: "class",
+    description: "Em combate, você pode ficar uma rodada inteira em meditação, sem fazer ações (exceto reações), para receber +2 em testes de perícia e na Defesa até o fim da cena.",
+    prerequisites: [],
+    activation: "active",
+    grants: [
+      { type: "skillBonus", skill: ALL_SKILLS, value: 2 },
+      { type: "defense", value: 2 },
+    ],
+    sourceClasses: ["paladino"],
   },
 ];
 

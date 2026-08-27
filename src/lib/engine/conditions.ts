@@ -112,6 +112,10 @@ const SITUATIONAL = new Set<string>([
   "empunhando-duas-armas",
   "primeira-rodada",
   "entrando-em-lugar-proibido",
+  // Alvo abaixo de metade dos PV (Executor) e uso específico de Atletismo
+  // (Caminhar pelas Paredes).
+  "alvo-ferido",
+  "saltando",
 ]);
 
 export function isSituationalCondition(when: string): boolean {

@@ -400,6 +400,86 @@ describe("poderes de classe novos", () => {
     }
   });
 
+  it("Defesa Estratégica: Inteligência na Defesa, limitada pelo nível", () => {
+    // Int 14 → modificador 2; no 1º nível o teto do nível corta para 1.
+    const nivel1 = derive("guerreiro-defesa-estrategica", { level: 1 });
+    const nivel5 = derive("guerreiro-defesa-estrategica", { level: 5 });
+    expect(nivel1.defense - base(1).defense).toBe(1);
+    expect(nivel5.defense - base(5).defense).toBe(nivel5.modifiers.int);
+  });
+
+  it("Soldado de Infantaria: +3m de deslocamento e +6 espaços de carga", () => {
+    const com = derive("guerreiro-soldado-de-infantaria");
+    const sem = base();
+    expect(com.displacement.walk - sem.displacement.walk).toBe(3);
+    expect(com.displacement.bonus).toBe(3);
+    expect(com.maxLoad - sem.maxLoad).toBe(6);
+  });
+
+  it("Executor: dado extra escala por nível na linha situacional", () => {
+    const linha = (level: number) =>
+      derive("guerreiro-executor", { level }).situationalBonuses.find((x) => x.when === "alvo-ferido")!
+        .grants[0];
+    expect(linha(1)).toBeDefined();
+    // A tabela por nível é resolvida no motor: 1d6 no 1º, 1d10 no 9º.
+    const r9 = derive("guerreiro-executor", { level: 9 }).resolved;
+    expect(r9.conditionals.some((c) => c.when === "alvo-ferido")).toBe(true);
+  });
+
+  it("Xamã Místico: +1 PM por nível de druida", () => {
+    expect(derive("druida-xama-mistico", { level: 10 }).maxPm - base(10).maxPm).toBe(10);
+  });
+
+  it("Forma Esquelética é ativa e dá as três reduções quando ligada", () => {
+    const p = POWER_BY_ID["druida-forma-esqueletica"]!;
+    expect(p.activation).toBe("active");
+    const tipos = p.grants.filter((g) => g.type === "resistance");
+    expect(tipos).toHaveLength(3);
+  });
+
+  it("Auspícios exigem devoção a Tenebra", () => {
+    for (const id of ["druida-auspicio-do-crepusculo", "druida-auspicio-da-madrugada", "druida-auspicio-da-meia-noite"]) {
+      expect(validatePrerequisites(id, ctx({ deity: "tenebra" })), id).toBe(true);
+      expect(validatePrerequisites(id, ctx({ deity: "khalmyr" })), id).toBe(false);
+      expect(validatePrerequisites(id, ctx()), id).toBe(false);
+      expect(describePrerequisites(id)).toContain("devoto de Tenebra");
+    }
+  });
+
+  it("Manto de Batalha e Redenção concedem magias divinas de verdade", () => {
+    expect(derive("paladino-manto-de-batalha").resolved.grantedSpells).toContain("vestimenta-da-fe");
+    const redencao = derive("paladino-julgamento-redencao");
+    expect(redencao.resolved.grantedSpells).toContain("escudo-da-fe");
+    expect(redencao.hasDivineSpellcasting).toBe(true);
+  });
+
+  it("Paladino do Reino abre a escolha de um poder de cavaleiro", () => {
+    const escolha = derive("paladino-do-reino").pendingChoices.find((c) =>
+      c.choiceId.endsWith("paladino-do-reino:poder")
+    )!;
+    const ids = escolha.options.map((o) => (o as { abilityId: string }).abilityId);
+    expect(ids.some((id) => id.startsWith("cavaleiro-"))).toBe(true);
+    expect(ids.some((id) => id.startsWith("barbaro-"))).toBe(false);
+  });
+
+  it("Gênio Inovador cobra duas perícias que passam a usar Inteligência", () => {
+    const escolha = derive("inventor-genio-inovador", { level: 17 }).pendingChoices.find((c) =>
+      c.choiceId.endsWith("inventor-genio-inovador:pericias")
+    )!;
+    expect(escolha.pick).toBe(2);
+    expect(escolha.options.every((o) => o.type === "attributeSwap")).toBe(true);
+  });
+
+  it("Análise Tática e Velho de Guerra somam nas perícias certas", () => {
+    expect(
+      derive("guerreiro-analise-tatica").skillModifiers["Guerra"] - base().skillModifiers["Guerra"]
+    ).toBe(2);
+    expect(
+      derive("guerreiro-velho-de-guerra", { level: 17 }).skillModifiers["Intimidação"] -
+        base(17).skillModifiers["Intimidação"]
+    ).toBe(5);
+  });
+
   it("todo poder ATIVO tem pelo menos um grant (senão o toggle não liga nada)", () => {
     for (const p of ALL_POWERS.filter((x) => x.activation === "active")) {
       expect(p.grants.length, p.id).toBeGreaterThan(0);

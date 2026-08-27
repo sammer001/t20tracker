@@ -388,7 +388,10 @@ const COMBAT_GRANTS = new Set(["attackBonus", "damageBonus", "damageDice", "dama
 // Poderes ativos que só mexem em perícia (Dom da Verdade: +Intuição/Percepção)
 // não têm o que fazer no drawer de ataque — ganham o mesmo toggle na aba de
 // Perícias, onde o bônus realmente aparece.
-const SKILL_GRANTS = new Set(["skillBonus"]);
+// `attribute`/`attributeChoice` entram aqui porque uma ativa que sobe atributo
+// (Força da Natureza: +4 num atributo à escolha) muda TODA perícia daquele
+// atributo — a aba de Perícias é onde o jogador vê o efeito.
+const SKILL_GRANTS = new Set(["skillBonus", "attribute", "attributeChoice"]);
 // Cura pelas Mãos (Paladino) é uma habilidade ATIVA — sem o toggle ligado,
 // resolveGrants nunca expande o grant "healing" e o HealingAbilityPicker
 // abaixo fica vazio pra sempre. Nenhum drawer tinha esse toggle: a
