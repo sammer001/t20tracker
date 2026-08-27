@@ -137,6 +137,23 @@ describe("Abençoar Arma (Clérigo)", () => {
   });
 });
 
+describe("reskin de item não quebra o escopo", () => {
+  // O reskin sobrepõe só a EXIBIÇÃO (itemDisplayName); `name` continua sendo a
+  // chave contra o catálogo. Um paladino que rebatizou a espada de "Lâmina de
+  // Thyatis" precisa continuar recebendo o d12.
+  it("espada longa rebatizada continua casando com a arma do deus", () => {
+    const rebatizada = { ...espadaLonga, customName: "Lâmina de Thyatis" };
+    const r = resolver(
+      [
+        { type: "ability", abilityId: "golpe-divino" },
+        { type: "ability", abilityId: "paladino-arma-sagrada" },
+      ],
+      { toggles: ["golpe-divino"], godId: "thyatis" }
+    );
+    expect(damageDiceFor(rebatizada, r.damageDiceBonuses, r.damageDiceUpgrades)).toEqual(["3d12"]);
+  });
+});
+
 describe("o coringa nunca vira 'todas as armas' por acidente", () => {
   it("sem devoção, um grant escopado no coringa não casa com arma nenhuma", () => {
     const r = resolver([
