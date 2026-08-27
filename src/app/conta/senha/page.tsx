@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 // Destino do link de recuperação: o callback já trocou o code por sessão, então
@@ -30,9 +31,9 @@ export default function TrocarSenhaPage() {
         {done ? (
           <p className="mt-4 font-sans text-sm text-inkSoft">
             Senha atualizada.{" "}
-            <a href="/mesas" className="text-brand hover:underline">
+            <Link href="/mesas" className="text-brand hover:underline">
               Ir para minhas mesas
-            </a>
+            </Link>
           </p>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3">

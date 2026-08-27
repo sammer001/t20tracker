@@ -120,7 +120,7 @@ export default function UIPlaygroundPage() {
             Abrir drawer
           </button>
           <p className="text-xs font-sans text-inkSoft mt-2">
-            Esc / clique no backdrop fecham · selecionar 1 trava as demais · "Adestramento" entra como já-treinada.
+            Esc / clique no backdrop fecham · selecionar 1 trava as demais · &quot;Adestramento&quot; entra como já-treinada.
           </p>
           <SelectionDrawer
             open={drawerOpen}

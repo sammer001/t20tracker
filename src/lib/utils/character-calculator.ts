@@ -13,7 +13,6 @@ import type {
   AttributeKey,
   BonusBreakdown,
   InventoryItem,
-  Race,
 } from "../../types";
 import { T20_LEVEL_TABLE } from "../../types";
 

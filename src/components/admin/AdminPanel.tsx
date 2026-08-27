@@ -10,6 +10,29 @@ import type { Race, Class, Item } from "../../types";
 
 type EntityType = "races" | "classes" | "items";
 
+// O painel é um CRUD genérico sobre as três entidades, então o estado guarda a
+// união delas — não `any`. `AdminEntity` é o que vem da API; `AdminFormData` é o
+// formulário dinâmico, cujos campos variam por entidade — o valor é o que um
+// <input>/<select>/<textarea> sabe carregar, que é mais estreito que `any` e
+// ainda assim honesto sobre a forma variável. Os campos do painel são text,
+// number, select e textarea — todos controlados por string ou número.
+type AdminEntity = (Race | Class | Item) & { id: string };
+type AdminFieldValue = string | number | null;
+type AdminFormData = Record<string, AdminFieldValue>;
+
+// A entidade vinda da API tem campos aninhados (arrays, objetos) que o
+// formulário plano não edita; esta função achata para o que os inputs aceitam,
+// em vez de empurrar a entidade inteira com um cast.
+function toFormData(entity: AdminEntity): AdminFormData {
+  const out: AdminFormData = {};
+  for (const [k, v] of Object.entries(entity)) {
+    if (v === null || typeof v === "string" || typeof v === "number") {
+      out[k] = v as AdminFieldValue;
+    }
+  }
+  return out;
+}
+
 // Campos dos formulários por entidade
 const FORM_FIELDS: Record<EntityType, { key: string; label: string; type: string }[]> = {
   races: [
@@ -83,11 +106,11 @@ const SELECT_OPTIONS: Record<string, { value: string; label: string }[]> = {
 
 export function AdminPanel() {
   const [activeTab, setActiveTab] = useState<EntityType>("races");
-  const [entities, setEntities] = useState<Record<EntityType, any[]>>({
+  const [entities, setEntities] = useState<Record<EntityType, AdminEntity[]>>({
     races: [], classes: [], items: [],
   });
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState<Record<string, any>>({});
+  const [formData, setFormData] = useState<AdminFormData>({});
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
@@ -102,9 +125,9 @@ export function AdminPanel() {
     setIsFormOpen(true);
   }
 
-  function openEdit(entity: any) {
+  function openEdit(entity: AdminEntity) {
     setEditingId(entity.id);
-    setFormData(entity);
+    setFormData(toFormData(entity));
     setIsFormOpen(true);
   }
 
@@ -201,7 +224,7 @@ export function AdminPanel() {
           </div>
           {entities[activeTab].length === 0 ? (
             <div className="p-8 text-center text-inkSoft text-sm">
-              Nenhum item cadastrado. Clique em "+ Novo" para adicionar.
+              Nenhum item cadastrado. Clique em &quot;+ Novo&quot; para adicionar.
             </div>
           ) : (
             <table className="w-full text-sm">

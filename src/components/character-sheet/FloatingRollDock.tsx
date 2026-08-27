@@ -18,7 +18,7 @@ import { SkillsRollPanel, rollId, type RollEntry, type SituationalOption } from 
 import { SPELLS, SCHOOL_COLORS, type SpellDef } from "../../lib/constants/spells";
 import type { DerivedCharacter } from "../../lib/engine/character";
 import type { AttrKey } from "../../types/grants";
-import { rollFormula, critDice } from "../../lib/dice";
+import { rollFormula, critDice, rollD20 } from "../../lib/dice";
 import { effectiveWeaponRange } from "../../lib/engine/itemChoice";
 import {
   attackModifiers,
@@ -323,7 +323,7 @@ function UsurparPicker({
 
   function roll(sp: SpellDef) {
     const cd = 15 + sp.cost;
-    const d20 = 1 + Math.floor(Math.random() * 20);
+    const d20 = rollD20();
     const total = d20 + enganacao;
     const nat = d20 === 20 ? "crit" : d20 === 1 ? "fail" : null;
     pushRoll({
@@ -491,7 +491,7 @@ function WeaponRollPicker({
     );
     const extra = sumDamageModifiers(mods);
     const { margin } = critProfile(item, derived?.resolved.critModifiers ?? []);
-    const d20 = 1 + Math.floor(Math.random() * 20);
+    const d20 = rollD20();
     // Ameaça de crítico usa a margem EFETIVA da arma (com os critModifier de
     // poder), não um 20 fixo.
     const nat = d20 >= margin ? "crit" : d20 === 1 ? "fail" : null;
@@ -709,7 +709,7 @@ function ManeuverPicker({
   function roll(maneuver: Maneuver, label: string) {
     const bonus = maneuverModifier(maneuver, derived?.resolved.maneuverBonuses ?? []);
     const modifier = luta + armaExtra + bonus;
-    const d20 = 1 + Math.floor(Math.random() * 20);
+    const d20 = rollD20();
     const nat = d20 === 20 ? "crit" : d20 === 1 ? "fail" : null;
     pushRoll({
       kind: "d20",
@@ -824,7 +824,7 @@ function SpellRollPicker({
   function roll(sp: SpellDef) {
     const keyAttr = spellKeyAttrFor(sp, derived);
     const modifier = derived?.modifiers[keyAttr] ?? 0;
-    const d20 = 1 + Math.floor(Math.random() * 20);
+    const d20 = rollD20();
     const total = d20 + modifier;
     const nat = d20 === 20 ? "crit" : d20 === 1 ? "fail" : null;
     pushRoll({ kind: "d20", id: rollId(sp.name), label: sp.name, d20, modifier, situational: 0, total, nat });

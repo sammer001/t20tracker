@@ -4,6 +4,15 @@ export function critDice(formula: string, mult: number): string {
   return formula.replace(/(\d*)d(\d+)/i, (_, qty, sides) => `${(qty ? parseInt(qty, 10) : 1) * mult}d${sides}`);
 }
 
+// Um d20 honesto. Vive AQUI, e não no corpo de um componente, por dois
+// motivos: estava repetido em cinco lugares, e `Math.random()` chamado dentro
+// de uma função declarada no corpo de um componente é impuro em escopo de
+// render — o que o react-hooks/purity acusa, com razão, mesmo quando a função
+// só é chamada de um handler.
+export function rollD20(): number {
+  return 1 + Math.floor(Math.random() * 20);
+}
+
 // Rola uma fórmula simples de dados T20: "NdM", "NdM+K" ou "NdM-K".
 export function rollFormula(formula: string): { rolls: number[]; flat: number; total: number } {
   const m = formula.trim().match(/^(\d*)d(\d+)\s*(?:([+-])\s*(\d+))?$/i);

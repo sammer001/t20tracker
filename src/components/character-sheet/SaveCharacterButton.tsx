@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useCharacterStore } from "../../store/character-store";
 import { buildCreateCharacterPayload } from "./buildCreateCharacterPayload";
 
@@ -93,13 +94,13 @@ export function SaveCharacterButton() {
           )}
           {status === "saved" && savedId && (
             <>
-              <a href={`/personagens/${savedId}`} className="underline">
+              <Link href={`/personagens/${savedId}`} className="underline">
                 Ver ficha
-              </a>{" "}
+              </Link>{" "}
               ·{" "}
-              <a href="/mesas" className="underline">
+              <Link href="/mesas" className="underline">
                 Ir às mesas
-              </a>
+              </Link>
             </>
           )}
         </p>
