@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CardDoJogador } from "@/components/mesa/CardDoJogador";
 import { FerramentasDoMestre } from "@/components/mesa/FerramentasDoMestre";
 import Link from "next/link";
-import { Coins, Swords } from "lucide-react";
+import { Coins, Store, Swords } from "lucide-react";
 import { InviteCode } from "@/components/mesa/InviteCode";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { frasePresenca, resumirPresenca } from "@/lib/mesa/presence";
@@ -24,6 +24,7 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
     isMestre,
     temEspolios,
     temIniciativa,
+    temLoja,
     precisaEscolher,
     sair,
     recarregar,
@@ -191,6 +192,20 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
           <span>
             <span className="block font-medium text-ink">Espólios</span>
             <span className="block text-sm text-inkSoft">O mestre liberou algo pro grupo.</span>
+          </span>
+        </Link>
+      )}
+      {pronta && !isMestre && temLoja && (
+        <Link
+          href={`/mesas/${id}/loja`}
+          className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition-shadow hover:shadow-md"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-accentGold">
+            <Store className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block font-medium text-ink">Loja aberta</span>
+            <span className="block text-sm text-inkSoft">Comprar e vender com o seu dinheiro.</span>
           </span>
         </Link>
       )}

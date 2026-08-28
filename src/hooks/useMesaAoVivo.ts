@@ -20,6 +20,8 @@ export const TABELAS_DO_LOOT = [
 
 export const TABELAS_DA_INICIATIVA = ["mesa_iniciativa", "mesa_iniciativa_entradas"] as const;
 
+export const TABELAS_DA_LOJA = ["mesa_shops", "mesa_shop_items"] as const;
+
 /** Junta rajadas (um voto mexe em duas tabelas) num refetch só. */
 const ESPERA_MS = 150;
 

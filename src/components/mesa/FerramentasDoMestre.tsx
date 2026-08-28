@@ -5,7 +5,7 @@
 // clicam — melhor um lugar honesto do que um botão que não faz nada.
 
 import Link from "next/link";
-import { ClipboardList, Settings, Swords, Coins, type LucideIcon } from "lucide-react";
+import { ClipboardList, Settings, Store, Swords, Coins, type LucideIcon } from "lucide-react";
 
 type Ferramenta = {
   titulo: string;
@@ -32,6 +32,12 @@ const FERRAMENTAS: Ferramenta[] = [
     descricao: "Baú de espólios do grupo — libere e deixe se servirem.",
     Icon: Coins,
     href: (id) => `/mesas/${id}/loot`,
+  },
+  {
+    titulo: "Lojas",
+    descricao: "O grupo chegou na cidade — abra as lojas pra comprarem e venderem.",
+    Icon: Store,
+    href: (id) => `/mesas/${id}/loja`,
   },
   {
     titulo: "Iniciativa",
