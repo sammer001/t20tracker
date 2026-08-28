@@ -72,6 +72,11 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
   // Melhor não mostrar o roster da mesa errada por um frame.
   const pronta = mesaId === id;
 
+  // Espectador que mudou de ideia: fora da tela bloqueante (que só aparece
+  // pra quem ainda não decidiu), não havia caminho nenhum de volta pra jogar.
+  const minhaLinha = roster.find((r) => r.user_id === meuUserId);
+  const semPersonagem = Boolean(minhaLinha) && !isMestre && !minhaLinha.character_id;
+
   const resumo = useMemo(
     () => resumirPresenca(roster.map((r) => r.user_id), presencas),
     [roster, presencas]
@@ -83,6 +88,7 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
   if (pronta && precisaEscolher) {
     return (
       <EscolhaDePersonagem
+        mesaId={id}
         nomeDaMesa={mesa.nome}
         ocupado={ajustando}
         onEscolher={async (characterId) => {
@@ -162,6 +168,16 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
           ))}
         </div>
       )}
+      {pronta && semPersonagem && (
+        <p className="mt-4 rounded-lg border border-dashed border-line p-3 text-sm text-inkSoft">
+          Você está acompanhando esta mesa sem personagem.{" "}
+          <Link href={`/personagens/criar?mesa=${id}`} className="text-brand hover:underline">
+            Criar um para esta campanha
+          </Link>{" "}
+          — o catálogo já vem com os livros que o mestre liberou.
+        </p>
+      )}
+
       {/* O baú do mestre tem cartão próprio na bancada; o jogador só vê o
           atalho quando existe algo liberado pra ele. */}
       {pronta && !isMestre && temEspolios && (

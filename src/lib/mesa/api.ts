@@ -73,7 +73,7 @@ export async function getMesaConfig(mesaId: string): Promise<MesaConfig> {
   const supabase = createSupabaseBrowserClient();
   const { data, error } = await supabase
     .from("mesa_settings")
-    .select("ausente_apos_minutos, need_greed_timeout_seconds")
+    .select("ausente_apos_minutos, need_greed_timeout_seconds, livros_permitidos")
     .eq("mesa_id", mesaId)
     .maybeSingle();
   if (error) throw error;

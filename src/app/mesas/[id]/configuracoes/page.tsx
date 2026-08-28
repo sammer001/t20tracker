@@ -13,6 +13,8 @@ import { renameMesa, saveMesaConfig, setMesaStatus, transferirMestre } from "@/l
 import { BotaoConfirmar } from "@/components/ui/BotaoConfirmar";
 import { candidatosAMestre, nomeNaMesa } from "@/lib/mesa/papel";
 import { CreateMesaSchema } from "@/lib/mesa/schemas";
+import { CORE_BOOK } from "@/lib/constants/books";
+import { LIVROS_CONHECIDOS } from "@/lib/mesa/catalogo";
 import {
   AUSENTE_MINUTOS_MAX,
   AUSENTE_MINUTOS_MIN,
@@ -34,6 +36,12 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
   const [ausenteMin, setAusenteMin] = useState(String(config.ausenteAposMinutos));
   const [comTimer, setComTimer] = useState(config.needGreedTimeoutSeconds !== null);
   const [timerSeg, setTimerSeg] = useState(String(config.needGreedTimeoutSeconds ?? 30));
+  // Dois estados pro catálogo porque `null` (sem restrição) e lista são coisas
+  // diferentes: desmarcar "restringir" tem que voltar pro null, não pra uma
+  // lista com tudo marcado — mesa sem restrição segue valendo livro novo que
+  // apareça depois.
+  const [restringeLivros, setRestringeLivros] = useState(config.livrosPermitidos !== null);
+  const [livros, setLivros] = useState<string[]>(config.livrosPermitidos ?? [...LIVROS_CONHECIDOS]);
   const [erro, setErro] = useState<string | null>(null);
   const [transferindo, setTransferindo] = useState(false);
   const [salvo, setSalvo] = useState(false);
@@ -49,7 +57,9 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
     setAusenteMin(String(config.ausenteAposMinutos));
     setComTimer(config.needGreedTimeoutSeconds !== null);
     setTimerSeg(String(config.needGreedTimeoutSeconds ?? 30));
-  }, [config.ausenteAposMinutos, config.needGreedTimeoutSeconds]);
+    setRestringeLivros(config.livrosPermitidos !== null);
+    if (config.livrosPermitidos !== null) setLivros(config.livrosPermitidos);
+  }, [config.ausenteAposMinutos, config.needGreedTimeoutSeconds, config.livrosPermitidos]);
 
   if (!pronta || !isMestre) return <SoMestre mesaId={id} pronta={pronta} />;
 
@@ -64,6 +74,8 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
     const configOk = validarConfig({
       ausenteAposMinutos: Number(ausenteMin),
       needGreedTimeoutSeconds: comTimer ? Number(timerSeg) : null,
+      // O Livro Básico entra sempre: é o núcleo do sistema, não um suplemento.
+      livrosPermitidos: restringeLivros ? [...new Set([CORE_BOOK, ...livros])] : null,
     });
     if (!configOk) {
       return setErro(
@@ -196,6 +208,56 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
           <p className="text-xs text-inkSoft">
             Sem timer, a votação fecha quando todos votam (ou quando você encerra na mão).
             Esta regra fica guardada desde já, mas só entra em jogo quando o baú de espólios existir.
+          </p>
+        </section>
+
+        <section className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium uppercase tracking-wide text-inkSoft">
+            Livros desta campanha
+          </span>
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={restringeLivros}
+              onChange={(e) => setRestringeLivros(e.target.checked)}
+              className="h-4 w-4"
+            />
+            Limitar o conteúdo a livros escolhidos
+          </label>
+
+          {restringeLivros && (
+            <ul className="mt-1 flex flex-col gap-1.5">
+              {LIVROS_CONHECIDOS.map((livro) => {
+                const fixo = livro === CORE_BOOK;
+                return (
+                  <li key={livro}>
+                    <label className="flex items-center gap-2 text-sm text-ink">
+                      <input
+                        type="checkbox"
+                        checked={fixo || livros.includes(livro)}
+                        disabled={fixo}
+                        onChange={(e) =>
+                          setLivros((atual) =>
+                            e.target.checked
+                              ? [...new Set([...atual, livro])]
+                              : atual.filter((l) => l !== livro)
+                          )
+                        }
+                        className="h-4 w-4"
+                      />
+                      {livro}
+                      {fixo && <span className="text-xs text-inkSoft">(sempre vale)</span>}
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <p className="text-xs text-inkSoft">
+            {restringeLivros
+              ? "Quem criar personagem pela sala só vê raças e classes destes livros. Fichas que já existem não mudam."
+              : "Sem limite: cada jogador usa o que tem. Marcar acima fecha a campanha nos livros que você escolher."}
           </p>
         </section>
 

@@ -18,6 +18,7 @@ export default function DevTransferenciaPage() {
         personagem que já tem, criar um, ou entrar como espectador.
       </p>
       <EscolhaDePersonagem
+        mesaId="00000000-0000-0000-0000-000000000000"
         nomeDaMesa="A Maldição de Vectorius"
         onEscolher={() => {}}
         onAssistir={() => {}}

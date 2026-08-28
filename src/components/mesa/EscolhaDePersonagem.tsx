@@ -15,11 +15,13 @@ import Link from "next/link";
 type Personagem = { id: string; name: string; level: number };
 
 export function EscolhaDePersonagem({
+  mesaId,
   nomeDaMesa,
   ocupado = false,
   onEscolher,
   onAssistir,
 }: {
+  mesaId: string;
   nomeDaMesa: string | null;
   ocupado?: boolean;
   onEscolher: (characterId: string) => void;
@@ -82,11 +84,14 @@ export function EscolhaDePersonagem({
         )}
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+          {/* ?mesa: o wizard abre já sabendo a campanha — filtra o catálogo
+              pelos livros dela e, ao salvar, volta pra cá com o personagem
+              escolhido, sem passar por esta tela de novo. */}
           <Link
-            href="/personagens/criar"
+            href={`/personagens/criar?mesa=${mesaId}`}
             className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >
-            Criar personagem
+            Criar personagem para esta campanha
           </Link>
           <button
             onClick={onAssistir}
