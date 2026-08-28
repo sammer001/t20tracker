@@ -10,6 +10,7 @@ import { use, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { SoMestre } from "@/components/mesa/SoMestre";
+import { BotaoConfirmar } from "@/components/ui/BotaoConfirmar";
 import { createNote, deleteNote, listNotes, updateNote } from "@/lib/mesa/api";
 import { comLimiteDeTempo } from "@/lib/utils/comLimiteDeTempo";
 import {
@@ -111,7 +112,6 @@ export default function NotasDaMesaPage({ params }: { params: Promise<{ id: stri
   }
 
   async function apagar(nota: Nota) {
-    if (!window.confirm(`Apagar "${tituloExibido(nota)}"? Isso não tem volta.`)) return;
     setErro(null);
     try {
       await deleteNote(nota.id);
@@ -221,12 +221,15 @@ export default function NotasDaMesaPage({ params }: { params: Promise<{ id: stri
                 {sujo ? "Alterações não salvas" : notaAtual ? "Tudo salvo" : "Nota em branco"}
               </span>
               {notaAtual && (
-                <button
-                  onClick={() => apagar(notaAtual)}
-                  className="ml-auto rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2"
-                >
-                  Apagar nota
-                </button>
+                <span className="ml-auto">
+                  <BotaoConfirmar
+                    onConfirmar={() => apagar(notaAtual)}
+                    pergunta={`Apagar "${tituloExibido(notaAtual)}"? Não tem volta.`}
+                    className="rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2"
+                  >
+                    Apagar nota
+                  </BotaoConfirmar>
+                </span>
               )}
             </div>
           </div>

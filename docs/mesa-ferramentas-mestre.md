@@ -79,6 +79,23 @@ mestre da vez. Esses testes precisam de um Supabase de pé (`npm run test:int`).
   lock de auth) e a lista ficava num "Carregando…" eterno. Agora desiste em
   10 s e oferece "tentar de novo" (`comLimiteDeTempo`).
 
+## Nada de `window.confirm` nas ações destrutivas
+
+Apagar nota e apagar baú nasceram com `window.confirm()` e **não funcionavam**:
+o navegador bloqueia diálogo nativo em vários contextos (página dentro de
+iframe, preview embutido, página que já abriu diálogos demais) e a chamada
+devolve `false` sem avisar. Pro código isso é idêntico a "o usuário cancelou",
+então o botão virava um botão que não faz nada — sem erro, sem log, sem pista.
+
+O que fechou o buraco na verificação: o Playwright **descarta diálogos por
+padrão**, então o teste de navegador via exatamente o mesmo "não acontece nada"
+e passava. Confirmar no navegador não bastava; era preciso confirmar a ação.
+
+`BotaoConfirmar` faz a pergunta na própria página, em dois passos (com Escape e
+desistência automática em 6s). É HTML comum: funciona em qualquer contexto, dá
+pra testar de verdade, e a consequência fica escrita na tela em vez de num
+popup. Vale pra qualquer ação destrutiva nova.
+
 ## O que falta (e por quê)
 
 - **Iniciativa** — depende de estado compartilhado ao vivo. A infra existe (o

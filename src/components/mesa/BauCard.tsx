@@ -21,6 +21,7 @@ import {
   type JogadorDaDivisao,
 } from "@/lib/mesa/loot";
 import { CREATION_ITEMS } from "@/lib/constants/items";
+import { BotaoConfirmar } from "@/components/ui/BotaoConfirmar";
 
 const NOMES_DO_CATALOGO = Object.keys(CREATION_ITEMS).sort((a, b) => a.localeCompare(b, "pt-BR"));
 
@@ -122,14 +123,15 @@ export function BauCard({
                 <><EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> Só você vê</>
               )}
             </button>
-            <button
-              onClick={onApagar}
+            <BotaoConfirmar
+              onConfirmar={() => onApagar?.()}
+              pergunta={`Apagar "${bau.nome}"? O que estiver dentro se perde.`}
               disabled={ocupado}
               aria-label={`Apagar ${bau.nome}`}
               className="rounded-lg border border-line p-1.5 text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2 disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </BotaoConfirmar>
           </div>
         )}
       </header>
