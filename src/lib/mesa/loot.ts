@@ -14,6 +14,12 @@ export type BauDeEspolios = {
   nome: string;
   tibares: number;
   visible_to_players: boolean;
+  /**
+   * null = baú livre (o de sempre): pega à vontade, need/greed disponível.
+   * N = recompensa de quest: cada jogador leva no máximo N itens DESTE baú, e
+   * disputa não se abre. O limite É o modo — ver a migração 20260829160000.
+   */
+  limite_por_jogador: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -109,7 +115,53 @@ export function resumoDoBau(bau: BauDeEspolios, itens: ItemDoBau[]): string {
   const partes: string[] = [];
   if (disponiveis > 0) partes.push(`${disponiveis} ${disponiveis === 1 ? "item" : "itens"}`);
   if (bau.tibares > 0) partes.push(`T$ ${bau.tibares.toLocaleString("pt-BR")}`);
+  if (bau.limite_por_jogador !== null) partes.push(textoDoLimite(bau.limite_por_jogador));
   return partes.length > 0 ? partes.join(" · ") : "vazio";
+}
+
+// ─── Baú de escolha ────────────────────────────────────────────
+// Recompensa de quest: cada um escolhe o seu, e o escolhido some pro próximo.
+// A metade "some pro próximo" sempre existiu (claimed_by); o que estas funções
+// preveem é o TETO por pessoa, pra tela desligar o botão antes do clique. Quem
+// decide de verdade é pegar_item_do_loot().
+
+export function ehBauDeEscolha(bau: Pick<BauDeEspolios, "limite_por_jogador">): boolean {
+  return bau.limite_por_jogador !== null;
+}
+
+export function textoDoLimite(limite: number): string {
+  return limite === 1 ? "um item por jogador" : `até ${limite} itens por jogador`;
+}
+
+/** Quantos itens deste baú já são meus. */
+export function itensQuePeguei(itens: ItemDoBau[], meuUserId: string | null): number {
+  if (!meuUserId) return 0;
+  return itens.filter((i) => i.claimed_by === meuUserId).length;
+}
+
+/**
+ * Escolhas que ainda me restam neste baú. null = baú livre, sem teto.
+ *
+ * Nunca negativo: o mestre pode APERTAR o limite depois que alguém já pegou
+ * dois, e nesse caso a resposta é zero — o banco também recusa (o teste conta
+ * `>= limite`), e "−1 escolha restante" não significa nada na tela.
+ */
+export function escolhasRestantes(
+  bau: Pick<BauDeEspolios, "limite_por_jogador">,
+  itens: ItemDoBau[],
+  meuUserId: string | null
+): number | null {
+  if (bau.limite_por_jogador === null) return null;
+  return Math.max(0, bau.limite_por_jogador - itensQuePeguei(itens, meuUserId));
+}
+
+/** O jogador já gastou a vez dele neste baú? */
+export function jaEscolheu(
+  bau: Pick<BauDeEspolios, "limite_por_jogador">,
+  itens: ItemDoBau[],
+  meuUserId: string | null
+): boolean {
+  return escolhasRestantes(bau, itens, meuUserId) === 0;
 }
 
 /** Mensagens dos erros que os RPCs levantam. */
@@ -123,6 +175,8 @@ const ERROS: Record<string, string> = {
   sem_jogadores: "Nenhum jogador com personagem pra dividir.",
   sem_tibares: "Não há tibares no baú.",
   item_inexistente: "Esse item não está mais no baú.",
+  ja_escolheu: "Você já escolheu seu item neste baú.",
+  bau_de_escolha: "Neste baú cada um escolhe o seu — não há o que disputar.",
   bau_inexistente: "Esse baú não existe mais.",
 };
 

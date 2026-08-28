@@ -202,6 +202,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
   const knownSpells = useCharacterStore((s) => s.knownSpells);
   const updateLevel = useCharacterStore((s) => s.updateLevel);
   const syncMaxPv = useCharacterStore((s) => s.syncMaxPv);
+  const syncMaxPm = useCharacterStore((s) => s.syncMaxPm);
   const stats = useCharacterStats();
   const derived = useDerivedCharacter();
   const reduceMotion = useReducedMotion();
@@ -215,6 +216,13 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
   useEffect(() => {
     if (!readOnly && engineMaxPv > 0) syncMaxPv(engineMaxPv);
   }, [engineMaxPv, readOnly, syncMaxPv]);
+
+  // Mesmo contrato pro PM: a coluna max_pm é espelho do motor, e é dela que a
+  // sala tira o teto da barra sem rodar o motor de cada jogador.
+  const engineMaxPm = derived?.maxPm ?? 0;
+  useEffect(() => {
+    if (!readOnly && engineMaxPm >= 0) syncMaxPm(engineMaxPm);
+  }, [engineMaxPm, readOnly, syncMaxPm]);
 
   const [sheetTab, setSheetTab] = useState<SheetTab>("overview");
   const [rollHistory, setRollHistory] = useState<RollEntry[]>([]);

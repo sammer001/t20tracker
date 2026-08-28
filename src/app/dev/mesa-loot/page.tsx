@@ -20,6 +20,7 @@ const bau = (over: Partial<BauDeEspolios> = {}): BauDeEspolios => ({
   nome: "Espólios do covil",
   tibares: 100,
   visible_to_players: true,
+  limite_por_jogador: null,
   created_at: AGORA,
   updated_at: AGORA,
   ...over,
@@ -97,6 +98,61 @@ export default function DevMesaLootPage() {
       </div>
 
       <section>
+        <h2 className="mb-2 font-semibold text-ink">
+          Recompensa de quest — jogador que ainda não escolheu
+        </h2>
+        <BauCard
+          bau={bau({ id: "b4", nome: "Recompensa da quest", tibares: 0, limite_por_jogador: 1 })}
+          itens={[item({ id: "r1", item_nome: "Espada Longa" }), item({ id: "r2", item_nome: "Cota de Malha" })]}
+          isMestre={false}
+          jogadores={JOGADORES}
+          temPersonagem
+          meuUserId="u1"
+          onPegar={nada}
+        />
+      </section>
+
+      <section>
+        <h2 className="mb-2 font-semibold text-ink">
+          Recompensa de quest — jogador que já escolheu
+        </h2>
+        <BauCard
+          bau={bau({ id: "b5", nome: "Recompensa da quest", tibares: 0, limite_por_jogador: 1 })}
+          itens={[
+            item({ id: "r3", item_nome: "Espada Longa", claimed_by: "u1", claimed_character_id: "c1" }),
+            item({ id: "r4", item_nome: "Cota de Malha" }),
+          ]}
+          isMestre={false}
+          jogadores={JOGADORES}
+          temPersonagem
+          meuUserId="u1"
+          nomeDeQuemPegou={() => "Arus"}
+          onPegar={nada}
+        />
+      </section>
+
+      <section>
+        <h2 className="mb-2 font-semibold text-ink">Recompensa de quest — visão do mestre</h2>
+        <BauCard
+          bau={bau({ id: "b6", nome: "Recompensa da quest", tibares: 0, limite_por_jogador: 1 })}
+          itens={[item({ id: "r5", item_nome: "Espada Longa" })]}
+          isMestre
+          jogadores={JOGADORES}
+          temPersonagem
+          meuUserId="u0"
+          onPegar={nada}
+          onLiberar={nada}
+          onDisputar={nada}
+          onAdicionarItem={nada}
+          onRemoverItem={nada}
+          onDividirTibares={nada}
+          onSalvarTibares={nada}
+          onSalvarLimite={nada}
+          onApagar={nada}
+        />
+      </section>
+
+      <section>
         <h2 className="mb-2 font-semibold text-ink">Visão do mestre — baú liberado</h2>
         <BauCard
           bau={bau()}
@@ -110,6 +166,7 @@ export default function DevMesaLootPage() {
           onRemoverItem={nada}
           onDividirTibares={nada}
           onSalvarTibares={nada}
+          onSalvarLimite={nada}
           onApagar={nada}
         />
       </section>
@@ -128,6 +185,7 @@ export default function DevMesaLootPage() {
           onRemoverItem={nada}
           onDividirTibares={nada}
           onSalvarTibares={nada}
+          onSalvarLimite={nada}
           onApagar={nada}
         />
       </section>

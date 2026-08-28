@@ -19,13 +19,22 @@ describe("configDaLinha", () => {
     expect(configDaLinha({ ausente_apos_minutos: 15, need_greed_timeout_seconds: 45 })).toEqual({
       ausenteAposMinutos: 15,
       needGreedTimeoutSeconds: 45,
+      livrosPermitidos: null,
     });
+  });
+
+  it("lê os livros da campanha, e lista vazia é 'sem restrição'", () => {
+    expect(
+      configDaLinha({ livros_permitidos: ["Livro Básico", "Heróis de Arton"] }).livrosPermitidos
+    ).toEqual(["Livro Básico", "Heróis de Arton"]);
+    expect(configDaLinha({ livros_permitidos: [] }).livrosPermitidos).toBeNull();
+    expect(configDaLinha({}).livrosPermitidos).toBeNull();
   });
 
   it("timer nulo numa linha existente é 'sem timer', não o padrão", () => {
     expect(
       configDaLinha({ ausente_apos_minutos: 5, need_greed_timeout_seconds: null })
-    ).toEqual({ ausenteAposMinutos: 5, needGreedTimeoutSeconds: null });
+    ).toEqual({ ausenteAposMinutos: 5, needGreedTimeoutSeconds: null, livrosPermitidos: null });
   });
 
   it("valor fora da faixa ou corrompido cai no padrão, sem deixar a sala sem regra", () => {
@@ -39,12 +48,17 @@ describe("configDaLinha", () => {
   });
 
   it("ida e volta pela linha do banco preserva a configuração", () => {
-    const config = { ausenteAposMinutos: 12, needGreedTimeoutSeconds: null };
+    const config = {
+      ausenteAposMinutos: 12,
+      needGreedTimeoutSeconds: null,
+      livrosPermitidos: ["Livro Básico"],
+    };
     const linha = linhaDaConfig("m1", config);
     expect(linha).toEqual({
       mesa_id: "m1",
       ausente_apos_minutos: 12,
       need_greed_timeout_seconds: null,
+      livros_permitidos: ["Livro Básico"],
     });
     expect(configDaLinha(linha)).toEqual(config);
   });
@@ -52,38 +66,74 @@ describe("configDaLinha", () => {
 
 describe("MesaConfigSchema", () => {
   it("aceita uma configuração válida e o 'sem timer'", () => {
-    expect(MesaConfigSchema.safeParse({ ausenteAposMinutos: 5, needGreedTimeoutSeconds: 30 }).success).toBe(true);
-    expect(MesaConfigSchema.safeParse({ ausenteAposMinutos: 1, needGreedTimeoutSeconds: null }).success).toBe(true);
+    expect(
+      MesaConfigSchema.safeParse({
+        ausenteAposMinutos: 5,
+        needGreedTimeoutSeconds: 30,
+        livrosPermitidos: null,
+      }).success
+    ).toBe(true);
+    expect(
+      MesaConfigSchema.safeParse({
+        ausenteAposMinutos: 1,
+        needGreedTimeoutSeconds: null,
+        livrosPermitidos: ["Livro Básico"],
+      }).success
+    ).toBe(true);
+  });
+
+  it("recusa livro que não existe no catálogo", () => {
+    expect(
+      MesaConfigSchema.safeParse({
+        ausenteAposMinutos: 5,
+        needGreedTimeoutSeconds: 30,
+        livrosPermitidos: ["Livro Inventado"],
+      }).success
+    ).toBe(false);
   });
 
   it("recusa o que o banco também recusaria", () => {
-    expect(MesaConfigSchema.safeParse({ ausenteAposMinutos: 0, needGreedTimeoutSeconds: 30 }).success).toBe(false);
-    expect(MesaConfigSchema.safeParse({ ausenteAposMinutos: 5.5, needGreedTimeoutSeconds: 30 }).success).toBe(false);
+    const base = { needGreedTimeoutSeconds: 30, livrosPermitidos: null };
+    expect(MesaConfigSchema.safeParse({ ...base, ausenteAposMinutos: 0 }).success).toBe(false);
+    expect(MesaConfigSchema.safeParse({ ...base, ausenteAposMinutos: 5.5 }).success).toBe(false);
     expect(
-      MesaConfigSchema.safeParse({ ausenteAposMinutos: AUSENTE_MINUTOS_MAX + 1, needGreedTimeoutSeconds: 30 }).success
+      MesaConfigSchema.safeParse({ ...base, ausenteAposMinutos: AUSENTE_MINUTOS_MAX + 1 }).success
     ).toBe(false);
-    expect(MesaConfigSchema.safeParse({ ausenteAposMinutos: 5, needGreedTimeoutSeconds: 2 }).success).toBe(false);
+    expect(
+      MesaConfigSchema.safeParse({ ausenteAposMinutos: 5, needGreedTimeoutSeconds: 2, livrosPermitidos: null })
+        .success
+    ).toBe(false);
   });
 });
 
 describe("ausenteAposMs", () => {
   it("entrega ao hook de presença o que o mestre escolheu, em ms", () => {
-    expect(ausenteAposMs({ ausenteAposMinutos: 5, needGreedTimeoutSeconds: null })).toBe(300_000);
-    expect(ausenteAposMs({ ausenteAposMinutos: 1, needGreedTimeoutSeconds: null })).toBe(60_000);
+    const base = { needGreedTimeoutSeconds: null, livrosPermitidos: null };
+    expect(ausenteAposMs({ ...base, ausenteAposMinutos: 5 })).toBe(300_000);
+    expect(ausenteAposMs({ ...base, ausenteAposMinutos: 1 })).toBe(60_000);
   });
 });
 
 describe("validarConfig", () => {
   it("devolve a configuração tipada quando vale", () => {
-    expect(validarConfig({ ausenteAposMinutos: 10, needGreedTimeoutSeconds: null })).toEqual({
+    expect(
+      validarConfig({
+        ausenteAposMinutos: 10,
+        needGreedTimeoutSeconds: null,
+        livrosPermitidos: ["Livro Básico"],
+      })
+    ).toEqual({
       ausenteAposMinutos: 10,
       needGreedTimeoutSeconds: null,
+      livrosPermitidos: ["Livro Básico"],
     });
   });
 
   it("devolve null pro que a tela precisa recusar", () => {
-    expect(validarConfig({ ausenteAposMinutos: 0, needGreedTimeoutSeconds: 30 })).toBeNull();
-    expect(validarConfig({ ausenteAposMinutos: Number.NaN, needGreedTimeoutSeconds: 30 })).toBeNull();
+    expect(validarConfig({ ausenteAposMinutos: 0, needGreedTimeoutSeconds: 30, livrosPermitidos: null })).toBeNull();
+    expect(
+      validarConfig({ ausenteAposMinutos: Number.NaN, needGreedTimeoutSeconds: 30, livrosPermitidos: null })
+    ).toBeNull();
     expect(validarConfig({})).toBeNull();
     expect(validarConfig(null)).toBeNull();
   });

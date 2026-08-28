@@ -276,6 +276,7 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
               isMestre={isMestre}
               jogadores={jogadores}
               temPersonagem={temPersonagem}
+              meuUserId={meuUserId}
               nomeDeQuemPegou={nomeDeQuemPegou}
               ocupado={ocupado}
               emDisputa={(item) => disputaAberta(item) !== null}
@@ -339,6 +340,15 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
                   () => setBaus((atuais) => atuais.map((b) => (b.id === bau.id ? { ...b, tibares: valor } : b)))
                 )
               }
+              onSalvarLimite={(limite) =>
+                acao(
+                  () => updateLootContainer(bau.id, { limite_por_jogador: limite }),
+                  () =>
+                    setBaus((atuais) =>
+                      atuais.map((b) => (b.id === bau.id ? { ...b, limite_por_jogador: limite } : b))
+                    )
+                )
+              }
               onAdicionarItem={(nome, quantidade) =>
                 acao(
                   () => addLootItem(bau.id, nome, quantidade),
@@ -366,16 +376,15 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
                   }
                 );
               }}
-              onApagar={() => {
-                if (!window.confirm(`Apagar "${bau.nome}"? O que ainda estiver dentro se perde.`)) return;
-                return acao(
+              onApagar={() =>
+                acao(
                   () => deleteLootContainer(bau.id),
                   () => {
                     setBaus((atuais) => atuais.filter((b) => b.id !== bau.id));
                     setItens((atuais) => atuais.filter((i) => i.container_id !== bau.id));
                   }
-                );
-              }}
+                )
+              }
             />
           ))}
         </div>

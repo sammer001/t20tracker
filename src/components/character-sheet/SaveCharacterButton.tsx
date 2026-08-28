@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
 import { buildCreateCharacterPayload } from "./buildCreateCharacterPayload";
+import { useMesaDoWizard } from "./ContextoDeMesa";
+import { escolherMeuPersonagem } from "@/lib/mesa/api";
 
 // Persiste o personagem inteiro (raça/classe/atributos + origem, devoção,
 // sub-escolhas de classe, magias conhecidas e inventário/equipamento de
@@ -38,12 +40,17 @@ export function SaveCharacterButton() {
   const classTrainedSkills = useCharacterStore((s) => s.classTrainedSkills);
   const intTrainedSkills = useCharacterStore((s) => s.intTrainedSkills);
   const derived = useDerivedCharacter();
+  const currentPm = useCharacterStore((s) => s.currentPm);
+  // Ficha criada de dentro de uma campanha: salvar não termina em "salvo", termina
+  // na sala. Fora dela o contexto é null e nada disto aparece.
+  const mesa = useMesaDoWizard();
 
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
   const [needLogin, setNeedLogin] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [askMode, setAskMode] = useState(false);
+  const [vinculo, setVinculo] = useState<"idle" | "vinculando" | "ok" | "erro">("idle");
 
   function payload() {
     const base = buildCreateCharacterPayload(character!, resolvedChoices, {
@@ -59,13 +66,33 @@ export function SaveCharacterButton() {
       classTrainedSkills,
       intTrainedSkills,
     });
-    // PV vem do motor (mesma conta da barra da ficha) — a coluna maxHp é só o
-    // espelho dele, e é o que a listagem de personagens mostra.
+    // PV e PM vêm do motor (mesma conta das barras da ficha) — as colunas
+    // maxHp/maxPm são espelhos dele, e é o que a listagem de personagens e a
+    // sala da campanha leem sem precisar rodar o motor de cada um.
     return {
       ...base,
       currentHp: character!.currentHp,
-      ...(derived ? { maxHp: derived.maxPv } : {}),
+      currentPm,
+      ...(derived ? { maxHp: derived.maxPv, maxPm: derived.maxPm } : {}),
     };
+  }
+
+  // Personagem salvo + mesa no contexto = jogador desta campanha. É o mesmo
+  // set_my_character da tela de escolha da sala, então trocar de personagem
+  // depois continua sendo a operação normal — isto aqui não é um vínculo
+  // especial, só a escolha feita na hora certa.
+  async function vincularNaMesa(characterId: string) {
+    if (!mesa) return;
+    setVinculo("vinculando");
+    try {
+      await escolherMeuPersonagem(mesa.id, characterId);
+      setVinculo("ok");
+    } catch {
+      // A ficha JÁ está salva — este erro não desfaz nada, só deixa a pessoa
+      // fora da mesa. Por isso vira um botão de tentar de novo, e não um
+      // "não foi possível salvar".
+      setVinculo("erro");
+    }
   }
 
   // mode "new" → cria outra ficha; "overwrite" → atualiza a existente.
@@ -75,6 +102,7 @@ export function SaveCharacterButton() {
     setStatus("saving");
     setMsg(null);
     setNeedLogin(false);
+    setVinculo("idle");
     try {
       const body = payload();
       const res =
@@ -90,7 +118,9 @@ export function SaveCharacterButton() {
                 baseStr: body.baseStr, baseDex: body.baseDex, baseCon: body.baseCon,
                 baseInt: body.baseInt, baseWis: body.baseWis, baseCha: body.baseCha,
                 currentHp: body.currentHp,
+                currentPm: body.currentPm,
                 ...(body.maxHp !== undefined ? { maxHp: body.maxHp } : {}),
+                ...(body.maxPm !== undefined ? { maxPm: body.maxPm } : {}),
                 godId: body.godId ?? null,
                 resolvedChoices: body.resolvedChoices,
                 creationState: body.creationState,
@@ -121,6 +151,7 @@ export function SaveCharacterButton() {
       markPersisted(saved.id);
       setStatus("saved");
       setMsg(mode === "overwrite" ? "Ficha atualizada!" : "Personagem salvo!");
+      await vincularNaMesa(saved.id);
     } catch {
       setStatus("error");
       setMsg("Erro de rede ao salvar.");
@@ -195,9 +226,33 @@ export function SaveCharacterButton() {
                 Ver ficha
               </a>{" "}
               ·{" "}
-              <a href="/mesas" className="underline">
-                Ir às mesas
-              </a>
+              {mesa ? (
+                <a href={`/mesas/${mesa.id}`} className="underline">
+                  Voltar pra {mesa.nome}
+                </a>
+              ) : (
+                <a href="/mesas" className="underline">
+                  Ir às mesas
+                </a>
+              )}
+            </>
+          )}
+        </p>
+      )}
+
+      {mesa && status === "saved" && vinculo !== "idle" && (
+        <p className={`text-xs ${vinculo === "erro" ? "text-alert1" : "text-inkSoft"}`}>
+          {vinculo === "vinculando" && `Entrando em ${mesa.nome}…`}
+          {vinculo === "ok" && `Agora você joga em ${mesa.nome} com este personagem.`}
+          {vinculo === "erro" && (
+            <>
+              A ficha foi salva, mas não deu pra usá-la em {mesa.nome}.{" "}
+              <button
+                onClick={() => savedId && vincularNaMesa(savedId)}
+                className="underline hover:text-ink"
+              >
+                Tentar de novo
+              </button>
             </>
           )}
         </p>

@@ -5,12 +5,18 @@
 // e a tela funciona igual nos dois casos.
 
 import { z } from "zod";
+import { LIVROS_CONHECIDOS, normalizarLivrosDaMesa } from "./catalogo";
 
 export type MesaConfig = {
   /** Minutos sem interação até a presença marcar o jogador como "ausente". */
   ausenteAposMinutos: number;
   /** Segundos de votação no need/greed. null = sem timer. */
   needGreedTimeoutSeconds: number | null;
+  /**
+   * Livros que valem NESTA campanha. null = sem restrição (o padrão): vale
+   * tudo o que cada jogador tiver. Ver lib/mesa/catalogo.ts.
+   */
+  livrosPermitidos: string[] | null;
 };
 
 export const AUSENTE_MINUTOS_MIN = 1;
@@ -21,6 +27,7 @@ export const NEED_GREED_SEGUNDOS_MAX = 600;
 export const CONFIG_PADRAO: MesaConfig = {
   ausenteAposMinutos: 5,
   needGreedTimeoutSeconds: 30,
+  livrosPermitidos: null,
 };
 
 export const MesaConfigSchema = z.object({
@@ -35,6 +42,7 @@ export const MesaConfigSchema = z.object({
     .min(NEED_GREED_SEGUNDOS_MIN)
     .max(NEED_GREED_SEGUNDOS_MAX)
     .nullable(),
+  livrosPermitidos: z.array(z.enum(LIVROS_CONHECIDOS)).nullable(),
 });
 
 /**
@@ -48,19 +56,21 @@ export const MesaConfigSchema = z.object({
 export function validarConfig(entrada: unknown): MesaConfig | null {
   const r = MesaConfigSchema.safeParse(entrada);
   if (!r.success) return null;
-  const { ausenteAposMinutos, needGreedTimeoutSeconds } = r.data;
+  const { ausenteAposMinutos, needGreedTimeoutSeconds, livrosPermitidos } = r.data;
   return {
     ausenteAposMinutos: Number(ausenteAposMinutos),
     needGreedTimeoutSeconds:
       needGreedTimeoutSeconds === null || needGreedTimeoutSeconds === undefined
         ? null
         : Number(needGreedTimeoutSeconds),
+    livrosPermitidos: normalizarLivrosDaMesa(livrosPermitidos),
   };
 }
 
 export type LinhaMesaSettings = {
   ausente_apos_minutos?: number | null;
   need_greed_timeout_seconds?: number | null;
+  livros_permitidos?: string[] | null;
 };
 
 /**
@@ -87,6 +97,7 @@ export function configDaLinha(linha: LinhaMesaSettings | null | undefined): Mesa
             NEED_GREED_SEGUNDOS_MAX,
             CONFIG_PADRAO.needGreedTimeoutSeconds ?? 30
           ),
+    livrosPermitidos: normalizarLivrosDaMesa(linha.livros_permitidos),
   };
 }
 
@@ -95,6 +106,7 @@ export function linhaDaConfig(mesaId: string, config: MesaConfig) {
     mesa_id: mesaId,
     ausente_apos_minutos: config.ausenteAposMinutos,
     need_greed_timeout_seconds: config.needGreedTimeoutSeconds,
+    livros_permitidos: config.livrosPermitidos,
   };
 }
 

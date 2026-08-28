@@ -9,8 +9,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { SoMestre } from "@/components/mesa/SoMestre";
-import { renameMesa, saveMesaConfig, setMesaStatus } from "@/lib/mesa/api";
+import { renameMesa, saveMesaConfig, setMesaStatus, transferirMestre } from "@/lib/mesa/api";
+import { BotaoConfirmar } from "@/components/ui/BotaoConfirmar";
+import { candidatosAMestre, nomeNaMesa } from "@/lib/mesa/papel";
 import { CreateMesaSchema } from "@/lib/mesa/schemas";
+import { CORE_BOOK } from "@/lib/constants/books";
+import { LIVROS_CONHECIDOS } from "@/lib/mesa/catalogo";
 import {
   AUSENTE_MINUTOS_MAX,
   AUSENTE_MINUTOS_MIN,
@@ -24,7 +28,7 @@ const campo =
 
 export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { mesaId, mesa, isMestre, config, recarregar } = useMesaSala();
+  const { mesaId, mesa, roster, isMestre, config, recarregar } = useMesaSala();
   const router = useRouter();
   const pronta = mesaId === id;
 
@@ -32,7 +36,14 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
   const [ausenteMin, setAusenteMin] = useState(String(config.ausenteAposMinutos));
   const [comTimer, setComTimer] = useState(config.needGreedTimeoutSeconds !== null);
   const [timerSeg, setTimerSeg] = useState(String(config.needGreedTimeoutSeconds ?? 30));
+  // Dois estados pro catálogo porque `null` (sem restrição) e lista são coisas
+  // diferentes: desmarcar "restringir" tem que voltar pro null, não pra uma
+  // lista com tudo marcado — mesa sem restrição segue valendo livro novo que
+  // apareça depois.
+  const [restringeLivros, setRestringeLivros] = useState(config.livrosPermitidos !== null);
+  const [livros, setLivros] = useState<string[]>(config.livrosPermitidos ?? [...LIVROS_CONHECIDOS]);
   const [erro, setErro] = useState<string | null>(null);
+  const [transferindo, setTransferindo] = useState(false);
   const [salvo, setSalvo] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
@@ -46,7 +57,9 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
     setAusenteMin(String(config.ausenteAposMinutos));
     setComTimer(config.needGreedTimeoutSeconds !== null);
     setTimerSeg(String(config.needGreedTimeoutSeconds ?? 30));
-  }, [config.ausenteAposMinutos, config.needGreedTimeoutSeconds]);
+    setRestringeLivros(config.livrosPermitidos !== null);
+    if (config.livrosPermitidos !== null) setLivros(config.livrosPermitidos);
+  }, [config.ausenteAposMinutos, config.needGreedTimeoutSeconds, config.livrosPermitidos]);
 
   if (!pronta || !isMestre) return <SoMestre mesaId={id} pronta={pronta} />;
 
@@ -61,6 +74,8 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
     const configOk = validarConfig({
       ausenteAposMinutos: Number(ausenteMin),
       needGreedTimeoutSeconds: comTimer ? Number(timerSeg) : null,
+      // O Livro Básico entra sempre: é o núcleo do sistema, não um suplemento.
+      livrosPermitidos: restringeLivros ? [...new Set([CORE_BOOK, ...livros])] : null,
     });
     if (!configOk) {
       return setErro(
@@ -79,6 +94,29 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
       setErro((err as Error).message);
     } finally {
       setSalvando(false);
+    }
+  }
+
+  async function passarOCargo(novoMestreUserId: string, nome: string) {
+    setErro(null);
+    setTransferindo(true);
+    try {
+      await transferirMestre(id, novoMestreUserId);
+      // Daqui em diante quem manda é outro: volta pra sala, que já vai
+      // perguntar com qual personagem este ex-mestre vai jogar.
+      recarregar();
+      router.push(`/mesas/${id}`);
+    } catch (e) {
+      const bruto = (e as Error).message;
+      setErro(
+        bruto.includes("novo_mestre_nao_e_membro")
+          ? `${nome} não está mais nesta mesa.`
+          : bruto.includes("not_the_mestre")
+            ? "Só o mestre atual transfere o cargo."
+            : bruto
+      );
+    } finally {
+      setTransferindo(false);
     }
   }
 
@@ -173,6 +211,56 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
           </p>
         </section>
 
+        <section className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium uppercase tracking-wide text-inkSoft">
+            Livros desta campanha
+          </span>
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={restringeLivros}
+              onChange={(e) => setRestringeLivros(e.target.checked)}
+              className="h-4 w-4"
+            />
+            Limitar o conteúdo a livros escolhidos
+          </label>
+
+          {restringeLivros && (
+            <ul className="mt-1 flex flex-col gap-1.5">
+              {LIVROS_CONHECIDOS.map((livro) => {
+                const fixo = livro === CORE_BOOK;
+                return (
+                  <li key={livro}>
+                    <label className="flex items-center gap-2 text-sm text-ink">
+                      <input
+                        type="checkbox"
+                        checked={fixo || livros.includes(livro)}
+                        disabled={fixo}
+                        onChange={(e) =>
+                          setLivros((atual) =>
+                            e.target.checked
+                              ? [...new Set([...atual, livro])]
+                              : atual.filter((l) => l !== livro)
+                          )
+                        }
+                        className="h-4 w-4"
+                      />
+                      {livro}
+                      {fixo && <span className="text-xs text-inkSoft">(sempre vale)</span>}
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <p className="text-xs text-inkSoft">
+            {restringeLivros
+              ? "Quem criar personagem pela sala só vê raças e classes destes livros. Fichas que já existem não mudam."
+              : "Sem limite: cada jogador usa o que tem. Marcar acima fecha a campanha nos livros que você escolher."}
+          </p>
+        </section>
+
         {erro && (
           <p className="rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
             {erro}
@@ -207,8 +295,45 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
       <section className="mt-10 border-t border-line pt-6">
         <h2 className="font-semibold text-ink">Transferir o cargo de mestre</h2>
         <p className="mt-1 text-sm text-inkSoft">
-          Ainda não implementado. Envolve escolher um jogador, decidir se ele precisa aceitar e dar
-          ao mestre antigo uma tela pra escolher com qual personagem vai jogar.
+          Quem receber passa a conduzir a mesa: ferramentas do mestre, baús, iniciativa e
+          configurações. Você vira jogador comum e escolhe um personagem pra jogar (ou entra como
+          espectador). O conteúdo da campanha fica — só as suas notas de sessão continuam
+          privadas suas.
+        </p>
+
+        {candidatosAMestre(roster).length === 0 ? (
+          <p className="mt-3 rounded-lg border border-dashed border-line p-3 text-sm text-inkSoft">
+            Ninguém mais na mesa pra receber o cargo.
+          </p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-1.5">
+            {candidatosAMestre(roster).map((candidato) => (
+              <li
+                key={candidato.user_id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2"
+              >
+                <span className="min-w-0">
+                  <span className="font-medium text-ink">{nomeNaMesa(candidato)}</span>
+                  <span className="ml-1.5 text-sm text-inkSoft">
+                    {candidato.character_name ? candidato.display_name : "sem personagem"}
+                  </span>
+                </span>
+                <BotaoConfirmar
+                  onConfirmar={() => passarOCargo(candidato.user_id, nomeNaMesa(candidato))}
+                  pergunta={`Passar o cargo pra ${nomeNaMesa(candidato)}? Você vira jogador.`}
+                  confirmar="Sim, transferir"
+                  disabled={transferindo}
+                  className="rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+                >
+                  Passar o cargo
+                </BotaoConfirmar>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-2 text-xs text-inkSoft">
+          A transferência é imediata e não precisa de aceite — mas é reversível: quem recebeu pode
+          devolver por esta mesma tela.
         </p>
       </section>
 

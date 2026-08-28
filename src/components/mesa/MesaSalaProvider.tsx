@@ -15,6 +15,7 @@ import {
   getRoster,
   listLootContainers,
   listEntradasDeIniciativa,
+  listLojas,
   listLootItems,
   listMyMesas,
   type RosterRow,
@@ -26,6 +27,7 @@ import { ehErroDeNaoMembro } from "@/lib/mesa/mesaAtiva";
 import type { Presenca } from "@/lib/mesa/presence";
 import { CONFIG_PADRAO, ausenteAposMs, type MesaConfig } from "@/lib/mesa/settings";
 import { bauVisivelPara } from "@/lib/mesa/loot";
+import { papelNaMesa, precisaEscolherPersonagem, type PapelNaMesa } from "@/lib/mesa/papel";
 
 type DadosMesa = { nome: string | null; inviteCode: string | null; status: string | null };
 
@@ -43,6 +45,12 @@ export type MesaSala = {
   temEspolios: boolean;
   /** Há combate em andamento — a sala mostra o atalho da ordem de turno. */
   temIniciativa: boolean;
+  /** Há loja ABERTA — o atalho da sala não anuncia loja que o mestre ainda monta. */
+  temLoja: boolean;
+  /** Papel de quem está olhando: conduz, joga, assiste ou precisa escolher. */
+  papel: PapelNaMesa;
+  /** Mestre antigo recém-rebaixado: a sala para tudo e pergunta. */
+  precisaEscolher: boolean;
   recarregar: () => void;
   sair: () => void;
 };
@@ -71,6 +79,8 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
   const [config, setConfig] = useState<MesaConfig>(CONFIG_PADRAO);
   const [temEspolios, setTemEspolios] = useState(false);
   const [temIniciativa, setTemIniciativa] = useState(false);
+  const [temLoja, setTemLoja] = useState(false);
+  const [rosterCarregado, setRosterCarregado] = useState(false);
   const [meuUserId, setMeuUserId] = useState<string | null>(null);
   const [nomeFallback, setNomeFallback] = useState("Jogador");
 
@@ -85,10 +95,14 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
       setConfig(CONFIG_PADRAO);
       setTemEspolios(false);
       setTemIniciativa(false);
+      setTemLoja(false);
       return;
     }
     getRoster(mesaId)
-      .then(setRoster)
+      .then((linhas) => {
+        setRoster(linhas);
+        setRosterCarregado(true);
+      })
       .catch((erro) => {
         // Fui removido da mesa: some da sala em vez de ficar fantasma no canal.
         // Qualquer outra falha (rede, Supabase fora do ar) é passageira —
@@ -130,6 +144,12 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
     listEntradasDeIniciativa(mesaId)
       .then((entradas) => setTemIniciativa(entradas.length > 0))
       .catch(() => setTemIniciativa(false));
+    // Só loja ABERTA vira atalho: a RLS entrega as fechadas ao mestre, e
+    // anunciar na sala uma loja que ele ainda está montando seria vazar o
+    // preparo da sessão pra ele mesmo — e nada pro jogador.
+    listLojas(mesaId)
+      .then((ls) => setTemLoja(ls.some((l) => l.aberta)))
+      .catch(() => setTemLoja(false));
   }, [mesaId, sair, definirNome]);
 
   useEffect(() => {
@@ -190,10 +210,26 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
       config,
       temEspolios,
       temIniciativa,
+      temLoja,
+      papel: papelNaMesa(roster, meuUserId),
+      precisaEscolher: precisaEscolherPersonagem(roster, meuUserId, rosterCarregado),
       recarregar: carregar,
       sair,
     }),
-    [mesaId, mesa, roster, presencas, meuUserId, config, temEspolios, temIniciativa, carregar, sair]
+    [
+      mesaId,
+      mesa,
+      roster,
+      presencas,
+      meuUserId,
+      config,
+      temEspolios,
+      temIniciativa,
+      temLoja,
+      rosterCarregado,
+      carregar,
+      sair,
+    ]
   );
 
   return <MesaSalaContext.Provider value={valor}>{children}</MesaSalaContext.Provider>;

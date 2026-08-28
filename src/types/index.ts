@@ -235,6 +235,9 @@ export interface Character {
   baseCha: number;
   currentHp: number;
   maxHp: number;
+  // Play-state de PM. null = nunca gastou (a ficha mostra cheio).
+  currentPm?: number | null;
+  maxPm?: number;
   avatarUrl?: string;
   inventory: InventoryItem[];
   notes: Record<string, string>;

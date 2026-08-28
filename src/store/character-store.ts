@@ -31,6 +31,7 @@ import {
   type CreationStateSource,
 } from "../lib/character/creationState";
 import { normalizeTibares, rollStartingTibares, type TibaresRoll } from "../lib/character/tibares";
+import { clampPv } from "../lib/engine/morte";
 
 interface CharacterState {
   character: Character | null;
@@ -93,6 +94,10 @@ interface CharacterState {
   // Espelha o PV máximo do motor no personagem (coluna maxHp, usada pela
   // listagem e pelo save). Idempotente: só marca isDirty se algo mudou.
   syncMaxPv: (maxPv: number) => void;
+  // Espelha o PM máximo do motor no personagem (coluna maxPm), pela mesma
+  // razão do syncMaxPv: a SALA precisa do teto de PM sem rodar o motor de
+  // cada jogador, e quem sabe calcular é a ficha.
+  syncMaxPm: (maxPm: number) => void;
   // PM atual (play-state): clamp 0..max. `max` vem do seletor (maxMana) na
   // ficha, mantendo o cálculo de PM numa fonte única (o hook), não duplicado.
   updatePm: (value: number, max: number) => void;
@@ -326,7 +331,8 @@ export const useCharacterStore = create<CharacterState>()(
         // não depende de character.god, que fica null pras devoções sem
         // deus específico (sem linha em `gods` pra apontar via FK).
         state.devotion = resolved.devotion;
-        state.currentPm = null;
+        // Play-state de PM vem do banco (null = nunca gastou → ficha mostra cheio).
+        state.currentPm = character.currentPm ?? null;
       }),
 
     updateLevel: (level) =>
@@ -410,23 +416,41 @@ export const useCharacterStore = create<CharacterState>()(
         if (!state.character) return;
         const trueMax = max ?? state.character.maxHp;
         if (max !== undefined) state.character.maxHp = max;
-        state.character.currentHp = Math.max(-trueMax, Math.min(currentHp, trueMax));
+        // Piso é o limiar de MORTE (−10 ou −metade dos PV, o mais negativo),
+        // não −máximo: −max dava o dobro da folga certa num personagem de 30 PV.
+        state.character.currentHp = clampPv(currentHp, trueMax);
         state.isDirty = true;
       }),
 
     syncMaxPv: (maxPv) =>
       set((state) => {
         if (!state.character || maxPv <= 0) return;
-        const clampedHp = Math.max(-maxPv, Math.min(state.character.currentHp, maxPv));
+        const clampedHp = clampPv(state.character.currentHp, maxPv);
         if (state.character.maxHp === maxPv && state.character.currentHp === clampedHp) return;
         state.character.maxHp = maxPv;
         state.character.currentHp = clampedHp;
       }),
 
+    syncMaxPm: (maxPm) =>
+      set((state) => {
+        if (!state.character || maxPm < 0) return;
+        if (state.character.maxPm === maxPm) return;
+        state.character.maxPm = maxPm;
+        // Sem marcar isDirty: espelhar o motor não é edição do jogador — é o
+        // mesmo contrato do syncMaxPv. Quem salva é a próxima escrita real.
+      }),
+
     updatePm: (value, max) =>
       set((state) => {
         const ceiling = Math.max(0, max);
-        state.currentPm = Math.max(0, Math.min(value, ceiling));
+        const clamped = Math.max(0, Math.min(value, ceiling));
+        state.currentPm = clamped;
+        // Espelha no personagem: é ele que o save serializa. Sem isto o PM
+        // marcava a ficha como suja e mesmo assim se perdia ao recarregar.
+        if (state.character) {
+          state.character.currentPm = clamped;
+          state.character.maxPm = ceiling;
+        }
         state.isDirty = true;
       }),
 

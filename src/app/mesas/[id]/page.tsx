@@ -1,19 +1,63 @@
 "use client";
 
-import { use, useMemo } from "react";
+import { use, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { RosterList } from "@/components/mesa/RosterList";
+import { CardDoJogador } from "@/components/mesa/CardDoJogador";
 import { FerramentasDoMestre } from "@/components/mesa/FerramentasDoMestre";
 import Link from "next/link";
-import { Coins, Swords } from "lucide-react";
+import { Coins, Store, Swords } from "lucide-react";
 import { InviteCode } from "@/components/mesa/InviteCode";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { frasePresenca, resumirPresenca } from "@/lib/mesa/presence";
+import { definirVitais, escolherMeuPersonagem, virarEspectador, type RosterRow } from "@/lib/mesa/api";
+import { EscolhaDePersonagem } from "@/components/mesa/EscolhaDePersonagem";
+import { useAvisoDaMesa } from "@/hooks/useMesaAoVivo";
 
 export default function MesaRoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { mesaId, mesa, roster, presencas, meuUserId, isMestre, temEspolios, temIniciativa, sair } =
-    useMesaSala();
+  const {
+    mesaId,
+    mesa,
+    roster,
+    presencas,
+    meuUserId,
+    isMestre,
+    temEspolios,
+    temIniciativa,
+    temLoja,
+    precisaEscolher,
+    sair,
+    recarregar,
+  } = useMesaSala();
+  const [ajustando, setAjustando] = useState(false);
+  const [erroVitais, setErroVitais] = useState<string | null>(null);
+  const avisarVitais = useAvisoDaMesa(mesaId === id ? id : null, "vitais", recarregar);
+
+  // Ajuste de PV/PM: o banco decide o clamp e quem pode (definir_vitais), a
+  // sala só pede. Depois recarrega o roster pra todo mundo ver o mesmo número
+  // — inclusive quem alterou.
+  async function ajustarVitais(
+    linha: RosterRow,
+    vitais: { current_hp?: number; current_pm?: number }
+  ) {
+    if (!linha.character_id) return;
+    setErroVitais(null);
+    setAjustando(true);
+    try {
+      await definirVitais(linha.character_id, vitais);
+      recarregar();
+      avisarVitais(); // o PV do colega cai na tela de todo mundo, não só na minha
+
+    } catch (e) {
+      setErroVitais(
+        String((e as Error).message).includes("sem_permissao")
+          ? "Só o dono da ficha ou o mestre da mesa ajusta os vitais."
+          : (e as Error).message
+      );
+    } finally {
+      setAjustando(false);
+    }
+  }
   const router = useRouter();
 
   // Sair da sala estando DENTRO dela precisa também tirar o jogador daqui: o
@@ -29,10 +73,50 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
   // Melhor não mostrar o roster da mesa errada por um frame.
   const pronta = mesaId === id;
 
+  // Espectador que mudou de ideia: fora da tela bloqueante (que só aparece
+  // pra quem ainda não decidiu), não havia caminho nenhum de volta pra jogar.
+  const minhaLinha = roster.find((r) => r.user_id === meuUserId);
+  const semPersonagem = Boolean(minhaLinha) && !isMestre && !minhaLinha.character_id;
+
   const resumo = useMemo(
     () => resumirPresenca(roster.map((r) => r.user_id), presencas),
     [roster, presencas]
   );
+
+  // Perdeu o cargo e ainda não escolheu com quem jogar: a sala inteira espera.
+  // Jogador sem personagem não tem ficha pra abrir, não entra na iniciativa e
+  // não pega espólio — deixar entrar só adianta a frustração.
+  if (pronta && precisaEscolher) {
+    return (
+      <EscolhaDePersonagem
+        mesaId={id}
+        nomeDaMesa={mesa.nome}
+        ocupado={ajustando}
+        onEscolher={async (characterId) => {
+          setAjustando(true);
+          try {
+            await escolherMeuPersonagem(id, characterId);
+            recarregar();
+          } catch (e) {
+            setErroVitais((e as Error).message);
+          } finally {
+            setAjustando(false);
+          }
+        }}
+        onAssistir={async () => {
+          setAjustando(true);
+          try {
+            await virarEspectador(id);
+            recarregar();
+          } catch (e) {
+            setErroVitais((e as Error).message);
+          } finally {
+            setAjustando(false);
+          }
+        }}
+      />
+    );
+  }
 
   return (
     <main className="mx-auto max-w-2xl p-8">
@@ -60,15 +144,41 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
           {pronta ? frasePresenca(resumo) : "carregando…"}
         </p>
       </div>
-      {pronta && (
-        <RosterList
-          roster={roster}
-          presencas={presencas}
-          isMestre={isMestre}
-          meuUserId={meuUserId}
-          mesaId={id}
-        />
+      {erroVitais && (
+        <p className="mb-3 rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
+          {erroVitais}
+        </p>
       )}
+
+      {/* Desktop: grade. Mobile: rolagem horizontal, como a spec pede — cabe
+          mais gente sem espremer o card de ninguém. */}
+      {pronta && (
+        <div className="-mx-8 flex snap-x gap-3 overflow-x-auto px-8 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
+          {roster.map((linha) => (
+            <div key={linha.user_id} className="w-[17rem] shrink-0 snap-start sm:w-auto">
+              <CardDoJogador
+                linha={linha}
+                presencas={presencas}
+                isMestre={isMestre}
+                meuUserId={meuUserId}
+                mesaId={id}
+                ocupado={ajustando}
+                onAjustarVitais={ajustarVitais}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      {pronta && semPersonagem && (
+        <p className="mt-4 rounded-lg border border-dashed border-line p-3 text-sm text-inkSoft">
+          Você está acompanhando esta mesa sem personagem.{" "}
+          <Link href={`/personagens/criar?mesa=${id}`} className="text-brand hover:underline">
+            Criar um para esta campanha
+          </Link>{" "}
+          — o catálogo já vem com os livros que o mestre liberou.
+        </p>
+      )}
+
       {/* O baú do mestre tem cartão próprio na bancada; o jogador só vê o
           atalho quando existe algo liberado pra ele. */}
       {pronta && !isMestre && temEspolios && (
@@ -82,6 +192,20 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
           <span>
             <span className="block font-medium text-ink">Espólios</span>
             <span className="block text-sm text-inkSoft">O mestre liberou algo pro grupo.</span>
+          </span>
+        </Link>
+      )}
+      {pronta && !isMestre && temLoja && (
+        <Link
+          href={`/mesas/${id}/loja`}
+          className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition-shadow hover:shadow-md"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-accentGold">
+            <Store className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block font-medium text-ink">Loja aberta</span>
+            <span className="block text-sm text-inkSoft">Comprar e vender com o seu dinheiro.</span>
           </span>
         </Link>
       )}

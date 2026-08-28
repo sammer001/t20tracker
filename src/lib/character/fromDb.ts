@@ -25,6 +25,7 @@ export interface DbCharacterRow {
   baseStr: number; baseDex: number; baseCon: number;
   baseInt: number; baseWis: number; baseCha: number;
   currentHp: number; maxHp: number;
+  currentPm?: number | null; maxPm?: number;
   avatarUrl?: string | null;
   notes: unknown;
   isPublic: boolean;
@@ -141,6 +142,8 @@ export function characterFromDbRow(row: DbCharacterRow): Character {
     baseCha: row.baseCha,
     currentHp: row.currentHp,
     maxHp: row.maxHp,
+    currentPm: row.currentPm ?? null,
+    maxPm: row.maxPm ?? 0,
     avatarUrl: row.avatarUrl ?? undefined,
     inventory: row.inventory.map((inv) => ({
       id: inv.id,

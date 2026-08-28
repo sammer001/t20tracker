@@ -8,6 +8,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { IniciativaLista } from "@/components/mesa/IniciativaLista";
+import { BotaoConfirmar } from "@/components/ui/BotaoConfirmar";
 import {
   addEntradaDeIniciativa,
   getIniciativa,
@@ -217,21 +218,23 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
               Preencher quem faltou (d20 puro)
             </button>
             {entradas.length > 0 && (
-              <button
-                onClick={() => {
-                  if (!window.confirm("Encerrar o combate e limpar a ordem?")) return;
-                  return acao(
+              <BotaoConfirmar
+                onConfirmar={() =>
+                  acao(
                     () => limparIniciativa(id),
                     () => {
                       setEntradas([]);
                       setEstado(null);
                     }
-                  );
-                }}
+                  )
+                }
+                pergunta="Encerrar o combate e limpar a ordem?"
+                confirmar="Sim, encerrar"
+                disabled={ocupado}
                 className="rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2 disabled:opacity-50"
               >
                 Encerrar combate
-              </button>
+              </BotaoConfirmar>
             )}
           </div>
         </div>

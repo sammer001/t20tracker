@@ -8,7 +8,7 @@
 // poderia ler. Não há filtro por mesa: um evento de outra mesa do mesmo usuário
 // custa um refetch à toa, e filtrar exigiria uma subscription por linha.
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export const TABELAS_DO_LOOT = [
@@ -19,6 +19,8 @@ export const TABELAS_DO_LOOT = [
 ] as const;
 
 export const TABELAS_DA_INICIATIVA = ["mesa_iniciativa", "mesa_iniciativa_entradas"] as const;
+
+export const TABELAS_DA_LOJA = ["mesa_shops", "mesa_shop_items"] as const;
 
 /** Junta rajadas (um voto mexe em duas tabelas) num refetch só. */
 const ESPERA_MS = 150;
@@ -62,4 +64,47 @@ export function useMesaAoVivo(
       void supabase.removeChannel(canal);
     };
   }, [mesaId, chaveDasTabelas, canalSufixo]);
+}
+
+/**
+ * Aviso simples entre quem está na sala, por broadcast.
+ *
+ * Serve o ajuste de PV/PM: `characters` é tabela do Prisma e a RLS dela é do
+ * DONO, então postgres_changes não levaria a mudança pros outros jogadores —
+ * justamente quem precisa ver o PV do colega cair. Broadcast não passa por
+ * RLS de tabela: quem está no canal recebe, e a autorização de escrita
+ * continua inteira no banco (definir_vitais).
+ *
+ * Devolve a função de avisar; o Supabase não ecoa pro próprio remetente.
+ */
+export function useAvisoDaMesa(
+  mesaId: string | null,
+  evento: string,
+  aoReceber: () => void
+): () => void {
+  const aoReceberRef = useRef(aoReceber);
+  useEffect(() => {
+    aoReceberRef.current = aoReceber;
+  }, [aoReceber]);
+
+  const canalRef = useRef<ReturnType<ReturnType<typeof createSupabaseBrowserClient>["channel"]> | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!mesaId) return;
+    const supabase = createSupabaseBrowserClient();
+    const canal = supabase.channel(`mesa:${mesaId}:aviso-${evento}`);
+    canalRef.current = canal;
+    canal.on("broadcast", { event: evento }, () => aoReceberRef.current());
+    canal.subscribe();
+    return () => {
+      canalRef.current = null;
+      void supabase.removeChannel(canal);
+    };
+  }, [mesaId, evento]);
+
+  return useCallback(() => {
+    void canalRef.current?.send({ type: "broadcast", event: evento, payload: {} });
+  }, [evento]);
 }

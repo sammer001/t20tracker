@@ -4,6 +4,9 @@ import type { Nota, RascunhoNota } from "./notes";
 import type { BauDeEspolios, ItemDoBau, QuinhaoDaDivisao } from "./loot";
 import type { Disputa, EscolhaNeedGreed, VotoDaDisputa } from "./needGreed";
 import type { EntradaDeIniciativa, EstadoDaIniciativa } from "./iniciativa";
+import type { ItemDaLoja, ItemVendavel, Loja } from "./loja";
+import { precoEmCentavos } from "./loja";
+import { CREATION_ITEMS } from "@/lib/constants/items";
 
 export type RosterRow = {
   user_id: string;
@@ -13,6 +16,14 @@ export type RosterRow = {
   character_name: string | null;
   class_name: string | null;
   level: number | null;
+  // Vitais direto do roster: a sala mostra as barras sem rodar o motor de
+  // cada jogador (max_hp/max_pm são espelhos que a ficha sincroniza).
+  current_hp: number | null;
+  max_hp: number | null;
+  current_pm: number | null;
+  max_pm: number | null;
+  /** Está na mesa só pra assistir — sem personagem, e a sala para de perguntar. */
+  espectador: boolean;
 };
 
 export async function createMesa(name: string) {
@@ -65,7 +76,7 @@ export async function getMesaConfig(mesaId: string): Promise<MesaConfig> {
   const supabase = createSupabaseBrowserClient();
   const { data, error } = await supabase
     .from("mesa_settings")
-    .select("ausente_apos_minutos, need_greed_timeout_seconds")
+    .select("ausente_apos_minutos, need_greed_timeout_seconds, livros_permitidos")
     .eq("mesa_id", mesaId)
     .maybeSingle();
   if (error) throw error;
@@ -131,7 +142,7 @@ export async function listLootContainers(mesaId: string): Promise<BauDeEspolios[
   const supabase = createSupabaseBrowserClient();
   const { data, error } = await supabase
     .from("mesa_loot_containers")
-    .select("id, mesa_id, nome, tibares, visible_to_players, created_at, updated_at")
+    .select("id, mesa_id, nome, tibares, visible_to_players, limite_por_jogador, created_at, updated_at")
     .eq("mesa_id", mesaId)
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -159,7 +170,7 @@ export async function createLootContainer(
   const { data, error } = await supabase
     .from("mesa_loot_containers")
     .insert({ mesa_id: mesaId, nome, tibares })
-    .select("id, mesa_id, nome, tibares, visible_to_players, created_at, updated_at")
+    .select("id, mesa_id, nome, tibares, visible_to_players, limite_por_jogador, created_at, updated_at")
     .single();
   if (error) throw error;
   return data as BauDeEspolios;
@@ -167,7 +178,7 @@ export async function createLootContainer(
 
 export async function updateLootContainer(
   containerId: string,
-  campos: Partial<Pick<BauDeEspolios, "nome" | "tibares" | "visible_to_players">>
+  campos: Partial<Pick<BauDeEspolios, "nome" | "tibares" | "visible_to_players" | "limite_por_jogador">>
 ) {
   const supabase = createSupabaseBrowserClient();
   const { error } = await supabase
@@ -390,4 +401,214 @@ export async function limparIniciativa(mesaId: string) {
   if (apagou.error) throw apagou.error;
   const zerou = await supabase.from("mesa_iniciativa").delete().eq("mesa_id", mesaId);
   if (zerou.error) throw zerou.error;
+}
+
+// ─── Vitais (PV/PM) ────────────────────────────────────────────
+
+export type Vitais = {
+  current_hp: number | null;
+  max_hp: number | null;
+  current_pm: number | null;
+  max_pm: number | null;
+};
+
+/**
+ * Ajusta PV/PM de um personagem. Autorização e clamp moram no banco
+ * (definir_vitais): dono ou mestre da mesa em que o personagem joga, PV entre
+ * -max e max, PM entre 0 e max. Passar null num campo deixa ele como está.
+ */
+export async function definirVitais(
+  characterId: string,
+  vitais: { current_hp?: number | null; current_pm?: number | null }
+): Promise<Vitais> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.rpc("definir_vitais", {
+    _character_id: characterId,
+    _current_hp: vitais.current_hp ?? null,
+    _current_pm: vitais.current_pm ?? null,
+  });
+  if (error) throw error;
+  const linha = (Array.isArray(data) ? data[0] : data) as Vitais;
+  return linha;
+}
+
+// ─── Cargo de mestre e papel na mesa ───────────────────────────
+
+/**
+ * Passa o cargo pra outro membro. Unilateral e reversível — quem recebe pode
+ * devolver. Não dá pra fazer por update direto: a policy de `mesas` só aceita
+ * linha em que quem escreve continua sendo o mestre.
+ */
+export async function transferirMestre(mesaId: string, novoMestreUserId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.rpc("transferir_mestre", {
+    _mesa_id: mesaId,
+    _novo_mestre: novoMestreUserId,
+  });
+  if (error) throw error;
+}
+
+/** Fica na mesa sem personagem; escolher um depois desmarca. */
+export async function virarEspectador(mesaId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.rpc("virar_espectador", { _mesa_id: mesaId });
+  if (error) throw error;
+}
+
+export async function escolherMeuPersonagem(mesaId: string, characterId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.rpc("set_my_character", {
+    _mesa_id: mesaId,
+    _character_id: characterId,
+  });
+  if (error) throw error;
+}
+
+// ─── Lojas ─────────────────────────────────────────────────────
+// Mesmo desenho do baú: leitura direta com RLS (o jogador só enxerga loja
+// aberta), escrita da prateleira só do mestre, e as duas transações que tocam
+// a ficha — comprar e vender — passam por RPC, porque mexem no dinheiro e na
+// mochila do personagem na mesma operação.
+
+export async function listLojas(mesaId: string): Promise<Loja[]> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_shops")
+    .select("id, mesa_id, nome, descricao, aberta, taxa_recompra, created_at, updated_at")
+    .eq("mesa_id", mesaId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Loja[];
+}
+
+export async function listItensDasLojas(shopIds: string[]): Promise<ItemDaLoja[]> {
+  if (shopIds.length === 0) return [];
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_shop_items")
+    .select("id, shop_id, item_nome, preco_centavos, estoque, created_at")
+    .in("shop_id", shopIds)
+    .order("item_nome", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as ItemDaLoja[];
+}
+
+export async function createLoja(
+  mesaId: string,
+  campos: { nome: string; descricao?: string; taxa_recompra?: number }
+): Promise<Loja> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_shops")
+    .insert({ mesa_id: mesaId, ...campos })
+    .select("id, mesa_id, nome, descricao, aberta, taxa_recompra, created_at, updated_at")
+    .single();
+  if (error) throw error;
+  return data as Loja;
+}
+
+export async function updateLoja(
+  shopId: string,
+  campos: Partial<Pick<Loja, "nome" | "descricao" | "aberta" | "taxa_recompra">>
+) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.from("mesa_shops").update(campos).eq("id", shopId);
+  if (error) throw error;
+}
+
+export async function deleteLoja(shopId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.from("mesa_shops").delete().eq("id", shopId);
+  if (error) throw error;
+}
+
+export async function addItemNaLoja(
+  shopId: string,
+  itemNome: string,
+  precoCentavos: number,
+  estoque: number | null
+): Promise<ItemDaLoja> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_shop_items")
+    .insert({ shop_id: shopId, item_nome: itemNome, preco_centavos: precoCentavos, estoque })
+    .select("id, shop_id, item_nome, preco_centavos, estoque, created_at")
+    .single();
+  if (error) throw error;
+  return data as ItemDaLoja;
+}
+
+export async function updateItemDaLoja(
+  itemId: string,
+  campos: Partial<Pick<ItemDaLoja, "preco_centavos" | "estoque">>
+) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.from("mesa_shop_items").update(campos).eq("id", itemId);
+  if (error) throw error;
+}
+
+export async function removeItemDaLoja(itemId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.from("mesa_shop_items").delete().eq("id", itemId);
+  if (error) throw error;
+}
+
+/** Debita os tibares e põe o item na mochila na mesma transação. */
+export async function comprarNaLoja(shopItemId: string, quantidade: number): Promise<ItemDaLoja> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.rpc("comprar_na_loja", {
+    _shop_item_id: shopItemId,
+    _quantidade: quantidade,
+  });
+  if (error) throw error;
+  return data as ItemDaLoja;
+}
+
+export type Venda = { item_nome: string; valor: number; saldo: number };
+
+/**
+ * Vende UMA instância da mochila. O preço não vai daqui: o banco lê o catálogo
+ * (item_precos) e a taxa da loja — senão vender seria digitar o próprio saldo.
+ */
+export async function venderNaLoja(shopId: string, instanceId: string): Promise<Venda> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.rpc("vender_na_loja", {
+    _shop_id: shopId,
+    _instance_id: instanceId,
+  });
+  if (error) throw error;
+  const linhas = (data ?? []) as Venda[];
+  return linhas[0];
+}
+
+/**
+ * A mochila e a carteira do próprio jogador, pra aba de venda.
+ *
+ * Lê `characters` direto do navegador porque a RLS dessa tabela é do DONO
+ * (characters_rw_own) — o jogador só alcança a própria ficha. O preço aqui é
+ * só previsão de tela: quem decide o valor da venda é o banco.
+ */
+export async function getMinhaMochila(
+  characterId: string
+): Promise<{ tibares: number; itens: ItemVendavel[] }> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("characters")
+    .select("creation_state")
+    .eq("id", characterId)
+    .maybeSingle();
+  if (error) throw error;
+
+  const estado = (data?.creation_state ?? {}) as {
+    tibares?: number;
+    creationInventory?: { name?: string; instanceId?: string }[];
+  };
+  const itens = (estado.creationInventory ?? [])
+    .filter((ref) => ref && typeof ref.instanceId === "string" && typeof ref.name === "string")
+    .map((ref) => ({
+      instanceId: ref.instanceId!,
+      nome: ref.name!,
+      precoCentavos: precoEmCentavos(CREATION_ITEMS[ref.name!]?.price),
+    }));
+  return { tibares: Math.max(0, Math.floor(Number(estado.tibares) || 0)), itens };
 }

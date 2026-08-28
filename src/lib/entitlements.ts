@@ -1,7 +1,8 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { CORE_BOOK } from "@/lib/constants/books";
 
 /** Conteúdo core: visível para todo mundo, inclusive visitante deslogado. */
-export const CORE_BOOK = "Livro Básico";
+export { CORE_BOOK };
 
 // ponytail: Heróis de Arton ainda está em dev — liberado pra todo mundo até
 // o conteúdo (raças/origens/classes) estar completo e a compra existir de
