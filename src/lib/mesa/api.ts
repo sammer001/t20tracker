@@ -19,6 +19,8 @@ export type RosterRow = {
   max_hp: number | null;
   current_pm: number | null;
   max_pm: number | null;
+  /** Está na mesa só pra assistir — sem personagem, e a sala para de perguntar. */
+  espectador: boolean;
 };
 
 export async function createMesa(name: string) {
@@ -425,4 +427,36 @@ export async function definirVitais(
   if (error) throw error;
   const linha = (Array.isArray(data) ? data[0] : data) as Vitais;
   return linha;
+}
+
+// ─── Cargo de mestre e papel na mesa ───────────────────────────
+
+/**
+ * Passa o cargo pra outro membro. Unilateral e reversível — quem recebe pode
+ * devolver. Não dá pra fazer por update direto: a policy de `mesas` só aceita
+ * linha em que quem escreve continua sendo o mestre.
+ */
+export async function transferirMestre(mesaId: string, novoMestreUserId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.rpc("transferir_mestre", {
+    _mesa_id: mesaId,
+    _novo_mestre: novoMestreUserId,
+  });
+  if (error) throw error;
+}
+
+/** Fica na mesa sem personagem; escolher um depois desmarca. */
+export async function virarEspectador(mesaId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.rpc("virar_espectador", { _mesa_id: mesaId });
+  if (error) throw error;
+}
+
+export async function escolherMeuPersonagem(mesaId: string, characterId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.rpc("set_my_character", {
+    _mesa_id: mesaId,
+    _character_id: characterId,
+  });
+  if (error) throw error;
 }

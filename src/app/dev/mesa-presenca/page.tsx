@@ -15,16 +15,17 @@ const AGORA = Date.now();
 const minAtras = (n: number) => AGORA - n * 60_000;
 
 const semVitais = { current_hp: null, max_hp: null, current_pm: null, max_pm: null };
+const comum = { ...semVitais, espectador: false };
 
 const ROSTER: RosterRow[] = [
-  { user_id: "u1", display_name: "Mestre Vectorius", role: "mestre", character_id: null, character_name: null, class_name: null, level: null, ...semVitais },
+  { user_id: "u1", display_name: "Mestre Vectorius", role: "mestre", character_id: null, character_name: null, class_name: null, level: null, ...comum },
   // Saudável, com PM intocado (null = cheio, como a ficha mostra).
-  { user_id: "u2", display_name: "Ana", role: "jogador", character_id: "c1", character_name: "Arus", class_name: "Caçador", level: 3, current_hp: 28, max_hp: 30, current_pm: null, max_pm: 6 },
+  { user_id: "u2", display_name: "Ana", role: "jogador", character_id: "c1", character_name: "Arus", class_name: "Caçador", level: 3, current_hp: 28, max_hp: 30, current_pm: null, max_pm: 6, espectador: false },
   // Ferido e com metade da mana.
-  { user_id: "u3", display_name: "Beto", role: "jogador", character_id: "c2", character_name: "Nimb", class_name: "Bardo", level: 3, current_hp: 11, max_hp: 26, current_pm: 4, max_pm: 9 },
+  { user_id: "u3", display_name: "Beto", role: "jogador", character_id: "c2", character_name: "Nimb", class_name: "Bardo", level: 3, current_hp: 11, max_hp: 26, current_pm: 4, max_pm: 9, espectador: false },
   // Caído: 0 PV ou menos.
-  { user_id: "u4", display_name: "Carla", role: "jogador", character_id: "c3", character_name: "Sszzaas", class_name: "Arcanista", level: 4, current_hp: -3, max_hp: 22, current_pm: 0, max_pm: 14 },
-  { user_id: "u5", display_name: "Dado", role: "jogador", character_id: null, character_name: null, class_name: null, level: null, ...semVitais },
+  { user_id: "u4", display_name: "Carla", role: "jogador", character_id: "c3", character_name: "Sszzaas", class_name: "Arcanista", level: 4, current_hp: -3, max_hp: 22, current_pm: 0, max_pm: 14, espectador: false },
+  { user_id: "u5", display_name: "Dado", role: "jogador", character_id: null, character_name: null, class_name: null, level: null, ...comum },
 ];
 
 const PRESENCAS = new Map<string, Presenca>([

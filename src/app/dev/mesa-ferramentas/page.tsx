@@ -26,6 +26,8 @@ const CONTEXTO: MesaSala = {
   config: { ...CONFIG_PADRAO, ausenteAposMinutos: 8 },
   temEspolios: true,
   temIniciativa: true,
+  papel: "mestre",
+  precisaEscolher: false,
   recarregar: () => {},
   sair: () => {},
 };

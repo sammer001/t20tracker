@@ -9,13 +9,25 @@ import { Coins, Swords } from "lucide-react";
 import { InviteCode } from "@/components/mesa/InviteCode";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { frasePresenca, resumirPresenca } from "@/lib/mesa/presence";
-import { definirVitais, type RosterRow } from "@/lib/mesa/api";
+import { definirVitais, escolherMeuPersonagem, virarEspectador, type RosterRow } from "@/lib/mesa/api";
+import { EscolhaDePersonagem } from "@/components/mesa/EscolhaDePersonagem";
 import { useAvisoDaMesa } from "@/hooks/useMesaAoVivo";
 
 export default function MesaRoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { mesaId, mesa, roster, presencas, meuUserId, isMestre, temEspolios, temIniciativa, sair, recarregar } =
-    useMesaSala();
+  const {
+    mesaId,
+    mesa,
+    roster,
+    presencas,
+    meuUserId,
+    isMestre,
+    temEspolios,
+    temIniciativa,
+    precisaEscolher,
+    sair,
+    recarregar,
+  } = useMesaSala();
   const [ajustando, setAjustando] = useState(false);
   const [erroVitais, setErroVitais] = useState<string | null>(null);
   const avisarVitais = useAvisoDaMesa(mesaId === id ? id : null, "vitais", recarregar);
@@ -64,6 +76,40 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
     () => resumirPresenca(roster.map((r) => r.user_id), presencas),
     [roster, presencas]
   );
+
+  // Perdeu o cargo e ainda não escolheu com quem jogar: a sala inteira espera.
+  // Jogador sem personagem não tem ficha pra abrir, não entra na iniciativa e
+  // não pega espólio — deixar entrar só adianta a frustração.
+  if (pronta && precisaEscolher) {
+    return (
+      <EscolhaDePersonagem
+        nomeDaMesa={mesa.nome}
+        ocupado={ajustando}
+        onEscolher={async (characterId) => {
+          setAjustando(true);
+          try {
+            await escolherMeuPersonagem(id, characterId);
+            recarregar();
+          } catch (e) {
+            setErroVitais((e as Error).message);
+          } finally {
+            setAjustando(false);
+          }
+        }}
+        onAssistir={async () => {
+          setAjustando(true);
+          try {
+            await virarEspectador(id);
+            recarregar();
+          } catch (e) {
+            setErroVitais((e as Error).message);
+          } finally {
+            setAjustando(false);
+          }
+        }}
+      />
+    );
+  }
 
   return (
     <main className="mx-auto max-w-2xl p-8">

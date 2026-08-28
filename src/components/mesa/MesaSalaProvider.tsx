@@ -26,6 +26,7 @@ import { ehErroDeNaoMembro } from "@/lib/mesa/mesaAtiva";
 import type { Presenca } from "@/lib/mesa/presence";
 import { CONFIG_PADRAO, ausenteAposMs, type MesaConfig } from "@/lib/mesa/settings";
 import { bauVisivelPara } from "@/lib/mesa/loot";
+import { papelNaMesa, precisaEscolherPersonagem, type PapelNaMesa } from "@/lib/mesa/papel";
 
 type DadosMesa = { nome: string | null; inviteCode: string | null; status: string | null };
 
@@ -43,6 +44,10 @@ export type MesaSala = {
   temEspolios: boolean;
   /** Há combate em andamento — a sala mostra o atalho da ordem de turno. */
   temIniciativa: boolean;
+  /** Papel de quem está olhando: conduz, joga, assiste ou precisa escolher. */
+  papel: PapelNaMesa;
+  /** Mestre antigo recém-rebaixado: a sala para tudo e pergunta. */
+  precisaEscolher: boolean;
   recarregar: () => void;
   sair: () => void;
 };
@@ -71,6 +76,7 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
   const [config, setConfig] = useState<MesaConfig>(CONFIG_PADRAO);
   const [temEspolios, setTemEspolios] = useState(false);
   const [temIniciativa, setTemIniciativa] = useState(false);
+  const [rosterCarregado, setRosterCarregado] = useState(false);
   const [meuUserId, setMeuUserId] = useState<string | null>(null);
   const [nomeFallback, setNomeFallback] = useState("Jogador");
 
@@ -88,7 +94,10 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     getRoster(mesaId)
-      .then(setRoster)
+      .then((linhas) => {
+        setRoster(linhas);
+        setRosterCarregado(true);
+      })
       .catch((erro) => {
         // Fui removido da mesa: some da sala em vez de ficar fantasma no canal.
         // Qualquer outra falha (rede, Supabase fora do ar) é passageira —
@@ -190,10 +199,24 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
       config,
       temEspolios,
       temIniciativa,
+      papel: papelNaMesa(roster, meuUserId),
+      precisaEscolher: precisaEscolherPersonagem(roster, meuUserId, rosterCarregado),
       recarregar: carregar,
       sair,
     }),
-    [mesaId, mesa, roster, presencas, meuUserId, config, temEspolios, temIniciativa, carregar, sair]
+    [
+      mesaId,
+      mesa,
+      roster,
+      presencas,
+      meuUserId,
+      config,
+      temEspolios,
+      temIniciativa,
+      rosterCarregado,
+      carregar,
+      sair,
+    ]
   );
 
   return <MesaSalaContext.Provider value={valor}>{children}</MesaSalaContext.Provider>;
