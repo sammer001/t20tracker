@@ -138,6 +138,58 @@ grant toda leitura do baú viraria permission denied.
   ficam com um nome que a ficha não resolve mais. Um alias em
   `ITEM_NAME_ALIASES` cobre; vale lembrar disso ao mexer no catálogo.
 
+## Baú de escolha (recompensa de quest)
+
+"Cada um escolhe um item, e o escolhido some pro próximo" já era metade do baú
+desde a fase 1: `claimed_by` mais o `for update` na linha do item fazem
+exatamente isso. O que faltava era o **teto por pessoa** — sem ele, o primeiro
+a clicar leva a recompensa inteira.
+
+### Uma coluna, não duas
+
+`mesa_loot_containers.limite_por_jogador`:
+
+- **`null` = baú livre** (o de sempre): pega à vontade, need/greed disponível;
+- **`N` = recompensa**: cada jogador leva no máximo N itens **deste** baú, e
+  disputa não se abre.
+
+A alternativa óbvia era `modo text` + `limite int`, mas isso admite estado
+inválido (`modo='escolha'` com limite nulo) que alguém teria que defender em
+todo lugar que lê a coluna. Aqui **o limite é o modo**, e não existe combinação
+impossível de representar.
+
+Um terceiro modo "disputa" chegou a ser cogitado e não existe: need/greed já
+vive **por item** dentro do baú livre, então um modo exclusivo só serviria pra
+*remover* a opção de pegar direto — nada que alguém tenha pedido.
+
+### Por que a contagem trava o baú
+
+A trava na linha do **item** não basta: duas abas pegando itens **diferentes**
+do mesmo baú travam linhas diferentes, cada uma conta zero escolhas, e as duas
+passam — o jogador leva dois. Então, **só quando há limite**, a contagem
+acontece com a linha do **baú** travada: quem chegar depois espera e reconta com
+a escolha anterior já registrada. Baú livre segue sem serialização nenhuma, como
+antes.
+
+### Disputa e escolha não convivem
+
+`abrir_disputa()` recusa com `bau_de_escolha` num baú limitado. São dois jeitos
+de resolver a mesma briga — "role o dado" e "cada um pega o seu" — e ligar os
+dois no mesmo baú produz a pergunta sem resposta: disputar um item que já seria
+seu por direito de vez?
+
+### O que a fase A **não** faz
+
+Não há **rodízio**: não existe "vez de fulano", ninguém é obrigado a esperar, e
+quem chegar primeiro escolhe primeiro. O teto impede o acidente (alguém levar
+tudo), que é o problema real numa mesa em call; ordem formal de escolha —
+com passar a vez, pular quem está offline e o mestre forçando o andamento — é a
+fase B, e custa mais ou menos um need/greed.
+
+O mestre pode **apertar o limite** depois que alguém já pegou mais do que o novo
+teto. Ninguém perde o que levou: a pessoa só não pega mais nada (a conta é
+`>= limite`, e a tela mostra zero em vez de número negativo).
+
 ## Estado no banco
 
 Aplicada no projeto de produção (`t20tracker`) em 28/08/2026, pelo conector do
@@ -146,5 +198,7 @@ número esperado e as funções com `anon` sem EXECUTE.
 
 ## Playground
 
-`/dev/mesa-loot` mostra o baú nos quatro estados (mestre liberado, mestre
-fechado e vazio, jogador, jogador sem personagem) sem Supabase de pé.
+`/dev/mesa-loot` mostra o baú em todos os estados sem Supabase de pé: mestre
+liberado, mestre fechado e vazio, jogador, jogador sem personagem, e os três da
+recompensa de quest (antes de escolher, depois de escolher, e a visão do
+mestre).

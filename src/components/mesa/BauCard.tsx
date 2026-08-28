@@ -11,11 +11,14 @@ import { useState } from "react";
 import { Coins, Eye, EyeOff, Trash2 } from "lucide-react";
 import {
   dividirTibares,
+  ehBauDeEscolha,
+  escolhasRestantes,
   explicarDivisao,
   itemExisteNoCatalogo,
   itensDisponiveis,
   itensJaPegos,
   resumoDoBau,
+  textoDoLimite,
   type BauDeEspolios,
   type ItemDoBau,
   type JogadorDaDivisao,
@@ -34,6 +37,7 @@ export function BauCard({
   isMestre,
   jogadores,
   temPersonagem,
+  meuUserId = null,
   nomeDeQuemPegou,
   emDisputa,
   painelDeDisputa,
@@ -45,6 +49,7 @@ export function BauCard({
   onRemoverItem,
   onDividirTibares,
   onSalvarTibares,
+  onSalvarLimite,
   onApagar,
 }: {
   bau: BauDeEspolios;
@@ -53,6 +58,8 @@ export function BauCard({
   /** Jogadores com personagem, na ordem de entrada — a mesma do banco. */
   jogadores: JogadorDaDivisao[];
   temPersonagem: boolean;
+  /** Quem está olhando — é por ele que se conta a escolha já feita. */
+  meuUserId?: string | null;
   /** Resolve o personagem que levou o item — "já foi" sozinho não informa nada. */
   nomeDeQuemPegou?: (item: ItemDoBau) => string | null;
   /** Item com votação ABERTA: some o "Pegar" (o banco recusaria com item_em_disputa). */
@@ -71,16 +78,23 @@ export function BauCard({
   onRemoverItem?: (item: ItemDoBau) => void;
   onDividirTibares?: () => void;
   onSalvarTibares?: (valor: number) => void;
+  /** null volta o baú pro modo livre. */
+  onSalvarLimite?: (limite: number | null) => void;
   onApagar?: () => void;
 }) {
   const [novoItem, setNovoItem] = useState("");
   const [novaQtd, setNovaQtd] = useState("1");
   const [tibares, setTibares] = useState(String(bau.tibares));
+  const [limite, setLimite] = useState(String(bau.limite_por_jogador ?? 1));
   const [erroItem, setErroItem] = useState<string | null>(null);
 
   const disponiveis = itensDisponiveis(itens);
   const pegos = itensJaPegos(itens);
   const quinhoes = dividirTibares(bau.tibares, jogadores);
+  const deEscolha = ehBauDeEscolha(bau);
+  const restam = escolhasRestantes(bau, itens, meuUserId);
+  // Só bloqueia jogador: o mestre não pega item pra si por aqui.
+  const gasteiMinhaVez = !isMestre && restam === 0;
   const tibaresMudou = Number(tibares) !== bau.tibares && tibares.trim() !== "";
 
   function adicionar(e: React.FormEvent) {
@@ -177,6 +191,20 @@ export function BauCard({
         )}
       </section>
 
+      {deEscolha && !isMestre && (
+        <p
+          className={`rounded-lg border px-3 py-2 text-sm ${
+            gasteiMinhaVez
+              ? "border-line bg-surface2 text-inkSoft"
+              : "border-brand/30 bg-brand/5 text-brand"
+          }`}
+        >
+          {gasteiMinhaVez
+            ? "Você já escolheu. O resto fica pro grupo."
+            : `Recompensa: ${textoDoLimite(bau.limite_por_jogador)}. Escolha com calma — o que você levar sai da lista dos outros.`}
+        </p>
+      )}
+
       {/* ── Itens ────────────────────────────────────────────── */}
       {disponiveis.length === 0 && pegos.length === 0 ? (
         <p className="text-sm text-inkSoft">Nenhum item neste baú.</p>
@@ -204,7 +232,7 @@ export function BauCard({
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
-                      {onDisputar && (
+                      {onDisputar && !deEscolha && (
                         <button
                           onClick={() => onDisputar(item)}
                           disabled={ocupado}
@@ -220,11 +248,17 @@ export function BauCard({
                   {!votando && (
                     <button
                       onClick={() => onPegar(item)}
-                      disabled={ocupado || !temPersonagem}
-                      title={temPersonagem ? undefined : "Entre na mesa com um personagem pra pegar itens."}
+                      disabled={ocupado || !temPersonagem || gasteiMinhaVez}
+                      title={
+                        !temPersonagem
+                          ? "Entre na mesa com um personagem pra pegar itens."
+                          : gasteiMinhaVez
+                            ? "Você já escolheu seu item neste baú."
+                            : undefined
+                      }
                       className="rounded-lg border border-brand/40 bg-brand/5 px-3 py-1 text-sm font-medium text-brand transition-colors hover:bg-brand/10 disabled:opacity-50"
                     >
-                      Pegar
+                      {deEscolha ? "Escolher" : "Pegar"}
                     </button>
                   )}
                 </div>
@@ -247,6 +281,39 @@ export function BauCard({
             </li>
           ))}
         </ul>
+      )}
+
+      {/* ── Mestre: modo do baú ──────────────────────────────── */}
+      {isMestre && onSalvarLimite && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface2 px-3 py-2">
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={deEscolha}
+              onChange={(e) => onSalvarLimite(e.target.checked ? Number(limite) || 1 : null)}
+              disabled={ocupado}
+              className="h-4 w-4"
+            />
+            Recompensa: cada jogador leva
+          </label>
+          <input
+            type="number"
+            min={1}
+            max={99}
+            value={limite}
+            onChange={(e) => setLimite(e.target.value)}
+            onBlur={() => {
+              const n = Number(limite);
+              if (!deEscolha || !Number.isInteger(n) || n < 1 || n > 99) return;
+              if (n !== bau.limite_por_jogador) onSalvarLimite(n);
+            }}
+            aria-label={`Itens por jogador em ${bau.nome}`}
+            className={`${campo} w-16 px-2 py-1`}
+          />
+          <span className="text-sm text-inkSoft">
+            {deEscolha ? "item(ns) deste baú" : "— desmarcado, o baú é livre"}
+          </span>
+        </div>
       )}
 
       {/* ── Mestre: adicionar item ───────────────────────────── */}

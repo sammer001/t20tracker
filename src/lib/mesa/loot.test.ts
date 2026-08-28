@@ -8,6 +8,10 @@ import {
   itemExisteNoCatalogo,
   itensDisponiveis,
   itensJaPegos,
+  ehBauDeEscolha,
+  escolhasRestantes,
+  itensQuePeguei,
+  jaEscolheu,
   mensagemDeErroDoLoot,
   resumoDoBau,
   type BauDeEspolios,
@@ -20,6 +24,7 @@ const bau = (over: Partial<BauDeEspolios> = {}): BauDeEspolios => ({
   nome: "Espólios do covil",
   tibares: 0,
   visible_to_players: false,
+  limite_por_jogador: null,
   created_at: "2026-08-27T10:00:00Z",
   updated_at: "2026-08-27T10:00:00Z",
   ...over,
@@ -169,5 +174,78 @@ describe("mensagemDeErroDoLoot", () => {
   it("erro desconhecido não vira frase vazia", () => {
     expect(mensagemDeErroDoLoot({ message: "kaput" })).toBe("kaput");
     expect(mensagemDeErroDoLoot(null)).toBe("Não deu pra completar a ação.");
+  });
+});
+
+// ─── Baú de escolha (recompensa de quest) ──────────────────────
+// A previsão da tela. Quem manda é pegar_item_do_loot(), que refaz a mesma
+// contagem com o baú travado — estes testes fixam a regra dos dois lados.
+describe("baú de escolha", () => {
+  const pego = (id: string, quem: string | null): ItemDoBau => ({
+    id,
+    container_id: "b1",
+    item_nome: "Espada Longa",
+    quantidade: 1,
+    claimed_by: quem,
+    claimed_character_id: quem ? "c1" : null,
+    claimed_at: quem ? "2026-08-29T20:00:00Z" : null,
+    created_at: "2026-08-29T20:00:00Z",
+  });
+
+  it("baú livre não tem teto nenhum", () => {
+    const livre = bau();
+    expect(ehBauDeEscolha(livre)).toBe(false);
+    expect(escolhasRestantes(livre, [pego("i1", "eu"), pego("i2", "eu")], "eu")).toBeNull();
+    expect(jaEscolheu(livre, [pego("i1", "eu")], "eu")).toBe(false);
+  });
+
+  it("conta só o que é meu", () => {
+    const itens = [pego("i1", "eu"), pego("i2", "outro"), pego("i3", null)];
+    expect(itensQuePeguei(itens, "eu")).toBe(1);
+    expect(itensQuePeguei(itens, "outro")).toBe(1);
+    expect(itensQuePeguei(itens, "terceiro")).toBe(0);
+  });
+
+  it("um por jogador: escolheu, acabou a vez — e a do colega segue de pé", () => {
+    const recompensa = bau({ limite_por_jogador: 1 });
+    const itens = [pego("i1", "eu"), pego("i2", null)];
+    expect(escolhasRestantes(recompensa, itens, "eu")).toBe(0);
+    expect(jaEscolheu(recompensa, itens, "eu")).toBe(true);
+    expect(jaEscolheu(recompensa, itens, "colega")).toBe(false);
+  });
+
+  it("limite maior que 1 deixa continuar até fechar a conta", () => {
+    const recompensa = bau({ limite_por_jogador: 2 });
+    expect(escolhasRestantes(recompensa, [pego("i1", "eu")], "eu")).toBe(1);
+    expect(jaEscolheu(recompensa, [pego("i1", "eu")], "eu")).toBe(false);
+    expect(jaEscolheu(recompensa, [pego("i1", "eu"), pego("i2", "eu")], "eu")).toBe(true);
+  });
+
+  it("mestre apertando o limite depois não gera escolha negativa", () => {
+    // Pegou dois com limite 3, o mestre baixou pra 1: resta zero, não −1.
+    const itens = [pego("i1", "eu"), pego("i2", "eu")];
+    expect(escolhasRestantes(bau({ limite_por_jogador: 1 }), itens, "eu")).toBe(0);
+  });
+
+  it("sem sessão (userId nulo) nada é meu", () => {
+    const itens = [pego("i1", "eu")];
+    expect(itensQuePeguei(itens, null)).toBe(0);
+    expect(jaEscolheu(bau({ limite_por_jogador: 1 }), itens, null)).toBe(false);
+  });
+
+  it("o resumo avisa que o baú é de escolha", () => {
+    const itens = [pego("i1", null), pego("i2", null)];
+    expect(resumoDoBau(bau({ limite_por_jogador: 1 }), itens)).toBe("2 itens · um item por jogador");
+    expect(resumoDoBau(bau({ limite_por_jogador: 2 }), itens)).toBe("2 itens · até 2 itens por jogador");
+    expect(resumoDoBau(bau(), itens)).toBe("2 itens");
+  });
+
+  it("traduz as recusas novas do banco", () => {
+    expect(mensagemDeErroDoLoot(new Error("erro: ja_escolheu"))).toBe(
+      "Você já escolheu seu item neste baú."
+    );
+    expect(mensagemDeErroDoLoot(new Error("bau_de_escolha"))).toBe(
+      "Neste baú cada um escolhe o seu — não há o que disputar."
+    );
   });
 });

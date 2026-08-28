@@ -142,7 +142,7 @@ export async function listLootContainers(mesaId: string): Promise<BauDeEspolios[
   const supabase = createSupabaseBrowserClient();
   const { data, error } = await supabase
     .from("mesa_loot_containers")
-    .select("id, mesa_id, nome, tibares, visible_to_players, created_at, updated_at")
+    .select("id, mesa_id, nome, tibares, visible_to_players, limite_por_jogador, created_at, updated_at")
     .eq("mesa_id", mesaId)
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -170,7 +170,7 @@ export async function createLootContainer(
   const { data, error } = await supabase
     .from("mesa_loot_containers")
     .insert({ mesa_id: mesaId, nome, tibares })
-    .select("id, mesa_id, nome, tibares, visible_to_players, created_at, updated_at")
+    .select("id, mesa_id, nome, tibares, visible_to_players, limite_por_jogador, created_at, updated_at")
     .single();
   if (error) throw error;
   return data as BauDeEspolios;
@@ -178,7 +178,7 @@ export async function createLootContainer(
 
 export async function updateLootContainer(
   containerId: string,
-  campos: Partial<Pick<BauDeEspolios, "nome" | "tibares" | "visible_to_players">>
+  campos: Partial<Pick<BauDeEspolios, "nome" | "tibares" | "visible_to_players" | "limite_por_jogador">>
 ) {
   const supabase = createSupabaseBrowserClient();
   const { error } = await supabase

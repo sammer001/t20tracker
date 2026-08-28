@@ -276,6 +276,7 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
               isMestre={isMestre}
               jogadores={jogadores}
               temPersonagem={temPersonagem}
+              meuUserId={meuUserId}
               nomeDeQuemPegou={nomeDeQuemPegou}
               ocupado={ocupado}
               emDisputa={(item) => disputaAberta(item) !== null}
@@ -337,6 +338,15 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
                 acao(
                   () => updateLootContainer(bau.id, { tibares: valor }),
                   () => setBaus((atuais) => atuais.map((b) => (b.id === bau.id ? { ...b, tibares: valor } : b)))
+                )
+              }
+              onSalvarLimite={(limite) =>
+                acao(
+                  () => updateLootContainer(bau.id, { limite_por_jogador: limite }),
+                  () =>
+                    setBaus((atuais) =>
+                      atuais.map((b) => (b.id === bau.id ? { ...b, limite_por_jogador: limite } : b))
+                    )
                 )
               }
               onAdicionarItem={(nome, quantidade) =>
