@@ -108,6 +108,18 @@ cada cliente só é avisado do que já podia ler. É o que faz a votação exist
 como votação (o card aparece pros outros sem F5) e o que resolve o "quem chega
 atrasado só descobre no clique" que era o limite da fase 1.
 
+## Um susto do linter, registrado
+
+Ao aplicar em produção, o advisor de segurança do Supabase apontou que
+`pode_ver_loot()` e `e_mestre_do_loot()` — os helpers das policies — nasceram
+executáveis pelo role `anon` via `/rest/v1/rpc/...`. O `revoke` da migração
+original cobriu só os RPCs de ação e esqueceu dos dois. Sem login elas
+respondem sempre `false` (`auth.uid()` é null e `is_mesa_member` cai), então
+não havia vazamento; ainda assim, endpoint que não serve a ninguém não fica de
+pé — `revoke_anon_loot_helpers` fecha isso. `authenticated` mantém o EXECUTE de
+propósito: as policies chamam essas funções em nome de quem consulta, e sem o
+grant toda leitura do baú viraria permission denied.
+
 ## Limites conhecidos
 
 - **Pegar leva a pilha inteira.** "Pegar 2 de 5" exigiria dividir a linha em
@@ -125,6 +137,12 @@ atrasado só descobre no clique" que era o limite da fase 1.
 - **Nome do item é a chave.** Se um item for renomeado no catálogo, baús antigos
   ficam com um nome que a ficha não resolve mais. Um alias em
   `ITEM_NAME_ALIASES` cobre; vale lembrar disso ao mexer no catálogo.
+
+## Estado no banco
+
+Aplicada no projeto de produção (`t20tracker`) em 28/08/2026, pelo conector do
+Supabase. Verificado depois: RLS ligada em todas as tabelas novas, policies no
+número esperado e as funções com `anon` sem EXECUTE.
 
 ## Playground
 

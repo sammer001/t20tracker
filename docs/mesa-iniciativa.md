@@ -59,6 +59,12 @@ que estranho não vê, e que o resto da divisão segue a iniciativa.
 - **Sem condições nem contadores** (envenenado, concentração, N rodadas). A
   lista é ordem de turno, não um rastreador de efeitos.
 
+## Estado no banco
+
+Aplicada no projeto de produção (`t20tracker`) em 28/08/2026, pelo conector do
+Supabase. Verificado depois: RLS ligada em todas as tabelas novas, policies no
+número esperado e as funções com `anon` sem EXECUTE.
+
 ## Playground
 
 `/dev/mesa-iniciativa` mostra as duas visões e o estado sem combate.

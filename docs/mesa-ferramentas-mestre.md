@@ -90,6 +90,12 @@ mestre da vez. Esses testes precisam de um Supabase de pé (`npm run test:int`).
   a tela de mestre abre a ferramenta. Quem deixar o cargo perde o caminho até
   as próprias notas até essa tela existir pra jogador.
 
+## Estado no banco
+
+Aplicada no projeto de produção (`t20tracker`) em 28/08/2026, pelo conector do
+Supabase. Verificado depois: RLS ligada em todas as tabelas novas, policies no
+número esperado e as funções com `anon` sem EXECUTE.
+
 ## Playground
 
 `/dev/mesa-ferramentas` monta a bancada e as duas telas com um contexto de
