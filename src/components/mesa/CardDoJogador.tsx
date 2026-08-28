@@ -19,6 +19,7 @@ import {
   aplicarDelta,
   estadoDeVida,
   percentual,
+  pisoDePv,
   pmAtual,
   textoDeVitais,
 } from "@/lib/mesa/vitais";
@@ -102,7 +103,7 @@ export function CardDoJogador({
   return (
     <article
       className={`flex w-full min-w-[15rem] flex-col gap-3 rounded-xl border bg-surface p-3 ${
-        vida === "caido" && !ehMestre ? "border-alert2/40" : "border-line"
+        (vida === "caido" || vida === "morto") && !ehMestre ? "border-alert2/40" : "border-line"
       } ${status === "offline" ? "opacity-75" : ""}`}
     >
       <header className="flex items-start gap-3">
@@ -156,7 +157,14 @@ export function CardDoJogador({
           </div>
 
           {vida === "caido" && (
-            <p className="text-xs font-medium text-alert2">Caído — 0 PV ou menos.</p>
+            <p className="text-xs font-medium text-alert2">
+              Caído — inconsciente e sangrando (Constituição CD 15 por turno).
+            </p>
+          )}
+          {vida === "morto" && (
+            <p className="text-xs font-medium text-alert2">
+              Morto — chegou a {pisoDePv(pvMax)} PV.
+            </p>
           )}
 
           {/* Ficha ainda não salva depois desta mudança: sem teto, não há barra
@@ -191,10 +199,10 @@ export function CardDoJogador({
             <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface2 p-2">
               {(
                 [
-                  { rotulo: "PV", atual: pv, max: pvMax, minimo: -1, campo: "current_hp" as const },
-                  { rotulo: "PM", atual: pm, max: pmMax, minimo: 0, campo: "current_pm" as const },
+                  { rotulo: "PV", atual: pv, max: pvMax, piso: "morte" as const, campo: "current_hp" as const },
+                  { rotulo: "PM", atual: pm, max: pmMax, piso: "zero" as const, campo: "current_pm" as const },
                 ] as const
-              ).map(({ rotulo, atual, max, minimo, campo }) => (
+              ).map(({ rotulo, atual, max, piso, campo }) => (
                 <div key={rotulo} className="flex flex-wrap items-center gap-1.5">
                   <span className="w-6 text-[10px] font-semibold uppercase tracking-wide text-inkSoft">
                     {rotulo}
@@ -204,7 +212,7 @@ export function CardDoJogador({
                       key={passo}
                       onClick={() =>
                         onAjustarVitais?.(linha, {
-                          [campo]: aplicarDelta(atual, max, passo, minimo),
+                          [campo]: aplicarDelta(atual, max, passo, piso),
                         })
                       }
                       disabled={ocupado || max === null}
@@ -224,7 +232,8 @@ export function CardDoJogador({
                 </div>
               ))}
               <p className="text-[11px] text-inkSoft">
-                Vale na ficha do jogador na hora. PV pode passar de 0 até −{pvMax}.
+                Vale na ficha do jogador na hora. Cai em 0 PV; morre em {pisoDePv(pvMax)}
+                {" "}(−10 ou metade dos PV, o que for menor).
               </p>
             </div>
           )}

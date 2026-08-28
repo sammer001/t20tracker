@@ -3,6 +3,8 @@
 // mostra. Os valores vêm do roster (colunas espelhadas pela ficha), então
 // aqui não há motor — só como desenhar o que já foi calculado.
 
+import { estaMorto, limiarDeMorte } from "@/lib/engine/morte";
+
 export type VitaisDoRoster = {
   current_hp: number | null;
   max_hp: number | null;
@@ -26,7 +28,7 @@ export function pmAtual(v: VitaisDoRoster): number | null {
   return v.current_pm ?? v.max_pm;
 }
 
-export type EstadoDeVida = "saudavel" | "ferido" | "grave" | "caido";
+export type EstadoDeVida = "saudavel" | "ferido" | "grave" | "caido" | "morto";
 
 /**
  * Faixas da barra de PV. "caído" a 0 ou menos é regra de T20 (o personagem cai
@@ -35,6 +37,7 @@ export type EstadoDeVida = "saudavel" | "ferido" | "grave" | "caido";
  */
 export function estadoDeVida(atual: number | null, max: number | null): EstadoDeVida {
   const pct = percentual(atual, max);
+  if (max !== null && atual !== null && estaMorto(atual, max)) return "morto";
   if ((atual ?? 0) <= 0 && max !== null) return "caido";
   if (pct === null) return "saudavel";
   if (pct <= 25) return "grave";
@@ -47,6 +50,7 @@ export const COR_DA_VIDA: Record<EstadoDeVida, string> = {
   ferido: "bg-alert1",
   grave: "bg-alert2",
   caido: "bg-inkSoft",
+  morto: "bg-inkSoft",
 };
 
 /** "12 / 30" — ou "—" pra ficha sem vitais gravados. */
@@ -55,14 +59,23 @@ export function textoDeVitais(atual: number | null, max: number | null): string 
   return `${atual ?? max} / ${max}`;
 }
 
-/** Soma um delta respeitando os limites que o banco também aplica. */
+/**
+ * Soma um delta respeitando os mesmos limites que o banco aplica.
+ * `piso: "morte"` = PV (vai até o limiar de morte); `piso: "zero"` = PM.
+ */
 export function aplicarDelta(
   atual: number | null,
   max: number | null,
   delta: number,
-  minimo: number
+  piso: "morte" | "zero"
 ): number {
   const base = atual ?? max ?? 0;
   const teto = max ?? 0;
-  return Math.max(minimo === 0 ? 0 : -teto, Math.min(base + delta, teto));
+  const chao = piso === "zero" ? 0 : limiarDeMorte(teto);
+  return Math.max(chao, Math.min(base + delta, teto));
+}
+
+/** Onde o PV para de descer — o card diz isso pro mestre em texto. */
+export function pisoDePv(max: number | null): number {
+  return limiarDeMorte(max ?? 0);
 }

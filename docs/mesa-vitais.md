@@ -10,10 +10,16 @@ ele, a presença, as duas barras e o caminho pra ficha. O do mestre não tem
 barras — ele conduz, não tem personagem na mesa.
 
 A barra de PV muda de cor conforme cai (verde → âmbar ≤60% → vermelho ≤25%) e
-**0 PV ou menos marca "caído"**, com a borda do card mudando junto: é a
-informação que o mestre procura primeiro numa mesa. PV negativo existe em T20
-(o personagem cai em 0 e morre em −max), então a barra zera mas o número
-continua contando a verdade: "-3 / 22".
+**0 PV ou menos marca "caído"** — inconsciente e sangrando —, com a borda do
+card mudando junto: é a informação que o mestre procura primeiro numa mesa. A
+barra zera mas o número continua contando a verdade: "-3 / 22".
+
+**O limiar de morte** é regra do livro, e a primeira versão disto estava
+errada: o código clampava PV em −máximo, que não é regra nenhuma. O certo é
+**−10 ou −metade dos PV totais, o que for menor** (o mais negativo dos dois) —
+os exemplos do Livro Básico fixam a leitura: 12 PV morre em −10, 30 PV morre em
+−15. Mora em `lib/engine/morte.ts`, vale pra ficha e pra sala, e o banco aplica
+a mesma conta em `definir_vitais` (conferida contra os dois exemplos).
 
 No mobile os cards ficam em **rolagem horizontal**, não em grade — a spec pede
 assim, e é o que deixa caber mais gente sem espremer o card de ninguém.

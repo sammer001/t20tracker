@@ -90,7 +90,7 @@ describe("definir_vitais", () => {
     expect(r.error?.message ?? "").toContain("sem_permissao");
   });
 
-  it("o clamp é do banco: PV até -max, PM nunca abaixo de zero nem acima do teto", async () => {
+  it("o clamp é do banco: PV até o limiar de MORTE, PM entre 0 e o teto", async () => {
     const { mestre, charId } = await mesaComJogador();
 
     await mestre.client.rpc("definir_vitais", {
@@ -99,7 +99,8 @@ describe("definir_vitais", () => {
       _current_pm: -50,
     });
     let v = await vitaisDe(charId);
-    expect(v.current_hp).toBe(-30); // -max_hp
+    // 30 PV totais: morre em -15 (metade), NÃO em -30.
+    expect(v.current_hp).toBe(-15);
     expect(v.current_pm).toBe(0);
 
     await mestre.client.rpc("definir_vitais", {
@@ -110,6 +111,19 @@ describe("definir_vitais", () => {
     v = await vitaisDe(charId);
     expect(v.current_hp).toBe(30);
     expect(v.current_pm).toBe(10); // max_pm
+  });
+
+  it("com PV total baixo, o piso é -10 — o mínimo do livro", async () => {
+    const { mestre, charId } = await mesaComJogador();
+    await admin.from("characters").update({ max_hp: 12, current_hp: 12 }).eq("id", charId);
+
+    await mestre.client.rpc("definir_vitais", {
+      _character_id: charId,
+      _current_hp: -999,
+      _current_pm: null,
+    });
+    // 12 PV: a metade (-6) é menos negativa que -10, então vale -10.
+    expect((await vitaisDe(charId)).current_hp).toBe(-10);
   });
 
   it("o roster entrega os vitais pra sala desenhar as barras", async () => {

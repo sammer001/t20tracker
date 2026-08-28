@@ -638,10 +638,20 @@ describe("updateHp / syncMaxPv", () => {
     expect(S().character!.currentHp).toBe(27);
   });
 
-  it("dano vai até −maxHp (morte em T20), não além", () => {
+  // Este teste codificava a regra ERRADA: o piso não é −maxHp. O Livro Básico
+  // (Ferimentos & Morte) diz que se morre a −10 OU a −metade dos PV totais, o
+  // que for MENOR — 12 PV morre em −10, 30 PV morre em −15. Com 27 PV totais,
+  // a metade (13) ganha do piso de 10, então o dano para em −13, não em −27.
+  it("dano para no limiar de morte (−metade dos PV, com piso em −10)", () => {
     useCharacterStore.setState({ character: paladinoNv2() });
     S().updateHp(-999, 27);
-    expect(S().character!.currentHp).toBe(-27);
+    expect(S().character!.currentHp).toBe(-13);
+  });
+
+  it("com PV total baixo, o piso de −10 é quem manda", () => {
+    useCharacterStore.setState({ character: { ...paladinoNv2(), maxHp: 12 } as Character });
+    S().updateHp(-999, 12);
+    expect(S().character!.currentHp).toBe(-10);
   });
 
   it("syncMaxPv espelha o motor e reclampa o PV atual ao descer de nível", () => {

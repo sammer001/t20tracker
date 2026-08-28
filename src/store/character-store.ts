@@ -31,6 +31,7 @@ import {
   type CreationStateSource,
 } from "../lib/character/creationState";
 import { normalizeTibares, rollStartingTibares, type TibaresRoll } from "../lib/character/tibares";
+import { clampPv } from "../lib/engine/morte";
 
 interface CharacterState {
   character: Character | null;
@@ -415,14 +416,16 @@ export const useCharacterStore = create<CharacterState>()(
         if (!state.character) return;
         const trueMax = max ?? state.character.maxHp;
         if (max !== undefined) state.character.maxHp = max;
-        state.character.currentHp = Math.max(-trueMax, Math.min(currentHp, trueMax));
+        // Piso é o limiar de MORTE (−10 ou −metade dos PV, o mais negativo),
+        // não −máximo: −max dava o dobro da folga certa num personagem de 30 PV.
+        state.character.currentHp = clampPv(currentHp, trueMax);
         state.isDirty = true;
       }),
 
     syncMaxPv: (maxPv) =>
       set((state) => {
         if (!state.character || maxPv <= 0) return;
-        const clampedHp = Math.max(-maxPv, Math.min(state.character.currentHp, maxPv));
+        const clampedHp = clampPv(state.character.currentHp, maxPv);
         if (state.character.maxHp === maxPv && state.character.currentHp === clampedHp) return;
         state.character.maxHp = maxPv;
         state.character.currentHp = clampedHp;

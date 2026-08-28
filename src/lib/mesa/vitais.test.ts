@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   aplicarDelta,
+  pisoDePv,
   estadoDeVida,
   percentual,
   pmAtual,
@@ -55,6 +56,15 @@ describe("estadoDeVida", () => {
     expect(estadoDeVida(-12, 30)).toBe("caido");
   });
 
+  it("no limiar de morte, é morto — e o limiar não é -max", () => {
+    // 30 PV: morre em -15 (metade), não em -30.
+    expect(estadoDeVida(-15, 30)).toBe("morto");
+    expect(estadoDeVida(-14, 30)).toBe("caido");
+    // 12 PV: morre em -10 (piso), não em -12 nem em -6.
+    expect(estadoDeVida(-10, 12)).toBe("morto");
+    expect(estadoDeVida(-9, 12)).toBe("caido");
+  });
+
   it("ficha sem vitais não vira 'caído' por acidente", () => {
     expect(estadoDeVida(null, null)).toBe("saudavel");
   });
@@ -73,21 +83,31 @@ describe("textoDeVitais", () => {
 });
 
 describe("aplicarDelta", () => {
-  it("PV pode ir a negativo até -max (regra de T20)", () => {
-    expect(aplicarDelta(10, 30, -15, -1)).toBe(-5);
-    expect(aplicarDelta(10, 30, -100, -1)).toBe(-30);
+  it("PV desce até o limiar de MORTE, não até -max", () => {
+    expect(aplicarDelta(10, 30, -15, "morte")).toBe(-5);
+    // 30 PV morre em -15: o dano para ali, não em -30.
+    expect(aplicarDelta(10, 30, -100, "morte")).toBe(-15);
+    expect(aplicarDelta(5, 12, -100, "morte")).toBe(-10);
   });
 
   it("PM nunca passa de zero pra baixo", () => {
-    expect(aplicarDelta(3, 12, -5, 0)).toBe(0);
+    expect(aplicarDelta(3, 12, -5, "zero")).toBe(0);
   });
 
   it("nenhum dos dois passa do teto", () => {
-    expect(aplicarDelta(28, 30, 10, -1)).toBe(30);
-    expect(aplicarDelta(10, 12, 10, 0)).toBe(12);
+    expect(aplicarDelta(28, 30, 10, "morte")).toBe(30);
+    expect(aplicarDelta(10, 12, 10, "zero")).toBe(12);
   });
 
   it("partindo de 'cheio' (null), cura e dano contam do teto", () => {
-    expect(aplicarDelta(null, 30, -5, -1)).toBe(25);
+    expect(aplicarDelta(null, 30, -5, "morte")).toBe(25);
+  });
+});
+
+describe("pisoDePv", () => {
+  it("é o limiar de morte, que o card mostra pro mestre", () => {
+    expect(pisoDePv(30)).toBe(-15);
+    expect(pisoDePv(12)).toBe(-10);
+    expect(pisoDePv(null)).toBe(-10);
   });
 });
