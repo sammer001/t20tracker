@@ -14,6 +14,7 @@ import {
   limparIniciativa,
   listEntradasDeIniciativa,
   removeEntradaDeIniciativa,
+  rolarMinhaIniciativa,
   salvarEstadoDaIniciativa,
   updateEntradaDeIniciativa,
 } from "@/lib/mesa/api";
@@ -44,6 +45,12 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
   const [ocupado, setOcupado] = useState(false);
   const [nome, setNome] = useState("");
   const [valor, setValor] = useState("");
+  const [minhaRolagem, setMinhaRolagem] = useState<string | null>(null);
+
+  const souJogadorComFicha = roster.some(
+    (r) => r.user_id === meuUserId && r.role === "jogador" && !!r.character_id
+  );
+  const jaRolei = entradas.some((e) => e.user_id === meuUserId);
 
   const carregar = useCallback(() => {
     if (!pronta) return;
@@ -67,6 +74,15 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
   // Ordem de turno só serve se todos veem a mesma — e na hora.
   useMesaAoVivo(pronta ? id : null, TABELAS_DA_INICIATIVA, carregar, "iniciativa");
 
+  const ERROS: Record<string, string> = {
+    combate_ja_comecou:
+      "O combate já começou — peça pro mestre te encaixar na ordem.",
+    sem_personagem: "Você está na mesa sem personagem, então não tem iniciativa pra rolar.",
+    mestre_nao_rola: "Quem conduz a mesa não entra na ordem como jogador.",
+    not_a_member: "Você não está nesta mesa.",
+    character_not_owned: "Esse personagem não é seu.",
+  };
+
   async function acao<T>(fn: () => Promise<T>, depois?: (r: T) => void) {
     setErro(null);
     setOcupado(true);
@@ -74,7 +90,8 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
       const r = await fn();
       depois?.(r);
     } catch (e) {
-      setErro((e as Error).message);
+      const bruto = (e as Error).message;
+      setErro(ERROS[bruto] ?? bruto);
       carregar();
     } finally {
       setOcupado(false);
@@ -97,7 +114,11 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
     );
   }
 
-  /** Traz quem ainda não está na ordem, com o d20 já rolado pra agilizar. */
+  /**
+   * Preenche quem faltou. Só entra quem NÃO está na ordem — nunca por cima de
+   * uma rolagem do jogador —, e com d20 puro: o bônus da ficha é coisa de quem
+   * rola a própria, e o mestre pode ajustar o número na mão depois.
+   */
   async function trazerJogadores() {
     const faltando = roster.filter(
       (r) =>
@@ -148,7 +169,7 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
       <h1 className="mt-2 font-serif text-2xl font-bold text-ink">Iniciativa</h1>
       <p className="mb-6 mt-1 text-sm text-inkSoft">
         {isMestre
-          ? "A ordem aparece na hora pra mesa inteira. Ela também decide quem leva o resto na divisão de tibares."
+          ? "Cada jogador rola a própria (com o bônus da ficha) e aparece aqui na hora; monstros e ausentes entram pela sua mão. A ordem também decide quem leva o resto na divisão de tibares."
           : "A ordem do combate, ao vivo. Quem conduz é o mestre."}
       </p>
 
@@ -193,7 +214,7 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
               disabled={ocupado}
               className="rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
             >
-              Trazer os jogadores (rolando d20)
+              Preencher quem faltou (d20 puro)
             </button>
             {entradas.length > 0 && (
               <button
@@ -213,6 +234,46 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
               </button>
             )}
           </div>
+        </div>
+      )}
+
+      {/* O jogador rola a DELE: 1d20 + o modificador de Iniciativa da ficha,
+          calculado no servidor pelo mesmo motor da ficha. Sem isto, a ordem
+          ignorava treinamento, DES e itens — não era a iniciativa de ninguém. */}
+      {!isMestre && souJogadorComFicha && (
+        <div className="mb-6 flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-ink">
+              {jaRolei
+                ? "Você já está na ordem desta rodada de combate."
+                : "Role a sua iniciativa — vale o bônus da sua ficha."}
+            </p>
+            <button
+              onClick={() =>
+                acao(
+                  () => rolarMinhaIniciativa(id),
+                  ({ entrada, rolagem }) => {
+                    setEntradas((atuais) => [
+                      ...atuais.filter((e) => e.id !== entrada.id && e.user_id !== meuUserId),
+                      entrada,
+                    ]);
+                    setMinhaRolagem(
+                      `d20 ${rolagem.dado} ${rolagem.bonus >= 0 ? "+" : ""}${rolagem.bonus} = ${rolagem.total}`
+                    );
+                  }
+                )
+              }
+              disabled={ocupado}
+              className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {jaRolei ? "Rolar de novo" : "Rolar minha iniciativa"}
+            </button>
+          </div>
+          {minhaRolagem && (
+            <p className="text-sm text-inkSoft" aria-live="polite">
+              Sua rolagem: <strong className="text-ink">{minhaRolagem}</strong>
+            </p>
+          )}
         </div>
       )}
 

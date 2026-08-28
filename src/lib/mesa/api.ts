@@ -309,12 +309,32 @@ export async function listEntradasDeIniciativa(mesaId: string): Promise<EntradaD
   const supabase = createSupabaseBrowserClient();
   const { data, error } = await supabase
     .from("mesa_iniciativa_entradas")
-    .select("id, mesa_id, nome, valor, character_id, user_id, created_at")
+    .select("id, mesa_id, nome, valor, dado, bonus, character_id, user_id, created_at")
     .eq("mesa_id", mesaId)
     .order("valor", { ascending: false })
     .order("created_at", { ascending: true });
   if (error) throw error;
   return (data ?? []) as EntradaDeIniciativa[];
+}
+
+export type RolagemDeIniciativa = {
+  entrada: EntradaDeIniciativa;
+  rolagem: { dado: number; bonus: number; total: number; pericia: string };
+};
+
+/**
+ * O jogador rola a PRÓPRIA iniciativa. Não é RPC do Supabase: o número é
+ * 1d20 + o modificador da perícia Iniciativa, que só o motor (TypeScript)
+ * sabe calcular — então quem rola é a rota no servidor Node, e o cliente não
+ * manda dado nem bônus.
+ */
+export async function rolarMinhaIniciativa(mesaId: string): Promise<RolagemDeIniciativa> {
+  const r = await fetch(`/api/mesas/${mesaId}/iniciativa`, { method: "POST" });
+  if (!r.ok) {
+    const corpo = (await r.json().catch(() => ({}))) as { error?: string };
+    throw new Error(corpo.error ?? "falha_ao_rolar");
+  }
+  return (await r.json()) as RolagemDeIniciativa;
 }
 
 export async function addEntradaDeIniciativa(
@@ -325,7 +345,7 @@ export async function addEntradaDeIniciativa(
   const { data, error } = await supabase
     .from("mesa_iniciativa_entradas")
     .insert({ mesa_id: mesaId, ...entrada })
-    .select("id, mesa_id, nome, valor, character_id, user_id, created_at")
+    .select("id, mesa_id, nome, valor, dado, bonus, character_id, user_id, created_at")
     .single();
   if (error) throw error;
   return data as EntradaDeIniciativa;

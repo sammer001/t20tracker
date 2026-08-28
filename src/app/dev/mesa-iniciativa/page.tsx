@@ -22,6 +22,8 @@ const entrada = (
   mesa_id: "m1",
   nome,
   valor,
+  dado: null,
+  bonus: null,
   character_id: null,
   user_id: null,
   created_at: new Date(T0 + minuto * 60_000).toISOString(),
@@ -29,8 +31,10 @@ const entrada = (
 });
 
 const ORDEM: EntradaDeIniciativa[] = [
-  entrada("e1", "Arus", 21, { character_id: "c1", user_id: "u1" }, 0),
-  entrada("e2", "Nimb", 18, { character_id: "c2", user_id: "u2" }, 1),
+  // Os jogadores rolaram na própria ficha: dado + modificador de Iniciativa.
+  entrada("e1", "Arus", 21, { character_id: "c1", user_id: "u1", dado: 14, bonus: 7 }, 0),
+  entrada("e2", "Nimb", 18, { character_id: "c2", user_id: "u2", dado: 16, bonus: 2 }, 1),
+  // Monstros continuam entrando pela mão do mestre, sem conta a conferir.
   entrada("e3", "Ogro", 18, {}, 2),
   entrada("e4", "Capanga 2", 7, {}, 3),
 ];
@@ -50,7 +54,8 @@ export default function DevMesaIniciativaPage() {
       <div>
         <h1 className="font-serif text-2xl font-bold text-ink">Iniciativa</h1>
         <p className="mt-1 text-sm text-inkSoft">
-          Nimb e o Ogro empataram em 18 — quem entrou antes na lista joga antes.
+          Jogadores rolam na própria ficha (d20 + Iniciativa, com a conta à vista); o mestre
+          põe os monstros na mão. Nimb e o Ogro empataram em 18 — quem entrou antes joga antes.
         </p>
       </div>
 

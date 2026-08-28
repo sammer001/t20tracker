@@ -12,7 +12,7 @@
 // Regra global: "o mesmo atributo não acumula na mesma característica".
 
 import { useMemo } from "react";
-import type { Attributes, Race, Class, Item } from "../../types/index";
+import type { Attributes, Race, Class, Item, Character } from "../../types/index";
 import type { Grant, AttrKey, ResolvedChoices, PendingChoice, SpellTradition, MovementMode } from "../../types/grants";
 import { ALL_SKILLS } from "../../types/grants";
 import type { Power } from "../../types/powers";
@@ -20,7 +20,7 @@ import { ALL_POWERS, POWER_BY_ID } from "../data/powers";
 import type { DevotionState } from "../../types/devotion";
 import { getModifier } from "../utils/character-calculator";
 import { SKILLS, SKILL_BY_NAME, RESISTANCE_SKILLS, skillTakesArmorPenalty } from "../constants/skills";
-import type { ArmorCategory, CreationItemDef } from "../constants/items";
+import type { ArmorCategory, CreationItem, CreationItemDef, EquipSlot } from "../constants/items";
 import { CREATION_ITEMS } from "../constants/items";
 import { type Size, SIZE_MODIFIER, sizeOfRace } from "../constants/sizes";
 import { ORIGIN_BY_ID } from "../constants/origins";
@@ -763,6 +763,111 @@ export function collectGrants(args: {
   return grants;
 }
 
+// ─── Derivação completa a partir das fatias ───────────────────
+// O corpo que era do useMemo de useDerivedCharacter, sem React: é o que
+// permite derivar uma ficha SALVA fora do navegador (a rota que rola a
+// iniciativa do jogador precisa do modificador de Iniciativa no servidor, e
+// duplicar a regra de perícia seria a maneira certa de as duas divergirem).
+export type FatiasDaFicha = {
+  character: Character | null;
+  origin: string | null;
+  creationInventory: CreationItem[];
+  equippedItems: Partial<Record<EquipSlot, CreationItem>>;
+  resolvedChoices: Record<string, Grant[]>;
+  devotion: DevotionState | null;
+  activeToggles: string[];
+  tibares: number;
+  allTrained: string[];
+};
+
+export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
+  const {
+    character,
+    origin,
+    creationInventory,
+    equippedItems,
+    resolvedChoices,
+    devotion,
+    activeToggles,
+    tibares,
+    allTrained,
+  } = f;
+  if (!character) return null;
+  const primaryClass = character.classes[0]?.class;
+  const equippedDomain = character.inventory
+    .filter((i) => i.isEquipped)
+    .map((i) => i.item);
+
+  // Símbolo sagrado: procura no inventário de criação (mochila + origem).
+  const holySymbol = inventoryHasHolySymbol(creationInventory);
+
+  const grants = collectGrants({
+    race: character.race,
+    primaryClass,
+    primaryClassLevel: character.classes[0]?.classLevel,
+    originId: origin,
+    equippedItems: equippedDomain,
+    equippedCreationItems: Object.values(equippedItems).filter(Boolean) as CreationItemDef[],
+    devotion,
+    hasHolySymbol: holySymbol,
+  });
+
+  const toPiece = (it: CreationItem | undefined) =>
+    it
+      ? {
+          defenseBonus: it.defenseBonus ?? 0,
+          armorPenalty: it.armorPenalty ?? 0,
+          armorCategory: it.armorCategory,
+        }
+      : null;
+  const equippedArmor = toPiece(equippedItems.body);
+  // Sem slot de escudo próprio: o escudo, quando equipado, mora na mão
+  // secundária junto de armas leves/focos (só um item por vez ali).
+  const equippedShield =
+    equippedItems.offHand?.category === "shield" ? toPiece(equippedItems.offHand) : null;
+
+  return deriveCharacter({
+    baseScores: {
+      str: character.baseStr, dex: character.baseDex, con: character.baseCon,
+      int: character.baseInt, wis: character.baseWis, cha: character.baseCha,
+    },
+    level: character.level,
+    pvClasses: character.classes.map((c) => {
+      const def = getClassDef(c.class.name);
+      return {
+        pvBase: def?.pvBase ?? c.class.initialHp,
+        pvPerLevel: def?.pvPerLevel ?? 0,
+        level: c.classLevel,
+      };
+    }),
+    pmClasses: character.classes.map((c) => ({
+      pmPerLevel: c.class.manaPerLevel || c.class.initialMana,
+      level: c.classLevel,
+    })),
+    pmAttr: primaryClass?.primaryAttribute ?? "int",
+    grants,
+    resolvedChoices,
+    trainedSkills: new Set(allTrained),
+    inventory: creationInventory,
+    // Dinheiro carregado entra na carga: 1.000 T$ = 1 espaço (tibares.ts).
+    tibares,
+    hasMochila: creationInventory.some((i) =>
+      i.name.toLowerCase().includes("mochila")
+    ),
+    equippedArmor,
+    equippedShield,
+    size: sizeOfRace(character.race.name),
+    // Parte E: progressão de magias do catálogo da classe (se houver).
+    spellProgression: primaryClass ? getClassDef(primaryClass.name)?.magias : undefined,
+    classSpellTradition: primaryClass
+      ? CLASS_SPELL_TRADITIONS[classSlug(primaryClass.name)]?.[0]
+      : undefined,
+    powerCatalog: ALL_POWERS,
+    deityWeapons: deityWeapons(devotion?.godId, DIVINDADE_BY_ID, CREATION_ITEMS),
+    activeToggles,
+  });
+}
+
 // ─── Seletor/hook do Zustand: derivação completa ──────────────
 export function useDerivedCharacter(): DerivedCharacter | null {
   const character = useCharacterStore((s) => s.character);
@@ -775,82 +880,21 @@ export function useDerivedCharacter(): DerivedCharacter | null {
   const tibares = useCharacterStore((s) => s.tibares);
   const allTrained = useAllTrainedSkills();
 
-  return useMemo(() => {
-    if (!character) return null;
-    const primaryClass = character.classes[0]?.class;
-    const equippedDomain = character.inventory
-      .filter((i) => i.isEquipped)
-      .map((i) => i.item);
-
-    // Símbolo sagrado: procura no inventário de criação (mochila + origem).
-    const holySymbol = inventoryHasHolySymbol(creationInventory);
-
-    const grants = collectGrants({
-      race: character.race,
-      primaryClass,
-      primaryClassLevel: character.classes[0]?.classLevel,
-      originId: origin,
-      equippedItems: equippedDomain,
-      equippedCreationItems: Object.values(equippedItems).filter(Boolean) as CreationItemDef[],
-      devotion,
-      hasHolySymbol: holySymbol,
-    });
-
-    const toPiece = (it: typeof equippedItems.body) =>
-      it
-        ? {
-            defenseBonus: it.defenseBonus ?? 0,
-            armorPenalty: it.armorPenalty ?? 0,
-            armorCategory: it.armorCategory,
-          }
-        : null;
-    const equippedArmor = toPiece(equippedItems.body);
-    // Sem slot de escudo próprio: o escudo, quando equipado, mora na mão
-    // secundária junto de armas leves/focos (só um item por vez ali).
-    const equippedShield =
-      equippedItems.offHand?.category === "shield" ? toPiece(equippedItems.offHand) : null;
-
-    return deriveCharacter({
-      baseScores: {
-        str: character.baseStr, dex: character.baseDex, con: character.baseCon,
-        int: character.baseInt, wis: character.baseWis, cha: character.baseCha,
-      },
-      level: character.level,
-      pvClasses: character.classes.map((c) => {
-        const def = getClassDef(c.class.name);
-        return {
-          pvBase: def?.pvBase ?? c.class.initialHp,
-          pvPerLevel: def?.pvPerLevel ?? 0,
-          level: c.classLevel,
-        };
+  return useMemo(
+    () =>
+      derivarDeFatias({
+        character,
+        origin,
+        creationInventory,
+        equippedItems,
+        resolvedChoices,
+        devotion,
+        activeToggles,
+        tibares,
+        allTrained,
       }),
-      pmClasses: character.classes.map((c) => ({
-        pmPerLevel: c.class.manaPerLevel || c.class.initialMana,
-        level: c.classLevel,
-      })),
-      pmAttr: primaryClass?.primaryAttribute ?? "int",
-      grants,
-      resolvedChoices,
-      trainedSkills: new Set(allTrained),
-      inventory: creationInventory,
-      // Dinheiro carregado entra na carga: 1.000 T$ = 1 espaço (tibares.ts).
-      tibares,
-      hasMochila: creationInventory.some((i) =>
-        i.name.toLowerCase().includes("mochila")
-      ),
-      equippedArmor,
-      equippedShield,
-      size: sizeOfRace(character.race.name),
-      // Parte E: progressão de magias do catálogo da classe (se houver).
-      spellProgression: primaryClass ? getClassDef(primaryClass.name)?.magias : undefined,
-      classSpellTradition: primaryClass
-        ? CLASS_SPELL_TRADITIONS[classSlug(primaryClass.name)]?.[0]
-        : undefined,
-      powerCatalog: ALL_POWERS,
-      deityWeapons: deityWeapons(devotion?.godId, DIVINDADE_BY_ID, CREATION_ITEMS),
-      activeToggles,
-    });
-  }, [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, tibares, allTrained]);
+    [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, tibares, allTrained]
+  );
 }
 
 // ============================================================

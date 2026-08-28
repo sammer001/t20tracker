@@ -1,0 +1,116 @@
+// ============================================================
+// API Route: /api/mesas/[id]/iniciativa — o jogador rola a dele
+// ============================================================
+// Por que uma rota, e não um RPC como o resto do loot: o número não é 1d20, é
+// 1d20 + o modificador da perícia Iniciativa, que só o MOTOR sabe calcular
+// (treinamento, DES, itens, poderes, tamanho). O motor é TypeScript, então
+// quem tem que rolar é o servidor Node — não o banco, e não o cliente.
+//
+// Isso também é o que torna o número confiável: o cliente não manda dado nem
+// bônus, só pede pra rolar. As duas parcelas ficam gravadas separadas pra mesa
+// conferir a conta.
+
+import { NextRequest, NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+import { characterFromDbRow, type DbCharacterRow } from "@/lib/character/fromDb";
+import { derivarFichaSalva } from "@/lib/character/derivarFichaSalva";
+import { INITIATIVE_SKILL } from "@/lib/constants/skills";
+import { rollFormula } from "@/lib/dice";
+import type { Grant } from "@/types/grants";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id: mesaId } = await params;
+
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "not_authenticated" }, { status: 401 });
+
+  // Membro da mesa, com personagem: a RLS de mesa_members já limita a leitura
+  // a quem é da mesa, então uma linha aqui é prova de participação.
+  const { data: membro } = await supabase
+    .from("mesa_members")
+    .select("role, character_id")
+    .eq("mesa_id", mesaId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!membro) return NextResponse.json({ error: "not_a_member" }, { status: 403 });
+  if (membro.role !== "jogador") {
+    return NextResponse.json({ error: "mestre_nao_rola" }, { status: 403 });
+  }
+  if (!membro.character_id) {
+    return NextResponse.json({ error: "sem_personagem" }, { status: 400 });
+  }
+
+  // Combate já em andamento não aceita rolagem nova: quem chegou atrasado entra
+  // pela mão do mestre, no lugar que ele decidir.
+  const { data: estado } = await supabase
+    .from("mesa_iniciativa")
+    .select("turno_de")
+    .eq("mesa_id", mesaId)
+    .maybeSingle();
+  if (estado?.turno_de) {
+    return NextResponse.json({ error: "combate_ja_comecou" }, { status: 409 });
+  }
+
+  const personagem = await prisma.character.findFirst({
+    where: { id: membro.character_id, userId: user.id },
+    include: {
+      race: true,
+      god: true,
+      classes: { include: { class: true } },
+      inventory: { include: { item: true } },
+    },
+  });
+  if (!personagem) return NextResponse.json({ error: "character_not_owned" }, { status: 403 });
+
+  const { resolvedChoices, creationState, ...resto } = personagem;
+  const derivado = derivarFichaSalva(
+    characterFromDbRow(resto as unknown as DbCharacterRow),
+    resolvedChoices as Record<string, Grant[]>,
+    creationState
+  );
+
+  const bonus = derivado?.skillModifiers?.[INITIATIVE_SKILL] ?? 0;
+  const dado = rollFormula("1d20").total;
+  const valor = dado + bonus;
+
+  // Escrita via Prisma (BYPASSRLS), mesmo padrão do resto do servidor: a
+  // policy da tabela é mestre-only de propósito, e é a autorização acima que
+  // libera este caso. Uma linha por jogador — rolar de novo substitui.
+  const entrada = await prisma.$queryRaw<
+    Array<{
+      id: string;
+      mesa_id: string;
+      nome: string;
+      valor: number;
+      dado: number | null;
+      bonus: number | null;
+      character_id: string | null;
+      user_id: string | null;
+      created_at: Date;
+    }>
+  >`
+    insert into public.mesa_iniciativa_entradas
+      (mesa_id, nome, valor, dado, bonus, character_id, user_id)
+    values
+      (${mesaId}::uuid, ${personagem.name}, ${valor}, ${dado}, ${bonus},
+       ${membro.character_id}, ${user.id}::uuid)
+    on conflict (mesa_id, user_id) where user_id is not null
+    do update set nome = excluded.nome,
+                  valor = excluded.valor,
+                  dado = excluded.dado,
+                  bonus = excluded.bonus,
+                  character_id = excluded.character_id,
+                  created_at = now()
+    returning id, mesa_id, nome, valor, dado, bonus, character_id, user_id, created_at
+  `;
+
+  return NextResponse.json({
+    entrada: entrada[0],
+    rolagem: { dado, bonus, total: valor, pericia: INITIATIVE_SKILL },
+  });
+}

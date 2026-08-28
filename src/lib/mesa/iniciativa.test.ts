@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   EntradaSchema,
+  detalheDaRolagem,
   validarEntrada,
   iniciativaEmJogo,
   ordenarEntradas,
@@ -25,6 +26,8 @@ const entrada = (
   mesa_id: "m1",
   nome,
   valor,
+  dado: null,
+  bonus: null,
   character_id: null,
   user_id: null,
   created_at: new Date(T0 + minuto * 60_000).toISOString(),
@@ -196,5 +199,24 @@ describe("EntradaSchema", () => {
     expect(EntradaSchema.safeParse({ nome: "  ", valor: 10 }).success).toBe(false);
     expect(EntradaSchema.safeParse({ nome: "Ogro", valor: 101 }).success).toBe(false);
     expect(EntradaSchema.safeParse({ nome: "Ogro", valor: 1.5 }).success).toBe(false);
+  });
+});
+
+describe("detalheDaRolagem", () => {
+  it("mostra a conta quando o jogador rolou", () => {
+    expect(detalheDaRolagem(entrada("e1", "Arus", 17, { dado: 12, bonus: 5 }))).toBe("d20 12 +5");
+  });
+
+  it("bônus negativo aparece com o sinal certo", () => {
+    expect(detalheDaRolagem(entrada("e1", "Ogro", 9, { dado: 11, bonus: -2 }))).toBe("d20 11 -2");
+  });
+
+  it("bônus zero ainda é uma conta que a mesa confere", () => {
+    expect(detalheDaRolagem(entrada("e1", "Arus", 12, { dado: 12, bonus: 0 }))).toBe("d20 12 +0");
+  });
+
+  it("linha posta na mão pelo mestre não tem conta pra mostrar", () => {
+    expect(detalheDaRolagem(entrada("e1", "Ogro", 14))).toBeNull();
+    expect(detalheDaRolagem(entrada("e1", "Ogro", 14, { dado: 14 }))).toBeNull();
   });
 });

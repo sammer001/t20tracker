@@ -7,8 +7,12 @@ montada pelo mestre e vista ao vivo por todo mundo.
 
 Em `/mesas/[id]/iniciativa`: a ordem, quem joga agora, a rodada, e — pro mestre
 — passar/voltar turno, editar valores, tirar gente da lista e encerrar o
-combate. Jogadores entram amarrados ao personagem (o botão "Trazer os
-jogadores" já rola 1d20 pra cada um); monstros são linhas soltas, do mestre.
+combate.
+
+**Quem rola é o jogador.** Cada um clica em "Rolar minha iniciativa" e o
+resultado aparece na mesa na hora (realtime). Monstros e ausentes entram pela
+mão do mestre, com o botão "Preencher quem faltou (d20 puro)" — que nunca
+sobrescreve quem já rolou.
 
 Ordenação: maior iniciativa primeiro, empate desempatado por quem entrou antes
 na lista. Determinístico de propósito — a ordem não pode dançar entre dois
@@ -35,12 +39,39 @@ A previsão da tela (`ordenarJogadoresPorIniciativa`) espelha esse `ORDER BY`,
 pra a frase "Fulano leva T$ 34, com o resto" apontar a pessoa certa antes do
 clique. Os dois lados têm teste.
 
+## Por que a rolagem do jogador não é um RPC
+
+O número não é 1d20: é 1d20 + o modificador da perícia **Iniciativa**, que sai
+do motor (treinamento, DES, itens equipados, poderes, tamanho). O motor é
+TypeScript, então quem rola é a rota `POST /api/mesas/[id]/iniciativa`, no
+servidor Node — não o banco (que não sabe calcular perícia) e não o cliente
+(que é parte interessada). O cliente só pede pra rolar: não manda dado nem
+bônus.
+
+Pra isso, o corpo de `useDerivedCharacter` virou `derivarDeFatias()`, uma função
+pura, e `derivarFichaSalva()` faz fora do navegador o que `hydrateFromDb` +
+`useDerivedCharacter` fazem juntos. Reimplementar a regra de perícia no servidor
+seria a maneira certa de as duas contas divergirem com o tempo.
+
+A entrada guarda `dado` e `bonus` separados, e a lista mostra "d20 14 +7" ao
+lado do total. Numa mesa de amigos, o que sustenta uma rolagem não é
+travamento — é a mesa inteira vendo a conta. Um bônus estranho salta aos olhos
+do mestre, que pode corrigir o valor na mão.
+
+Uma consequência de derivar a ficha "parada": **bônus condicional que depende de
+toggle não entra** (a ficha aberta tem chaves como Fúria e mira que o servidor
+não conhece). Se um poder desses valer na iniciativa, o mestre ajusta o número.
+
+Rolar de novo substitui a própria linha, mas só **antes de o combate começar**
+(`turno_de` nulo) — depois disso, quem chega entra pela mão do mestre, no lugar
+que ele decidir.
+
 ## Segurança
 
 | Tabela | Lê | Escreve |
 |---|---|---|
 | `mesa_iniciativa` | qualquer membro | só o mestre |
-| `mesa_iniciativa_entradas` | qualquer membro | só o mestre |
+| `mesa_iniciativa_entradas` | qualquer membro | só o mestre (o jogador passa pela rota, que roda no servidor) |
 
 Aqui não há RPC: a escrita vai direta com RLS porque não existe regra de
 negócio no meio — quem decide ordem e turno é lógica pura no cliente, e o banco
@@ -50,10 +81,9 @@ que estranho não vê, e que o resto da divisão segue a iniciativa.
 
 ## Limites conhecidos
 
-- **Quem rola é o mestre.** O jogador não rola a própria iniciativa da ficha;
-  o botão "Trazer os jogadores" rola 1d20 puro, sem somar o modificador de
-  Destreza de cada personagem — o motor sabe calcular isso, mas ligar a ficha
-  na mesa é outro passo.
+- **O d20 do mestre continua puro.** "Preencher quem faltou" não soma bônus
+  nenhum: serve pra monstro e pra quem não está on-line. O número dá pra
+  ajustar na mão depois.
 - **Uma lista por mesa.** Não dá pra guardar a ordem de dois combates ao mesmo
   tempo; encerrar limpa tudo.
 - **Sem condições nem contadores** (envenenado, concentração, N rodadas). A

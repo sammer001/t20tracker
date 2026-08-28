@@ -6,6 +6,7 @@
 
 import { ChevronLeft, ChevronRight, Swords, Trash2 } from "lucide-react";
 import {
+  detalheDaRolagem,
   ordenarEntradas,
   resumoDaIniciativa,
   type EntradaDeIniciativa,
@@ -92,8 +93,13 @@ export function IniciativaLista({
                 <span className="min-w-0 flex-1 truncate">
                   <span className="font-medium text-ink">{e.nome}</span>
                   {meu && <span className="ml-1.5 text-xs text-inkSoft">(você)</span>}
-                  {!e.character_id && !e.user_id && (
-                    <span className="ml-1.5 text-xs text-inkSoft">· do mestre</span>
+                  {/* A conta à vista é o que faz a rolagem do jogador valer:
+                      a mesa inteira confere o dado e o bônus da ficha. */}
+                  {detalheDaRolagem(e) ? (
+                    <span className="ml-1.5 text-xs text-inkSoft">· {detalheDaRolagem(e)}</span>
+                  ) : (
+                    !e.character_id &&
+                    !e.user_id && <span className="ml-1.5 text-xs text-inkSoft">· do mestre</span>
                   )}
                 </span>
                 {daVez && (

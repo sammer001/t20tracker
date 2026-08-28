@@ -13,6 +13,9 @@ export type EntradaDeIniciativa = {
   mesa_id: string;
   nome: string;
   valor: number;
+  /** Parcelas da rolagem do jogador. Nulas = linha posta na mão pelo mestre. */
+  dado: number | null;
+  bonus: number | null;
   character_id: string | null;
   user_id: string | null;
   created_at: string;
@@ -133,6 +136,19 @@ export function ordenarJogadoresPorIniciativa<
       return a.ordemOriginal - b.ordemOriginal;
     })
     .map((x) => x.j);
+}
+
+/**
+ * "d20 12 +5" — a conta por trás do número, quando o jogador rolou.
+ *
+ * Mostrar as duas parcelas é o que faz a rolagem do jogador valer numa mesa:
+ * não existe travamento que impeça alguém de mentir num número, mas existe a
+ * mesa inteira vendo o dado e o bônus.
+ */
+export function detalheDaRolagem(entrada: EntradaDeIniciativa): string | null {
+  if (entrada.dado === null || entrada.bonus === null) return null;
+  const sinal = entrada.bonus >= 0 ? `+${entrada.bonus}` : `${entrada.bonus}`;
+  return `d20 ${entrada.dado} ${sinal}`;
 }
 
 /** "Rodada 3 · vez de Arus" — o cabeçalho da lista. */
