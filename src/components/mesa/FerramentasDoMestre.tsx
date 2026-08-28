@@ -33,7 +33,12 @@ const FERRAMENTAS: Ferramenta[] = [
     Icon: Coins,
     href: (id) => `/mesas/${id}/loot`,
   },
-  { titulo: "Iniciativa", descricao: "Ordem de turno compartilhada.", Icon: Swords },
+  {
+    titulo: "Iniciativa",
+    descricao: "Ordem de turno compartilhada, ao vivo.",
+    Icon: Swords,
+    href: (id) => `/mesas/${id}/iniciativa`,
+  },
 ];
 
 export function FerramentasDoMestre({ mesaId }: { mesaId: string }) {

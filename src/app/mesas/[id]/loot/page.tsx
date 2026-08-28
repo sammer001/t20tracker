@@ -21,6 +21,7 @@ import {
   listDisputes,
   listLootContainers,
   listLootItems,
+  listEntradasDeIniciativa,
   listVotes,
   pegarItemDoLoot,
   removeLootItem,
@@ -44,7 +45,8 @@ import {
   type EscolhaNeedGreed,
   type VotoDaDisputa,
 } from "@/lib/mesa/needGreed";
-import { useLootAoVivo } from "@/hooks/useLootAoVivo";
+import { TABELAS_DO_LOOT, useMesaAoVivo } from "@/hooks/useMesaAoVivo";
+import { ordenarJogadoresPorIniciativa, type EntradaDeIniciativa } from "@/lib/mesa/iniciativa";
 
 const campo =
   "rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
@@ -57,6 +59,7 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
   const [baus, setBaus] = useState<BauDeEspolios[]>([]);
   const [itens, setItens] = useState<ItemDoBau[]>([]);
   const [disputas, setDisputas] = useState<Disputa[]>([]);
+  const [iniciativa, setIniciativa] = useState<EntradaDeIniciativa[]>([]);
   const [votos, setVotos] = useState<VotoDaDisputa[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erroAoCarregar, setErroAoCarregar] = useState(false);
@@ -73,15 +76,23 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
     comLimiteDeTempo(
       listLootContainers(id).then(async (lista) => {
         const ids = lista.map((b) => b.id);
-        const [linhas, brigas] = await Promise.all([listLootItems(ids), listDisputes(ids)]);
-        return { lista, linhas, brigas, votos: await listVotes(brigas.map((d) => d.id)) };
+        const [linhas, brigas, ordem] = await Promise.all([
+          listLootItems(ids),
+          listDisputes(ids),
+          // A ordem de iniciativa decide quem leva o RESTO da divisão de
+          // tibares (regra da spec) — a previsão da tela precisa dela pra não
+          // apontar a pessoa errada.
+          listEntradasDeIniciativa(id),
+        ]);
+        return { lista, linhas, brigas, ordem, votos: await listVotes(brigas.map((d) => d.id)) };
       }),
       10_000
     )
-      .then(({ lista, linhas, brigas, votos: v }) => {
+      .then(({ lista, linhas, brigas, ordem, votos: v }) => {
         setBaus(lista);
         setItens(linhas);
         setDisputas(brigas);
+        setIniciativa(ordem);
         setVotos(v);
       })
       .catch(() => setErroAoCarregar(true))
@@ -94,22 +105,24 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
 
   // Votação é coisa de tempo real: sem isto, o jogador só descobriria a disputa
   // (e o resultado) recarregando a página.
-  useLootAoVivo(pronta ? id : null, carregar);
+  useMesaAoVivo(pronta ? id : null, TABELAS_DO_LOOT, carregar, "loot");
 
   // Jogadores com personagem, na ordem de entrada na campanha — a mesma que o
   // banco usa pra decidir quem leva o resto da divisão (get_mesa_roster já
   // ordena por joined_at).
-  const jogadores = useMemo<JogadorDaDivisao[]>(
-    () =>
-      roster
-        .filter((r) => r.role === "jogador" && r.character_id)
-        .map((r) => ({
-          userId: r.user_id,
-          characterId: r.character_id!,
-          nome: r.character_name ?? r.display_name,
-        })),
-    [roster]
-  );
+  // Ordem que decide quem leva o resto: iniciativa quando há combate rolando,
+  // senão a ordem de entrada na campanha (que é como o roster já vem). Mesmo
+  // critério do ORDER BY de dividir_tibares_do_loot.
+  const jogadores = useMemo<JogadorDaDivisao[]>(() => {
+    const daMesa = roster
+      .filter((r) => r.role === "jogador" && r.character_id)
+      .map((r) => ({
+        userId: r.user_id,
+        characterId: r.character_id!,
+        nome: r.character_name ?? r.display_name,
+      }));
+    return ordenarJogadoresPorIniciativa(daMesa, iniciativa);
+  }, [roster, iniciativa]);
 
   const temPersonagem = useMemo(
     () => roster.some((r) => r.user_id === meuUserId && !!r.character_id),

@@ -3,6 +3,7 @@ import { configDaLinha, linhaDaConfig, type MesaConfig } from "./settings";
 import type { Nota, RascunhoNota } from "./notes";
 import type { BauDeEspolios, ItemDoBau, QuinhaoDaDivisao } from "./loot";
 import type { Disputa, EscolhaNeedGreed, VotoDaDisputa } from "./needGreed";
+import type { EntradaDeIniciativa, EstadoDaIniciativa } from "./iniciativa";
 
 export type RosterRow = {
   user_id: string;
@@ -286,4 +287,87 @@ export async function cancelarDisputa(disputeId: string): Promise<void> {
   const supabase = createSupabaseBrowserClient();
   const { error } = await supabase.rpc("cancelar_disputa", { _dispute_id: disputeId });
   if (error) throw error;
+}
+
+// ─── Iniciativa ────────────────────────────────────────────────
+// Escrita direta com RLS (só o mestre passa) — não há regra de negócio no
+// meio: quem decide ordem e turno é lógica pura no cliente, e o banco só
+// guarda. É diferente do loot, onde pegar item mexe na ficha de alguém.
+
+export async function getIniciativa(mesaId: string): Promise<EstadoDaIniciativa | null> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_iniciativa")
+    .select("mesa_id, rodada, turno_de, atualizada_em")
+    .eq("mesa_id", mesaId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as EstadoDaIniciativa) ?? null;
+}
+
+export async function listEntradasDeIniciativa(mesaId: string): Promise<EntradaDeIniciativa[]> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_iniciativa_entradas")
+    .select("id, mesa_id, nome, valor, character_id, user_id, created_at")
+    .eq("mesa_id", mesaId)
+    .order("valor", { ascending: false })
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as EntradaDeIniciativa[];
+}
+
+export async function addEntradaDeIniciativa(
+  mesaId: string,
+  entrada: { nome: string; valor: number; character_id?: string | null; user_id?: string | null }
+): Promise<EntradaDeIniciativa> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("mesa_iniciativa_entradas")
+    .insert({ mesa_id: mesaId, ...entrada })
+    .select("id, mesa_id, nome, valor, character_id, user_id, created_at")
+    .single();
+  if (error) throw error;
+  return data as EntradaDeIniciativa;
+}
+
+export async function updateEntradaDeIniciativa(
+  entradaId: string,
+  campos: Partial<Pick<EntradaDeIniciativa, "nome" | "valor">>
+) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase
+    .from("mesa_iniciativa_entradas")
+    .update(campos)
+    .eq("id", entradaId);
+  if (error) throw error;
+}
+
+export async function removeEntradaDeIniciativa(entradaId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.from("mesa_iniciativa_entradas").delete().eq("id", entradaId);
+  if (error) throw error;
+}
+
+export async function salvarEstadoDaIniciativa(
+  mesaId: string,
+  estado: { rodada: number; turno_de: string | null }
+) {
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase
+    .from("mesa_iniciativa")
+    .upsert(
+      { mesa_id: mesaId, ...estado, atualizada_em: new Date().toISOString() },
+      { onConflict: "mesa_id" }
+    );
+  if (error) throw error;
+}
+
+/** Encerra o combate: some a lista e o estado volta à estaca zero. */
+export async function limparIniciativa(mesaId: string) {
+  const supabase = createSupabaseBrowserClient();
+  const apagou = await supabase.from("mesa_iniciativa_entradas").delete().eq("mesa_id", mesaId);
+  if (apagou.error) throw apagou.error;
+  const zerou = await supabase.from("mesa_iniciativa").delete().eq("mesa_id", mesaId);
+  if (zerou.error) throw zerou.error;
 }

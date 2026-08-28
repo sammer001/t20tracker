@@ -14,6 +14,7 @@ import {
   getMesaConfig,
   getRoster,
   listLootContainers,
+  listEntradasDeIniciativa,
   listLootItems,
   listMyMesas,
   type RosterRow,
@@ -40,6 +41,8 @@ export type MesaSala = {
   config: MesaConfig;
   /** Há baú com algo dentro pra este usuário — decide se a sala mostra o atalho. */
   temEspolios: boolean;
+  /** Há combate em andamento — a sala mostra o atalho da ordem de turno. */
+  temIniciativa: boolean;
   recarregar: () => void;
   sair: () => void;
 };
@@ -67,6 +70,7 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
   const [mesa, setMesa] = useState<DadosMesa>(SEM_MESA);
   const [config, setConfig] = useState<MesaConfig>(CONFIG_PADRAO);
   const [temEspolios, setTemEspolios] = useState(false);
+  const [temIniciativa, setTemIniciativa] = useState(false);
   const [meuUserId, setMeuUserId] = useState<string | null>(null);
   const [nomeFallback, setNomeFallback] = useState("Jogador");
 
@@ -80,6 +84,7 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
       setMesa(SEM_MESA);
       setConfig(CONFIG_PADRAO);
       setTemEspolios(false);
+      setTemIniciativa(false);
       return;
     }
     getRoster(mesaId)
@@ -122,6 +127,9 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
       })
       .then(setTemEspolios)
       .catch(() => setTemEspolios(false));
+    listEntradasDeIniciativa(mesaId)
+      .then((entradas) => setTemIniciativa(entradas.length > 0))
+      .catch(() => setTemIniciativa(false));
   }, [mesaId, sair, definirNome]);
 
   useEffect(() => {
@@ -181,10 +189,11 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
       isMestre: !!meuUserId && roster.some((r) => r.user_id === meuUserId && r.role === "mestre"),
       config,
       temEspolios,
+      temIniciativa,
       recarregar: carregar,
       sair,
     }),
-    [mesaId, mesa, roster, presencas, meuUserId, config, temEspolios, carregar, sair]
+    [mesaId, mesa, roster, presencas, meuUserId, config, temEspolios, temIniciativa, carregar, sair]
   );
 
   return <MesaSalaContext.Provider value={valor}>{children}</MesaSalaContext.Provider>;
