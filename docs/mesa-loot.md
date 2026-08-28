@@ -1,0 +1,150 @@
+# Espólios — loot fase 1
+
+Implementa a seção 3 da spec inteira: **fase 1** (baú compartilhado, liberação
+pelo mestre, botão "Pegar", divisão de tibares) e **fase 2** (need/greed ao
+vivo).
+
+## A fronteira, resolvida
+
+Era o que travava a feature: o baú é da **mesa** (Supabase, com RLS) e a
+mochila é do **personagem** (tabelas do Prisma). A saída não foi sincronizar
+dois mundos — foi notar que eles moram no **mesmo Postgres**. Então "pegar um
+item" é uma função `SECURITY DEFINER` (`pegar_item_do_loot`) que faz as duas
+escritas na mesma transação, no mesmo padrão de `join_mesa`/`set_my_character`.
+O cliente nunca escreve na mochila.
+
+Detalhe que decidiu o formato dos dados: a mochila que a ficha mostra **não é**
+`character_inventory` — é `characters.creation_state -> creationInventory`, uma
+lista de refs `{name, instanceId}` contra o catálogo estático
+(`lib/constants/items.ts`), e o dinheiro é `creation_state -> tibares`. Por isso
+o baú guarda o **nome do item do catálogo**, não uma FK pra `items`, e a tela só
+aceita nome que exista no catálogo (`itemExisteNoCatalogo`) — item que a ficha
+não saiba reidratar não entra no baú.
+
+Pegar leva a pilha inteira (`quantidade`) e gera uma ref por unidade, cada uma
+com `instanceId` próprio prefixado com `loot-` — dá pra rastrear no JSON de onde
+o item veio.
+
+## Corrida entre dois jogadores
+
+O `select … for update` na linha do item é o que impede duas pessoas levarem a
+mesma espada ao clicar junto: a segunda transação espera, relê `claimed_by` e
+recebe `item_ja_pego`, que a tela traduz para "alguém pegou esse item primeiro"
+e recarrega o baú. Tem teste de integração pra isso.
+
+## Divisão dos tibares
+
+Divisão inteira entre os jogadores **com personagem na mesa**; o resto vai pro
+primeiro. Quem é o primeiro: a spec manda usar a ordem de iniciativa e, na falta
+dela (ainda não existe), a ordem de entrada na campanha — `joined_at`, que é a
+mesma ordem que `get_mesa_roster` já devolve, então a previsão da tela bate com
+o que o banco faz.
+
+A regra existe duas vezes de propósito: `dividir_tibares_do_loot()` **executa**
+(transação, autorização) e `dividirTibares()` **prevê**, pro mestre ler "cada um
+leva T$ 33 — Ana leva T$ 34, com o resto da divisão" antes de clicar, e pra tela
+dizer quem levou o resto depois. Os testes unitários fixam a mesma regra dos
+dois lados. A divisão soma ao dinheiro que o personagem já tinha, nunca
+substitui.
+
+## Quem vê o quê
+
+| Tabela | Lê | Escreve |
+|---|---|---|
+| `mesa_loot_containers` | mestre sempre; jogador só quando `visible_to_players` | só o mestre |
+| `mesa_loot_items` | mesma visibilidade do baú | só o mestre (o jogador passa por `pegar_item_do_loot`) |
+
+Além da RLS, a tela esconde do jogador o baú liberado **e vazio**
+(`bauVisivelPara`): baú anunciado sem nada dentro é provocação. O mesmo cálculo
+decide se a sala mostra o atalho "Espólios" pra quem não é mestre — o atalho e a
+tela nunca discordam porque é a mesma função.
+
+`tests/integration/mesa-loot.test.ts` prova pelo Data API: jogador não vê baú
+fechado, não marca item como pego na mão, não zera tibares, não divide o baú;
+estranho não vê nem cria nada; e o item some do baú e aparece na mochila certa.
+Rodam com `npm run test:int` (precisam de Supabase de pé).
+
+## Need/greed (fase 2)
+
+O mestre marca um item como disputado ("Disputar") e abre a votação. Cada
+jogador com personagem na mesa escolhe **Preciso** (need), **Cobiço** (greed) ou
+**Passo**. Hierarquia: need ganha de greed, sempre; dentro do grupo vencedor
+decide o maior d100.
+
+Três decisões que valem registro:
+
+1. **O d100 sai do servidor**, no instante do voto (`votar_na_disputa`). Rolagem
+   no cliente é um número que o próprio interessado escolhe — não é sorteio, é
+   confiança. O voto também não se troca: o dado já saiu.
+2. **Empate desempata só entre os empatados.** A re-rolagem acontece dentro do
+   grupo que empatou no topo, e a comparação seguinte é só entre eles. Comparar
+   a rolagem nova contra o grupo inteiro deixaria um terceiro — que tinha
+   rolagem alta mas já havia perdido o topo — ganhar do desempate. Vale nos dois
+   lados: no SQL (`v_chaveia`) e no espelho de tela (`resolverDisputa`), com
+   teste dos dois.
+3. **Não existe cron.** O prazo é uma coluna; quem encerra é o primeiro cliente
+   cujo relógio estoura, e `encerrar_disputa()` reconfere no banco (prazo
+   vencido, todos votaram, ou é o mestre encerrando na mão). Chamada fora de
+   hora não encerra nada, e encerrar duas vezes não entrega o item duas vezes.
+
+Quem não votou até o prazo conta como passe — inclusive quem caiu da sessão. O
+timer é o `need_greed_timeout_seconds` das configurações da mesa, que até agora
+estava guardado sem uso; `null` ali significa "sem timer", e aí a votação fecha
+quando todos votam ou quando o mestre encerra.
+
+Ninguém escreve em `mesa_loot_disputes`/`mesa_loot_votes` pelo Data API — as
+tabelas não têm policy de insert/update, só leitura. Toda escrita passa pelos
+RPCs.
+
+Item em disputa não pode ser pego por fora da votação (`item_em_disputa`), e um
+resultado "ninguém quis" devolve o item pra prateleira: a tela continua
+mostrando o placar da votação, mas o botão "Pegar" volta.
+
+## Tempo real
+
+As quatro tabelas do loot entram na publicação `supabase_realtime`, e
+`useLootAoVivo` recarrega o baú quando qualquer uma muda — respeitando RLS, então
+cada cliente só é avisado do que já podia ler. É o que faz a votação existir
+como votação (o card aparece pros outros sem F5) e o que resolve o "quem chega
+atrasado só descobre no clique" que era o limite da fase 1.
+
+## Um susto do linter, registrado
+
+Ao aplicar em produção, o advisor de segurança do Supabase apontou que
+`pode_ver_loot()` e `e_mestre_do_loot()` — os helpers das policies — nasceram
+executáveis pelo role `anon` via `/rest/v1/rpc/...`. O `revoke` da migração
+original cobriu só os RPCs de ação e esqueceu dos dois. Sem login elas
+respondem sempre `false` (`auth.uid()` é null e `is_mesa_member` cai), então
+não havia vazamento; ainda assim, endpoint que não serve a ninguém não fica de
+pé — `revoke_anon_loot_helpers` fecha isso. `authenticated` mantém o EXECUTE de
+propósito: as policies chamam essas funções em nome de quem consulta, e sem o
+grant toda leitura do baú viraria permission denied.
+
+## Limites conhecidos
+
+- **Pegar leva a pilha inteira.** "Pegar 2 de 5" exigiria dividir a linha em
+  duas dentro da mesma transação; fase 1 não precisa disso.
+- **Não há desfazer.** Item pego vai pra mochila e o baú marca `claimed_by`;
+  devolver é manual (o mestre remove da ficha, o jogador tira da mochila).
+- **O realtime depende da publicação `supabase_realtime`.** A migração adiciona
+  as tabelas se ela existir; num self-hosted sem ela, a tela não quebra — só
+  volta a depender de recarregar.
+- **A votação não avisa fora da tela do baú.** Quem está na ficha não vê que
+  abriram disputa; a presença sabe que a pessoa está on-line, mas não há
+  notificação. Um aviso na sala é o próximo passo natural.
+- **Drag-and-drop não existe**, como a spec pede: o botão é o caminho
+  principal, e arrastar fica pro enfeite de desktop depois.
+- **Nome do item é a chave.** Se um item for renomeado no catálogo, baús antigos
+  ficam com um nome que a ficha não resolve mais. Um alias em
+  `ITEM_NAME_ALIASES` cobre; vale lembrar disso ao mexer no catálogo.
+
+## Estado no banco
+
+Aplicada no projeto de produção (`t20tracker`) em 28/08/2026, pelo conector do
+Supabase. Verificado depois: RLS ligada em todas as tabelas novas, policies no
+número esperado e as funções com `anon` sem EXECUTE.
+
+## Playground
+
+`/dev/mesa-loot` mostra o baú nos quatro estados (mestre liberado, mestre
+fechado e vazio, jogador, jogador sem personagem) sem Supabase de pé.

@@ -33,12 +33,24 @@ const RETOMADA_OCIOSO_MS = 30_000;
  * sessão, então a própria aba se marca `ausente` quando some da tela ou passa
  * AUSENTE_APOS_MS sem interação, e volta a `online` no primeiro clique/tecla.
  */
-export function useMesaPresence(mesaId: string | null, me: PresentUser | null): Map<string, Presenca> {
+export function useMesaPresence(
+  mesaId: string | null,
+  me: PresentUser | null,
+  /** Configurável pelo mestre (mesa_settings). Padrão = AUSENTE_APOS_MS. */
+  ausenteAposMs: number = AUSENTE_APOS_MS
+): Map<string, Presenca> {
   const [presencas, setPresencas] = useState<Map<string, Presenca>>(VAZIO);
   const userId = me?.user_id;
   const displayName = me?.display_name;
 
   const canalRef = useRef<RealtimeChannel | null>(null);
+  // Em ref, não nas deps do efeito: o mestre mudar o limiar não pode reassinar
+  // o canal (todo mundo veria o jogador sair e entrar). O valor novo vale a
+  // partir do próximo agendamento.
+  const ausenteAposRef = useRef(ausenteAposMs);
+  useEffect(() => {
+    ausenteAposRef.current = ausenteAposMs;
+  }, [ausenteAposMs]);
   const nomeRef = useRef(displayName ?? "Jogador");
   const publicadoRef = useRef<EstadoPublicacao>(PUBLICACAO_INICIAL);
 
@@ -79,7 +91,7 @@ export function useMesaPresence(mesaId: string | null, me: PresentUser | null): 
     const agendarOcioso = (agora = Date.now()) => {
       agendadoEm = agora;
       clearTimeout(ocioso);
-      ocioso = setTimeout(() => publicar("ausente"), AUSENTE_APOS_MS);
+      ocioso = setTimeout(() => publicar("ausente"), ausenteAposRef.current);
     };
 
     // Mover o mouse e rolar a tela contam como sinal de vida: quem está lendo o
