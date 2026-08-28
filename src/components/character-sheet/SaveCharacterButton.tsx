@@ -38,6 +38,7 @@ export function SaveCharacterButton() {
   const classTrainedSkills = useCharacterStore((s) => s.classTrainedSkills);
   const intTrainedSkills = useCharacterStore((s) => s.intTrainedSkills);
   const derived = useDerivedCharacter();
+  const currentPm = useCharacterStore((s) => s.currentPm);
 
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
@@ -59,12 +60,14 @@ export function SaveCharacterButton() {
       classTrainedSkills,
       intTrainedSkills,
     });
-    // PV vem do motor (mesma conta da barra da ficha) — a coluna maxHp é só o
-    // espelho dele, e é o que a listagem de personagens mostra.
+    // PV e PM vêm do motor (mesma conta das barras da ficha) — as colunas
+    // maxHp/maxPm são espelhos dele, e é o que a listagem de personagens e a
+    // sala da campanha leem sem precisar rodar o motor de cada um.
     return {
       ...base,
       currentHp: character!.currentHp,
-      ...(derived ? { maxHp: derived.maxPv } : {}),
+      currentPm,
+      ...(derived ? { maxHp: derived.maxPv, maxPm: derived.maxPm } : {}),
     };
   }
 
@@ -90,7 +93,9 @@ export function SaveCharacterButton() {
                 baseStr: body.baseStr, baseDex: body.baseDex, baseCon: body.baseCon,
                 baseInt: body.baseInt, baseWis: body.baseWis, baseCha: body.baseCha,
                 currentHp: body.currentHp,
+                currentPm: body.currentPm,
                 ...(body.maxHp !== undefined ? { maxHp: body.maxHp } : {}),
+                ...(body.maxPm !== undefined ? { maxPm: body.maxPm } : {}),
                 godId: body.godId ?? null,
                 resolvedChoices: body.resolvedChoices,
                 creationState: body.creationState,

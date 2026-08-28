@@ -13,6 +13,12 @@ export type RosterRow = {
   character_name: string | null;
   class_name: string | null;
   level: number | null;
+  // Vitais direto do roster: a sala mostra as barras sem rodar o motor de
+  // cada jogador (max_hp/max_pm são espelhos que a ficha sincroniza).
+  current_hp: number | null;
+  max_hp: number | null;
+  current_pm: number | null;
+  max_pm: number | null;
 };
 
 export async function createMesa(name: string) {
@@ -390,4 +396,33 @@ export async function limparIniciativa(mesaId: string) {
   if (apagou.error) throw apagou.error;
   const zerou = await supabase.from("mesa_iniciativa").delete().eq("mesa_id", mesaId);
   if (zerou.error) throw zerou.error;
+}
+
+// ─── Vitais (PV/PM) ────────────────────────────────────────────
+
+export type Vitais = {
+  current_hp: number | null;
+  max_hp: number | null;
+  current_pm: number | null;
+  max_pm: number | null;
+};
+
+/**
+ * Ajusta PV/PM de um personagem. Autorização e clamp moram no banco
+ * (definir_vitais): dono ou mestre da mesa em que o personagem joga, PV entre
+ * -max e max, PM entre 0 e max. Passar null num campo deixa ele como está.
+ */
+export async function definirVitais(
+  characterId: string,
+  vitais: { current_hp?: number | null; current_pm?: number | null }
+): Promise<Vitais> {
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.rpc("definir_vitais", {
+    _character_id: characterId,
+    _current_hp: vitais.current_hp ?? null,
+    _current_pm: vitais.current_pm ?? null,
+  });
+  if (error) throw error;
+  const linha = (Array.isArray(data) ? data[0] : data) as Vitais;
+  return linha;
 }

@@ -163,6 +163,12 @@ model Character {
   // HP rastreado separado para permitir dano temporário
   currentHp Int                @map("current_hp")
   maxHp     Int                @map("max_hp")
+  // PM tem o mesmo desenho do PV: `currentPm` é play-state (null = cheio, o
+  // personagem nunca gastou) e `maxPm` é espelho do MOTOR, sincronizado pela
+  // ficha — o teto de PM depende de classe, nível e grants, coisa que só
+  // deriveCharacter sabe calcular.
+  currentPm Int?               @map("current_pm")
+  maxPm     Int                @default(0) @map("max_pm")
   avatarUrl String?            @map("avatar_url")
   notes     Json               @default("{}") @map("notes")
   resolvedChoices Json         @default("{}") @map("resolved_choices")

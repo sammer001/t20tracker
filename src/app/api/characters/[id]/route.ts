@@ -28,6 +28,9 @@ const UpdateCharacterSchema = z.object({
   baseCha:  z.number().int().min(1).max(30).optional(),
   currentHp: z.number().int().optional(),
   maxHp:     z.number().int().optional(),
+  // PM: play-state + espelho do motor, mesma dupla do PV.
+  currentPm: z.number().int().min(0).nullable().optional(),
+  maxPm:     z.number().int().min(0).optional(),
   godId:    z.string().min(1).nullable().optional(),
   resolvedChoices: z.record(z.unknown()).optional(),
   creationState:   z.record(z.unknown()).optional(),

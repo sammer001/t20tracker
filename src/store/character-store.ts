@@ -93,6 +93,10 @@ interface CharacterState {
   // Espelha o PV máximo do motor no personagem (coluna maxHp, usada pela
   // listagem e pelo save). Idempotente: só marca isDirty se algo mudou.
   syncMaxPv: (maxPv: number) => void;
+  // Espelha o PM máximo do motor no personagem (coluna maxPm), pela mesma
+  // razão do syncMaxPv: a SALA precisa do teto de PM sem rodar o motor de
+  // cada jogador, e quem sabe calcular é a ficha.
+  syncMaxPm: (maxPm: number) => void;
   // PM atual (play-state): clamp 0..max. `max` vem do seletor (maxMana) na
   // ficha, mantendo o cálculo de PM numa fonte única (o hook), não duplicado.
   updatePm: (value: number, max: number) => void;
@@ -326,7 +330,8 @@ export const useCharacterStore = create<CharacterState>()(
         // não depende de character.god, que fica null pras devoções sem
         // deus específico (sem linha em `gods` pra apontar via FK).
         state.devotion = resolved.devotion;
-        state.currentPm = null;
+        // Play-state de PM vem do banco (null = nunca gastou → ficha mostra cheio).
+        state.currentPm = character.currentPm ?? null;
       }),
 
     updateLevel: (level) =>
@@ -423,10 +428,26 @@ export const useCharacterStore = create<CharacterState>()(
         state.character.currentHp = clampedHp;
       }),
 
+    syncMaxPm: (maxPm) =>
+      set((state) => {
+        if (!state.character || maxPm < 0) return;
+        if (state.character.maxPm === maxPm) return;
+        state.character.maxPm = maxPm;
+        // Sem marcar isDirty: espelhar o motor não é edição do jogador — é o
+        // mesmo contrato do syncMaxPv. Quem salva é a próxima escrita real.
+      }),
+
     updatePm: (value, max) =>
       set((state) => {
         const ceiling = Math.max(0, max);
-        state.currentPm = Math.max(0, Math.min(value, ceiling));
+        const clamped = Math.max(0, Math.min(value, ceiling));
+        state.currentPm = clamped;
+        // Espelha no personagem: é ele que o save serializa. Sem isto o PM
+        // marcava a ficha como suja e mesmo assim se perdia ao recarregar.
+        if (state.character) {
+          state.character.currentPm = clamped;
+          state.character.maxPm = ceiling;
+        }
         state.isDirty = true;
       }),
 

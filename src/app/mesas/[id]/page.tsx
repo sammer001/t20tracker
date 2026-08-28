@@ -1,19 +1,50 @@
 "use client";
 
-import { use, useMemo } from "react";
+import { use, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { RosterList } from "@/components/mesa/RosterList";
+import { CardDoJogador } from "@/components/mesa/CardDoJogador";
 import { FerramentasDoMestre } from "@/components/mesa/FerramentasDoMestre";
 import Link from "next/link";
 import { Coins, Swords } from "lucide-react";
 import { InviteCode } from "@/components/mesa/InviteCode";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { frasePresenca, resumirPresenca } from "@/lib/mesa/presence";
+import { definirVitais, type RosterRow } from "@/lib/mesa/api";
+import { useAvisoDaMesa } from "@/hooks/useMesaAoVivo";
 
 export default function MesaRoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { mesaId, mesa, roster, presencas, meuUserId, isMestre, temEspolios, temIniciativa, sair } =
+  const { mesaId, mesa, roster, presencas, meuUserId, isMestre, temEspolios, temIniciativa, sair, recarregar } =
     useMesaSala();
+  const [ajustando, setAjustando] = useState(false);
+  const [erroVitais, setErroVitais] = useState<string | null>(null);
+  const avisarVitais = useAvisoDaMesa(mesaId === id ? id : null, "vitais", recarregar);
+
+  // Ajuste de PV/PM: o banco decide o clamp e quem pode (definir_vitais), a
+  // sala só pede. Depois recarrega o roster pra todo mundo ver o mesmo número
+  // — inclusive quem alterou.
+  async function ajustarVitais(
+    linha: RosterRow,
+    vitais: { current_hp?: number; current_pm?: number }
+  ) {
+    if (!linha.character_id) return;
+    setErroVitais(null);
+    setAjustando(true);
+    try {
+      await definirVitais(linha.character_id, vitais);
+      recarregar();
+      avisarVitais(); // o PV do colega cai na tela de todo mundo, não só na minha
+
+    } catch (e) {
+      setErroVitais(
+        String((e as Error).message).includes("sem_permissao")
+          ? "Só o dono da ficha ou o mestre da mesa ajusta os vitais."
+          : (e as Error).message
+      );
+    } finally {
+      setAjustando(false);
+    }
+  }
   const router = useRouter();
 
   // Sair da sala estando DENTRO dela precisa também tirar o jogador daqui: o
@@ -60,14 +91,30 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
           {pronta ? frasePresenca(resumo) : "carregando…"}
         </p>
       </div>
+      {erroVitais && (
+        <p className="mb-3 rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
+          {erroVitais}
+        </p>
+      )}
+
+      {/* Desktop: grade. Mobile: rolagem horizontal, como a spec pede — cabe
+          mais gente sem espremer o card de ninguém. */}
       {pronta && (
-        <RosterList
-          roster={roster}
-          presencas={presencas}
-          isMestre={isMestre}
-          meuUserId={meuUserId}
-          mesaId={id}
-        />
+        <div className="-mx-8 flex snap-x gap-3 overflow-x-auto px-8 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
+          {roster.map((linha) => (
+            <div key={linha.user_id} className="w-[17rem] shrink-0 snap-start sm:w-auto">
+              <CardDoJogador
+                linha={linha}
+                presencas={presencas}
+                isMestre={isMestre}
+                meuUserId={meuUserId}
+                mesaId={id}
+                ocupado={ajustando}
+                onAjustarVitais={ajustarVitais}
+              />
+            </div>
+          ))}
+        </div>
       )}
       {/* O baú do mestre tem cartão próprio na bancada; o jogador só vê o
           atalho quando existe algo liberado pra ele. */}
