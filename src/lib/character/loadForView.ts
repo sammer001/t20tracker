@@ -10,6 +10,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { characterFromDbRow, type DbCharacterRow } from "@/lib/character/fromDb";
+import { sincronizarVitais } from "@/lib/character/espelharVitais";
 import type { Character } from "@/types/index";
 import type { Grant } from "@/types/grants";
 
@@ -50,11 +51,33 @@ export async function carregarFichaVisivel(
   }
 
   const { resolvedChoices, creationState, ...rest } = character;
+  const ficha = characterFromDbRow(rest as unknown as DbCharacterRow);
+  const escolhas = resolvedChoices as Record<string, Grant[]>;
+
+  // Toda ficha que passa por aqui reconcilia o espelho de vitais com o motor.
+  // É o que impede `max_hp`/`max_pm` de envelhecerem no banco enquanto a ficha
+  // aberta mostra outro número — a sala lê o espelho, e quem só joga não tem
+  // como saber que precisa abrir a ficha e salvar pra consertar.
+  //
+  // Falha aqui não derruba a ficha: ver a ficha é mais importante que manter
+  // o espelho em dia, e a próxima abertura tenta de novo.
+  try {
+    const vitais = await sincronizarVitais(ficha, escolhas, creationState);
+    if (vitais) {
+      ficha.maxHp = vitais.maxHp;
+      ficha.maxPm = vitais.maxPm;
+      ficha.currentHp = vitais.currentHp;
+      ficha.currentPm = vitais.currentPm;
+    }
+  } catch {
+    // segue com o que veio do banco
+  }
+
   return {
     id: character.id,
     nome: character.name,
-    character: characterFromDbRow(rest as unknown as DbCharacterRow),
-    resolvedChoices: resolvedChoices as Record<string, Grant[]>,
+    character: ficha,
+    resolvedChoices: escolhas,
     creationState,
     readOnly,
   };
