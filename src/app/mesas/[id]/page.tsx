@@ -119,7 +119,7 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
   }
 
   return (
-    <main className="mx-auto max-w-2xl p-8">
+    <main className="mx-auto max-w-2xl p-8 pb-28 sm:pb-8">
       <h1 className="mb-1 text-2xl font-bold">
         {mesa.nome ?? "Sala"}
         {mesa.status === "archived" ? " (arquivada)" : ""}
@@ -150,12 +150,15 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
         </p>
       )}
 
-      {/* Desktop: grade. Mobile: rolagem horizontal, como a spec pede — cabe
-          mais gente sem espremer o card de ninguém. */}
+      {/* Desktop: grade de dois. Mobile: um card embaixo do outro.
+          A spec pedia rolagem horizontal no mobile, e era pior de usar: o card
+          do mestre ocupava a linha inteira e empurrava o primeiro jogador pra
+          fora da tela, então metade do grupo ficava escondida atrás de um
+          gesto que nada anunciava. Empilhar mostra todo mundo de uma vez. */}
       {pronta && (
-        <div className="-mx-8 flex snap-x gap-3 overflow-x-auto px-8 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
+        <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2">
           {roster.map((linha) => (
-            <div key={linha.user_id} className="w-[17rem] shrink-0 snap-start sm:w-auto">
+            <div key={linha.user_id} className="min-w-0">
               <CardDoJogador
                 linha={linha}
                 presencas={presencas}
