@@ -9,6 +9,8 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { entitledBooks } from "@/lib/entitlements";
+import { characterFromDbRow, type DbCharacterRow } from "@/lib/character/fromDb";
+import { vitaisDoMotor } from "@/lib/character/espelharVitais";
 
 // Schema de validação para criação de personagem
 const CreateCharacterSchema = z.object({
@@ -99,11 +101,48 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Divindade não encontrada" }, { status: 404 });
   }
 
-  // Fallback só para client sem motor (ou payload antigo): dado de vida +
-  // mod de CON. Quando o client manda o valor derivado, ele manda.
-  const hitDieMax = parseInt(classData.hitDie.replace("d", ""));
-  const conMod = Math.floor((data.baseCon - 10) / 2);
-  const maxHp = clientMaxHp ?? hitDieMax + conMod;
+  // Quando o client não manda o valor derivado, quem calcula é o MOTOR — o
+  // mesmo que a ficha aberta usa.
+  //
+  // Aqui morava uma fórmula própria (`dado de vida + mod de CON`) que parecia
+  // um fallback inofensivo e não era: usava o dado de vida onde a regra usa o
+  // PV inicial da classe, e tirava o modificador da base crua, sem os bônus
+  // raciais. Uma Arcanista élfica de CON 13 virava 6+1=7 em vez de 8+0=8, e
+  // como nada recalculava o espelho, o número errado ficava no banco pra
+  // sempre — era o que a sala mostrava.
+  //
+  // Derivar não pode derrubar a criação: se o motor engasgar com algum estado
+  // de criação, o personagem ainda nasce — com o PV da classe, que é um número
+  // da regra, e o espelho se corrige na primeira vez que a ficha for aberta
+  // (ver lib/character/espelharVitais.ts).
+  const paraOMotor = characterFromDbRow({
+    ...data,
+    id: "novo",
+    userId: user.id,
+    name,
+    currentHp: 0,
+    maxHp: 0,
+    currentPm: null,
+    maxPm: 0,
+    race: raceData,
+    god: godData ?? null,
+    classes: [{ id: "nova", classLevel: data.level, class: classData }],
+    inventory: [],
+  } as unknown as DbCharacterRow);
+
+  let doMotor: { maxHp: number; maxPm: number } | null = null;
+  try {
+    doMotor = vitaisDoMotor(
+      paraOMotor,
+      data.resolvedChoices as Record<string, never>,
+      data.creationState
+    );
+  } catch {
+    doMotor = null;
+  }
+
+  const maxHp = clientMaxHp ?? doMotor?.maxHp ?? classData.initialHp;
+  const maxPm = doMotor?.maxPm ?? 0;
   const currentHp = Math.max(-maxHp, Math.min(clientCurrentHp ?? maxHp, maxHp));
 
   // Annotate as the unchecked variant so the raceId scalar (and other FK
@@ -119,6 +158,7 @@ export async function POST(request: NextRequest) {
     userId: user.id,
     currentHp,
     maxHp,
+    maxPm,
     classes: {
       create: { classId, classLevel: data.level },
     },
