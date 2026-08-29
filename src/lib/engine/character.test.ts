@@ -11,6 +11,7 @@
 import { describe, it, expect } from "vitest";
 import { deriveCharacter, derivePoC, arcanePathGrants, collectGrants, type DeriveInput, type ArmorPiece } from "./character";
 import type { Grant } from "../../types/grants";
+import { resolveGrants } from "./grants";
 import { ALL_POWERS } from "../data/powers";
 import type { CreationItemDef } from "../constants/items";
 
@@ -470,5 +471,67 @@ describe("pendingChoices expostos pelo pipeline", () => {
     const d = deriveCharacter(input({ grants: [powerChoice], powerCatalog: ALL_POWERS }));
     const ids = d.pendingChoices[0].options.map((o) => (o.type === "ability" ? o.abilityId : o.type));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+// ─── Escalas por atributo, ponta a ponta ────────────────────────
+//
+// O motor não sabe o valor de um Scaled { attr } — os modificadores finais só
+// existem depois dele. Ele emite um recado (attrScalings / skillAttrScalings) e
+// o pipeline fecha a conta. Enquanto `resolveScaled` devolvia 0 para esse caso,
+// era fácil consumir o marcador como se fosse número e perder o bônus calado;
+// estes testes prendem o caminho inteiro, do grant ao número na ficha.
+describe("Scaled adiado por atributo chega até a ficha", () => {
+  const car18 = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 18 }; // Car +4
+
+  it("soma o modificador na perícia (Presença Paralisante: +Car na Iniciativa)", () => {
+    const d = deriveCharacter(input({
+      baseScores: car18,
+      level: 1,
+      grants: [{ type: "skillBonus", skill: "Iniciativa", value: { attr: "cha" } }],
+    }));
+    const semPoder = deriveCharacter(input({ baseScores: car18, level: 1 }));
+    expect(d.skillModifiers["Iniciativa"] - semPoder.skillModifiers["Iniciativa"]).toBe(4);
+  });
+
+  it("capByLevel limita pelo nível (Insolência: +Car na Defesa, até o nível)", () => {
+    const noNivel2 = deriveCharacter(input({
+      baseScores: car18,
+      level: 2,
+      grants: [{ type: "defense", value: { attrCappedByLevel: "cha" } }],
+    }));
+    const base2 = deriveCharacter(input({ baseScores: car18, level: 2 }));
+    // Car +4, mas o nível é 2 → soma 2.
+    expect(noNivel2.defense - base2.defense).toBe(2);
+
+    const noNivel9 = deriveCharacter(input({
+      baseScores: car18,
+      level: 9,
+      grants: [{ type: "defense", value: { attrCappedByLevel: "cha" } }],
+    }));
+    const base9 = deriveCharacter(input({ baseScores: car18, level: 9 }));
+    expect(noNivel9.defense - base9.defense).toBe(4);
+  });
+
+  it("soma o modificador no PV (Vitalidade das Fadas: +Car em PV)", () => {
+    const d = deriveCharacter(input({
+      baseScores: car18,
+      grants: [{ type: "pv", value: { attr: "cha" } }],
+    }));
+    const semPoder = deriveCharacter(input({ baseScores: car18 }));
+    expect(d.maxPv - semPoder.maxPv).toBe(4);
+  });
+
+  it("um grant adiado não deixa 0 residual no bônus plano da perícia", () => {
+    // Antes o resolvedor gravava `skillBonusFlat[perícia] = 0` para o marcador,
+    // um zero que nunca significou nada e sobrevivia à fusão de fontes. Hoje o
+    // adiado vai só para skillAttrScalings, e a soma final é a mesma — este
+    // teste prende as duas metades: nada no plano, tudo na escala.
+    const r = resolveGrants(
+      [{ type: "skillBonus", skill: "Iniciativa", value: { attr: "cha" } }],
+      { level: 1 }
+    );
+    expect(r.skillBonusFlat).toEqual({});
+    expect(r.skillAttrScalings).toEqual([{ skill: "Iniciativa", attr: "cha", capByLevel: false }]);
   });
 });
