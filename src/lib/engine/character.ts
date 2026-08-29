@@ -537,11 +537,14 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     equippedArmorCategory: armor?.armorCategory ?? null,
     hasShield: !!shield,
     proficiencies: resolved.proficiencies,
+    abilities: resolved.abilities,
   };
   const situationalBonuses: { when: string; grants: Grant[] }[] = [];
   const activeConditionalGrants: Grant[] = [];
   for (const c of resolved.conditionals) {
-    if (isSituationalCondition(c.when)) situationalBonuses.push(c);
+    // Só chave pode ser situacional (o guarda estreita `when` para string), e é
+    // a chave que a ficha exibe: "no subterrâneo", "contra mortos-vivos".
+    if (isSituationalCondition(c.when)) situationalBonuses.push({ when: c.when, grants: c.grants });
     else if (evalCondition(c.when, condCtx)) activeConditionalGrants.push(...c.grants);
   }
   // Resolve os grants condicionais ativos pelo MESMO motor (nível/escolhas/abilities).

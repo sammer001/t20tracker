@@ -592,3 +592,67 @@ describe("bônus tipado não acumula entre a fase base e a condicional", () => {
     expect(semEscudo.defense - nada.defense).toBe(2);
   });
 });
+
+// ─── Condição de homebrew, sem PR no motor ──────────────────────
+//
+// Este é o teto que o predicado derrubou. Antes, `conditional.when` era uma
+// chave que indexava CONDITIONS: um criador de conteúdo que quisesse "vale se
+// você usa escudo E é nível 5+" não tinha como dizer isso — precisava que
+// alguém adicionasse a chave ao registry do app. Num motor cujo propósito
+// declarado é ser data-driven, isso é um teto baixo.
+describe("condição declarada como predicado (homebrew)", () => {
+  const escudo: ArmorPiece = { defenseBonus: 0, armorPenalty: 0, armorCategory: "escudo" };
+  // Uma condição que NÃO existe no vocabulário do app, escrita só como dado.
+  const poderCaseiro: Grant[] = [
+    {
+      type: "conditional",
+      when: { all: [{ equipped: "escudo" }, { levelAtLeast: 5 }] },
+      grants: [{ type: "defense", value: 3 }],
+    },
+  ];
+
+  it("soma quando as duas metades valem", () => {
+    const d = deriveCharacter(input({ grants: poderCaseiro, level: 5, equippedShield: escudo }));
+    const base = deriveCharacter(input({ level: 5, equippedShield: escudo }));
+    expect(d.defense - base.defense).toBe(3);
+  });
+
+  it("não soma se faltar o escudo", () => {
+    const d = deriveCharacter(input({ grants: poderCaseiro, level: 5 }));
+    expect(d.defense).toBe(deriveCharacter(input({ level: 5 })).defense);
+  });
+
+  it("não soma se faltar o nível", () => {
+    const d = deriveCharacter(input({ grants: poderCaseiro, level: 4, equippedShield: escudo }));
+    const base = deriveCharacter(input({ level: 4, equippedShield: escudo }));
+    expect(d.defense - base.defense).toBe(0);
+  });
+
+  it("um predicado nunca vira bônus situacional — o motor sabe avaliá-lo", () => {
+    const d = deriveCharacter(input({ grants: poderCaseiro, level: 5, equippedShield: escudo }));
+    expect(d.situationalBonuses).toHaveLength(0);
+  });
+
+  it("sobrevive a JSON — é dado, não código", () => {
+    // O caminho real de um homebrew: arquivo, banco ou API.
+    const viaJson = JSON.parse(JSON.stringify(poderCaseiro)) as Grant[];
+    const d = deriveCharacter(input({ grants: viaJson, level: 5, equippedShield: escudo }));
+    const base = deriveCharacter(input({ level: 5, equippedShield: escudo }));
+    expect(d.defense - base.defense).toBe(3);
+  });
+
+  it("condição que depende de outro poder (hasAbility)", () => {
+    const grants: Grant[] = [
+      { type: "ability", abilityId: "esquiva" },
+      {
+        type: "conditional",
+        when: { all: [{ hasAbility: "esquiva" }, { attrAtLeast: { attr: "dex", value: 2 } }] },
+        grants: [{ type: "skillBonus", skill: "Reflexos", value: 2 }],
+      },
+    ];
+    const destro = { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 }; // DES +2
+    const com = deriveCharacter(input({ grants, baseScores: destro }));
+    const sem = deriveCharacter(input({ baseScores: destro }));
+    expect(com.skillModifiers["Reflexos"] - sem.skillModifiers["Reflexos"]).toBe(2);
+  });
+});

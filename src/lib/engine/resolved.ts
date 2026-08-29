@@ -19,6 +19,7 @@ import type {
   BonusSource,
   Grant,
 } from "../../types/grants";
+import type { Predicate } from "./conditions";
 import type { Power } from "../../types/powers";
 import type { SpellDef } from "../constants/spells";
 import type { SkillDef } from "../constants/skills";
@@ -100,7 +101,7 @@ export interface ResolvedGrants {
   attributeSwaps: { scope: { kind: "skill"; skill: string } | { kind: "pv" }; from: AttrKey; to: AttrKey }[];
   // Parte B: condicionais ainda NÃO avaliados — o pipeline os resolve depois de
   // ter atributos finais/equipamento (CONDITIONS precisa do personagem derivado).
-  conditionals: { when: string; grants: Grant[] }[];
+  conditionals: { when: string | Predicate; grants: Grant[] }[];
   // Choices ainda sem seleção suficiente (para a UI cobrar do jogador).
   pendingChoices: PendingChoice[];
 }
