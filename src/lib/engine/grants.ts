@@ -24,6 +24,18 @@ import type { Power } from "../../types/powers";
 import type { SpellDef } from "../constants/spells";
 import type { SkillDef } from "../constants/skills";
 import { DEITY_WEAPON } from "../../types/grants";
+import {
+  byKey,
+  combineInto,
+  concat,
+  last,
+  max,
+  or,
+  struct,
+  sum,
+  unionSet,
+  type Shape,
+} from "./combiners";
 import { resolveEntityQuery } from "./queryResolver";
 import { resolveItemChoice } from "./itemChoice";
 
@@ -117,6 +129,17 @@ export interface ResolvedGrants {
   };
 }
 
+// A regra de deslocamento de UM modo, escrita uma vez: base absoluta vale o
+// MAIOR (raça Anão 6m vs. Elfo 12m), bônus SOMAM (+3m do Atlético com +3m do
+// Mensageiro = +6m) e a isenção de penalidade de carga basta uma fonte ligar.
+// Sem a distinção base/bônus, um +3m de poder era comparado com o 9m da raça e
+// simplesmente sumia — o bug que motivou o campo `kind`.
+const MOVEMENT_MODE = struct<{ value: number; bonus: number; ignoreLoadPenalty: boolean }>({
+  value: max,
+  bonus: sum,
+  ignoreLoadPenalty: or,
+});
+
 export interface ResolveContext {
   level: number;
   resolvedChoices?: ResolvedChoices;
@@ -153,6 +176,92 @@ export interface ResolveContext {
   categoryCounts?: Record<string, number>;
 }
 
+// ─── A forma de ResolvedGrants como DADO ──────────────────────
+//
+// Uma linha por campo, declarando COMO ele se combina. `emptyResolved` e
+// `mergeResolved` são derivados daqui, então a regra de cada campo existe em um
+// lugar só — e um campo novo na interface acima vira erro de compilação aqui
+// (o `-?` do Shape<> exige a chave), em vez do bug silencioso de antes: fundir
+// esquecido não quebrava o build, só fazia o bônus sumir ao juntar raça+classe.
+const SHAPE: Shape<ResolvedGrants> = {
+  // Somas puras.
+  defenseBonus: sum,
+  bonusSpellsKnown: sum,
+  pvFromGrants: sum,
+  pmFromGrants: sum,
+  healPerDie: sum,
+  carryCapacity: sum,
+  skillBonusUntrained: sum,
+  hasDivineSpellcasting: or,
+
+  // Conjuntos: a mesma perícia treinada por duas fontes é uma perícia.
+  skills: unionSet<SkillKey>(),
+  proficiencies: unionSet<string>(),
+  abilities: unionSet<string>(),
+
+  // Mapas somados por chave.
+  attributes: byKey<ResolvedGrants["attributes"]>(sum),
+  resistances: byKey<ResolvedGrants["resistances"]>(sum),
+  skillBonusFlat: byKey<ResolvedGrants["skillBonusFlat"]>(sum),
+  // Override por magia: a última fonte vence (era um Object.assign em cadeia).
+  spellCastingAttr: byKey<ResolvedGrants["spellCastingAttr"]>(last<AttrKey>()),
+
+  // Deslocamento: base pelo MAIOR, bônus SOMADOS, penalidade de carga por OU.
+  // Esta linha é a regra inteira — o `case "movement"` do resolvedor usa este
+  // mesmo combinador, então não há como as duas metades divergirem.
+  movement: byKey<ResolvedGrants["movement"]>(MOVEMENT_MODE),
+
+  // Bônus tipados: dentro do mesmo bonusType vale o maior; entre tipos
+  // diferentes, somam (o `collapseTyped` do pipeline faz a soma).
+  typedBonuses: struct<ResolvedGrants["typedBonuses"]>({
+    skill: byKey<ResolvedGrants["typedBonuses"]["skill"]>(byKey<Record<string, number>>(max)),
+    defense: byKey<ResolvedGrants["typedBonuses"]["defense"]>(max),
+    movement: byKey<ResolvedGrants["typedBonuses"]["movement"]>(byKey<Record<string, number>>(max)),
+    attribute: byKey<ResolvedGrants["typedBonuses"]["attribute"]>(byKey<Record<string, number>>(max)),
+  }),
+
+  // Listas: acumulam preservando ordem. A maioria é "recado para a próxima
+  // fase" (attrScalings, conditionals) ou efeito de exibição (ataque, dano).
+  senses: concat<ResolvedGrants["senses"][number]>(),
+  items: concat<ResolvedGrants["items"][number]>(),
+  grantedSpells: concat<string>(),
+  castingAttrOverrides: concat<ResolvedGrants["castingAttrOverrides"][number]>(),
+  attrScalings: concat<ResolvedGrants["attrScalings"][number]>(),
+  skillAttrScalings: concat<ResolvedGrants["skillAttrScalings"][number]>(),
+  weaponRecategorizations: concat<ResolvedGrants["weaponRecategorizations"][number]>(),
+  pmCostReductions: concat<ResolvedGrants["pmCostReductions"][number]>(),
+  spellAccessRules: concat<ResolvedGrants["spellAccessRules"][number]>(),
+  divineSpells: concat<string>(),
+  attackBonuses: concat<ResolvedGrants["attackBonuses"][number]>(),
+  damageBonuses: concat<ResolvedGrants["damageBonuses"][number]>(),
+  damageDiceBonuses: concat<ResolvedGrants["damageDiceBonuses"][number]>(),
+  damageDiceUpgrades: concat<ResolvedGrants["damageDiceUpgrades"][number]>(),
+  damageSteps: concat<ResolvedGrants["damageSteps"][number]>(),
+  healBonuses: concat<ResolvedGrants["healBonuses"][number]>(),
+  healingAbilities: concat<ResolvedGrants["healingAbilities"][number]>(),
+  critModifiers: concat<ResolvedGrants["critModifiers"][number]>(),
+  maneuverBonuses: concat<ResolvedGrants["maneuverBonuses"][number]>(),
+  unarmedDamageDice: concat<string>(),
+  naturalWeapons: concat<ResolvedGrants["naturalWeapons"][number]>(),
+  attributeSwaps: concat<ResolvedGrants["attributeSwaps"][number]>(),
+  conditionals: concat<ResolvedGrants["conditionals"][number]>(),
+  pendingChoices: concat<ResolvedGrants["pendingChoices"][number]>(),
+};
+
+/**
+ * Personagem sem nenhum grant — o elemento neutro do merge.
+ *
+ * Escrito como literal, e não como `zeroOf(SHAPE)`, por duas razões. A completude
+ * aqui já é garantida pelo compilador (o tipo de retorno é fechado: campo novo na
+ * interface sem zero aqui não compila) — este nunca foi o lado do bug de campo
+ * esquecido; o `mergeResolved` é que era. E é chamado uma vez por resolução: um
+ * literal é uma alocação com forma fixa, contra ~40 chamadas de closure e outras
+ * tantas transições de forma do objeto montado campo a campo — medidos ~6 µs por
+ * resolução, num total de ~25 µs.
+ *
+ * Que ele concorde com o SHAPE está fixado em teste (`emptyResolved() ≡ zeroOf(SHAPE)`),
+ * porque o tipo garante que os campos existam, não que estejam zerados.
+ */
 export function emptyResolved(): ResolvedGrants {
   return {
     attributes: {},
@@ -197,6 +306,18 @@ export function emptyResolved(): ResolvedGrants {
     skillBonusUntrained: 0,
     typedBonuses: { skill: {}, defense: {}, movement: {}, attribute: {} },
   };
+}
+
+/** Exposto para o teste que amarra o literal acima ao SHAPE. */
+export const RESOLVED_SHAPE = SHAPE;
+
+// Funde vários ResolvedGrants (ex.: raça + origem + classe + itens) numa única
+// visão derivada. Derivado do SHAPE: não há corpo a manter em dia.
+//
+// A lei que amarra isto ao resolvedor está em grants.homomorphism.test.ts:
+//   merge([resolve(a), resolve(b)]) === resolve([...a, ...b])
+export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
+  return combineInto(SHAPE, emptyResolved(), parts);
 }
 
 // Escala um valor "base + perLevel × (nível − 1)" (regra dos grants perLevel).
@@ -283,9 +404,13 @@ export function collapseTyped(bucket: Record<string, number>): number {
   return total;
 }
 
-// Mantém o MAIOR valor por bonusType num bucket.
+// Mantém o MAIOR valor por bonusType num bucket — a mesma regra que o SHAPE
+// declara para os typedBonuses, aplicada aqui pelo mesmo combinador. A primeira
+// escrita entra como veio (sem passar pelo neutro), para que um bônus tipado
+// negativo não seja cortado por um max(0, …).
 function putTyped(bucket: Record<string, number>, bonusType: string, value: number): void {
-  bucket[bonusType] = Math.max(bucket[bonusType] !== undefined ? bucket[bonusType] : -Infinity, value);
+  const atual = bucket[bonusType];
+  bucket[bonusType] = atual === undefined ? value : max.merge(atual, value);
 }
 
 // ─── Progressão de magias por classe (Parte E) ────────────────
@@ -382,16 +507,17 @@ export function resolveGrants(
           putTyped(bucket, g.bonusType, g.value);
           break;
         }
-        const cur = out.movement[g.mode] ?? { value: 0, bonus: 0, ignoreLoadPenalty: false };
-        if (g.kind === "bonus") {
-          // Bônus SOMAM entre si (+3m do Atlético e +3m do Mensageiro = +6m).
-          cur.bonus += g.value;
-        } else if (g.value > cur.value) {
-          // Base é absoluta: entre várias, vale a maior (untyped).
-          cur.value = g.value;
-        }
-        if (g.ignoreLoadPenalty) cur.ignoreLoadPenalty = true;
-        out.movement[g.mode] = cur;
+        // Um grant é uma contribuição de um modo; fundi-la no que já existe é
+        // exatamente o que MOVEMENT_MODE faz — a mesma regra que o merge usa.
+        const contribuicao = {
+          value: g.kind === "bonus" ? 0 : g.value,
+          bonus: g.kind === "bonus" ? g.value : 0,
+          ignoreLoadPenalty: g.ignoreLoadPenalty === true,
+        };
+        out.movement[g.mode] = MOVEMENT_MODE.merge(
+          out.movement[g.mode] ?? MOVEMENT_MODE.empty(),
+          contribuicao
+        );
         break;
       }
       case "pv": {
@@ -682,84 +808,6 @@ export function resolveChoiceGrants(
   picks: { option: Grant; swap?: boolean }[]
 ): Grant[] {
   return picks.map((p) => swapOption(p.option, choice.swappable, p.swap ?? false));
-}
-
-// Funde vários ResolvedGrants (ex.: raça + origem + classe + itens)
-// numa única visão derivada do personagem.
-export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
-  const out = emptyResolved();
-  for (const p of parts) {
-    for (const [k, v] of Object.entries(p.attributes) as [AttrKey, number][]) {
-      out.attributes[k] = (out.attributes[k] ?? 0) + v;
-    }
-    p.skills.forEach((s) => out.skills.add(s));
-    p.proficiencies.forEach((s) => out.proficiencies.add(s));
-    out.senses.push(...p.senses);
-    for (const [mode, mv] of Object.entries(p.movement) as [MovementMode, { value: number; bonus: number; ignoreLoadPenalty: boolean }][]) {
-      const prev = out.movement[mode];
-      if (!prev) { out.movement[mode] = { ...mv }; continue; }
-      // Mesma regra do resolvedor: base pelo maior, bônus somados.
-      prev.value = Math.max(prev.value, mv.value);
-      prev.bonus += mv.bonus;
-      prev.ignoreLoadPenalty = prev.ignoreLoadPenalty || mv.ignoreLoadPenalty;
-    }
-    for (const [dmg, val] of Object.entries(p.resistances)) {
-      out.resistances[dmg] = (out.resistances[dmg] ?? 0) + val;
-    }
-    out.defenseBonus += p.defenseBonus;
-    p.abilities.forEach((a) => out.abilities.add(a));
-    out.items.push(...p.items);
-    out.grantedSpells.push(...p.grantedSpells);
-    out.bonusSpellsKnown += p.bonusSpellsKnown;
-    Object.assign(out.spellCastingAttr, p.spellCastingAttr);
-    out.castingAttrOverrides.push(...p.castingAttrOverrides);
-    out.pvFromGrants += p.pvFromGrants;
-    out.pmFromGrants += p.pmFromGrants;
-    out.attrScalings.push(...p.attrScalings);
-    out.skillAttrScalings.push(...p.skillAttrScalings);
-    out.weaponRecategorizations.push(...p.weaponRecategorizations);
-    out.pmCostReductions.push(...p.pmCostReductions);
-    out.spellAccessRules.push(...p.spellAccessRules);
-    out.divineSpells.push(...p.divineSpells);
-    out.hasDivineSpellcasting = out.hasDivineSpellcasting || p.hasDivineSpellcasting;
-    out.attackBonuses.push(...p.attackBonuses);
-    out.damageBonuses.push(...p.damageBonuses);
-    out.damageDiceBonuses.push(...p.damageDiceBonuses);
-    out.damageDiceUpgrades.push(...p.damageDiceUpgrades);
-    out.damageSteps.push(...p.damageSteps);
-    out.healBonuses.push(...p.healBonuses);
-    out.healPerDie += p.healPerDie;
-    out.healingAbilities.push(...p.healingAbilities);
-    out.critModifiers.push(...p.critModifiers);
-    out.maneuverBonuses.push(...p.maneuverBonuses);
-    out.carryCapacity += p.carryCapacity;
-    out.unarmedDamageDice.push(...p.unarmedDamageDice);
-    out.naturalWeapons.push(...p.naturalWeapons);
-    out.attributeSwaps.push(...p.attributeSwaps);
-    out.conditionals.push(...p.conditionals);
-    out.pendingChoices.push(...p.pendingChoices);
-    for (const [sk, v] of Object.entries(p.skillBonusFlat)) {
-      out.skillBonusFlat[sk] = (out.skillBonusFlat[sk] !== undefined ? out.skillBonusFlat[sk] : 0) + v;
-    }
-    out.skillBonusUntrained += p.skillBonusUntrained;
-    for (const [sk, b] of Object.entries(p.typedBonuses.skill)) {
-      let dst = out.typedBonuses.skill[sk];
-      if (!dst) { dst = {}; out.typedBonuses.skill[sk] = dst; }
-      for (const [bt, v] of Object.entries(b)) putTyped(dst, bt, v);
-    }
-    for (const [bt, v] of Object.entries(p.typedBonuses.defense)) putTyped(out.typedBonuses.defense, bt, v);
-    for (const [mode, b] of Object.entries(p.typedBonuses.movement) as [MovementMode, Record<string, number>][]) {
-      let dst = out.typedBonuses.movement[mode];
-      if (!dst) { dst = {}; out.typedBonuses.movement[mode] = dst; }
-      for (const [bt, v] of Object.entries(b)) putTyped(dst, bt, v);
-    }
-    for (const [attr, b] of Object.entries(p.typedBonuses.attribute) as [AttrKey, Record<string, number>][]) {
-      let dst = out.typedBonuses.attribute[attr];
-      if (!dst) { dst = {}; out.typedBonuses.attribute[attr] = dst; }
-      for (const [bt, v] of Object.entries(b)) putTyped(dst, bt, v);
-    }
-  }
-  return out;
 }
 
 // ============================================================
