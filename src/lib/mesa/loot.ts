@@ -6,7 +6,6 @@
 // pro mestre conferir antes de clicar. Os testes fixam a mesma regra nos dois.
 
 import { z } from "zod";
-import { CREATION_ITEMS } from "@/lib/constants/items";
 
 export type BauDeEspolios = {
   id: string;
@@ -49,10 +48,9 @@ export const ItemDoBauSchema = z.object({
   quantidade: z.number().int().min(1).max(ITEM_QUANTIDADE_MAX),
 });
 
-/** O item existe no catálogo estático? O baú guarda nome, não FK. */
-export function itemExisteNoCatalogo(nome: string): boolean {
-  return Object.prototype.hasOwnProperty.call(CREATION_ITEMS, nome.trim());
-}
+// `itemExisteNoCatalogo` mora em ./catalogoItens: era a única função daqui que
+// tocava o catálogo de itens, e este módulo é importado pelo provider da sala —
+// o que fazia toda rota de mesa baixar 115 KB por causa dela.
 
 export type JogadorDaDivisao = { userId: string; characterId: string; nome: string };
 export type QuinhaoDaDivisao = JogadorDaDivisao & { valor: number; levouResto: boolean };

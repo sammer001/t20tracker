@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
+import { itemExisteNoCatalogo } from "./catalogoItens";
 import {
   BauSchema,
   ItemDoBauSchema,
   bauVisivelPara,
   dividirTibares,
   explicarDivisao,
-  itemExisteNoCatalogo,
   itensDisponiveis,
   itensJaPegos,
   ehBauDeEscolha,

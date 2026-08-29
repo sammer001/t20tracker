@@ -6,7 +6,6 @@ import type { Disputa, EscolhaNeedGreed, VotoDaDisputa } from "./needGreed";
 import type { EntradaDeIniciativa, EstadoDaIniciativa } from "./iniciativa";
 import type { ItemDaLoja, ItemVendavel, Loja } from "./loja";
 import { precoEmCentavos } from "./loja";
-import { CREATION_ITEMS } from "@/lib/constants/items";
 
 export type RosterRow = {
   user_id: string;
@@ -603,6 +602,12 @@ export async function getMinhaMochila(
     tibares?: number;
     creationInventory?: { name?: string; instanceId?: string }[];
   };
+  // Import dinâmico: o catálogo de itens são 115 KB, e este módulo é importado
+  // por dez rotas de mesa (lista, sala, notas, iniciativa, configurações…) que
+  // nunca chegam nesta função. Estaticamente, todas pagavam pelo catálogo por
+  // causa de UMA consulta de preço. Aqui ele só é buscado por quem abre a
+  // mochila, e o import já está dentro de uma função assíncrona.
+  const { CREATION_ITEMS } = await import("@/lib/constants/items");
   const itens = (estado.creationInventory ?? [])
     .filter((ref) => ref && typeof ref.instanceId === "string" && typeof ref.name === "string")
     .map((ref) => ({

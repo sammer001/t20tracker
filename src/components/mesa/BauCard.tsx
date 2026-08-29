@@ -8,13 +8,13 @@
 // fica pra depois, como enfeite de desktop, exatamente como a spec pede.
 
 import { useState } from "react";
+import { itemExisteNoCatalogo } from "@/lib/mesa/catalogoItens";
 import { Coins, Eye, EyeOff, Trash2 } from "lucide-react";
 import {
   dividirTibares,
   ehBauDeEscolha,
   escolhasRestantes,
   explicarDivisao,
-  itemExisteNoCatalogo,
   itensDisponiveis,
   itensJaPegos,
   resumoDoBau,

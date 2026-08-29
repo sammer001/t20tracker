@@ -4,7 +4,7 @@
 
 import type { ClassDef } from "./types";
 import type { Grant } from "../../../types/grants";
-import { ALL_SCHOOLS } from "../../constants/spells";
+import { ALL_SCHOOLS } from "../../constants/spellSchools";
 
 export const DRUIDA: ClassDef = {
   id: "druida",
