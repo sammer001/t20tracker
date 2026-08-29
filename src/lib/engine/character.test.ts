@@ -9,11 +9,11 @@
 //      situacional → exposto sem somar) e soma de resistências entre fontes.
 
 import { describe, it, expect } from "vitest";
-import { T, closeDeferred, totalFor } from "./modifiers";
+import { T, breakdown, closeDeferred, totalFor } from "./modifiers";
 
 // Carisma +4 — para fechar os adiados nos testes.
 const MODS_CHA4 = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 4 };
-import { deriveCharacter, derivePoC, arcanePathGrants, collectGrants, type DeriveInput, type ArmorPiece } from "./character";
+import { deriveCharacter, derivePoC, arcanePathGrants, collectGrants, collectGrantSources, type DeriveInput, type ArmorPiece } from "./character";
 import type { Grant } from "../../types/grants";
 import { resolveGrants } from "./grants";
 import { ALL_POWERS } from "../data/powers";
@@ -766,5 +766,89 @@ describe("catálogos injetados", () => {
     ];
     const d = deriveCharacter({ ...base(), grants, itemCatalog: {} as never });
     expect(d.pendingChoices.find((c) => c.choiceId === "hb:arma")?.options).toEqual([]);
+  });
+});
+
+// ─── De onde veio cada efeito ───────────────────────────────────
+//
+// `source` existia só para grants expandidos de dentro de uma habilidade. Numa
+// ficha real isso deixava metade dos modificadores anônimos — os que vêm
+// direto da raça, da classe, do item —, e o `breakdown` não conseguia explicar
+// a Defesa. Rotular as fontes na coleta fecha esse buraco.
+describe("fonte de cada modificador", () => {
+  const anao = {
+    id: "r1", name: "Anão", description: "", strBonus: 0, dexBonus: 0, conBonus: 2,
+    intBonus: 0, wisBonus: 1, chaBonus: -1, specialAbilities: [], flexibleAttrCount: 0,
+    restrictedAttrs: [], supplementSource: "Livro Básico", creatureType: "Humanoide", size: "Médio",
+  } as unknown as Parameters<typeof collectGrantSources>[0]["race"];
+
+  it("coleta as fontes com nome e domínio", () => {
+    const fontes = collectGrantSources({ race: anao });
+    expect(fontes).toHaveLength(1);
+    expect(fontes[0].label).toBe("Anão");
+    expect(fontes[0].kind).toBe("race");
+    expect(fontes[0].grants.length).toBeGreaterThan(0);
+  });
+
+  it("nenhum modificador fica anônimo", () => {
+    const d = deriveCharacter(input({
+      grants: [],
+      grantSources: collectGrantSources({ race: anao }),
+      level: 5,
+    }));
+    const anonimos = d.resolved.modifiers.filter((m) => !m.source);
+    expect(anonimos).toEqual([]);
+  });
+
+  it("a habilidade vence a fonte: o jogador quer ler o poder, não a raça", () => {
+    // "Duro como Pedra" é mais informativo que "Anão" para explicar +7 PV.
+    const d = deriveCharacter(input({
+      grants: [],
+      grantSources: collectGrantSources({ race: anao }),
+      level: 5,
+    }));
+    const dePv = d.resolved.modifiers.filter((m) => m.target === T.pv);
+    expect(dePv.length).toBeGreaterThan(0);
+    expect(dePv.every((m) => m.source !== "Anão")).toBe(true);
+  });
+
+  it("o grant solto da raça leva o nome dela", () => {
+    const d = deriveCharacter(input({
+      grants: [],
+      grantSources: collectGrantSources({ race: anao }),
+    }));
+    const con = d.resolved.modifiers.find((m) => m.target === T.attribute("con"));
+    expect(con?.source).toBe("Anão");
+  });
+
+  it("rotular não muda conta nenhuma — é a lei do homomorfismo no pipeline", () => {
+    // Resolver por fonte e fundir tem que dar o MESMO que resolver tudo junto.
+    // Se não desse, o rótulo teria virado semântica, e aí a ficha mudaria de
+    // valor só por passar a saber de onde veio cada coisa.
+    const fontes = collectGrantSources({ race: anao });
+    const achatado = fontes.flatMap((f) => f.grants);
+    const porFonte = deriveCharacter(input({ grants: [], grantSources: fontes, level: 7 }));
+    const junto = deriveCharacter(input({ grants: achatado, level: 7 }));
+
+    expect(porFonte.defense).toBe(junto.defense);
+    expect(porFonte.maxPv).toBe(junto.maxPv);
+    expect(porFonte.displacement).toEqual(junto.displacement);
+    expect(porFonte.skillModifiers).toEqual(junto.skillModifiers);
+    expect(porFonte.resistances).toEqual(junto.resistances);
+  });
+
+  it("breakdown explica a Defesa parcela a parcela", () => {
+    const d = deriveCharacter(input({
+      grants: [
+        { type: "defense", value: 1 },
+        { type: "defense", value: 3, bonusType: "esquiva" },
+        { type: "defense", value: 2, bonusType: "esquiva" },
+      ],
+      level: 3,
+    }));
+    const partes = breakdown(closeDeferred(d.resolved.modifiers, d.modifiers, 3), T.defense);
+    // O +2 perdeu o empate por tipo com o +3 e por isso NÃO aparece: o
+    // breakdown lista o que está no total, não o que foi declarado.
+    expect(partes.map((p) => p.value).sort()).toEqual([1, 3]);
   });
 });

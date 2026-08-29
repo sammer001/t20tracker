@@ -115,7 +115,10 @@ export function resolveGrants(
     handler(g, env);
   }
 
-  for (const g of grants) apply(g, new Set<string>());
+  // O source do contexto vale para os grants de TOPO — os que vieram direto da
+  // raça, da classe, do item. Quem estiver dentro de uma habilidade recebe o id
+  // dela mais adiante, por ser mais específico.
+  for (const g of grants) apply(g, new Set<string>(), { source: ctx.source });
   return out;
 }
 

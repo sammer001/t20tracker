@@ -58,6 +58,7 @@ import {
 } from "./conditions";
 import { ABILITY_DEFS } from "../data/abilities";
 import { getClassDef } from "../data/classes";
+import { getDivindade } from "../data/divindades";
 import {
   devotionGrants,
   deityWeapons,
@@ -245,7 +246,17 @@ export interface DeriveInput {
   pvClasses?: { pvBase: number; pvPerLevel: number; level: number }[];
   pmClasses: { pmPerLevel: number; level: number }[];
   pmAttr: AttrKey;                        // atributo de conjuração/PM
-  grants: Grant[];                        // de todas as fontes
+  grants: Grant[];                        // de todas as fontes (sem rótulo)
+  /**
+   * As mesmas fontes, com nome. Somam-se a `grants` — o total é a fusão de tudo
+   * que for passado, sem regra de precedência para lembrar.
+   *
+   * A diferença é só de RÓTULO: cada fonte é resolvida com o seu nome, que
+   * viaja até o `source` de cada modificador e permite à ficha dizer de onde
+   * veio cada parcela. Resolver por fonte e fundir dá o mesmo que resolver
+   * tudo junto — é a lei do homomorfismo, e é o que torna isto seguro.
+   */
+  grantSources?: FonteDeGrants[];
   resolvedChoices: ResolvedChoices;
   trainedSkills: Set<string>;
   inventory: { spaces?: number; category?: string }[];   // mochila + equipados
@@ -485,7 +496,11 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // abilityDefs → expansão recursiva de `ability` (Parte A); trainedSkills →
   // filtragem de colisão de perícia em choices (Parte F).
   const abilityDefs = abilityDefsFor(input.powerCatalog);
-  const categoryCounts = countPowerCategories(input.grants, input.resolvedChoices ?? {});
+  const todosOsGrants = [
+    ...input.grants,
+    ...(input.grantSources ?? []).flatMap((f) => f.grants),
+  ];
+  const categoryCounts = countPowerCategories(todosOsGrants, input.resolvedChoices ?? {});
   // Círculo máximo: só depende de nível × progressão da classe, então pode ser
   // calculado ANTES de resolver os grants — é o que permite a query
   // "qualquer magia de círculo que você possa lançar" (Conhecimento Mágico).
@@ -506,7 +521,14 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     maxCircle: computedMaxCircle,
     deityWeapons: input.deityWeapons,
   };
-  const resolved = resolveGrants(input.grants, resolveCtx);
+  // Cada fonte resolvida com o próprio nome, e o todo fundido pelo monoide. Sem
+  // fontes rotuladas isto é exatamente `resolveGrants(input.grants, ctx)`.
+  const resolved = mergeResolved([
+    resolveGrants(input.grants, resolveCtx),
+    ...(input.grantSources ?? []).map((f) =>
+      resolveGrants(f.grants, { ...resolveCtx, source: f.label })
+    ),
+  ]);
 
   // Perda de Carisma por poderes da Tormenta (regra do grupo, não um Grant
   // específico — ver docs/poderes-gaps-engine.md P0#2). Fórmula validada contra
@@ -771,7 +793,29 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
 }
 
 // ─── Coleta de grants de TODAS as fontes ──────────────────────
-export function collectGrants(args: {
+/**
+ * De onde um punhado de grants veio. O rótulo é o que o jogador lê num tooltip
+ * ("+2 de Armadura de Couro"), e `kind` é como a ficha agrupa ou escolhe ícone.
+ */
+export interface FonteDeGrants {
+  label: string;
+  kind: "race" | "class" | "origin" | "item" | "devotion";
+  grants: Grant[];
+}
+
+/**
+ * As fontes do personagem, cada uma com nome.
+ *
+ * `collectGrants` devolvia uma lista achatada, e com isso a origem de cada
+ * efeito se perdia na hora da coleta — o motor carimbava `source` só quando
+ * expandia uma habilidade, então metade dos modificadores de uma ficha real
+ * ficava anônima e o `breakdown` não conseguia explicar a Defesa.
+ *
+ * Aqui a origem é preservada. Resolver por fonte e fundir dá o MESMO resultado
+ * que resolver tudo junto — é a lei do homomorfismo (grants.homomorphism.test),
+ * e é ela que torna isto uma mudança de rótulo, não de semântica.
+ */
+export function collectGrantSources(args: {
   race?: Race;
   primaryClass?: Class;
   primaryClassLevel?: number;
@@ -781,30 +825,44 @@ export function collectGrants(args: {
   // Devoção é uma fonte como as outras: entra na mesma fila de grants.
   devotion?: DevotionState | null;
   hasHolySymbol?: boolean;
-}): Grant[] {
-  const grants: Grant[] = [];
+}): FonteDeGrants[] {
+  const fontes: FonteDeGrants[] = [];
+  const põe = (label: string, kind: FonteDeGrants["kind"], grants: Grant[]) => {
+    if (grants.length) fontes.push({ label, kind, grants });
+  };
 
   if (args.race) {
     // PoC: Anão usa o contrato rico migrado; demais caem no adaptador genérico.
-    grants.push(...resolveRaceGrants(args.race));
+    põe(args.race.name, "race", resolveRaceGrants(args.race));
   }
-  if (args.primaryClass) grants.push(...classGrants(args.primaryClass, args.primaryClassLevel));
+  if (args.primaryClass) {
+    põe(args.primaryClass.name, "class", classGrants(args.primaryClass, args.primaryClassLevel));
+  }
   if (args.originId) {
     const origin = ORIGIN_BY_ID[args.originId];
-    if (origin) grants.push(...originGrants(origin));
+    if (origin) põe(origin.name, "origin", originGrants(origin));
   }
-  for (const it of args.equippedItems ?? []) grants.push(...itemGrants(it));
-  for (const def of args.equippedCreationItems ?? []) grants.push(...creationItemGrants(def));
+  for (const it of args.equippedItems ?? []) põe(it.name, "item", itemGrants(it));
+  for (const def of args.equippedCreationItems ?? []) põe(def.name, "item", creationItemGrants(def));
 
   // Devoção: poderes concedidos só valem com símbolo sagrado (a regra de
   // gating vive em devotionGrants); +2 PM/patamar do "Bem" independe dele.
   if (args.devotion) {
-    grants.push(
-      ...devotionGrants(args.devotion, { hasHolySymbol: args.hasHolySymbol ?? false })
+    põe(
+      // O nome da divindade vem do catálogo; sem ele o rótulo genérico ainda
+      // é melhor que nenhum — o jogador ao menos sabe que o efeito é da devoção.
+      getDivindade(args.devotion.godId)?.nome ?? "Devoção",
+      "devotion",
+      devotionGrants(args.devotion, { hasHolySymbol: args.hasHolySymbol ?? false })
     );
   }
 
-  return grants;
+  return fontes;
+}
+
+/** A lista achatada, para quem não se importa com a origem. */
+export function collectGrants(args: Parameters<typeof collectGrantSources>[0]): Grant[] {
+  return collectGrantSources(args).flatMap((f) => f.grants);
 }
 
 // ─── Derivação completa a partir das fatias ───────────────────
@@ -845,7 +903,7 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
   // Símbolo sagrado: procura no inventário de criação (mochila + origem).
   const holySymbol = inventoryHasHolySymbol(creationInventory);
 
-  const grants = collectGrants({
+  const fontes = collectGrantSources({
     race: character.race,
     primaryClass,
     primaryClassLevel: character.classes[0]?.classLevel,
@@ -889,7 +947,10 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
       level: c.classLevel,
     })),
     pmAttr: primaryClass?.primaryAttribute ?? "int",
-    grants,
+    // Fontes com nome: é o que faz a ficha conseguir dizer "+2 de Armadura de
+    // Couro" em vez de "+2 (?)".
+    grants: [],
+    grantSources: fontes,
     resolvedChoices,
     trainedSkills: new Set(allTrained),
     inventory: creationInventory,

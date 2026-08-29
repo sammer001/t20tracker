@@ -112,6 +112,15 @@ export interface ResolvedGrants {
 
 export interface ResolveContext {
   level: number;
+  /**
+   * De onde vieram os grants desta chamada — "Anão", "Guerreiro", "Espada
+   * Longa". Carimbado em cada modificador produzido, e é o que faz o
+   * `breakdown` conseguir dizer "+2 (armadura)" em vez de "+2 (?)".
+   *
+   * Grants que vêm de dentro de uma habilidade sobrescrevem com o id dela, que
+   * é mais específico: o jogador quer ler "Esquiva", não "Guerreiro".
+   */
+  source?: string;
   resolvedChoices?: ResolvedChoices;
   // Parte A: catálogo de habilidades para expansão recursiva de `ability` →
   // AbilityDef.grants (efeitos passivos da própria habilidade).
