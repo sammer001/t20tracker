@@ -12,6 +12,14 @@
 // Regra global: "o mesmo atributo não acumula na mesma característica".
 
 import { useMemo } from "react";
+import {
+  T,
+  closeDeferred,
+  groupTotals,
+  splitTarget,
+  targetsOf,
+  totalFor,
+} from "./modifiers";
 import type { Attributes, Race, Class, Item, Character } from "../../types/index";
 import type { Grant, AttrKey, ResolvedChoices, PendingChoice, SpellTradition, MovementMode } from "../../types/grants";
 import { ALL_SKILLS } from "../../types/grants";
@@ -37,8 +45,7 @@ import {
   skillBonus,
   classMaxCircle,
   classSpellsKnown,
-  collapseTyped,
-  attrScaleValue,
+  mergeResolved,
   type SpellProgression,
 } from "./grants";
 import type { ResolvedGrants } from "./grants";
@@ -187,20 +194,6 @@ export function proficiencyGrants(ids: string[]): Grant[] {
 }
 
 const ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
-
-// Une dois baldes de bônus TIPADOS mantendo o maior por tipo — mesma regra do
-// resolvedor ("mesmo bonusType não acumula"). Um spread simples deixaria o
-// segundo balde sobrescrever o primeiro mesmo sendo menor.
-function mergeTypedBuckets(
-  a: Record<string, number> | undefined,
-  b: Record<string, number> | undefined
-): Record<string, number> {
-  const out: Record<string, number> = { ...(a ?? {}) };
-  for (const [type, value] of Object.entries(b ?? {})) {
-    out[type] = Math.max(out[type] ?? 0, value);
-  }
-  return out;
-}
 
 // Espaços de inventário ocupados por um item (T20). Default = 1.
 function itemSpaces(item: { spaces?: number }): number {
@@ -410,8 +403,31 @@ function dedupePendingChoices(choices: PendingChoice[]): PendingChoice[] {
 }
 
 // ─── O pipeline (puro) ────────────────────────────────────────
+//
+// Existe uma ORDEM aqui, e ela não é arbitrária: cada fase só pode ler o que a
+// anterior já produziu. Antes ela era implícita, comunicada por comentário e
+// pela esperança de que quem mexesse lembrasse — o motor empacotava "some seu
+// Carisma na Defesa" numa lista à parte e confiava que alguém lá fora fosse
+// somá-la. Quem esquecesse não recebia erro: o bônus simplesmente sumia.
+//
+//   BASE        resolve os grants. Nada aqui pode depender de atributo final —
+//               e não consegue: um valor que dependa sai como marcador adiado,
+//               que `totalFor` se recusa a contar. A regra é do TIPO, não do
+//               costume.
+//   ATRIBUTOS   fecha os modificadores finais (base T20 + modifiers de
+//               atributo − penalidade da Tormenta). A partir daqui existe
+//               "o Carisma do personagem".
+//   CONDICIONAL avalia CONDITIONS (precisa de atributos, equipamento, tamanho,
+//               proficiências), resolve os grants ativos pelo MESMO motor e
+//               funde as duas fontes numa só — `mergeResolved`.
+//   DERIVADA    `closeDeferred`: os marcadores viram números. Só agora um
+//               valor adiado participa do stacking como qualquer outro.
+//   EXIBIÇÃO    totais: PV, PM, Defesa, perícias, deslocamento, carga.
+//
+// Carga é a exceção declarada: é calculada entre ATRIBUTOS e CONDICIONAL,
+// porque sempre foi — um condicional ativo não altera espaços de carga hoje.
 export function deriveCharacter(input: DeriveInput): DerivedCharacter {
-  // (1→2) base em modificadores T20, depois soma dos grants 'attribute'.
+  // ── Fase BASE ────────────────────────────────────────────────
   // abilityDefs → expansão recursiva de `ability` (Parte A); trainedSkills →
   // filtragem de colisão de perícia em choices (Parte F).
   const powerAbilityDefs = Object.fromEntries(
@@ -453,18 +469,18 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const tormentaCharismaPenalty =
     tormentaAdjusted === 0 ? 0 : 1 + Math.floor((tormentaAdjusted - 1) / 2);
 
+  // ── Fase ATRIBUTOS ───────────────────────────────────────────
   const baseAttributes = {} as Attributes;
   const finalAttributes = {} as Attributes;
   for (const a of ATTRS) {
     baseAttributes[a] = getModifier(input.baseScores[a]);
-    finalAttributes[a] = baseAttributes[a] + (resolved.attributes[a] ?? 0)
-      + collapseTyped(resolved.typedBonuses.attribute[a] ?? {})
-      - (a === "cha" ? tormentaCharismaPenalty : 0);
+    finalAttributes[a] =
+      baseAttributes[a] +
+      totalFor(resolved.modifiers, T.attribute(a)) -
+      (a === "cha" ? tormentaCharismaPenalty : 0);
   }
   // (3) Em T20 o atributo final É o modificador.
   const modifiers: Attributes = { ...finalAttributes };
-
-  // ── (4) Stats derivados — leem SEMPRE modifiers, nunca a base ──
 
   // ── Tamanho (derivado da raça; afeta carga e Defesa/ataque) ──
   const size: Size = input.size ?? "Médio";
@@ -473,11 +489,13 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // Carga: limite (ajustado por tamanho), teto e sobrecarga. Os espaços extras
   // de poder (Mochileiro, Costas Largas, Inventário Organizado) entram ANTES do
   // fator de tamanho, como o bônus da mochila.
-  const carryFromGrants =
-    resolved.carryCapacity +
-    resolved.attrScalings
-      .filter((sc) => sc.target === "carry")
-      .reduce((acc, sc) => acc + attrScaleValue(sc, modifiers, input.level), 0);
+  // Fecha aqui os adiados da fase BASE: a carga é calculada antes dos
+  // condicionais (comportamento de sempre — um condicional ativo não altera
+  // espaços de carga hoje), então usa só os modificadores base.
+  const carryFromGrants = totalFor(
+    closeDeferred(resolved.modifiers, modifiers, input.level),
+    T.carry
+  );
   const maxLoadBase = 10 + 2 * modifiers.str + (input.hasMochila ? 2 : 0) + carryFromGrants;
   const maxLoad = Math.floor(maxLoadBase * sizeData.loadFactor);
   const maxLoadCeiling = 2 * maxLoad;
@@ -508,9 +526,10 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // Não-proficiente: a penalidade também atinge ataque (e Reflexos, abaixo).
   const attackPenalty = armorProficient ? 0 : armorPenalty;
 
-  // ── (Parte B) Condicionais: avaliados AGORA (atributos finais + equipamento
-  //    já disponíveis). Intrínsecos verdadeiros → bônus fixo; situacionais
-  //    (vs-tipo:*, ambiente) → expostos como bônus situacional, sem somar. ──
+  // ── Fase CONDICIONAL ─────────────────────────────────────────
+  // Parte B: avaliados AGORA, que atributos finais e equipamento existem.
+  // Intrínsecos verdadeiros → bônus fixo; situacionais (vs-tipo:*, ambiente) →
+  // expostos como bônus situacional, sem somar.
   const condCtx: ConditionContext = {
     level: input.level,
     size,
@@ -528,26 +547,35 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // Resolve os grants condicionais ativos pelo MESMO motor (nível/escolhas/abilities).
   const condResolved = resolveGrants(activeConditionalGrants, resolveCtx);
 
+  // ── Fim da fase condicional: as duas fontes viram UMA ────────
+  //
+  // Isto era ~30 linhas fundindo campo a campo aqui embaixo — deslocamento,
+  // resistências, perícias, itens, magias —, uma terceira cópia da regra de
+  // fusão que já existia no resolvedor e no merge. E ela tinha divergido: a
+  // Defesa colapsava os baldes tipados de CADA fonte antes de somar, então
+  // dois bônus "esquiva" de fontes diferentes acumulavam (+2 e +3 davam +5 em
+  // vez de +3), enquanto a mesma situação em perícia acertava porque ali a
+  // fusão vinha antes. Uma linha, e a regra volta a existir num lugar só.
+  const total = mergeResolved([resolved, condResolved]);
+
+  // ── Fase DERIVADA: os adiados viram números ──────────────────
+  // Os modificadores finais existem desde a fase de atributos; é aqui que
+  // "soma seu Carisma na Defesa" deixa de ser um marcador. Depois disto, um
+  // valor adiado participa do stacking como qualquer outro — antes ele
+  // trafegava numa lista paralela e era somado por fora, escapando da regra.
+  const mods = closeDeferred(total.modifiers, modifiers, input.level);
+
   // ── Deslocamento (metros) ──────────────────────────────────
   // base (maior dos grants base, ou o padrão do tamanho) + bônus somados
   // (Atlético, Mensageiro, Fúria da Savana…) − redução por armadura pesada ou
   // sobrecarga. Antes disto, a ficha exibia 9m fixo e todo grant de movimento
   // morria no resolvedor.
-  const movement = { ...resolved.movement };
-  for (const [mode, mv] of Object.entries(condResolved.movement) as [MovementMode, { value: number; bonus: number; ignoreLoadPenalty: boolean }][]) {
-    const prev = movement[mode];
-    movement[mode] = prev
-      ? {
-          value: Math.max(prev.value, mv.value),
-          bonus: prev.bonus + mv.bonus,
-          ignoreLoadPenalty: prev.ignoreLoadPenalty || mv.ignoreLoadPenalty,
-        }
-      : { ...mv };
-  }
-  const walkGrant = movement.walk;
-  const walkBase = walkGrant && walkGrant.value > 0 ? walkGrant.value : BASE_WALK_BY_SIZE[size];
-  const walkBonus = walkGrant?.bonus ?? 0;
-  const ignoresSpeedPenalty = walkGrant?.ignoreLoadPenalty ?? false;
+  // Base e bônus saem dos GRUPOS do mesmo alvo: base é o grupo `max` (absoluto
+  // — entre o 6m do Anão e o 12m do Elfo vale o maior), bônus é o resto.
+  const walk = groupTotals(mods, T.movement("walk"));
+  const walkBase = walk.absolute > 0 ? walk.absolute : BASE_WALK_BY_SIZE[size];
+  const walkBonus = walk.additive + walk.typed;
+  const ignoresSpeedPenalty = total.movementIgnoresLoad.has("walk");
   const speedPenalty =
     !ignoresSpeedPenalty && (overloaded || armor?.armorCategory === "pesada")
       ? HEAVY_LOAD_SPEED_PENALTY
@@ -559,14 +587,16 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     penalty: speedPenalty,
     ignoresPenalty: ignoresSpeedPenalty,
     others: (["fly", "swim", "climb"] as const)
-      .filter((mode) => movement[mode])
-      .map((mode) => ({ mode: mode as MovementMode, value: movement[mode]!.value + movement[mode]!.bonus })),
+      .map((mode) => ({ mode, t: groupTotals(mods, T.movement(mode)) }))
+      .filter(({ mode, t }) => t.total !== 0 || total.movementIgnoresLoad.has(mode))
+      .map(({ mode, t }) => ({ mode: mode as MovementMode, value: t.total })),
   };
 
+  // ── Fase EXIBIÇÃO ────────────────────────────────────────────
   // Trocas de atributo (Grant 'attributeSwap') — hoje só perícia e PV têm um
   // cálculo concreto para interceptar (ataque/dano ainda não têm resolvedor
   // de rolagem — ver docs/poderes-gaps-engine.md P1#3).
-  const allAttributeSwaps = [...resolved.attributeSwaps, ...condResolved.attributeSwaps];
+  const allAttributeSwaps = total.attributeSwaps;
   const pvAttrSwap = allAttributeSwaps.find((s) => s.scope.kind === "pv");
   const pvAttr: AttrKey = pvAttrSwap ? pvAttrSwap.to : "con";
   const skillAttrOverride: Partial<Record<string, AttrKey>> = {};
@@ -577,78 +607,36 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // Escalas por atributo (Scaled { attr } / { attrCappedByLevel }) — resolvidas
   // AGORA, que os modifiers finais existem. capByLevel → min(mod, nível).
   // Vêm dos grants fixos e dos condicionais ativos.
-  const allAttrScalings = [...resolved.attrScalings, ...condResolved.attrScalings];
-  const sumAttrScale = (target: "pv" | "pm" | "defense"): number =>
-    allAttrScalings
-      .filter((s) => s.target === target)
-      .reduce((acc, s) => acc + attrScaleValue(s, modifiers, input.level), 0);
-
-  const maxPv = maxPV(input.pvClasses ?? [], modifiers[pvAttr])
-    + resolved.pvFromGrants + condResolved.pvFromGrants + sumAttrScale("pv");
-  // PM final: base (classe+chave) + grants de PM (antes IGNORADOS aqui) + escalas
-  // por atributo (ex.: Totem Espiritual "+Sab no total de PM").
-  const maxPm = maxPmBase + resolved.pmFromGrants + condResolved.pmFromGrants + sumAttrScale("pm");
-  const effectiveDefenseBonus =
-    resolved.defenseBonus + condResolved.defenseBonus +
-    collapseTyped(resolved.typedBonuses.defense) + collapseTyped(condResolved.typedBonuses.defense) +
-    sumAttrScale("defense");
-  const effectiveResistances: Record<string, number> = { ...resolved.resistances };
-  for (const [dmg, val] of Object.entries(condResolved.resistances)) {
-    effectiveResistances[dmg] = (effectiveResistances[dmg] ?? 0) + val;
+  const maxPv = maxPV(input.pvClasses ?? [], modifiers[pvAttr]) + totalFor(mods, T.pv);
+  // PM final: base (classe+chave) + grants de PM + escalas por atributo
+  // (ex.: Totem Espiritual "+Sab no total de PM").
+  const maxPm = maxPmBase + totalFor(mods, T.pm);
+  const effectiveDefenseBonus = totalFor(mods, T.defense);
+  const effectiveResistances: Record<string, number> = {};
+  for (const alvo of targetsOf(mods)) {
+    const [dominio, tipo] = splitTarget(alvo);
+    if (dominio === "resistance" && tipo) effectiveResistances[tipo] = totalFor(mods, alvo);
   }
-  // Um conditional ativo contribui TUDO, não só Defesa/resistência: itens,
-  // escolhas pendentes, perícias, proficiências… (ex.: kit inicial concede
-  // arma marcial/brunea via `choice` e o escudo leve via `item`, keyed na
-  // proficiência). Funde no `resolved` para os consumidores downstream
-  // (grantedCreationItems, carga, pendingChoices da UI).
-  resolved.items.push(...condResolved.items);
-  resolved.pendingChoices.push(...condResolved.pendingChoices);
-  condResolved.skills.forEach((s) => resolved.skills.add(s));
-  condResolved.proficiencies.forEach((p) => resolved.proficiencies.add(p));
-  condResolved.abilities.forEach((a) => resolved.abilities.add(a));
-  resolved.grantedSpells.push(...condResolved.grantedSpells);
-  resolved.bonusSpellsKnown += condResolved.bonusSpellsKnown;
-  resolved.castingAttrOverrides.push(...condResolved.castingAttrOverrides);
-  Object.assign(resolved.spellCastingAttr, condResolved.spellCastingAttr);
-  resolved.attributeSwaps = allAttributeSwaps;
-
   // Perícias: floor(nível/2) + mod + treino − penalidades combinadas.
   // FOR/DES (exceto resistências) sofrem armadura + sobrecarga, somadas UMA vez.
   const strDexPenalty = armorPenalty + overloadPenalty;
   const skillModifiers: Record<string, number> = {};
   for (const sk of SKILLS) {
-    const trained =
-      input.trainedSkills.has(sk.name) ||
-      resolved.skills.has(sk.name) ||
-      condResolved.skills.has(sk.name);
+    const trained = input.trainedSkills.has(sk.name) || total.skills.has(sk.name);
     let mod = skillBonus({ level: input.level, attrMod: modifiers[skillAttrOverride[sk.name] ?? sk.attr], trained });
     const isResistance = (RESISTANCE_SKILLS as readonly string[]).includes(sk.name);
     if (skillTakesArmorPenalty(sk) && !isResistance) mod -= strDexPenalty;
     // Reflexos (resistência) só é penalizado quando não-proficiente.
     if (sk.name === "Reflexos" && !armorProficient) mod -= armorPenalty;
-    // Fase 4: bônus numéricos de perícia — flat (untyped, somam) + tipados (max por tipo).
-    // condResolved entra junto: um conditional INTRÍNSECO já avaliado como
-    // verdadeiro (ex.: "empunhando escudo") vale como bônus fixo, igual aos
-    // demais efeitos condicionais que o pipeline funde acima. Os situacionais
+    // Bônus numéricos: a perícia nomeada mais o coringa "*" (bônus que vale em
+    // qualquer teste). O stacking — sem tipo soma, mesmo tipo vale o maior, e o
+    // coringa restrito a não-treinadas — está todo em totalFor; aqui só se diz
+    // QUAIS alvos contam. Um conditional intrínseco já avaliado como verdadeiro
+    // entra junto porque `mods` vem da fusão das duas fontes; os situacionais
     // nunca chegam aqui (viram linha de bônus situacional na ficha).
     mod +=
-      (resolved.skillBonusFlat[sk.name] ?? 0) +
-      (condResolved.skillBonusFlat[sk.name] ?? 0) +
-      // Coringa "*": bônus que vale em qualquer teste de perícia.
-      (resolved.skillBonusFlat[ALL_SKILLS] ?? 0) +
-      (condResolved.skillBonusFlat[ALL_SKILLS] ?? 0) +
-      // Coringa restrito a perícias NÃO treinadas (Herói dos Sete Instrumentos).
-      (trained ? 0 : resolved.skillBonusUntrained + condResolved.skillBonusUntrained) +
-      collapseTyped(
-        mergeTypedBuckets(
-          resolved.typedBonuses.skill[sk.name],
-          condResolved.typedBonuses.skill[sk.name]
-        )
-      );
-    // Escalas por atributo em perícia (ex.: Presença Paralisante "+Car na Iniciativa").
-    for (const s of [...resolved.skillAttrScalings, ...condResolved.skillAttrScalings]) {
-      if (s.skill === sk.name) mod += attrScaleValue(s, modifiers, input.level);
-    }
+      totalFor(mods, T.skill(sk.name), { trained }) +
+      totalFor(mods, T.skill(ALL_SKILLS), { trained });
     skillModifiers[sk.name] = mod;
   }
 
@@ -678,7 +666,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const cd = (attr: AttrKey) => 10 + Math.floor(input.level / 2) + modifiers[attr];
 
   const castingKeyAttr = resolveCastingKey(
-    resolved,
+    total,
     input.spellProgression?.atributoChave,
     input.classSpellTradition
   );
@@ -710,14 +698,18 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     cd,
     castingKeyAttr,
     castingCd,
-    spellCastingAttr: resolved.spellCastingAttr,
+    spellCastingAttr: total.spellCastingAttr,
     divineKeyAttr: castingKeyAttr.divina,
     divineCd: castingCd.divina,
-    hasDivineSpellcasting: resolved.hasDivineSpellcasting,
+    hasDivineSpellcasting: total.hasDivineSpellcasting,
     resistances: effectiveResistances,
     situationalBonuses,
-    resolved,
-    pendingChoices: dedupePendingChoices(resolved.pendingChoices),
+    // O agregado que sai daqui é o das DUAS fases (base + condicionais ativos),
+    // porque é isso que a ficha mostra. Antes o condicional era enxertado no
+    // `resolved` campo a campo, à mão, logo acima — e quem adicionasse um campo
+    // novo precisava lembrar de enxertá-lo também.
+    resolved: total,
+    pendingChoices: dedupePendingChoices(total.pendingChoices),
     tormentaCharismaPenalty,
     categoryCounts,
   };

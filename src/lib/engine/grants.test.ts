@@ -28,11 +28,11 @@ import {
   mergeResolved,
   swapOption,
   resolveChoiceGrants,
-  collapseTyped,
   type ResolveContext,
   type SpellProgression,
 } from "./grants";
 import type { Grant } from "../../types/grants";
+import { T, groupTotals, totalFor } from "./modifiers";
 import { ABILITY_DEFS } from "../data/abilities";
 import { SPELLS } from "../constants/spells";
 
@@ -205,14 +205,14 @@ describe("resolveGrants — atributos", () => {
       { type: "attribute", attr: "dex", value: 1 },
     ];
     const r = resolveGrants(grants, ctx());
-    expect(r.attributes.dex).toBe(2);
+    expect(totalFor(r.modifiers, T.attribute("dex"))).toBe(2);
   });
   it("soma valores negativos e positivos do mesmo atributo", () => {
     const grants: Grant[] = [
       { type: "attribute", attr: "str", value: 2 },
       { type: "attribute", attr: "str", value: -1 },
     ];
-    expect(resolveGrants(grants, ctx()).attributes.str).toBe(1);
+    expect(totalFor(resolveGrants(grants, ctx()).modifiers, T.attribute("str"))).toBe(1);
   });
 });
 
@@ -239,18 +239,18 @@ describe("resolveGrants — perícias e proficiências", () => {
 describe("resolveGrants — PV/PM escaláveis", () => {
   it("PV legado base/perLevel escala com o nível", () => {
     const r = resolveGrants([{ type: "pv", base: 3, perLevel: 1 }], ctx({ level: 5 }));
-    expect(r.pvFromGrants).toBe(7); // 3 + 1×4
+    expect(totalFor(r.modifiers, T.pv)).toBe(7); // 3 + 1×4
   });
   it("PM com perPatamar (ex.: Paladino do Bem: +2 PM/patamar)", () => {
     const r = resolveGrants([{ type: "pm", perPatamar: 2 }], ctx({ level: 11 }));
-    expect(r.pmFromGrants).toBe(6); // patamar 3 × 2
+    expect(totalFor(r.modifiers, T.pm)).toBe(6); // patamar 3 × 2
   });
   it("value:Scaled tem precedência sobre base/perLevel no PV", () => {
     const r = resolveGrants(
       [{ type: "pv", base: 99, perLevel: 99, value: 10 }],
       ctx({ level: 5 })
     );
-    expect(r.pvFromGrants).toBe(10);
+    expect(totalFor(r.modifiers, T.pv)).toBe(10);
   });
 });
 
@@ -268,7 +268,7 @@ describe("resolveGrants — choice", () => {
     const r = resolveGrants([choice], ctx({
       resolvedChoices: { "race:humano:flex": [{ type: "attribute", attr: "str", value: 1 }] },
     }));
-    expect(r.attributes.str).toBe(1);
+    expect(totalFor(r.modifiers, T.attribute("str"))).toBe(1);
     expect(r.pendingChoices).toHaveLength(0); // pick satisfeito
   });
 
@@ -357,7 +357,7 @@ describe("resolveGrants — conditional (Parte B: adiado)", () => {
     const r = resolveGrants(grants, ctx());
     expect(r.conditionals).toHaveLength(1);
     expect(r.conditionals[0].when).toBe("empunhando-escudo");
-    expect(r.defenseBonus).toBe(0); // não somado ainda
+    expect(totalFor(r.modifiers, T.defense)).toBe(0); // não somado ainda
   });
 });
 
@@ -367,7 +367,7 @@ describe("resolveGrants — ability (Parte A: expansão recursiva)", () => {
       abilityDefs: { fortao: { grants: [{ type: "pv", base: 5 }] } },
     }));
     expect(r.abilities.has("fortao")).toBe(true);
-    expect(r.pvFromGrants).toBe(5);
+    expect(totalFor(r.modifiers, T.pv)).toBe(5);
   });
   it("guarda de ciclo: habilidade que referencia a si mesma não recursa infinito", () => {
     const r = resolveGrants([{ type: "ability", abilityId: "loop" }], ctx({
@@ -386,7 +386,8 @@ describe("resolveGrants — movement mantém o maior valor", () => {
       ],
       ctx()
     );
-    expect(r.movement.walk?.value).toBe(12);
+    // `absolute` é o grupo dos deslocamentos BASE, entre os quais vale o maior.
+    expect(groupTotals(r.modifiers, T.movement("walk")).absolute).toBe(12);
   });
 });
 
@@ -414,7 +415,7 @@ describe("mergeResolved", () => {
   it("soma atributos de múltiplas fontes aditivamente", () => {
     const a = resolveGrants([{ type: "attribute", attr: "str", value: 2 }], ctx());
     const b = resolveGrants([{ type: "attribute", attr: "str", value: 1 }], ctx());
-    expect(mergeResolved([a, b]).attributes.str).toBe(3);
+    expect(totalFor(mergeResolved([a, b]).modifiers, T.attribute("str"))).toBe(3);
   });
   it("propaga hasDivineSpellcasting via OR", () => {
     const a = resolveGrants([], ctx());
@@ -424,7 +425,7 @@ describe("mergeResolved", () => {
   it("movement mantém o maior valor entre fontes", () => {
     const a = resolveGrants([{ type: "movement", mode: "fly", value: 6 }], ctx());
     const b = resolveGrants([{ type: "movement", mode: "fly", value: 12 }], ctx());
-    expect(mergeResolved([a, b]).movement.fly?.value).toBe(12);
+    expect(groupTotals(mergeResolved([a, b]).modifiers, T.movement("fly")).absolute).toBe(12);
   });
 });
 
@@ -611,8 +612,8 @@ describe("grantBundle", () => {
         },
       })
     );
-    expect(result.attributes.int).toBe(2);
-    expect(result.attributes.cha).toBe(1);
+    expect(totalFor(result.modifiers, T.attribute("int"))).toBe(2);
+    expect(totalFor(result.modifiers, T.attribute("cha"))).toBe(1);
   });
 
   it("bundle aninhado não gera pendingChoice quando escolha satisfeita", () => {
@@ -696,46 +697,43 @@ describe("resistencia-elemental (Qareen)", () => {
 });
 
 describe("stacking por bonusType (Fase 4)", () => {
-  it("collapseTyped soma os máximos por tipo", () => {
-    expect(collapseTyped({ parceiro: 2, magia: 1 })).toBe(3);
-    expect(collapseTyped({})).toBe(0);
-  });
   it("mesmo bonusType de perícia → vale o maior", () => {
     const out = resolveGrants([
       { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" },
       { type: "skillBonus", skill: "Percepção", value: 1, bonusType: "parceiro" },
     ], ctx());
-    expect(collapseTyped(out.typedBonuses.skill["Percepção"] ?? {})).toBe(2);
+    expect(totalFor(out.modifiers, T.skill("Percepção"))).toBe(2);
   });
   it("tipos distintos de perícia → somam", () => {
     const out = resolveGrants([
       { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" },
       { type: "skillBonus", skill: "Percepção", value: 1, bonusType: "magia" },
     ], ctx());
-    expect(collapseTyped(out.typedBonuses.skill["Percepção"] ?? {})).toBe(3);
+    expect(totalFor(out.modifiers, T.skill("Percepção"))).toBe(3);
   });
   it("skillBonus SEM bonusType soma em skillBonusFlat (e não entra em typed)", () => {
     const out = resolveGrants([
       { type: "skillBonus", skill: "Furtividade", value: 2 },
       { type: "skillBonus", skill: "Furtividade", value: 1 },
     ], ctx());
-    expect(out.skillBonusFlat["Furtividade"]).toBe(3);
-    expect(out.typedBonuses.skill["Furtividade"]).toBeUndefined();
+    expect(totalFor(out.modifiers, T.skill("Furtividade"))).toBe(3);
+    // Sem bonusType, e é por isso que somam: nada os agrupa num balde de tipo.
+    expect(out.modifiers.every((m) => m.bonusType === undefined)).toBe(true);
   });
   it("defense com bonusType → typedBonuses.defense; sem bonusType → defenseBonus (não-regressão)", () => {
     const typed = resolveGrants([{ type: "defense", value: 2, bonusType: "armadura-natural" }], ctx());
-    expect(typed.defenseBonus).toBe(0);
-    expect(collapseTyped(typed.typedBonuses.defense)).toBe(2);
+    expect(totalFor(typed.modifiers, T.defense)).toBe(2);
+    expect(typed.modifiers[0].bonusType).toBe("armadura-natural");
     const untyped = resolveGrants([{ type: "defense", value: 2 }], ctx());
-    expect(untyped.defenseBonus).toBe(2);
-    expect(collapseTyped(untyped.typedBonuses.defense)).toBe(0);
+    expect(totalFor(untyped.modifiers, T.defense)).toBe(2);
+    expect(untyped.modifiers[0].bonusType).toBeUndefined();
   });
   it("mergeResolved: mesmo bonusType entre fontes → max; untyped flat → soma", () => {
     const a = resolveGrants([{ type: "skillBonus", skill: "Percepção", value: 2, bonusType: "parceiro" }, { type: "skillBonus", skill: "Reflexos", value: 1 }], ctx());
     const b = resolveGrants([{ type: "skillBonus", skill: "Percepção", value: 3, bonusType: "parceiro" }, { type: "skillBonus", skill: "Reflexos", value: 1 }], ctx());
     const m = mergeResolved([a, b]);
-    expect(collapseTyped(m.typedBonuses.skill["Percepção"] ?? {})).toBe(3); // max
-    expect(m.skillBonusFlat["Reflexos"]).toBe(2); // soma
+    expect(totalFor(m.modifiers, T.skill("Percepção"))).toBe(3); // mesmo tipo: max
+    expect(totalFor(m.modifiers, T.skill("Reflexos"))).toBe(2); // sem tipo: soma
   });
 });
 

@@ -9,6 +9,10 @@
 //      situacional → exposto sem somar) e soma de resistências entre fontes.
 
 import { describe, it, expect } from "vitest";
+import { T, closeDeferred, totalFor } from "./modifiers";
+
+// Carisma +4 — para fechar os adiados nos testes.
+const MODS_CHA4 = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 4 };
 import { deriveCharacter, derivePoC, arcanePathGrants, collectGrants, type DeriveInput, type ArmorPiece } from "./character";
 import type { Grant } from "../../types/grants";
 import { resolveGrants } from "./grants";
@@ -531,7 +535,60 @@ describe("Scaled adiado por atributo chega até a ficha", () => {
       [{ type: "skillBonus", skill: "Iniciativa", value: { attr: "cha" } }],
       { level: 1 }
     );
-    expect(r.skillBonusFlat).toEqual({});
-    expect(r.skillAttrScalings).toEqual([{ skill: "Iniciativa", attr: "cha", capByLevel: false }]);
+    // O adiado é o próprio modificador, não um item de lista paralela — e vale
+    // 0 enquanto não for fechado, para que ninguém o some por engano.
+    expect(r.modifiers).toEqual([
+      { target: T.skill("Iniciativa"), op: "add", value: { attr: "cha", capByLevel: false } },
+    ]);
+    expect(totalFor(r.modifiers, T.skill("Iniciativa"))).toBe(0);
+    expect(totalFor(closeDeferred(r.modifiers, MODS_CHA4, 9), T.skill("Iniciativa"))).toBe(4);
+  });
+});
+
+// ─── Fusão das fases: base + condicionais ativos ────────────────
+//
+// O pipeline resolve os grants fixos numa fase e os condicionais intrínsecos
+// verdadeiros noutra, e as duas precisam virar UMA antes que qualquer total
+// seja calculado. Enquanto essa fusão foi escrita à mão aqui — campo a campo,
+// uma terceira cópia da regra que já existia no resolvedor e no merge — ela
+// divergiu: a Defesa colapsava os baldes tipados de CADA fase antes de somar.
+describe("bônus tipado não acumula entre a fase base e a condicional", () => {
+  const escudo: ArmorPiece = { defenseBonus: 0, armorPenalty: 0, armorCategory: "escudo" };
+  const mesmoTipo = (tipo: string): Grant[] => [
+    { type: "defense", value: 2, bonusType: tipo },
+    { type: "conditional", when: "empunhando-escudo", grants: [{ type: "defense", value: 3, bonusType: tipo }] },
+  ];
+
+  it("Defesa: dois bônus 'esquiva' de fases diferentes valem o maior, não a soma", () => {
+    const com = deriveCharacter(input({ grants: mesmoTipo("esquiva"), equippedShield: escudo }));
+    const sem = deriveCharacter(input({ equippedShield: escudo }));
+    // Era +5 (2 + 3): cada fase colapsava o seu balde antes de somar.
+    expect(com.defense - sem.defense).toBe(3);
+  });
+
+  it("Defesa: tipos DIFERENTES continuam somando", () => {
+    const grants: Grant[] = [
+      { type: "defense", value: 2, bonusType: "esquiva" },
+      { type: "conditional", when: "empunhando-escudo", grants: [{ type: "defense", value: 3, bonusType: "armadura" }] },
+    ];
+    const com = deriveCharacter(input({ grants, equippedShield: escudo }));
+    const sem = deriveCharacter(input({ equippedShield: escudo }));
+    expect(com.defense - sem.defense).toBe(5);
+  });
+
+  it("perícia: mesma regra, que ali já estava certa", () => {
+    const grants: Grant[] = [
+      { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "esquiva" },
+      { type: "conditional", when: "empunhando-escudo", grants: [{ type: "skillBonus", skill: "Percepção", value: 3, bonusType: "esquiva" }] },
+    ];
+    const com = deriveCharacter(input({ grants, equippedShield: escudo }));
+    const sem = deriveCharacter(input({ equippedShield: escudo }));
+    expect(com.skillModifiers["Percepção"] - sem.skillModifiers["Percepção"]).toBe(3);
+  });
+
+  it("o condicional inativo não contribui nada", () => {
+    const semEscudo = deriveCharacter(input({ grants: mesmoTipo("esquiva") }));
+    const nada = deriveCharacter(input());
+    expect(semEscudo.defense - nada.defense).toBe(2);
   });
 });

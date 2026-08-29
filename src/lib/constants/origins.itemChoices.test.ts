@@ -7,6 +7,7 @@
 // o estado anterior (6 das 9 escolhas invisíveis).
 
 import { describe, it, expect } from "vitest";
+import { T, totalFor } from "../engine/modifiers";
 import { ORIGINS } from "./origins";
 import { CREATION_ITEMS, toCreationItem } from "./items";
 import { SKILL_BY_NAME } from "./skills";
@@ -100,7 +101,7 @@ describe("Capanga — a marca da gangue", () => {
       powerCatalog: ALL_POWERS,
       skills: SKILL_BY_NAME,
     });
-    return r.skillBonusFlat["Intimidação"] ?? 0;
+    return totalFor(r.modifiers, T.skill("Intimidação"));
   }
 
   // O ponto da modelagem: o bônus é da origem, não da marca. Se alguém mover o

@@ -7,6 +7,7 @@
 // primeira — trocar uma pela outra passa despercebido no dado pequeno.
 
 import { describe, it, expect } from "vitest";
+import { T, totalFor } from "./modifiers";
 import { diceCount, healModifiers, sumHealModifiers } from "./healing";
 import { resolveGrants } from "./grants";
 import { ABILITY_DEFS } from "../data/abilities";
@@ -104,6 +105,6 @@ describe("Cura pelas Mãos — progressão do livro", () => {
 describe("Curandeira Perfeita", () => {
   it("entra como bônus de perícia em Cura", () => {
     const r = resolver(["lena-curandeira-perfeita"]);
-    expect(r.skillBonusFlat["Cura"]).toBe(2);
+    expect(totalFor(r.modifiers, T.skill("Cura"))).toBe(2);
   });
 });

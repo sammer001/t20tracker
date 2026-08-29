@@ -21,6 +21,7 @@
 //     um `case` novo no motor.
 
 import type { AttrKey } from "../../types/grants";
+import { attrScaleValue } from "./scaled";
 
 // ─── Alvo ───────────────────────────────────────────────────────
 //
@@ -98,11 +99,9 @@ export function closeDeferred(
   attrs: Record<AttrKey, number>,
   level: number
 ): Modifier[] {
-  return mods.map((m) => {
-    if (!isDeferred(m.value)) return m;
-    const n = attrs[m.value.attr];
-    return { ...m, value: m.value.capByLevel ? Math.min(n, level) : n };
-  });
+  return mods.map((m) =>
+    isDeferred(m.value) ? { ...m, value: attrScaleValue(m.value, attrs, level) } : m
+  );
 }
 
 // ─── A regra de stacking, uma vez ───────────────────────────────
@@ -124,12 +123,27 @@ export function closeDeferred(
 //
 // Um valor ainda adiado vale 0 — a fase derivada é que o fecha. Chamar isto
 // antes dela é erro de fase, não um número menor.
-export function totalFor(
+//
+// `groupTotals` devolve as parcelas separadas porque a ficha precisa delas: o
+// deslocamento mostra "base 9m + bônus 3m − penalidade 3m", não só o total.
+// `totalFor` é a soma, e é o que quase todo consumidor quer.
+export interface GroupTotals {
+  /** Grupo `max` sem tipo — o deslocamento BASE, que é absoluto. */
+  absolute: number;
+  /** Grupo `add` sem tipo — os bônus que somam livremente. */
+  additive: number;
+  /** Soma dos máximos de cada bonusType. */
+  typed: number;
+  /** absolute + additive + typed. */
+  total: number;
+}
+
+export function groupTotals(
   mods: readonly Modifier[],
   target: ModifierTarget,
   opts: { trained?: boolean } = {}
-): number {
-  let somaSemTipo = 0;
+): GroupTotals {
+  let additive = 0;
   let maiorSemTipo: number | undefined;
   const porTipo = new Map<string, number>();
 
@@ -144,13 +158,22 @@ export function totalFor(
     } else if (m.op === "max") {
       maiorSemTipo = maiorSemTipo === undefined ? v : Math.max(maiorSemTipo, v);
     } else {
-      somaSemTipo += v;
+      additive += v;
     }
   }
 
-  let total = somaSemTipo + (maiorSemTipo ?? 0);
-  for (const v of porTipo.values()) total += v;
-  return total;
+  let typed = 0;
+  for (const v of porTipo.values()) typed += v;
+  const absolute = maiorSemTipo ?? 0;
+  return { absolute, additive, typed, total: absolute + additive + typed };
+}
+
+export function totalFor(
+  mods: readonly Modifier[],
+  target: ModifierTarget,
+  opts: { trained?: boolean } = {}
+): number {
+  return groupTotals(mods, target, opts).total;
 }
 
 /**
