@@ -973,14 +973,24 @@ function DefenseInset({ derived }: { derived: DerivedCharacter | null }) {
 
   const value = derived.defense;
   const breakdown = derived.defenseBreakdown;
-  const parts = ([
-    { label: "Base",      value: breakdown.base },
-    { label: "Destreza",  value: breakdown.dex },
-    { label: "Armadura",  value: breakdown.armor },
-    { label: "Escudo",    value: breakdown.shield },
-    { label: "Tamanho",   value: breakdown.size },
-    { label: "Outros",    value: breakdown.other },
-  ] as const).filter((p) => p.value !== 0 || p.label === "Base");
+  // "Outros" era um número só: o jogador via "+5" e não sabia de onde. Agora
+  // cada efeito entra com o nome da sua fonte — o poder, a raça, o item —,
+  // porque todo modificador passou a carregar `source`. Os fixos (base, DES,
+  // armadura) continuam vindo do defenseBreakdown; eles não são grants.
+  const parts = [
+    // Estes não são grants: saem da armadura equipada, do atributo, do tamanho.
+    { label: "Base",     value: breakdown.base },
+    { label: "Destreza", value: breakdown.dex },
+    { label: "Armadura", value: breakdown.armor },
+    { label: "Escudo",   value: breakdown.shield },
+    { label: "Tamanho",  value: breakdown.size },
+    ...derived.defenseParts.map((p) => ({
+      // Mesmo tipo de bônus não acumula, então dizer QUAL tipo é explica ao
+      // jogador por que o outro bônus de esquiva dele não está na lista.
+      label: p.bonusType ? `${p.label} (${p.bonusType})` : p.label,
+      value: p.value,
+    })),
+  ].filter((p) => p.value !== 0 || p.label === "Base");
 
   return (
     <div
@@ -1011,7 +1021,7 @@ function DefenseInset({ derived }: { derived: DerivedCharacter | null }) {
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: 8, filter: "blur(4px)" }}
             transition={{ duration: 0.25, ease: "easeOut" }}
-            className="absolute z-50 top-full left-1/2 -translate-x-1/2 mt-2 w-48 pointer-events-none
+            className="absolute z-50 top-full left-1/2 -translate-x-1/2 mt-2 w-56 pointer-events-none
                        rounded-lg border border-line bg-surface shadow-xl shadow-ink/10 p-3"
           >
             <span
@@ -1022,10 +1032,13 @@ function DefenseInset({ derived }: { derived: DerivedCharacter | null }) {
               Composição
             </p>
             <div className="space-y-0.5">
-              {parts.map((p) => (
-                <div key={p.label} className="flex items-center justify-between text-[11px] font-sans">
-                  <span className="text-inkSoft">{p.label}</span>
-                  <span className={p.value >= 0 ? "text-ink" : "text-pv"}>
+              {parts.map((p, i) => (
+                <div key={`${p.label}-${i}`} className="flex items-start justify-between text-[11px] font-sans gap-1">
+                  {/* Nome de poder é longo e o tooltip não recebe ponteiro
+                      (pointer-events-none), então `title` não apareceria:
+                      melhor quebrar a linha do que truncar sem recurso. */}
+                  <span className="text-inkSoft pr-2 leading-tight">{p.label}</span>
+                  <span className={`shrink-0 ${p.value >= 0 ? "text-ink" : "text-pv"}`}>
                     {p.value >= 0 ? "+" : ""}{p.value}
                   </span>
                 </div>

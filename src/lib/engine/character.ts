@@ -14,6 +14,7 @@
 import { useMemo } from "react";
 import {
   T,
+  breakdown,
   closeDeferred,
   groupTotals,
   splitTarget,
@@ -319,6 +320,11 @@ export interface DerivedCharacter {
   trainedSkills: Set<string>;
   defense: number;
   // Composição da Defesa (para o tooltip da Ficha Final).
+  /**
+   * As parcelas de "outros" da Defesa, uma por fonte, já com nome legível.
+   * `other` continua sendo a soma delas — quem só quer o número não muda.
+   */
+  defenseParts: { value: number; label: string; bonusType?: string }[];
   defenseBreakdown: {
     base: number; dex: number; armor: number; shield: number; other: number; size: number;
   };
@@ -465,6 +471,17 @@ function abilityDefsFor(powerCatalog: Power[] | undefined): AbilityDefMap {
   for (const p of catalogo) mapa[p.id] = { grants: p.grants, type: p.activation };
   abilityDefsCache.set(catalogo, mapa);
   return mapa;
+}
+
+// Traduz o `source` de um modificador para o nome que o jogador lê.
+//
+// `source` é o ID da habilidade quando o efeito veio de uma (e precisa ser: o
+// `damageDiceUpgrade` casa por ele), mas "duro-como-pedra" não é o que se
+// mostra num tooltip. Fonte que já é rótulo — "Anão", "Armadura de Couro" —
+// passa direto: não está no catálogo de habilidades e não deveria estar.
+function nomeDaFonte(source: string | undefined): string {
+  if (!source) return "Outros";
+  return ABILITY_DEFS[source]?.name ?? POWER_BY_ID[source]?.name ?? source;
 }
 
 // ─── O pipeline (puro) ────────────────────────────────────────
@@ -724,6 +741,15 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const dexPart = sumUniqueAttrMods(defenseAttrs, modifiers);
   const defense =
     10 + dexPart + armorDefBonus + effectiveDefenseBonus + sizeData.defenseAtk;
+  // A Defesa "outros" era um número só na ficha — o jogador via "+5" e não
+  // sabia de onde. Agora cada parcela vem com a sua fonte; é a explicabilidade
+  // que o modelo de modifiers comprou, e o primeiro lugar a gastá-la.
+  const defenseParts = breakdown(mods, T.defense).map((p) => ({
+    value: p.value,
+    label: nomeDaFonte(p.source),
+    ...(p.bonusType ? { bonusType: p.bonusType } : {}),
+  }));
+
   const defenseBreakdown = {
     base: 10,
     dex: dexPart,
@@ -764,6 +790,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     skillModifiers,
     trainedSkills: input.trainedSkills,
     defense,
+    defenseParts,
     defenseBreakdown,
     armorPenalty,
     armorProficient,

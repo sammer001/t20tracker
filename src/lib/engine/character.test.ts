@@ -852,3 +852,52 @@ describe("fonte de cada modificador", () => {
     expect(partes.map((p) => p.value).sort()).toEqual([1, 3]);
   });
 });
+
+// ─── A explicação chega à ficha ─────────────────────────────────
+describe("defenseParts — a composição da Defesa, parcela a parcela", () => {
+  it("cada efeito vira uma linha com o nome da sua fonte", () => {
+    const d = deriveCharacter(input({
+      grants: [{ type: "ability", abilityId: "esquiva" }],
+      powerCatalog: ALL_POWERS,
+      level: 3,
+    }));
+    // "esquiva" é o id; o jogador lê o nome.
+    expect(d.defenseParts.map((p) => p.label)).toContain("Esquiva");
+  });
+
+  it("a soma das parcelas é o `other` do breakdown", () => {
+    // Se divergissem, o tooltip mostraria linhas que não fecham com o total —
+    // pior que não mostrar nada.
+    const d = deriveCharacter(input({
+      grants: [
+        { type: "defense", value: 1 },
+        { type: "defense", value: 3, bonusType: "esquiva" },
+        { type: "defense", value: 2, bonusType: "armadura-natural" },
+      ],
+    }));
+    const soma = d.defenseParts.reduce((n, p) => n + p.value, 0);
+    expect(soma).toBe(d.defenseBreakdown.other);
+  });
+
+  it("o perdedor de um empate por tipo não aparece — ele não está no total", () => {
+    const d = deriveCharacter(input({
+      grants: [
+        { type: "defense", value: 3, bonusType: "esquiva" },
+        { type: "defense", value: 2, bonusType: "esquiva" },
+      ],
+    }));
+    expect(d.defenseParts).toHaveLength(1);
+    expect(d.defenseParts[0].value).toBe(3);
+    expect(d.defenseParts[0].bonusType).toBe("esquiva");
+    expect(d.defenseBreakdown.other).toBe(3);
+  });
+
+  it("fonte sem rótulo cai em 'Outros' em vez de mostrar um id cru", () => {
+    const d = deriveCharacter(input({ grants: [{ type: "defense", value: 2 }] }));
+    expect(d.defenseParts[0].label).toBe("Outros");
+  });
+
+  it("sem efeito de grant, não há parcela nenhuma", () => {
+    expect(deriveCharacter(input()).defenseParts).toEqual([]);
+  });
+});
