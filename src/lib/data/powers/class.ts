@@ -1086,7 +1086,7 @@ const BUCANEIRO_POWERS: Power[] = [
   {
     id: "bucaneiro-en-garde", name: "En Garde", category: "class",
     description: "Ação de movimento + 1 PM: até o fim da cena, +2 na margem de ameaça e +2 na Defesa com armas leves/ágeis.",
-    activation: "active",
+    activation: "active", pmCost: 1,
     prerequisites: [{ type: "power", powerId: "classe-esgrimista" }],
     grants: [
       { type: "critModifier", rangeBonus: 2, weaponGroup: "light-melee" },
@@ -1141,7 +1141,7 @@ const BUCANEIRO_POWERS: Power[] = [
   {
     id: "bucaneiro-touche", name: "Touché", category: "class",
     description: "Ao se aproximar e atacar com arma leve/ágil no mesmo turno, gasta 2 PM para +1 passo de dano e +5 na margem de ameaça.",
-    activation: "active",
+    activation: "active", pmCost: 2,
     prerequisites: [{ type: "power", powerId: "classe-esgrimista" }, { type: "level", min: 10 }],
     grants: [
       { type: "damageStep", value: 1, weaponGroup: "light-melee" },
@@ -1575,7 +1575,7 @@ const CAVALEIRO_POWERS: Power[] = [
   {
     id: "cavaleiro-investida-destruidora", name: "Investida Destruidora", category: "class",
     description: "Numa investida, gasta 2 PM para +2d8 de dano (antes de rolar o ataque).",
-    activation: "active",
+    activation: "active", pmCost: 2,
     prerequisites: [], grants: [{ type: "damageDice", byLevel: [{ min: 1, dice: "2d8" }] }],
     sourceClasses: ["cavaleiro"],
   },
@@ -1766,7 +1766,7 @@ const CAVALEIRO_POWERS: Power[] = [
     id: "cavaleiro-postura-quebra-magia", name: "Postura de Combate: Quebra-Magia", category: "class",
     description: "Você recebe resistência a magia +2 (+1 por PM adicional). Uma vez por rodada, quando uma criatura em seu alcance usa uma habilidade mágica, pode gastar 1 PM para fazer um ataque corpo a corpo contra ela.",
     prerequisites: [],
-    activation: "active",
+    activation: "active", pmCost: 1,
     grants: [
       {
         type: "conditional",
@@ -1808,7 +1808,7 @@ const CLERIGO_POWERS: Power[] = [
     // toggle ligado. A proficiência com a arma, essa, é permanente — mas
     // `proficiency` é por id de proficiência, não por arma nomeada, então
     // continua sem grant (ponytail). "É mágica" também fica de fora.
-    activation: "active",
+    activation: "active", pmCost: 3,
     grants: [
       { type: "damageStep", value: 1, weaponNames: [DEITY_WEAPON] },
       { type: "attackBonus", source: { attr: "wis" }, weaponNames: [DEITY_WEAPON] },
@@ -2275,7 +2275,7 @@ const DRUIDA_POWERS: Power[] = [
     id: "druida-auspicio-do-crepusculo", name: "Auspício do Crepúsculo", category: "class",
     description: "Gaste 1 PM para cobrir uma de suas armas com sombras até o fim da cena: ela causa +1d6 de dano de trevas. Sob efeito de escuridão, cada acerto em combate rende 5 PV temporários cumulativos.",
     prerequisites: [{ type: "devotion", deities: ["tenebra"] }],
-    activation: "active",
+    activation: "active", pmCost: 1,
     grants: [{ type: "damageDice", byLevel: [{ min: 1, dice: "1d6" }] }],
     sourceClasses: ["druida"],
   },
@@ -2339,7 +2339,7 @@ const DRUIDA_POWERS: Power[] = [
       { type: "power", powerId: "druida-forma-selvagem-superior" },
       { type: "level", min: 17 },
     ],
-    activation: "active",
+    activation: "active", pmCost: 4,
     grants: [
       {
         type: "attributeChoice",
@@ -2381,7 +2381,7 @@ const DRUIDA_POWERS: Power[] = [
       { type: "devotion", deities: ["tenebra"] },
       { type: "power", powerId: "druida-forma-selvagem" },
     ],
-    activation: "active",
+    activation: "active", pmCost: 2,
     grants: [
       { type: "resistance", damageType: "corte", value: 5 },
       { type: "resistance", damageType: "frio", value: 5 },
@@ -2396,7 +2396,7 @@ const DRUIDA_POWERS: Power[] = [
       { type: "devotion", deities: ["allihanna"] },
       { type: "power", powerId: "druida-forma-selvagem" },
     ],
-    activation: "active",
+    activation: "active", pmCost: 2,
     grants: [{ type: "resistance", damageType: "corte", value: 5 }],
     sourceClasses: ["druida"],
   },
@@ -2707,7 +2707,7 @@ const GUERREIRO_POWERS: Power[] = [
     id: "guerreiro-xadrez-de-batalha", name: "Xadrez de Batalha", category: "class",
     description: "Ação de movimento + 1 PM para analisar um oponente em alcance curto: você recebe +2 na Defesa e em testes de Reflexos contra essa criatura até o fim da cena (+1 por outro poder que tenha este como pré-requisito).",
     prerequisites: [{ type: "skill", skillId: "Guerra" }],
-    activation: "active",
+    activation: "active", pmCost: 1,
     grants: [
       { type: "defense", value: 2 },
       { type: "skillBonus", skill: "Reflexos", value: 2 },
@@ -3591,7 +3591,7 @@ const LUTADOR_POWERS: Power[] = [
       { type: "skill", skillId: "Acrobacia" },
       { type: "skill", skillId: "Atuação" },
     ],
-    activation: "active",
+    activation: "active", pmCost: 2,
     grants: [
       { type: "defense", value: 2 },
       { type: "skillBonus", skill: "Acrobacia", value: 2 },
@@ -3985,7 +3985,7 @@ const PALADINO_POWERS: Power[] = [
   {
     id: "paladino-julgamento-vindicacao", name: "Julgamento Divino: Vindicação", category: "class",
     description: "2 PM: marca um inimigo que causou dano; +1 ataque e +1d8 dano contra ele, mas –5 em ataque contra outros alvos.",
-    activation: "active",
+    activation: "active", pmCost: 2,
     // O –5 contra OUTROS alvos não entra: depende de quem é o alvo, e a
     // rolagem não sabe. Ligar o toggle é declarar que se ataca o marcado.
     prerequisites: [],
@@ -4071,7 +4071,7 @@ const PALADINO_POWERS: Power[] = [
     id: "paladino-bloqueio-divino", name: "Bloqueio Divino", category: "class",
     description: "Quando sofre um ataque, se estiver empunhando um escudo, você pode gastar 2 PM para receber +5 na Defesa contra esse ataque.",
     prerequisites: [{ type: "proficiency", proficiencyId: "shields" }],
-    activation: "active",
+    activation: "active", pmCost: 2,
     grants: [
       { type: "conditional", when: "empunhando-escudo", grants: [{ type: "defense", value: 5 }] },
     ],
@@ -4124,7 +4124,7 @@ const PALADINO_POWERS: Power[] = [
     id: "paladino-investida-sagrada", name: "Investida Sagrada", category: "class",
     description: "Quando faz uma investida montada, pode pagar 1 PM para receber deslocamento de voo igual ao seu deslocamento base até o fim do turno e causar +1d8 pontos de dano.",
     prerequisites: [{ type: "level", min: 10 }],
-    activation: "active",
+    activation: "active", pmCost: 1,
     grants: [
       { type: "damageDice", byLevel: [{ min: 1, dice: "1d8" }] },
       // ponytail: deslocamento de voo e o livro exige Montaria Sagrada,

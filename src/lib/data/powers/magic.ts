@@ -111,7 +111,7 @@ export const MAGIC_POWERS: Power[] = [
     // ATIVO: custa 1 PM e dura até o próximo turno. Com `activation: "active"`
     // o +4 só entra na Defesa quando o jogador liga o toggle — que é
     // exatamente a semântica do livro.
-    activation: "active",
+    activation: "active", pmCost: 1,
     grants: [{ type: "defense", value: 4 }],
   },
   {

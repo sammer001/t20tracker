@@ -72,6 +72,12 @@ export interface Power {
   // passivo: os grants valem sempre. Sem isto, um poder de 2 PM aplicaria o
   // bonus o tempo todo — pior que a lacuna.
   activation?: "active";
+  // Custo em PM de ligar a habilidade. Só apresentação: o motor não debita PM
+  // (o jogador controla o próprio pool), mas sem isto o botão do dock dizia
+  // apenas "En Garde", e o jogador tinha de abrir a descrição para saber que
+  // custa 1 PM. `AbilityDef` já tinha o campo; `Power` não, então TODO poder
+  // ativo aparecia sem preço.
+  pmCost?: number;
   // undefined = acessível a todos. Definido = restrito às classes listadas.
   // Inclua variantes de multiclasse explicitamente (ex: ["bardo", "multiclasse-bardo"]).
   sourceClasses?: string[];

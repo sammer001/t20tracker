@@ -30,15 +30,19 @@ function racePower(
   grants: Power["grants"] = [],
   extra: Partial<Power> = {}
 ): Power {
+  // `extra` espalhado primeiro, e não campo a campo: a versão anterior
+  // repassava só `repeatable` e `activation`, então qualquer outro campo de
+  // Power passado aqui era DESCARTADO em silêncio — foi o que aconteceu com
+  // `pmCost`, que sumiu sem erro nem aviso. Os campos calculados abaixo
+  // continuam vencendo o que vier em `extra`.
   return {
+    ...extra,
     id,
     name,
     category: "race",
     description,
     prerequisites: [{ type: "race", races }, ...(extra.prerequisites ?? [])],
     grants,
-    ...(extra.repeatable ? { repeatable: true } : {}),
-    ...(extra.activation ? { activation: extra.activation } : {}),
   };
 }
 
@@ -530,7 +534,7 @@ export const RACE_POWERS: Power[] = [
       { type: "skillBonus", skill: "Intimidação", value: 2 },
       { type: "skillBonus", skill: "Jogatina", value: 2 },
     ],
-    { activation: "active" }
+    { activation: "active", pmCost: 1 }
   ),
   racePower(
     "raca-magia-ofidica", "Magia Ofídica", ["medusa", "moreau da serpente", "nagah"],
@@ -620,7 +624,7 @@ export const RACE_POWERS: Power[] = [
         grants: [{ type: "skillBonus", skill: "Furtividade", value: 2 }],
       },
     ],
-    { activation: "active" }
+    { activation: "active", pmCost: 2 }
   ),
   racePower(
     "raca-canto-da-sereia", "Canto da Sereia", ["sereia/tritao"],

@@ -33,7 +33,12 @@ export function activeDefOf(id: string): ActiveDef | null {
   }
   const power = POWER_BY_ID[id];
   if (power?.activation === "active") {
-    return { name: power.name, description: power.description, grants: power.grants };
+    return {
+      name: power.name,
+      description: power.description,
+      grants: power.grants,
+      pmCost: power.pmCost,
+    };
   }
   return null;
 }
