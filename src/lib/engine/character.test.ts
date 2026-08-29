@@ -717,3 +717,54 @@ describe("catálogo de poderes injetado", () => {
     expect(d.maxPv - deriveCharacter(input()).maxPv).toBe(4);
   });
 });
+
+// ─── Conteúdo de fora do repositório ────────────────────────────
+//
+// O motor se descreve como resolvedor puro: o que existe no mundo é ENTRADA,
+// não algo que ele saiba de cor. Isso valia para poderes e não valia para
+// itens, magias e perícias, que eram fixos nas constantes do módulo — então
+// homebrew de item não tinha por onde entrar, mesmo com o contexto do
+// resolvedor já sabendo recebê-lo.
+describe("catálogos injetados", () => {
+  const base = () => input({ level: 3 });
+
+  it("item de homebrew fica disponível para uma escolha de item", () => {
+    const catalogoCaseiro = {
+      "Adaga Cintilante": {
+        name: "Adaga Cintilante",
+        category: "weapon" as const,
+        weight: 0.5,
+        price: "50 T$",
+        equipSlot: "mainHand" as const,
+        description: "Uma adaga de homebrew.",
+        weaponCategory: "simples" as const,
+      },
+    };
+    const grants: Grant[] = [
+      { type: "itemChoice", choiceId: "hb:arma", filter: { itemCategory: ["weapon"] }, quantity: 1, label: "Sua arma" },
+    ];
+    const d = deriveCharacter({ ...base(), grants, itemCatalog: catalogoCaseiro as never });
+    const pendente = d.pendingChoices.find((c) => c.choiceId === "hb:arma");
+    expect(pendente?.options.map((o) => (o.type === "item" ? o.itemId : ""))).toEqual(["Adaga Cintilante"]);
+  });
+
+  it("sem injeção, vale o catálogo do livro — e ele é grande", () => {
+    const grants: Grant[] = [
+      { type: "itemChoice", choiceId: "hb:arma", filter: { itemCategory: ["weapon"] }, quantity: 1, label: "Sua arma" },
+    ];
+    const d = deriveCharacter({ ...base(), grants });
+    const pendente = d.pendingChoices.find((c) => c.choiceId === "hb:arma");
+    expect(pendente!.options.length).toBeGreaterThan(10);
+  });
+
+  it("injetar substitui, não soma — de onde veio cada efeito continua rastreável", () => {
+    // Se o motor unisse o catálogo do livro com o injetado por conta própria,
+    // ninguém saberia dizer se uma opção veio do livro ou do homebrew. Quem
+    // quiser os dois junta antes de chamar.
+    const grants: Grant[] = [
+      { type: "itemChoice", choiceId: "hb:arma", filter: { itemCategory: ["weapon"] }, quantity: 1, label: "Sua arma" },
+    ];
+    const d = deriveCharacter({ ...base(), grants, itemCatalog: {} as never });
+    expect(d.pendingChoices.find((c) => c.choiceId === "hb:arma")?.options).toEqual([]);
+  });
+});

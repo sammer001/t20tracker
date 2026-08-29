@@ -28,6 +28,8 @@ import { ALL_POWERS, POWER_BY_ID } from "../data/powers";
 import type { DevotionState } from "../../types/devotion";
 import { getModifier } from "../utils/character-calculator";
 import { SKILLS, SKILL_BY_NAME, RESISTANCE_SKILLS, skillTakesArmorPenalty } from "../constants/skills";
+import type { SkillDef } from "../constants/skills";
+import type { SpellDef } from "../constants/spells";
 import type { ArmorCategory, CreationItem, CreationItemDef, EquipSlot } from "../constants/items";
 import { CREATION_ITEMS } from "../constants/items";
 import { type Size, SIZE_MODIFIER, sizeOfRace } from "../constants/sizes";
@@ -258,8 +260,22 @@ export interface DeriveInput {
   spellProgression?: SpellProgression;
   // Tradição de conjuração da classe primária (para a chave default por tradição).
   classSpellTradition?: SpellTradition;
-  // Catálogo de poderes injetado externamente (Tarefa 3): expandido em abilityDefs.
+  // ─── Catálogos injetados ──────────────────────────────────────
+  //
+  // O motor é um resolvedor puro: o que existe no mundo é entrada, não algo que
+  // ele saiba de cor. `powerCatalog` já era injetado; os três abaixo eram fixos
+  // nas constantes do módulo, o que significava que conteúdo de fora do repo —
+  // um item de homebrew, uma magia de suplemento — não tinha por onde entrar,
+  // mesmo com `ResolveContext` já sabendo recebê-los.
+  //
+  // Ausente = o catálogo do livro básico, que é o que 100% das chamadas de hoje
+  // querem. Presente = aquele exato conjunto, sem união implícita: se o
+  // chamador quiser o do livro MAIS o dele, ele que junte — o motor adivinhar
+  // isso esconderia de onde veio cada efeito.
   powerCatalog?: Power[];
+  itemCatalog?: Record<string, CreationItemDef>;
+  spells?: SpellDef[];
+  skills?: Record<string, SkillDef>;
   // Arma(s) preferida(s) da divindade, já resolvidas para nomes do catálogo
   // (ver engine/devotion.ts::deityWeapons). Alimentam o coringa DEITY_WEAPON
   // dos poderes "…com a arma preferida da sua divindade". Ausente = sem
@@ -483,9 +499,9 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     activeToggles: input.activeToggles,
     trainedSkills: input.trainedSkills,
     powerCatalog: input.powerCatalog,
-    itemCatalog: CREATION_ITEMS,
-    spells: SPELLS,
-    skills: SKILL_BY_NAME,
+    itemCatalog: input.itemCatalog ?? CREATION_ITEMS,
+    spells: input.spells ?? SPELLS,
+    skills: input.skills ?? SKILL_BY_NAME,
     categoryCounts,
     maxCircle: computedMaxCircle,
     deityWeapons: input.deityWeapons,
