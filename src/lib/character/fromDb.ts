@@ -11,7 +11,7 @@
 // catálogo estático, por nome.
 
 import { getClassProficiencyIds } from "../constants/proficiencies";
-import { isSpellcaster } from "../constants/spells";
+import { isSpellcaster } from "../constants/spellBudget";
 import type { AttributeKey, Character, CreatureType, SizeCategory, InventoryItem } from "../../types/index";
 
 // Shape mínima que este mapper precisa do resultado do Prisma — evita

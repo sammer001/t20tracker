@@ -1,23 +1,54 @@
 // ============================================================
-// VOCABULÁRIO CONTROLADO DE CONDIÇÕES (Parte B)
+// CONDIÇÕES — predicado serializável + vocabulário controlado
 // ============================================================
 //
-// O grant `conditional` referencia uma condição por CHAVE (string), nunca por
-// texto livre nem lógica embutida — mantendo a linha código-vs-dados: homebrew
-// declara uma condição que JÁ EXISTE no registry; quem escreve a lógica é o
-// motor. Isto evita "código no dado".
+// O grant `conditional` diz "estes grants valem SE …". O "se" tem duas formas:
 //
-// Duas famílias:
-//   • INTRÍNSECAS (CONDITIONS): avaliáveis a partir do personagem derivado
-//     (equipamento, tamanho, proficiências…). Quando verdadeiras, os grants
-//     internos entram como BÔNUS FIXO na ficha.
-//   • SITUACIONAIS (alvo/ambiente: `vs-tipo:*`, `subterraneo`…): não somam
-//     fixo — o pipeline as expõe como BÔNUS SITUACIONAL para o jogador aplicar
-//     quando a situação ocorrer.
+//   • Uma CHAVE do vocabulário abaixo (`"empunhando-escudo"`). Curta, legível
+//     no dado e — para as situacionais — é o que a ficha exibe ao jogador.
+//   • Um PREDICADO, dado estruturado que o criador de conteúdo escreve à mão.
+//
+// A segunda forma existe porque a primeira tinha um teto: um motor cujo
+// propósito declarado é ser data-driven em que o criador de homebrew NÃO podia
+// declarar uma condição nova — só o código do app podia, e cada condição nova
+// exigia um PR neste arquivo. `{ all: [{ equipped: "escudo" }, { levelAtLeast: 5 }] }`
+// resolve isso com um avaliador de trinta linhas.
+//
+// O vocabulário não sumiu: virou AÇÚCAR. `CONDITIONS` deixou de ser um mapa de
+// funções para ser um mapa de PREDICADOS, então existe um avaliador só — as
+// condições do livro passam pelo mesmo caminho que as de homebrew, e não há
+// duas semânticas para manter em dia.
+//
+// Duas famílias de condição continuam existindo:
+//   • INTRÍNSECAS: avaliáveis a partir do personagem derivado (equipamento,
+//     tamanho, proficiências, atributos). Verdadeiras → bônus FIXO na ficha.
+//   • SITUACIONAIS (alvo/ambiente: `vs-tipo:*`, `subterraneo`…): dependem da
+//     cena, que a ficha não conhece. Não somam — viram bônus SITUACIONAL para
+//     o jogador aplicar na hora. Só chaves podem ser situacionais: um predicado
+//     é, por construção, algo que o motor sabe avaliar.
 
 import type { AttrKey } from "../../types/grants";
 import type { ArmorCategory } from "../constants/items";
 import type { Size } from "../constants/sizes";
+
+// ─── O predicado ────────────────────────────────────────────────
+//
+// Serializável de ponta a ponta: nada aqui é função, então um predicado sobrevive
+// a JSON.stringify e pode vir de um arquivo de homebrew, de um banco ou da API.
+export type Predicate =
+  // Combinadores. `all: []` é verdadeiro e `any: []` é falso — as identidades
+  // do E e do OU —, para que um filtro vazio não invente um caso especial.
+  | { all: Predicate[] }
+  | { any: Predicate[] }
+  | { not: Predicate }
+  // Equipamento. Vocabulário fechado porque é o que o pipeline conhece:
+  // "escudo" · "armadura" (qualquer) · "armadura-leve" · "armadura-pesada".
+  | { equipped: string }
+  | { attrAtLeast: { attr: AttrKey; value: number } }
+  | { levelAtLeast: number }
+  | { hasAbility: string }
+  | { hasProficiency: string }
+  | { sizeIs: Size };
 
 // Visão mínima do personagem que as condições intrínsecas inspecionam.
 // (Focada de propósito — mantém o avaliador puro e testável, sem acoplar ao
@@ -29,30 +60,69 @@ export interface ConditionContext {
   equippedArmorCategory: ArmorCategory | null;
   hasShield: boolean;
   proficiencies: Set<string>;
+  // Habilidades/poderes que o personagem tem — para `hasAbility`.
+  abilities: Set<string>;
+}
+
+// ─── O avaliador ────────────────────────────────────────────────
+//
+// Trinta linhas, e é tudo o que separa o motor de aceitar condição de homebrew.
+// Forma desconhecida → false: dado malformado não derruba a ficha nem concede
+// um bônus por engano.
+export function evalPredicate(p: Predicate, c: ConditionContext, profundidade = 0): boolean {
+  // Predicado vem de dado, e dado pode ser circular: `p.not === p` faz a
+  // recursão descer até estourar a pilha — e um RangeError aqui derruba a ficha
+  // toda, porque isto roda dentro de deriveCharacter. Um teto generoso o
+  // bastante para qualquer condição que alguém escreva de verdade, e baixo o
+  // bastante para não custar nada.
+  if (p === null || typeof p !== "object" || profundidade > 32) return false;
+  const desce = (q: Predicate) => evalPredicate(q, c, profundidade + 1);
+  if ("all" in p) return Array.isArray(p.all) && p.all.every(desce);
+  if ("any" in p) return Array.isArray(p.any) && p.any.some(desce);
+  if ("not" in p) return !desce(p.not);
+  if ("equipped" in p) {
+    switch (p.equipped) {
+      case "escudo": return c.hasShield;
+      case "armadura": return c.equippedArmorCategory !== null;
+      case "armadura-leve": return c.equippedArmorCategory === "leve";
+      case "armadura-pesada": return c.equippedArmorCategory === "pesada";
+      default: return false;
+    }
+  }
+  if ("attrAtLeast" in p) return c.modifiers[p.attrAtLeast.attr] >= p.attrAtLeast.value;
+  if ("levelAtLeast" in p) return c.level >= p.levelAtLeast;
+  if ("hasAbility" in p) return c.abilities.has(p.hasAbility);
+  if ("hasProficiency" in p) return c.proficiencies.has(p.hasProficiency);
+  if ("sizeIs" in p) return c.size === p.sizeIs;
+  return false;
 }
 
 // ─── Registry de condições INTRÍNSECAS ────────────────────────
-// Adicione aqui sempre que uma nova condição estrutural for necessária.
-export const CONDITIONS: Record<string, (c: ConditionContext) => boolean> = {
-  "empunhando-escudo": (c) => c.hasShield,
-  "sem-escudo": (c) => !c.hasShield,
-  "armadura-leve": (c) => c.equippedArmorCategory === "leve",
-  "armadura-pesada": (c) => c.equippedArmorCategory === "pesada",
-  "com-armadura": (c) => c.equippedArmorCategory !== null,
-  "sem-armadura": (c) => c.equippedArmorCategory === null,
-  // Restrições comuns de bônus de Defesa por atributo (Insolência, Pele de Ferro
-  // exigem "não armadura pesada"; Autoconfiança exige "nem pesada nem escudo").
-  "sem-armadura-pesada": (c) => c.equippedArmorCategory !== "pesada",
-  "sem-armadura-pesada-nem-escudo": (c) => c.equippedArmorCategory !== "pesada" && !c.hasShield,
-  "tamanho-pequeno": (c) => c.size === "Pequeno",
-  "tamanho-grande": (c) => c.size === "Grande",
+// Açúcar: nomes curtos para os predicados que o livro usa o tempo todo. São
+// DADOS, não funções — passam pelo mesmo `evalPredicate` que o homebrew, então
+// não há duas semânticas para manter em dia.
+export const CONDITIONS: Record<string, Predicate> = {
+  "empunhando-escudo": { equipped: "escudo" },
+  "sem-escudo": { not: { equipped: "escudo" } },
+  "armadura-leve": { equipped: "armadura-leve" },
+  "armadura-pesada": { equipped: "armadura-pesada" },
+  "com-armadura": { equipped: "armadura" },
+  "sem-armadura": { not: { equipped: "armadura" } },
+  // Restrições comuns de bônus de Defesa por atributo (Insolência e Pele de
+  // Ferro exigem "não armadura pesada"; Autoconfiança, "nem pesada nem escudo").
+  "sem-armadura-pesada": { not: { equipped: "armadura-pesada" } },
+  "sem-armadura-pesada-nem-escudo": {
+    all: [{ not: { equipped: "armadura-pesada" } }, { not: { equipped: "escudo" } }],
+  },
+  "tamanho-pequeno": { sizeIs: "Pequeno" },
+  "tamanho-grande": { sizeIs: "Grande" },
   // Proficiências derivadas (kit inicial — Parte 2). A "exceção" do Arcanista
   // (sem armadura) é EMERGENTE: ele não tem 'light-armor' → a condição é falsa
   // → a escolha de armadura simplesmente não dispara. Sem if (classe===...).
-  "proficiente-armas-marciais": (c) => c.proficiencies.has("martial-weapons"),
-  "proficiente-armadura-leve": (c) => c.proficiencies.has("light-armor"),
-  "proficiente-armadura-pesada": (c) => c.proficiencies.has("heavy-armor"),
-  "proficiente-escudo": (c) => c.proficiencies.has("shields"),
+  "proficiente-armas-marciais": { hasProficiency: "martial-weapons" },
+  "proficiente-armadura-leve": { hasProficiency: "light-armor" },
+  "proficiente-armadura-pesada": { hasProficiency: "heavy-armor" },
+  "proficiente-escudo": { hasProficiency: "shields" },
 };
 
 // ─── Condições SITUACIONAIS (alvo/ambiente) ───────────────────
@@ -130,14 +200,19 @@ const SITUATIONAL = new Set<string>([
   "lutando-em-desvantagem",
 ]);
 
-export function isSituationalCondition(when: string): boolean {
-  return when.startsWith("vs-tipo:") || SITUATIONAL.has(when);
+// Um PREDICADO nunca é situacional: se o motor sabe avaliá-lo, ele soma fixo.
+// Só chaves do vocabulário podem descrever algo que a ficha não consegue saber
+// (o tipo do alvo, o terreno, a presença de aliados).
+export function isSituationalCondition(when: string | Predicate): when is string {
+  return typeof when === "string" && (when.startsWith("vs-tipo:") || SITUATIONAL.has(when));
 }
 
-// Avalia uma condição intrínseca. Desconhecida/situacional → false (nunca soma
-// fixo; o pipeline trata as situacionais à parte).
-export function evalCondition(when: string, c: ConditionContext): boolean {
+// Avalia uma condição intrínseca, seja ela chave do vocabulário ou predicado
+// escrito à mão. Situacional ou chave desconhecida → false: nunca soma fixo (o
+// pipeline trata as situacionais à parte, e dado malformado não vira bônus).
+export function evalCondition(when: string | Predicate, c: ConditionContext): boolean {
+  if (typeof when !== "string") return evalPredicate(when, c);
   if (isSituationalCondition(when)) return false;
-  const fn = CONDITIONS[when];
-  return fn ? fn(c) : false;
+  const p = CONDITIONS[when];
+  return p ? evalPredicate(p, c) : false;
 }

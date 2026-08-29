@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { DoorClosed, DoorOpen, Trash2 } from "lucide-react";
 import { CREATION_ITEMS } from "@/lib/constants/items";
-import { itemExisteNoCatalogo } from "@/lib/mesa/loot";
+import { itemExisteNoCatalogo } from "@/lib/mesa/catalogoItens";
 import { BotaoConfirmar } from "@/components/ui/BotaoConfirmar";
 import {
   custoTotal,

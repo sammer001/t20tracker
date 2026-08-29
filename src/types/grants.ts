@@ -13,6 +13,7 @@
 //   sub-escolhas de classe    → { type: 'choice' } (recursivo)
 
 import type { AttributeKey } from "./index";
+import type { Predicate } from "../lib/engine/conditions";
 
 // Apelidos semânticos usados pelo contrato.
 export type AttrKey = AttributeKey;
@@ -164,11 +165,13 @@ export type Grant =
   // exceto `exclude`" (ex.: Osteon "+2 em três atributos, exceto CON").
   // Carrega choiceId próprio para resolver pela mesma via dos demais choices.
   | { type: "attributeChoice"; choiceId: string; value: number; count: number; exclude?: AttrKey[] }
-  // Grant condicional (Parte B): contribui `grants` SÓ quando a condição `when`
-  // (vocabulário controlado — ver lib/engine/conditions.ts) é verdadeira para o
-  // personagem. Condições de alvo/ambiente (vs-tipo:*, subterraneo) viram bônus
-  // SITUACIONAL na ficha, não soma fixa.
-  | { type: "conditional"; when: string; grants: Grant[] }
+  // Grant condicional (Parte B): contribui `grants` SÓ quando `when` é
+  // verdadeira para o personagem. `when` é uma CHAVE do vocabulário controlado
+  // (ver lib/engine/conditions.ts) ou um PREDICADO escrito à mão — este último
+  // é o que permite homebrew declarar uma condição que o app não previu, sem PR.
+  // Condições de alvo/ambiente (vs-tipo:*, subterraneo) só existem como chave e
+  // viram bônus SITUACIONAL na ficha, não soma fixa.
+  | { type: "conditional"; when: string | Predicate; grants: Grant[] }
   // Recursivo de propósito: modela Humano (distribuir atributos), Osteon
   // ("+2 em três atributos exceto CON") e Origem (2 benefícios entre perícias/poderes).
   // swappable (Parte D): uma opção escolhida que case com `match` (ex.: perícia)

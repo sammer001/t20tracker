@@ -9,7 +9,7 @@ import type { Character, InventoryItem, AttributeKey, God } from "../types/index
 import { toCreationItem } from "../lib/constants/items";
 import type { CreationItem, EquipSlot, WeaponGrip } from "../lib/constants/items";
 import { ORIGIN_BY_ID } from "../lib/constants/origins";
-import { getSpellBudget } from "../lib/constants/spells";
+import { getSpellBudget } from "../lib/constants/spellBudget";
 import { ARCANE_FOCI } from "../lib/constants/classAbilities";
 import type {
   AbilityChoiceData,

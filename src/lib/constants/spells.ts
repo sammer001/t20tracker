@@ -6,26 +6,11 @@
 import type { AttrKey } from "../../types/grants";
 import { SPELLS_DIVINE } from "./spellsDivine";
 
-export type SpellSchool =
-  | "Abjuração"
-  | "Adivinhação"
-  | "Convocação"
-  | "Encantamento"
-  | "Evocação"
-  | "Ilusão"
-  | "Necromancia"
-  | "Transmutação";
-
-export const ALL_SCHOOLS: SpellSchool[] = [
-  "Abjuração",
-  "Adivinhação",
-  "Convocação",
-  "Encantamento",
-  "Evocação",
-  "Ilusão",
-  "Necromancia",
-  "Transmutação",
-];
+// A lista de escolas mora em spellSchools.ts, um módulo minúsculo: quem só
+// precisa dos NOMES das escolas (as definições de classe) não deve arrastar o
+// catálogo de magias junto. Reexportado aqui para quem já importava daqui.
+export { ALL_SCHOOLS, type SpellSchool } from "./spellSchools";
+import type { SpellSchool } from "./spellSchools";
 
 // ─── Paleta de cores por escola (Tailwind literal strings) ────
 // Todas as classes são strings completas para garantir a detecção
@@ -89,34 +74,10 @@ export const SCHOOL_COLORS: Record<SpellSchool, SchoolColorSet> = {
   },
 };
 
-// ─── Orçamento de magias iniciais por classe ──────────────────
-const CLASS_SPELL_BUDGET: Record<string, number> = {
-  "Arcanista":  3,
-  "Bardo":      2,
-  "Clérigo":    3,
-  "Druida":     2,
-  // ── Heróis de Arton — variantes conjuradoras ──────────────────
-  // Sem entrada aqui, isSpellcaster() nunca era true pra elas, e o wizard
-  // pulava direto o passo de Grimório — a classe virava "conjuradora sem
-  // como escolher magia nenhuma".
-  "Ermitão":         2, // "Magias. Como o druida básico."
-  "Magimarcialista": 2, // "Magias. Como o bardo básico."
-  "Necromante":      3, // "Magias. Como o arcanista básico."
-  "Ventanista":      2, // "Você começa com duas magias de 1º círculo."
-  // Usurpador FICA DE FORA de propósito: por regra, ele nunca tem magias
-  // conhecidas (nem no início, nem ganhando nível) — lança qualquer magia
-  // divina de circulo acessível na hora, arriscando um teste de Enganação
-  // (Usurpar). Um orçamento de "magias conhecidas" misrepresentaria a
-  // classe; o grimório fixo do wizard não é o mecanismo certo pra ela.
-};
-
-export function getSpellBudget(className: string): number {
-  return CLASS_SPELL_BUDGET[className] ?? 0;
-}
-
-export function isSpellcaster(className: string): boolean {
-  return getSpellBudget(className) > 0;
-}
+// O orçamento de magias por classe mora em spellBudget.ts, um módulo pequeno:
+// quem só precisa saber QUANTAS magias uma classe começa sabendo não deve
+// arrastar o catálogo de QUAIS magias existem. Reexportado para compatibilidade.
+export { getSpellBudget, isSpellcaster } from "./spellBudget";
 
 // ─── Tipo de magia (catálogo — Parte A) ───────────────────────
 // O motor concede ACESSO (grant `spell` por id); este é o catálogo do QUE é

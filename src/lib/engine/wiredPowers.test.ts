@@ -8,6 +8,7 @@
 // que é pior que a lacuna que estávamos fechando.
 
 import { describe, it, expect } from "vitest";
+import { T, totalFor } from "./modifiers";
 import { resolveGrants } from "./grants";
 import { ABILITY_DEFS } from "../data/abilities";
 import { ALL_POWERS } from "../data/powers";
@@ -76,7 +77,7 @@ describe("valores de cada poder ligado", () => {
   it("Sangue de Ferro: +2 dano em qualquer arma, mais RD 5", () => {
     const r = resolver("arsenal-sangue-de-ferro", true);
     expect(damageModifiers(arco, MODS, r.damageBonuses)).toEqual([{ label: "poder", value: 2 }]);
-    expect(r.resistances["geral"]).toBe(5);
+    expect(totalFor(r.modifiers, T.resistance("geral"))).toBe(5);
   });
 
   it("Espada Solar: +1d6 corpo a corpo", () => {
@@ -104,7 +105,7 @@ describe("valores de cada poder ligado", () => {
     const r = resolver("bucaneiro-en-garde", true);
     expect(critProfile(florete, r.critModifiers).margin).toBe(16); // 18 de fábrica
     expect(critProfile(espada, r.critModifiers).margin).toBe(19);  // fora do grupo
-    expect(r.defenseBonus).toBe(2);
+    expect(totalFor(r.modifiers, T.defense)).toBe(2);
   });
 
   it("Investida Destruidora: +2d8", () => {
@@ -131,8 +132,8 @@ describe("valores de cada poder ligado", () => {
 
   it("Dom da Verdade (Khalmyr): +5 Intuição e Percepção", () => {
     const r = resolver("khalmyr-dom-da-verdade", true);
-    expect(r.skillBonusFlat["Intuição"]).toBe(5);
-    expect(r.skillBonusFlat["Percepção"]).toBe(5);
+    expect(totalFor(r.modifiers, T.skill("Intuição"))).toBe(5);
+    expect(totalFor(r.modifiers, T.skill("Percepção"))).toBe(5);
   });
 
   it("Espada Justiceira (Khalmyr): dano sobe um passo no corpo a corpo", () => {

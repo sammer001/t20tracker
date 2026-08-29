@@ -6,7 +6,7 @@ import { Sword, Shield, Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import { useCharacterStats } from "../../hooks/useCharacterStats";
 import { useDerivedCharacter, type DerivedCharacter } from "../../lib/engine/character";
-import { resolveScaled } from "../../lib/engine/grants";
+import { pickByLevel, scaledDisplayValue } from "../../lib/engine/grants";
 import { ATTRIBUTE_LABELS, T20_LEVEL_TABLE } from "../../types/index";
 import {
   SPELLS, SCHOOL_COLORS, getSpellBudget, spellSummary,
@@ -62,23 +62,23 @@ function describeGrant(
   g: Grant, level: number, mods: Attributes, categoryCounts: Record<string, number>
 ): string {
   switch (g.type) {
-    case "defense":     return `+${resolveScaled(g.value, level, categoryCounts)} Defesa`;
+    case "defense":     return `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} Defesa`;
     case "resistance":  return g.damageType === "geral"
-      ? `RD ${resolveScaled(g.value, level, categoryCounts)}`
-      : `+${resolveScaled(g.value, level, categoryCounts)} resist. a ${g.damageType}`;
+      ? `RD ${scaledDisplayValue(g.value, level, categoryCounts, mods)}`
+      : `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} resist. a ${g.damageType}`;
     case "attribute":   return `${formatModifier(g.value)} ${ATTR_ABBR[g.attr]}`;
     case "skill":       return `treinado em ${g.skill}`;
-    case "pv":          return `+${g.value !== undefined ? resolveScaled(g.value, level, categoryCounts) : g.base ?? 0} PV`;
-    case "pm":          return `+${g.value !== undefined ? resolveScaled(g.value, level, categoryCounts) : g.base ?? 0} PM`;
+    case "pv":          return `+${g.value !== undefined ? scaledDisplayValue(g.value, level, categoryCounts, mods) : g.base ?? 0} PV`;
+    case "pm":          return `+${g.value !== undefined ? scaledDisplayValue(g.value, level, categoryCounts, mods) : g.base ?? 0} PM`;
     case "proficiency": return `proficiência: ${g.proficiencyId}`;
     case "attackBonus": return `${bonusSourceLabel(g.source, mods)} ataque`;
     case "damageBonus": return `${bonusSourceLabel(g.source, mods)} dano`;
     case "skillBonus":  return g.skill === ALL_SKILLS
-      ? `+${resolveScaled(g.value, level, categoryCounts)} em ${g.onlyUntrained ? "perícias não treinadas" : "testes de perícia"}`
-      : `+${resolveScaled(g.value, level, categoryCounts)} ${g.skill}`;
+      ? `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} em ${g.onlyUntrained ? "perícias não treinadas" : "testes de perícia"}`
+      : `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} ${g.skill}`;
     case "maneuverBonus": return `+${g.value} para ${g.maneuver}`;
     case "damageDice": {
-      const faixa = [...g.byLevel].filter((f) => level >= f.min).sort((a, b) => b.min - a.min)[0];
+      const faixa = pickByLevel(g.byLevel, level);
       return faixa ? `+${faixa.dice} dano` : "";
     }
     case "critModifier": return g.rangeBonus
@@ -103,13 +103,13 @@ function situationalValue(
   for (const g of grants) {
     if (g.type === "attribute") total += g.value;
     else if (g.type === "defense" || g.type === "resistance")
-      total += resolveScaled(g.value, level, categoryCounts);
+      total += scaledDisplayValue(g.value, level, categoryCounts, mods);
     else if (g.type === "attackBonus" || g.type === "damageBonus")
       total += "flat" in g.source ? g.source.flat : mods[g.source.attr];
     // Sem estes dois, um situacional composto SÓ de bônus de perícia/manobra
     // (o subterrâneo do Anão, o "vs. armadilhas" do Ladino) somava 0 e era
     // descartado pelo filtro da ficha — o jogador nunca via a linha.
-    else if (g.type === "skillBonus") total += resolveScaled(g.value, level, categoryCounts);
+    else if (g.type === "skillBonus") total += scaledDisplayValue(g.value, level, categoryCounts, mods);
     else if (g.type === "maneuverBonus") total += g.value;
     else if (g.type === "critModifier") total += (g.rangeBonus ?? 0) + (g.multiplierBonus ?? 0);
   }
@@ -973,14 +973,24 @@ function DefenseInset({ derived }: { derived: DerivedCharacter | null }) {
 
   const value = derived.defense;
   const breakdown = derived.defenseBreakdown;
-  const parts = ([
-    { label: "Base",      value: breakdown.base },
-    { label: "Destreza",  value: breakdown.dex },
-    { label: "Armadura",  value: breakdown.armor },
-    { label: "Escudo",    value: breakdown.shield },
-    { label: "Tamanho",   value: breakdown.size },
-    { label: "Outros",    value: breakdown.other },
-  ] as const).filter((p) => p.value !== 0 || p.label === "Base");
+  // "Outros" era um número só: o jogador via "+5" e não sabia de onde. Agora
+  // cada efeito entra com o nome da sua fonte — o poder, a raça, o item —,
+  // porque todo modificador passou a carregar `source`. Os fixos (base, DES,
+  // armadura) continuam vindo do defenseBreakdown; eles não são grants.
+  const parts = [
+    // Estes não são grants: saem da armadura equipada, do atributo, do tamanho.
+    { label: "Base",     value: breakdown.base },
+    { label: "Destreza", value: breakdown.dex },
+    { label: "Armadura", value: breakdown.armor },
+    { label: "Escudo",   value: breakdown.shield },
+    { label: "Tamanho",  value: breakdown.size },
+    ...derived.defenseParts.map((p) => ({
+      // Mesmo tipo de bônus não acumula, então dizer QUAL tipo é explica ao
+      // jogador por que o outro bônus de esquiva dele não está na lista.
+      label: p.bonusType ? `${p.label} (${p.bonusType})` : p.label,
+      value: p.value,
+    })),
+  ].filter((p) => p.value !== 0 || p.label === "Base");
 
   return (
     <div
@@ -1011,7 +1021,7 @@ function DefenseInset({ derived }: { derived: DerivedCharacter | null }) {
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: 8, filter: "blur(4px)" }}
             transition={{ duration: 0.25, ease: "easeOut" }}
-            className="absolute z-50 top-full left-1/2 -translate-x-1/2 mt-2 w-48 pointer-events-none
+            className="absolute z-50 top-full left-1/2 -translate-x-1/2 mt-2 w-56 pointer-events-none
                        rounded-lg border border-line bg-surface shadow-xl shadow-ink/10 p-3"
           >
             <span
@@ -1022,10 +1032,13 @@ function DefenseInset({ derived }: { derived: DerivedCharacter | null }) {
               Composição
             </p>
             <div className="space-y-0.5">
-              {parts.map((p) => (
-                <div key={p.label} className="flex items-center justify-between text-[11px] font-sans">
-                  <span className="text-inkSoft">{p.label}</span>
-                  <span className={p.value >= 0 ? "text-ink" : "text-pv"}>
+              {parts.map((p, i) => (
+                <div key={`${p.label}-${i}`} className="flex items-start justify-between text-[11px] font-sans gap-1">
+                  {/* Nome de poder é longo e o tooltip não recebe ponteiro
+                      (pointer-events-none), então `title` não apareceria:
+                      melhor quebrar a linha do que truncar sem recurso. */}
+                  <span className="text-inkSoft pr-2 leading-tight">{p.label}</span>
+                  <span className={`shrink-0 ${p.value >= 0 ? "text-ink" : "text-pv"}`}>
                     {p.value >= 0 ? "+" : ""}{p.value}
                   </span>
                 </div>

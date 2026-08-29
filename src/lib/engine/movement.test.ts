@@ -6,6 +6,7 @@
 // pior, nada na ficha lia `movement` — a Velocidade era 9m fixo no código.
 
 import { describe, it, expect } from "vitest";
+import { T, groupTotals } from "./modifiers";
 import { deriveCharacter } from "./character";
 import { resolveGrants } from "./grants";
 import { ALL_POWERS } from "../data/powers";
@@ -96,7 +97,8 @@ describe("resolveGrants — base × bônus", () => {
       ],
       ctx
     );
-    expect(r.movement.walk).toEqual({ value: 9, bonus: 0, ignoreLoadPenalty: false });
+    // Bases competem entre si pelo grupo `absolute`; vale a maior.
+    expect(groupTotals(r.modifiers, T.movement("walk"))).toMatchObject({ absolute: 9, additive: 0 });
   });
 
   it("bônus somam e não competem com a base", () => {
@@ -108,6 +110,7 @@ describe("resolveGrants — base × bônus", () => {
       ],
       ctx
     );
-    expect(r.movement.walk).toEqual({ value: 9, bonus: 6, ignoreLoadPenalty: false });
+    // Base no grupo `absolute`, bônus no `additive`: não competem.
+    expect(groupTotals(r.modifiers, T.movement("walk"))).toMatchObject({ absolute: 9, additive: 6, total: 15 });
   });
 });

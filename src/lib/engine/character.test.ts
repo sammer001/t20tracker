@@ -9,8 +9,13 @@
 //      situacional → exposto sem somar) e soma de resistências entre fontes.
 
 import { describe, it, expect } from "vitest";
-import { deriveCharacter, derivePoC, arcanePathGrants, collectGrants, type DeriveInput, type ArmorPiece } from "./character";
+import { T, breakdown, closeDeferred, totalFor } from "./modifiers";
+
+// Carisma +4 — para fechar os adiados nos testes.
+const MODS_CHA4 = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 4 };
+import { deriveCharacter, derivePoC, arcanePathGrants, collectGrants, collectGrantSources, type DeriveInput, type ArmorPiece } from "./character";
 import type { Grant } from "../../types/grants";
+import { resolveGrants } from "./grants";
 import { ALL_POWERS } from "../data/powers";
 import type { CreationItemDef } from "../constants/items";
 
@@ -470,5 +475,429 @@ describe("pendingChoices expostos pelo pipeline", () => {
     const d = deriveCharacter(input({ grants: [powerChoice], powerCatalog: ALL_POWERS }));
     const ids = d.pendingChoices[0].options.map((o) => (o.type === "ability" ? o.abilityId : o.type));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+// ─── Escalas por atributo, ponta a ponta ────────────────────────
+//
+// O motor não sabe o valor de um Scaled { attr } — os modificadores finais só
+// existem depois dele. Ele emite um recado (attrScalings / skillAttrScalings) e
+// o pipeline fecha a conta. Enquanto `resolveScaled` devolvia 0 para esse caso,
+// era fácil consumir o marcador como se fosse número e perder o bônus calado;
+// estes testes prendem o caminho inteiro, do grant ao número na ficha.
+describe("Scaled adiado por atributo chega até a ficha", () => {
+  const car18 = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 18 }; // Car +4
+
+  it("soma o modificador na perícia (Presença Paralisante: +Car na Iniciativa)", () => {
+    const d = deriveCharacter(input({
+      baseScores: car18,
+      level: 1,
+      grants: [{ type: "skillBonus", skill: "Iniciativa", value: { attr: "cha" } }],
+    }));
+    const semPoder = deriveCharacter(input({ baseScores: car18, level: 1 }));
+    expect(d.skillModifiers["Iniciativa"] - semPoder.skillModifiers["Iniciativa"]).toBe(4);
+  });
+
+  it("capByLevel limita pelo nível (Insolência: +Car na Defesa, até o nível)", () => {
+    const noNivel2 = deriveCharacter(input({
+      baseScores: car18,
+      level: 2,
+      grants: [{ type: "defense", value: { attrCappedByLevel: "cha" } }],
+    }));
+    const base2 = deriveCharacter(input({ baseScores: car18, level: 2 }));
+    // Car +4, mas o nível é 2 → soma 2.
+    expect(noNivel2.defense - base2.defense).toBe(2);
+
+    const noNivel9 = deriveCharacter(input({
+      baseScores: car18,
+      level: 9,
+      grants: [{ type: "defense", value: { attrCappedByLevel: "cha" } }],
+    }));
+    const base9 = deriveCharacter(input({ baseScores: car18, level: 9 }));
+    expect(noNivel9.defense - base9.defense).toBe(4);
+  });
+
+  it("soma o modificador no PV (Vitalidade das Fadas: +Car em PV)", () => {
+    const d = deriveCharacter(input({
+      baseScores: car18,
+      grants: [{ type: "pv", value: { attr: "cha" } }],
+    }));
+    const semPoder = deriveCharacter(input({ baseScores: car18 }));
+    expect(d.maxPv - semPoder.maxPv).toBe(4);
+  });
+
+  it("um grant adiado não deixa 0 residual no bônus plano da perícia", () => {
+    // Antes o resolvedor gravava `skillBonusFlat[perícia] = 0` para o marcador,
+    // um zero que nunca significou nada e sobrevivia à fusão de fontes. Hoje o
+    // adiado vai só para skillAttrScalings, e a soma final é a mesma — este
+    // teste prende as duas metades: nada no plano, tudo na escala.
+    const r = resolveGrants(
+      [{ type: "skillBonus", skill: "Iniciativa", value: { attr: "cha" } }],
+      { level: 1 }
+    );
+    // O adiado é o próprio modificador, não um item de lista paralela — e vale
+    // 0 enquanto não for fechado, para que ninguém o some por engano.
+    expect(r.modifiers).toEqual([
+      { target: T.skill("Iniciativa"), op: "add", value: { attr: "cha", capByLevel: false } },
+    ]);
+    expect(totalFor(r.modifiers, T.skill("Iniciativa"))).toBe(0);
+    expect(totalFor(closeDeferred(r.modifiers, MODS_CHA4, 9), T.skill("Iniciativa"))).toBe(4);
+  });
+});
+
+// ─── Fusão das fases: base + condicionais ativos ────────────────
+//
+// O pipeline resolve os grants fixos numa fase e os condicionais intrínsecos
+// verdadeiros noutra, e as duas precisam virar UMA antes que qualquer total
+// seja calculado. Enquanto essa fusão foi escrita à mão aqui — campo a campo,
+// uma terceira cópia da regra que já existia no resolvedor e no merge — ela
+// divergiu: a Defesa colapsava os baldes tipados de CADA fase antes de somar.
+describe("bônus tipado não acumula entre a fase base e a condicional", () => {
+  const escudo: ArmorPiece = { defenseBonus: 0, armorPenalty: 0, armorCategory: "escudo" };
+  const mesmoTipo = (tipo: string): Grant[] => [
+    { type: "defense", value: 2, bonusType: tipo },
+    { type: "conditional", when: "empunhando-escudo", grants: [{ type: "defense", value: 3, bonusType: tipo }] },
+  ];
+
+  it("Defesa: dois bônus 'esquiva' de fases diferentes valem o maior, não a soma", () => {
+    const com = deriveCharacter(input({ grants: mesmoTipo("esquiva"), equippedShield: escudo }));
+    const sem = deriveCharacter(input({ equippedShield: escudo }));
+    // Era +5 (2 + 3): cada fase colapsava o seu balde antes de somar.
+    expect(com.defense - sem.defense).toBe(3);
+  });
+
+  it("Defesa: tipos DIFERENTES continuam somando", () => {
+    const grants: Grant[] = [
+      { type: "defense", value: 2, bonusType: "esquiva" },
+      { type: "conditional", when: "empunhando-escudo", grants: [{ type: "defense", value: 3, bonusType: "armadura" }] },
+    ];
+    const com = deriveCharacter(input({ grants, equippedShield: escudo }));
+    const sem = deriveCharacter(input({ equippedShield: escudo }));
+    expect(com.defense - sem.defense).toBe(5);
+  });
+
+  it("perícia: mesma regra, que ali já estava certa", () => {
+    const grants: Grant[] = [
+      { type: "skillBonus", skill: "Percepção", value: 2, bonusType: "esquiva" },
+      { type: "conditional", when: "empunhando-escudo", grants: [{ type: "skillBonus", skill: "Percepção", value: 3, bonusType: "esquiva" }] },
+    ];
+    const com = deriveCharacter(input({ grants, equippedShield: escudo }));
+    const sem = deriveCharacter(input({ equippedShield: escudo }));
+    expect(com.skillModifiers["Percepção"] - sem.skillModifiers["Percepção"]).toBe(3);
+  });
+
+  it("o condicional inativo não contribui nada", () => {
+    const semEscudo = deriveCharacter(input({ grants: mesmoTipo("esquiva") }));
+    const nada = deriveCharacter(input());
+    expect(semEscudo.defense - nada.defense).toBe(2);
+  });
+});
+
+// ─── Condição de homebrew, sem PR no motor ──────────────────────
+//
+// Este é o teto que o predicado derrubou. Antes, `conditional.when` era uma
+// chave que indexava CONDITIONS: um criador de conteúdo que quisesse "vale se
+// você usa escudo E é nível 5+" não tinha como dizer isso — precisava que
+// alguém adicionasse a chave ao registry do app. Num motor cujo propósito
+// declarado é ser data-driven, isso é um teto baixo.
+describe("condição declarada como predicado (homebrew)", () => {
+  const escudo: ArmorPiece = { defenseBonus: 0, armorPenalty: 0, armorCategory: "escudo" };
+  // Uma condição que NÃO existe no vocabulário do app, escrita só como dado.
+  const poderCaseiro: Grant[] = [
+    {
+      type: "conditional",
+      when: { all: [{ equipped: "escudo" }, { levelAtLeast: 5 }] },
+      grants: [{ type: "defense", value: 3 }],
+    },
+  ];
+
+  it("soma quando as duas metades valem", () => {
+    const d = deriveCharacter(input({ grants: poderCaseiro, level: 5, equippedShield: escudo }));
+    const base = deriveCharacter(input({ level: 5, equippedShield: escudo }));
+    expect(d.defense - base.defense).toBe(3);
+  });
+
+  it("não soma se faltar o escudo", () => {
+    const d = deriveCharacter(input({ grants: poderCaseiro, level: 5 }));
+    expect(d.defense).toBe(deriveCharacter(input({ level: 5 })).defense);
+  });
+
+  it("não soma se faltar o nível", () => {
+    const d = deriveCharacter(input({ grants: poderCaseiro, level: 4, equippedShield: escudo }));
+    const base = deriveCharacter(input({ level: 4, equippedShield: escudo }));
+    expect(d.defense - base.defense).toBe(0);
+  });
+
+  it("um predicado nunca vira bônus situacional — o motor sabe avaliá-lo", () => {
+    const d = deriveCharacter(input({ grants: poderCaseiro, level: 5, equippedShield: escudo }));
+    expect(d.situationalBonuses).toHaveLength(0);
+  });
+
+  it("sobrevive a JSON — é dado, não código", () => {
+    // O caminho real de um homebrew: arquivo, banco ou API.
+    const viaJson = JSON.parse(JSON.stringify(poderCaseiro)) as Grant[];
+    const d = deriveCharacter(input({ grants: viaJson, level: 5, equippedShield: escudo }));
+    const base = deriveCharacter(input({ level: 5, equippedShield: escudo }));
+    expect(d.defense - base.defense).toBe(3);
+  });
+
+  it("condição que depende de outro poder (hasAbility)", () => {
+    const grants: Grant[] = [
+      { type: "ability", abilityId: "esquiva" },
+      {
+        type: "conditional",
+        when: { all: [{ hasAbility: "esquiva" }, { attrAtLeast: { attr: "dex", value: 2 } }] },
+        grants: [{ type: "skillBonus", skill: "Reflexos", value: 2 }],
+      },
+    ];
+    const destro = { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 }; // DES +2
+    const com = deriveCharacter(input({ grants, baseScores: destro }));
+    const sem = deriveCharacter(input({ baseScores: destro }));
+    expect(com.skillModifiers["Reflexos"] - sem.skillModifiers["Reflexos"]).toBe(2);
+  });
+});
+
+// ─── Catálogo de habilidades por derivação ──────────────────────
+//
+// A união ABILITY_DEFS + catálogo de poderes é montada uma vez e guardada por
+// catálogo. Era remontada a cada derivação e custava 15,7 ms — 94% do custo
+// total, um quadro inteiro por clique de toggle. Estes testes prendem o que o
+// cache não pode quebrar: catálogos diferentes não se misturam, e trocar de
+// catálogo entre derivações é visto.
+describe("catálogo de poderes injetado", () => {
+  const poder = (id: string, pv: number) => ({
+    id,
+    name: id,
+    category: "general" as const,
+    prerequisites: [],
+    grants: [{ type: "pv" as const, base: pv }],
+  });
+
+  it("expande os grants de um poder do catálogo injetado", () => {
+    const catalogo = [poder("caseiro-a", 7)];
+    const d = deriveCharacter(input({
+      grants: [{ type: "ability", abilityId: "caseiro-a" }],
+      powerCatalog: catalogo as never,
+    }));
+    expect(d.maxPv - deriveCharacter(input()).maxPv).toBe(7);
+  });
+
+  it("dois catálogos distintos não vazam um no outro", () => {
+    const a = [poder("so-no-a", 5)];
+    const b = [poder("so-no-b", 3)];
+    const usandoA = deriveCharacter(input({
+      grants: [{ type: "ability", abilityId: "so-no-b" }],
+      powerCatalog: a as never,
+    }));
+    const usandoB = deriveCharacter(input({
+      grants: [{ type: "ability", abilityId: "so-no-b" }],
+      powerCatalog: b as never,
+    }));
+    const nada = deriveCharacter(input()).maxPv;
+    expect(usandoA.maxPv).toBe(nada);      // o poder não existe no catálogo A
+    expect(usandoB.maxPv - nada).toBe(3);  // existe no B
+  });
+
+  it("sem catálogo, as habilidades de raça/classe continuam valendo", () => {
+    // O cache guarda também o caso "nenhum catálogo", e ele não pode vir vazio.
+    const d = deriveCharacter(input({ grants: [{ type: "ability", abilityId: "duro-como-pedra" }], level: 5 }));
+    expect(d.maxPv).toBeGreaterThan(deriveCharacter(input({ level: 5 })).maxPv);
+  });
+
+  it("um id de poder chamado como propriedade de Object resolve pelo catálogo", () => {
+    // Ids vêm de dado, e dado pode chamar um poder de "toString". O mapa tem
+    // protótipo nulo por precaução; medido, hoje isso não é load-bearing (o
+    // resolvedor só lê `.grants`, que a função herdada não tem, então a busca
+    // falharia de forma segura de qualquer jeito). O teste prende o
+    // comportamento, não a implementação.
+    const d = deriveCharacter(input({
+      grants: [{ type: "ability", abilityId: "toString" }],
+      powerCatalog: [poder("toString", 4)] as never,
+    }));
+    expect(d.maxPv - deriveCharacter(input()).maxPv).toBe(4);
+  });
+});
+
+// ─── Conteúdo de fora do repositório ────────────────────────────
+//
+// O motor se descreve como resolvedor puro: o que existe no mundo é ENTRADA,
+// não algo que ele saiba de cor. Isso valia para poderes e não valia para
+// itens, magias e perícias, que eram fixos nas constantes do módulo — então
+// homebrew de item não tinha por onde entrar, mesmo com o contexto do
+// resolvedor já sabendo recebê-lo.
+describe("catálogos injetados", () => {
+  const base = () => input({ level: 3 });
+
+  it("item de homebrew fica disponível para uma escolha de item", () => {
+    const catalogoCaseiro = {
+      "Adaga Cintilante": {
+        name: "Adaga Cintilante",
+        category: "weapon" as const,
+        weight: 0.5,
+        price: "50 T$",
+        equipSlot: "mainHand" as const,
+        description: "Uma adaga de homebrew.",
+        weaponCategory: "simples" as const,
+      },
+    };
+    const grants: Grant[] = [
+      { type: "itemChoice", choiceId: "hb:arma", filter: { itemCategory: ["weapon"] }, quantity: 1, label: "Sua arma" },
+    ];
+    const d = deriveCharacter({ ...base(), grants, itemCatalog: catalogoCaseiro as never });
+    const pendente = d.pendingChoices.find((c) => c.choiceId === "hb:arma");
+    expect(pendente?.options.map((o) => (o.type === "item" ? o.itemId : ""))).toEqual(["Adaga Cintilante"]);
+  });
+
+  it("sem injeção, vale o catálogo do livro — e ele é grande", () => {
+    const grants: Grant[] = [
+      { type: "itemChoice", choiceId: "hb:arma", filter: { itemCategory: ["weapon"] }, quantity: 1, label: "Sua arma" },
+    ];
+    const d = deriveCharacter({ ...base(), grants });
+    const pendente = d.pendingChoices.find((c) => c.choiceId === "hb:arma");
+    expect(pendente!.options.length).toBeGreaterThan(10);
+  });
+
+  it("injetar substitui, não soma — de onde veio cada efeito continua rastreável", () => {
+    // Se o motor unisse o catálogo do livro com o injetado por conta própria,
+    // ninguém saberia dizer se uma opção veio do livro ou do homebrew. Quem
+    // quiser os dois junta antes de chamar.
+    const grants: Grant[] = [
+      { type: "itemChoice", choiceId: "hb:arma", filter: { itemCategory: ["weapon"] }, quantity: 1, label: "Sua arma" },
+    ];
+    const d = deriveCharacter({ ...base(), grants, itemCatalog: {} as never });
+    expect(d.pendingChoices.find((c) => c.choiceId === "hb:arma")?.options).toEqual([]);
+  });
+});
+
+// ─── De onde veio cada efeito ───────────────────────────────────
+//
+// `source` existia só para grants expandidos de dentro de uma habilidade. Numa
+// ficha real isso deixava metade dos modificadores anônimos — os que vêm
+// direto da raça, da classe, do item —, e o `breakdown` não conseguia explicar
+// a Defesa. Rotular as fontes na coleta fecha esse buraco.
+describe("fonte de cada modificador", () => {
+  const anao = {
+    id: "r1", name: "Anão", description: "", strBonus: 0, dexBonus: 0, conBonus: 2,
+    intBonus: 0, wisBonus: 1, chaBonus: -1, specialAbilities: [], flexibleAttrCount: 0,
+    restrictedAttrs: [], supplementSource: "Livro Básico", creatureType: "Humanoide", size: "Médio",
+  } as unknown as Parameters<typeof collectGrantSources>[0]["race"];
+
+  it("coleta as fontes com nome e domínio", () => {
+    const fontes = collectGrantSources({ race: anao });
+    expect(fontes).toHaveLength(1);
+    expect(fontes[0].label).toBe("Anão");
+    expect(fontes[0].kind).toBe("race");
+    expect(fontes[0].grants.length).toBeGreaterThan(0);
+  });
+
+  it("nenhum modificador fica anônimo", () => {
+    const d = deriveCharacter(input({
+      grants: [],
+      grantSources: collectGrantSources({ race: anao }),
+      level: 5,
+    }));
+    const anonimos = d.resolved.modifiers.filter((m) => !m.source);
+    expect(anonimos).toEqual([]);
+  });
+
+  it("a habilidade vence a fonte: o jogador quer ler o poder, não a raça", () => {
+    // "Duro como Pedra" é mais informativo que "Anão" para explicar +7 PV.
+    const d = deriveCharacter(input({
+      grants: [],
+      grantSources: collectGrantSources({ race: anao }),
+      level: 5,
+    }));
+    const dePv = d.resolved.modifiers.filter((m) => m.target === T.pv);
+    expect(dePv.length).toBeGreaterThan(0);
+    expect(dePv.every((m) => m.source !== "Anão")).toBe(true);
+  });
+
+  it("o grant solto da raça leva o nome dela", () => {
+    const d = deriveCharacter(input({
+      grants: [],
+      grantSources: collectGrantSources({ race: anao }),
+    }));
+    const con = d.resolved.modifiers.find((m) => m.target === T.attribute("con"));
+    expect(con?.source).toBe("Anão");
+  });
+
+  it("rotular não muda conta nenhuma — é a lei do homomorfismo no pipeline", () => {
+    // Resolver por fonte e fundir tem que dar o MESMO que resolver tudo junto.
+    // Se não desse, o rótulo teria virado semântica, e aí a ficha mudaria de
+    // valor só por passar a saber de onde veio cada coisa.
+    const fontes = collectGrantSources({ race: anao });
+    const achatado = fontes.flatMap((f) => f.grants);
+    const porFonte = deriveCharacter(input({ grants: [], grantSources: fontes, level: 7 }));
+    const junto = deriveCharacter(input({ grants: achatado, level: 7 }));
+
+    expect(porFonte.defense).toBe(junto.defense);
+    expect(porFonte.maxPv).toBe(junto.maxPv);
+    expect(porFonte.displacement).toEqual(junto.displacement);
+    expect(porFonte.skillModifiers).toEqual(junto.skillModifiers);
+    expect(porFonte.resistances).toEqual(junto.resistances);
+  });
+
+  it("breakdown explica a Defesa parcela a parcela", () => {
+    const d = deriveCharacter(input({
+      grants: [
+        { type: "defense", value: 1 },
+        { type: "defense", value: 3, bonusType: "esquiva" },
+        { type: "defense", value: 2, bonusType: "esquiva" },
+      ],
+      level: 3,
+    }));
+    const partes = breakdown(closeDeferred(d.resolved.modifiers, d.modifiers, 3), T.defense);
+    // O +2 perdeu o empate por tipo com o +3 e por isso NÃO aparece: o
+    // breakdown lista o que está no total, não o que foi declarado.
+    expect(partes.map((p) => p.value).sort()).toEqual([1, 3]);
+  });
+});
+
+// ─── A explicação chega à ficha ─────────────────────────────────
+describe("defenseParts — a composição da Defesa, parcela a parcela", () => {
+  it("cada efeito vira uma linha com o nome da sua fonte", () => {
+    const d = deriveCharacter(input({
+      grants: [{ type: "ability", abilityId: "esquiva" }],
+      powerCatalog: ALL_POWERS,
+      level: 3,
+    }));
+    // "esquiva" é o id; o jogador lê o nome.
+    expect(d.defenseParts.map((p) => p.label)).toContain("Esquiva");
+  });
+
+  it("a soma das parcelas é o `other` do breakdown", () => {
+    // Se divergissem, o tooltip mostraria linhas que não fecham com o total —
+    // pior que não mostrar nada.
+    const d = deriveCharacter(input({
+      grants: [
+        { type: "defense", value: 1 },
+        { type: "defense", value: 3, bonusType: "esquiva" },
+        { type: "defense", value: 2, bonusType: "armadura-natural" },
+      ],
+    }));
+    const soma = d.defenseParts.reduce((n, p) => n + p.value, 0);
+    expect(soma).toBe(d.defenseBreakdown.other);
+  });
+
+  it("o perdedor de um empate por tipo não aparece — ele não está no total", () => {
+    const d = deriveCharacter(input({
+      grants: [
+        { type: "defense", value: 3, bonusType: "esquiva" },
+        { type: "defense", value: 2, bonusType: "esquiva" },
+      ],
+    }));
+    expect(d.defenseParts).toHaveLength(1);
+    expect(d.defenseParts[0].value).toBe(3);
+    expect(d.defenseParts[0].bonusType).toBe("esquiva");
+    expect(d.defenseBreakdown.other).toBe(3);
+  });
+
+  it("fonte sem rótulo cai em 'Outros' em vez de mostrar um id cru", () => {
+    const d = deriveCharacter(input({ grants: [{ type: "defense", value: 2 }] }));
+    expect(d.defenseParts[0].label).toBe("Outros");
+  });
+
+  it("sem efeito de grant, não há parcela nenhuma", () => {
+    expect(deriveCharacter(input()).defenseParts).toEqual([]);
   });
 });

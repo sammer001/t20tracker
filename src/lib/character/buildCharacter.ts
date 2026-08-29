@@ -1,4 +1,4 @@
-import { isSpellcaster } from "../constants/spells";
+import { isSpellcaster } from "../constants/spellBudget";
 import { getClassProficiencyIds } from "../constants/proficiencies";
 import type { AttributeKey, Character, CreatureType, SizeCategory } from "../../types/index";
 
