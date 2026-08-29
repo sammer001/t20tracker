@@ -9,8 +9,11 @@
 //
 // Os dois motivos recorrentes:
 //   • ATIVO/PM — o número só vale depois de gastar PM ou uma ação. `Power` já
-//     tem `activation:"active"` (ver Combate Defensivo), mas não tem custo de PM
-//     nem duração, então "+6m por uma rodada" ainda não cabe.
+//     tem `activation:"active"` e `pmCost` (o dock mostra o preço), mas o GRANT
+//     não tem duração, então "+6m por uma rodada" ainda não cabe: um grant
+//     ligado vale até ser desligado, e "uma rodada" não é isso.
+//     Quantas destas entradas uma duração fecharia, e o que os outros poderes
+//     que citam PM realmente precisam: docs/poderes-que-custam-pm.md.
 //   • TERCEIROS — o bônus é para aliados/parceiros, não para a própria ficha.
 
 export const ACCEPTED_POWER_GRANT_GAPS = new Set<string>([

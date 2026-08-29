@@ -1537,8 +1537,14 @@ const CAVALEIRO_POWERS: Power[] = [
   },
   {
     id: "cavaleiro-escudeiro", name: "Escudeiro", category: "class",
-    description: "Recebe um escudeiro: +1 dano com armas, +1 Defesa com armadura; 1 PM para ação de movimento extra.",
-    prerequisites: [], grants: [], sourceClasses: ["cavaleiro"],
+    description: "Recebe um escudeiro que mantém seu equipamento em ordem: +1 nas rolagens de dano com suas armas e +1 na Defesa fornecida por sua armadura. Ele também pode ajudá-lo a montar, gastando 1 PM para que isso não exija ação de movimento.",
+    prerequisites: [],
+    grants: [
+      { type: "damageBonus", source: { flat: 1 } },
+      // "na Defesa FORNECIDA POR SUA ARMADURA": sem armadura não há o que somar.
+      { type: "conditional", when: "com-armadura", grants: [{ type: "defense", value: 1 }] },
+    ],
+    sourceClasses: ["cavaleiro"],
   },
   {
     id: "cavaleiro-especializacao-em-armadura", name: "Especialização em Armadura", category: "class",

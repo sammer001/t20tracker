@@ -211,4 +211,24 @@ describe("poder passivo não precisa de toggle", () => {
     const r = resolver("lutador-lutador-de-chao", false);
     expect(r.maneuverBonuses).toEqual([{ maneuver: "derrubar", value: 2 }]);
   });
+
+  // O escudeiro é um NPC, mas os dois números são do CAVALEIRO — mesmo padrão
+  // do Pajem (+2 em Diplomacia). O "1 PM para montar sem ação" fica de fora:
+  // é economia de ação, não valor de ficha.
+  it("Escudeiro (Cavaleiro): +1 de dano sempre, +1 de Defesa só com armadura", () => {
+    const r = resolver("cavaleiro-escudeiro", false);
+    // Corpo a corpo já traz o mod de Força; o +1 do escudeiro entra ao lado.
+    expect(damageModifiers(espada, MODS, r.damageBonuses)).toEqual([
+      { label: "For", value: 2 },
+      { label: "poder", value: 1 },
+    ]);
+    // "com suas armas", sem escopo: vale também no arco, que não soma Força.
+    expect(damageModifiers(arco, MODS, r.damageBonuses)).toEqual([{ label: "poder", value: 1 }]);
+    // O +1 da Defesa não entra solto: fica como condicional, para a fase de
+    // condições decidir olhando a armadura equipada.
+    expect(totalFor(r.modifiers, T.defense)).toBe(0);
+    expect(r.conditionals).toEqual([
+      { when: "com-armadura", grants: [{ type: "defense", value: 1 }] },
+    ]);
+  });
 });
