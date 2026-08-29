@@ -153,7 +153,7 @@ export interface ResolveContext {
   categoryCounts?: Record<string, number>;
 }
 
-function emptyResolved(): ResolvedGrants {
+export function emptyResolved(): ResolvedGrants {
   return {
     attributes: {},
     skills: new Set(),
