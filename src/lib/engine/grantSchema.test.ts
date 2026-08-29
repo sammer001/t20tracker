@@ -155,3 +155,32 @@ describe("exaustividade", () => {
     expect(doSchema.size).toBe(37);
   });
 });
+
+describe("sizeIs só aceita tamanho que existe", () => {
+  it("recusa um tamanho inventado", () => {
+    // Aceitar "Enorme" e depois nunca casar é o no-op silencioso que este
+    // validador existe para impedir — o irmão `equipped` já era enum.
+    const { problemas } = validarGrant({
+      type: "conditional",
+      when: { sizeIs: "Enorme" },
+      grants: [],
+    });
+    expect(problemas.length).toBeGreaterThan(0);
+  });
+
+  it("aceita os quatro tamanhos do sistema", () => {
+    for (const t of ["Minúsculo", "Pequeno", "Médio", "Grande"]) {
+      const { problemas } = validarGrant({ type: "conditional", when: { sizeIs: t }, grants: [] });
+      expect(problemas, t).toEqual([]);
+    }
+  });
+
+  it("aceita o predicado `mounted`", () => {
+    const { problemas } = validarGrant({
+      type: "conditional",
+      when: { mounted: true },
+      grants: [{ type: "movement", mode: "walk", value: 6, kind: "bonus" }],
+    });
+    expect(problemas).toEqual([]);
+  });
+});

@@ -401,11 +401,19 @@ function ActiveAbilityToggles({
 }) {
   const activeToggles = useCharacterStore((s) => s.activeToggles);
   const toggleAbility = useCharacterStore((s) => s.toggleAbility);
+  const montado = useCharacterStore((s) => s.montado);
+  const toggleMontado = useCharacterStore((s) => s.toggleMontado);
 
   // Vale para os dois catálogos: habilidade de raça/classe E poder ativo.
   const candidatas = activeTogglesFor(derived?.resolved.abilities ?? [], grantTypes);
 
-  if (candidatas.length === 0) return null;
+  // Estar montado é estado de CENA, como uma habilidade ativa: você tem o
+  // cavalo o tempo todo e cavalga parte dele. Só oferece o interruptor a quem
+  // de fato tem uma montaria equipada — por seletor, para o botão aparecer e
+  // sumir quando o slot muda.
+  const temMontaria = useCharacterStore((s) => !!s.equippedItems.mount);
+
+  if (candidatas.length === 0 && !temMontaria) return null;
 
   return (
     <div>
@@ -413,6 +421,21 @@ function ActiveAbilityToggles({
         Habilidades ativas
       </h3>
       <div className="flex flex-wrap gap-1.5">
+        {temMontaria && (
+          <button
+            type="button"
+            onClick={toggleMontado}
+            aria-pressed={montado}
+            title="Enquanto cavalga, o deslocamento da montaria substitui o seu."
+            className={`text-[11px] font-sans rounded-full border px-2.5 py-1 transition-colors ${
+              montado
+                ? "bg-pmInk/15 border-pmInk text-pmInk font-semibold"
+                : "border-line text-inkSoft hover:text-ink"
+            }`}
+          >
+            Montado
+          </button>
+        )}
         {candidatas.map(({ id, def }) => {
           const on = activeToggles.includes(id);
           return (

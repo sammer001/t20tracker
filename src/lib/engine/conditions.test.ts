@@ -20,6 +20,7 @@ const ctx = (over: Partial<ConditionContext> = {}): ConditionContext => ({
   hasShield: false,
   proficiencies: new Set(),
   abilities: new Set(),
+  montado: false,
   ...over,
 });
 
@@ -165,5 +166,42 @@ describe("o vocabulário virou açúcar sobre o predicado", () => {
 
   it("chave desconhecida não vira bônus", () => {
     expect(evalCondition("condicao-que-nao-existe", ctx())).toBe(false);
+  });
+});
+
+// ─── `not` sobre forma desconhecida ─────────────────────────────
+describe("negar o que não se entendeu", () => {
+  const c = ctx();
+
+  it("`not` de um predicado malformado NÃO concede o bônus", () => {
+    // Era o pior sentido para errar: a forma desconhecida avaliava como false,
+    // e o `not` a transformava em true — homebrew quebrado virava homebrew
+    // poderoso. Agora `not` só nega o que reconhece.
+    expect(evalPredicate({ not: {} } as unknown as Predicate, c)).toBe(false);
+    expect(evalPredicate({ not: { vibes: "boas" } } as unknown as Predicate, c)).toBe(false);
+    expect(evalPredicate({ not: null } as unknown as Predicate, c)).toBe(false);
+  });
+
+  it("`not` de predicado válido continua negando", () => {
+    expect(evalPredicate({ not: { equipped: "escudo" } }, c)).toBe(true);
+    expect(evalPredicate({ not: { equipped: "escudo" } }, ctx({ hasShield: true }))).toBe(false);
+  });
+
+  it("`not` aninhado em all/any também não vaza", () => {
+    expect(evalPredicate({ all: [{ not: {} }] } as unknown as Predicate, c)).toBe(false);
+    expect(evalPredicate({ any: [{ not: {} }] } as unknown as Predicate, c)).toBe(false);
+  });
+});
+
+describe("montado", () => {
+  it("distingue cavalgando de a pé", () => {
+    expect(evalCondition("montado", ctx({ montado: true }))).toBe(true);
+    expect(evalCondition("montado", ctx({ montado: false }))).toBe(false);
+    expect(evalCondition("a-pe", ctx({ montado: false }))).toBe(true);
+    expect(evalCondition("a-pe", ctx({ montado: true }))).toBe(false);
+  });
+
+  it("é intrínseco, não situacional: o motor sabe avaliá-lo", () => {
+    expect(isSituationalCondition("montado")).toBe(false);
   });
 });

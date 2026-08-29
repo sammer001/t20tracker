@@ -17,7 +17,7 @@
 // "não derruba".
 
 import { describe, it, expect } from "vitest";
-import { deriveCharacter, type DeriveInput } from "./character";
+import { deriveCharacter, type ArmorPiece, type DeriveInput } from "./character";
 import { resolveGrants } from "./grants";
 import type { Grant } from "../../types/grants";
 
@@ -57,7 +57,7 @@ const HOSTIS: [string, unknown][] = [
   ["atributo inventado", [{ type: "attribute", attr: "sorte", value: 2 }]],
   ["perícia inexistente", [{ type: "skillBonus", skill: "Alquimia Proibida", value: 2 }]],
   ["grants aninhado null", [{ type: "grantBundle", label: "x", grants: null }]],
-  ["conditional sem grants", [{ type: "conditional", when: "empunhando-escudo" }]],
+  ["conditional sem grants (condição falsa)", [{ type: "conditional", when: "empunhando-escudo" }]],
   ["choice sem options", [{ type: "choice", choiceId: "c", pick: 1 }]],
   ["choice com pick negativo", [{ type: "choice", choiceId: "c", pick: -5, options: [] }]],
   ["byLevel não-array", [{ type: "damageDice", byLevel: "sempre" }]],
@@ -83,6 +83,38 @@ describe("deriveCharacter não lança com dado malformado", () => {
       expect(Object.keys(d.skillModifiers).length).toBe(Object.keys(limpo.skillModifiers).length);
     });
   }
+});
+
+// A condição VERDADEIRA é o caso que quebra — com ela falsa, o `grants`
+// ausente nunca chega a ser espalhado e o teste passa sem tocar no bug. Foi
+// exatamente o que aconteceu: a forma estava coberta, e o motor caía mesmo
+// assim. Um teste que cobre a forma mas não o caminho é pior que nenhum,
+// porque compra silêncio.
+describe("conditional sem grants, com a condição VERDADEIRA", () => {
+  const escudo: ArmorPiece = { defenseBonus: 0, armorPenalty: 0, armorCategory: "escudo" };
+
+  it("intrínseco ativo não derruba a ficha", () => {
+    const d = deriveCharacter({
+      ...entrada([{ type: "conditional", when: "empunhando-escudo" }]),
+      equippedShield: escudo,
+    });
+    expect(Number.isFinite(d.defense)).toBe(true);
+  });
+
+  it("situacional sem grants também não", () => {
+    // Este vai para `situationalBonuses`, que a ficha itera para montar as
+    // linhas de bônus situacional.
+    const d = deriveCharacter(entrada([{ type: "conditional", when: "subterraneo" }]));
+    expect(d.situationalBonuses.every((s) => Array.isArray(s.grants))).toBe(true);
+  });
+
+  it("predicado verdadeiro sem grants também não", () => {
+    const d = deriveCharacter({
+      ...entrada([{ type: "conditional", when: { equipped: "escudo" } }]),
+      equippedShield: escudo,
+    });
+    expect(Number.isFinite(d.defense)).toBe(true);
+  });
 });
 
 describe("resolveGrants registra o que não entendeu", () => {

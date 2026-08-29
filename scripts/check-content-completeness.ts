@@ -80,7 +80,11 @@ for (const file of files) {
     // Só comentários `//` contam como pendência rastreável — ignora "TODO"
     // como valor de string (ex.: sentinela de placeholder em catalogCards.ts).
     const commentIdx = line.indexOf("//");
-    if (commentIdx === -1 || !line.slice(commentIdx).includes("TODO")) continue;
+    // Um marcador de pendência é `TODO:` ou `TODO(...)`. A palavra solta não
+    // basta: este projeto é comentado em português, onde "TODO componente" e
+    // "TODOS os" são texto corrente — e eram acusados como pendência nova,
+    // deixando o check vermelho por prosa.
+    if (commentIdx === -1 || !/\bTODO\s*[:(]/.test(line.slice(commentIdx))) continue;
     const key1 = `${relPath}::${line.trim()}`;
     const key2 = line.trim();
     if (ALLOWLISTED_TODOS.has(key1) || ALLOWLISTED_TODOS.has(key2)) continue;

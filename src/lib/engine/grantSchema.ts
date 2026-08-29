@@ -22,6 +22,7 @@
 
 import { z } from "zod";
 import type { Grant, GrantType } from "../../types/grants";
+import { SIZE_MODIFIER, type Size } from "../constants/sizes";
 
 // ─── Peças compartilhadas ───────────────────────────────────────
 
@@ -73,8 +74,13 @@ const scaled: z.ZodType<unknown> = z.union([
 ], { errorMap: () => ({ message: `valor de escala inválido — esperava ${ESCALAS}` }) });
 
 // Predicate: recursivo, com teto de profundidade no avaliador (conditions.ts).
+// `sizeIs` valida contra os tamanhos que existem: aceitar "Enorme" e depois
+// nunca casar é exatamente o no-op silencioso que este arquivo evita. A lista
+// sai de SIZE_MODIFIER para não haver duas verdades sobre quais tamanhos há.
+const TAMANHOS = Object.keys(SIZE_MODIFIER) as [Size, ...Size[]];
+
 const FORMAS_DE_PREDICADO =
-  "{ all }, { any }, { not }, { equipped }, { attrAtLeast }, { levelAtLeast }, { hasAbility }, { hasProficiency } ou { sizeIs }";
+  "{ all }, { any }, { not }, { equipped }, { attrAtLeast }, { levelAtLeast }, { hasAbility }, { hasProficiency }, { sizeIs } ou { mounted }";
 const predicado: z.ZodType<unknown> = z.lazy(() =>
   z.union([
     z.object({ all: z.array(predicado) }).strict(),
@@ -85,7 +91,8 @@ const predicado: z.ZodType<unknown> = z.lazy(() =>
     z.object({ levelAtLeast: z.number().int().min(1).max(30) }).strict(),
     z.object({ hasAbility: naoVazia }).strict(),
     z.object({ hasProficiency: naoVazia }).strict(),
-    z.object({ sizeIs: naoVazia }).strict(),
+    z.object({ sizeIs: z.enum(TAMANHOS) }).strict(),
+    z.object({ mounted: z.boolean() }).strict(),
   ], { errorMap: () => ({ message: `predicado inválido — esperava ${FORMAS_DE_PREDICADO}` }) })
 );
 

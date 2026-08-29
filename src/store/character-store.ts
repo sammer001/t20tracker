@@ -146,7 +146,10 @@ interface CharacterState {
   // Habilidades ATIVAS ligadas (Golpe Divino, etc.). Efêmero: é estado de
   // jogo, não de ficha — não é persistido, some ao recarregar.
   activeToggles: string[];
+  /** Está cavalgando agora. Estado de cena, como os toggles de habilidade. */
+  montado: boolean;
   toggleAbility: (abilityId: string) => void;
+  toggleMontado: () => void;
 
   // Origem do personagem
   origin: string | null;
@@ -231,6 +234,7 @@ export const useCharacterStore = create<CharacterState>()(
     creationInventory: [],
     tibares: 0,
     activeToggles: [],
+    montado: false,
     equippedItems: {},
     vehicleStorage: {},
     origin: null,
@@ -725,6 +729,11 @@ export const useCharacterStore = create<CharacterState>()(
         }
         delete state.equippedItems[slot];
         if (slot === "mainHand") state.mainHandGrip = "1H";
+      }),
+
+    toggleMontado: () =>
+      set((state) => {
+        state.montado = !state.montado;
       }),
 
     toggleAbility: (abilityId) =>

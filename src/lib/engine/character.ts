@@ -297,6 +297,12 @@ export interface DeriveInput {
   // jogo, não de ficha: enquanto ligado, os grants da habilidade entram na
   // derivação e aparecem nas rolagens. Ausente = nenhuma ligada.
   activeToggles?: string[];
+  /**
+   * O jogador está montado agora. Estado de CENA, como os toggles de
+   * habilidade — não sai do equipamento: você tem o cavalo o tempo todo e
+   * cavalga parte dele. Ausente = a pé.
+   */
+  montado?: boolean;
 }
 
 export interface DerivedCharacter {
@@ -629,14 +635,19 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     hasShield: !!shield,
     proficiencies: resolved.proficiencies,
     abilities: resolved.abilities,
+    montado: input.montado ?? false,
   };
   const situationalBonuses: { when: string; grants: Grant[] }[] = [];
   const activeConditionalGrants: Grant[] = [];
   for (const c of resolved.conditionals) {
     // Só chave pode ser situacional (o guarda estreita `when` para string), e é
     // a chave que a ficha exibe: "no subterrâneo", "contra mortos-vivos".
-    if (isSituationalCondition(c.when)) situationalBonuses.push({ when: c.when, grants: c.grants });
-    else if (evalCondition(c.when, condCtx)) activeConditionalGrants.push(...c.grants);
+    // `grants` pode faltar num conditional vindo de fora do TypeScript — e aqui
+    // o descuido custava caro: espalhar `undefined` derruba `deriveCharacter`,
+    // que roda a cada render. O `grantBundle` já tinha esta guarda; este não.
+    const grants = c.grants ?? [];
+    if (isSituationalCondition(c.when)) situationalBonuses.push({ when: c.when, grants });
+    else if (evalCondition(c.when, condCtx)) activeConditionalGrants.push(...grants);
   }
   // Resolve os grants condicionais ativos pelo MESMO motor (nível/escolhas/abilities).
   const condResolved = resolveGrants(activeConditionalGrants, resolveCtx);
@@ -905,6 +916,8 @@ export type FatiasDaFicha = {
   resolvedChoices: Record<string, Grant[]>;
   devotion: DevotionState | null;
   activeToggles: string[];
+  /** Cavalgando agora — estado de cena, como os toggles de habilidade. */
+  montado?: boolean;
   tibares: number;
   allTrained: string[];
 };
@@ -918,6 +931,7 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
     resolvedChoices,
     devotion,
     activeToggles,
+    montado,
     tibares,
     allTrained,
   } = f;
@@ -997,6 +1011,7 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
     powerCatalog: ALL_POWERS,
     deityWeapons: deityWeapons(devotion?.godId, DIVINDADE_BY_ID, CREATION_ITEMS),
     activeToggles,
+    montado,
   });
 }
 
@@ -1009,6 +1024,7 @@ export function useDerivedCharacter(): DerivedCharacter | null {
   const resolvedChoices = useCharacterStore((s) => s.resolvedChoices);
   const devotion = useCharacterStore((s) => s.devotion);
   const activeToggles = useCharacterStore((s) => s.activeToggles);
+  const montado = useCharacterStore((s) => s.montado);
   const tibares = useCharacterStore((s) => s.tibares);
   const allTrained = useAllTrainedSkills();
 
@@ -1022,10 +1038,11 @@ export function useDerivedCharacter(): DerivedCharacter | null {
         resolvedChoices,
         devotion,
         activeToggles,
+        montado,
         tibares,
         allTrained,
       }),
-    [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, tibares, allTrained]
+    [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, montado, tibares, allTrained]
   );
 }
 

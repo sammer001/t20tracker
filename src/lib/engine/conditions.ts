@@ -48,7 +48,11 @@ export type Predicate =
   | { levelAtLeast: number }
   | { hasAbility: string }
   | { hasProficiency: string }
-  | { sizeIs: Size };
+  | { sizeIs: Size }
+  // Estar montado é estado de CENA, não de ficha: você tem o cavalo o tempo
+  // todo e cavalga parte dele. Por isso não sai do equipamento equipado — vem
+  // de um interruptor que o jogador liga, como as habilidades ativas.
+  | { mounted: boolean };
 
 // Visão mínima do personagem que as condições intrínsecas inspecionam.
 // (Focada de propósito — mantém o avaliador puro e testável, sem acoplar ao
@@ -62,6 +66,8 @@ export interface ConditionContext {
   proficiencies: Set<string>;
   // Habilidades/poderes que o personagem tem — para `hasAbility`.
   abilities: Set<string>;
+  /** O jogador declarou que está montado agora. Estado de cena, não de ficha. */
+  montado: boolean;
 }
 
 // ─── O avaliador ────────────────────────────────────────────────
@@ -69,6 +75,17 @@ export interface ConditionContext {
 // Trinta linhas, e é tudo o que separa o motor de aceitar condição de homebrew.
 // Forma desconhecida → false: dado malformado não derruba a ficha nem concede
 // um bônus por engano.
+// As formas que o avaliador sabe ler. Serve ao `not`, que não pode negar o
+// que não entendeu.
+const TERMOS = [
+  "all", "any", "not", "equipped", "attrAtLeast",
+  "levelAtLeast", "hasAbility", "hasProficiency", "sizeIs", "mounted",
+] as const;
+
+function reconhecido(p: unknown): p is Predicate {
+  return p !== null && typeof p === "object" && TERMOS.some((t) => t in (p as object));
+}
+
 export function evalPredicate(p: Predicate, c: ConditionContext, profundidade = 0): boolean {
   // Predicado vem de dado, e dado pode ser circular: `p.not === p` faz a
   // recursão descer até estourar a pilha — e um RangeError aqui derruba a ficha
@@ -79,7 +96,10 @@ export function evalPredicate(p: Predicate, c: ConditionContext, profundidade = 
   const desce = (q: Predicate) => evalPredicate(q, c, profundidade + 1);
   if ("all" in p) return Array.isArray(p.all) && p.all.every(desce);
   if ("any" in p) return Array.isArray(p.any) && p.any.some(desce);
-  if ("not" in p) return !desce(p.not);
+  // `not` precisa distinguir "avaliei e deu falso" de "não entendi". Sem isso,
+  // `{ not: <lixo> }` virava `true` e o bônus era CONCEDIDO — o pior sentido
+  // para errar, porque homebrew quebrado viraria homebrew poderoso.
+  if ("not" in p) return reconhecido(p.not) ? !desce(p.not) : false;
   if ("equipped" in p) {
     switch (p.equipped) {
       case "escudo": return c.hasShield;
@@ -94,6 +114,7 @@ export function evalPredicate(p: Predicate, c: ConditionContext, profundidade = 
   if ("hasAbility" in p) return c.abilities.has(p.hasAbility);
   if ("hasProficiency" in p) return c.proficiencies.has(p.hasProficiency);
   if ("sizeIs" in p) return c.size === p.sizeIs;
+  if ("mounted" in p) return c.montado === p.mounted;
   return false;
 }
 
@@ -123,6 +144,9 @@ export const CONDITIONS: Record<string, Predicate> = {
   "proficiente-armadura-leve": { hasProficiency: "light-armor" },
   "proficiente-armadura-pesada": { hasProficiency: "heavy-armor" },
   "proficiente-escudo": { hasProficiency: "shields" },
+  // Deslocamento e efeitos de montaria só valem enquanto se cavalga.
+  montado: { mounted: true },
+  "a-pe": { mounted: false },
 };
 
 // ─── Condições SITUACIONAIS (alvo/ambiente) ───────────────────

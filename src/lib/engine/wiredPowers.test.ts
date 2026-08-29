@@ -186,18 +186,18 @@ describe("valores de cada poder ligado", () => {
 
   it("Investida Imprudente (Bárbaro): -5 Defesa, +1d12 dano", () => {
     const r = resolver("barbaro-investida-imprudente", true);
-    expect(r.defenseBonus).toBe(-5);
+    expect(totalFor(r.modifiers, T.defense)).toBe(-5);
     expect(damageDiceFor(espada, r.damageDiceBonuses)).toEqual(["1d12"]);
   });
 
   it("Golpe Imprudente (Lutador): -5 Defesa", () => {
     const r = resolver("lutador-golpe-imprudente", true);
-    expect(r.defenseBonus).toBe(-5);
+    expect(totalFor(r.modifiers, T.defense)).toBe(-5);
   });
 
   it("Bloqueio Divino (Paladino): +5 Defesa só empunhando escudo", () => {
     const r = resolver("paladino-bloqueio-divino", true);
-    expect(r.defenseBonus).toBe(0);
+    expect(totalFor(r.modifiers, T.defense)).toBe(0);
   });
 
   it("Investida Sagrada (Paladino): +1d8 dano", () => {

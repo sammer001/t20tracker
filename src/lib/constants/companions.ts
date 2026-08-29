@@ -136,7 +136,15 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     completeness: "partial",
     description: "A montaria mais comum no Reinado. Deslocamento 12m (60 pés); carga pessoal de até 4 espaços de equipamento. Sem treinamento, assusta-se facilmente em combate: exige teste de Cavalgar (CD 20) por rodada para o cavaleiro permanecer montado.",
     grants: [
-      { type: "movement", mode: "walk", value: 6, bonusType: "montaria" },
+      // Deslocamento da montaria: vale enquanto se CAVALGA, não por ter o
+      // animal na ficha. Antes o grant era tipado e o pipeline nunca lia os
+      // bônus tipados de deslocamento, então ficava inerte; ao passar a lê-los,
+      // o cavalo andava pelo cavaleiro o tempo todo.
+      {
+        type: "conditional",
+        when: "montado",
+        grants: [{ type: "movement", mode: "walk", value: 6, kind: "bonus", bonusType: "montaria" }],
+      },
     ],
   },
 
@@ -151,7 +159,15 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     completeness: "partial",
     description: "A montaria mais comum entre raças Pequenas. Deslocamento 9m (45 pés). Sem treinamento, assusta-se facilmente em combate: exige teste de Cavalgar (CD 20) por rodada para o cavaleiro permanecer montado.",
     grants: [
-      { type: "movement", mode: "walk", value: 4, bonusType: "montaria" },
+      // Deslocamento da montaria: vale enquanto se CAVALGA, não por ter o
+      // animal na ficha. Antes o grant era tipado e o pipeline nunca lia os
+      // bônus tipados de deslocamento, então ficava inerte; ao passar a lê-los,
+      // o cavalo andava pelo cavaleiro o tempo todo.
+      {
+        type: "conditional",
+        when: "montado",
+        grants: [{ type: "movement", mode: "walk", value: 4, kind: "bonus", bonusType: "montaria" }],
+      },
     ],
   },
 
@@ -166,7 +182,15 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     completeness: "partial",
     description: "Pônei treinado para combate, usado por raças Pequenas. Deslocamento 9m. Ao contrário do pônei comum, dispensa o teste de Cavalgar (CD 20) por rodada para permanecer montado durante combate.",
     grants: [
-      { type: "movement", mode: "walk", value: 4, bonusType: "montaria" },
+      // Deslocamento da montaria: vale enquanto se CAVALGA, não por ter o
+      // animal na ficha. Antes o grant era tipado e o pipeline nunca lia os
+      // bônus tipados de deslocamento, então ficava inerte; ao passar a lê-los,
+      // o cavalo andava pelo cavaleiro o tempo todo.
+      {
+        type: "conditional",
+        when: "montado",
+        grants: [{ type: "movement", mode: "walk", value: 4, kind: "bonus", bonusType: "montaria" }],
+      },
     ],
   },
 
@@ -181,7 +205,15 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     completeness: "partial",
     description: "Ave enorme sem asas, também chamada pássaro-touro, parecida com um avestruz com chifres, couro e cascos. Muito dócil; usada em áreas rurais como animal de carga e tração, e também como montaria. Deslocamento 9m.",
     grants: [
-      { type: "movement", mode: "walk", value: 4, bonusType: "montaria" },
+      // Deslocamento da montaria: vale enquanto se CAVALGA, não por ter o
+      // animal na ficha. Antes o grant era tipado e o pipeline nunca lia os
+      // bônus tipados de deslocamento, então ficava inerte; ao passar a lê-los,
+      // o cavalo andava pelo cavaleiro o tempo todo.
+      {
+        type: "conditional",
+        when: "montado",
+        grants: [{ type: "movement", mode: "walk", value: 4, kind: "bonus", bonusType: "montaria" }],
+      },
     ],
   },
 
@@ -199,7 +231,15 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     // de bônus por montaria) — mantido como decisão de design pré-existente
     // (ver docs/content-gaps.md).
     grants: [
-      { type: "movement",   mode: "walk",       value: 6, bonusType: "montaria" },
+      // Deslocamento da montaria: vale enquanto se CAVALGA, não por ter o
+      // animal na ficha. Antes o grant era tipado e o pipeline nunca lia os
+      // bônus tipados de deslocamento, então ficava inerte; ao passar a lê-los,
+      // o cavalo andava pelo cavaleiro o tempo todo.
+      {
+        type: "conditional",
+        when: "montado",
+        grants: [{ type: "movement", mode: "walk", value: 6, kind: "bonus", bonusType: "montaria" }],
+      },
       { type: "skillBonus", skill: "Intimidação", value: 2, bonusType: "montaria" },
     ],
   },
