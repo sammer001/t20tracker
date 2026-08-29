@@ -1,5 +1,13 @@
 # Revisão pós-refatoração do motor de grants
 
+> **STATUS:** §0 e §1 (os cinco bugs) foram **corrigidos** em
+> `claude/correcoes-pos-revisao`. §2 (custo de PM + duração — o desbloqueio de
+> ~226 poderes) e §3 (oportunidades) seguem abertos.
+>
+> Sobre §1.1, a decisão foi tomada: montaria concede 15m **apenas quando
+> montado**, e "montado" virou estado de cena com interruptor na ficha — você
+> tem o cavalo o tempo todo e cavalga parte dele.
+
 > Levantamento feito em `master` @ `42220a6` (PR #14 + PR #15 mergeados),
 > cruzando revisão de código com os checks do repositório e com o catálogo de
 > conteúdo. Cada item foi **reproduzido** antes de entrar aqui — os comandos
