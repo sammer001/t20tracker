@@ -369,6 +369,37 @@ describe("resolveGrants — ability (Parte A: expansão recursiva)", () => {
     expect(r.abilities.has("fortao")).toBe(true);
     expect(totalFor(r.modifiers, T.pv)).toBe(5);
   });
+  it("a mesma habilidade em dois ramos IRMÃOS expande nos dois", () => {
+    // A guarda é "não reentrar na MESMA cadeia", não "expandir uma vez só".
+    // O `visiting` marca na entrada e desmarca na saída em vez de ser copiado
+    // a cada expansão; este teste prende que a troca preservou a distinção.
+    const r = resolveGrants(
+      [
+        { type: "ability", abilityId: "ramo-a" },
+        { type: "ability", abilityId: "ramo-b" },
+      ],
+      ctx({
+        abilityDefs: {
+          "ramo-a": { grants: [{ type: "ability", abilityId: "folha" }] },
+          "ramo-b": { grants: [{ type: "ability", abilityId: "folha" }] },
+          folha: { grants: [{ type: "pv", base: 1 }] },
+        },
+      })
+    );
+    expect(totalFor(r.modifiers, T.pv)).toBe(2); // uma vez por ramo
+  });
+
+  it("diamante: A→B, A→C, C→B — B expande nos dois caminhos", () => {
+    const r = resolveGrants([{ type: "ability", abilityId: "a" }], ctx({
+      abilityDefs: {
+        a: { grants: [{ type: "ability", abilityId: "b" }, { type: "ability", abilityId: "c" }] },
+        c: { grants: [{ type: "ability", abilityId: "b" }] },
+        b: { grants: [{ type: "pv", base: 1 }] },
+      },
+    }));
+    expect(totalFor(r.modifiers, T.pv)).toBe(2);
+  });
+
   it("guarda de ciclo: habilidade que referencia a si mesma não recursa infinito", () => {
     const r = resolveGrants([{ type: "ability", abilityId: "loop" }], ctx({
       abilityDefs: { loop: { grants: [{ type: "ability", abilityId: "loop" }] } },

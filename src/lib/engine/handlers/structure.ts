@@ -23,15 +23,21 @@ export const ability: Handler<"ability"> = (g, env) => {
   if (def?.grants && !visiting.has(g.abilityId)) {
     const isActive = def.type === "active" || def.type === "reaction";
     if (isActive && !ctx.activeToggles?.includes(g.abilityId)) return;
-    const next = new Set(visiting);
-    next.add(g.abilityId);
     // Poder repetível escolhido dentro de um choice: as escolhas
     // internas dele passam a viver sob a chave daquela aquisição.
     const repetivel = ctx.powerCatalog?.find((p) => p.id === g.abilityId)?.repeatable;
     const nextNamespace =
       repetivel && actx.acquiredAt ? actx.acquiredAt : namespace;
+    // Marca a entrada e desmarca na saída, em vez de copiar o Set a cada
+    // expansão. O que a cópia dava — um irmão poder visitar a mesma habilidade
+    // que o outro visitou — o `delete` dá igual: o id só fica marcado enquanto
+    // a subárvore DELE está sendo percorrida, que é o que "mesma cadeia"
+    // significa. Uma alocação a menos por habilidade, num caminho que roda a
+    // cada re-resolução.
+    visiting.add(g.abilityId);
     for (const ig of def.grants)
-      apply(ig, next, { source: g.abilityId, acquiredAt: actx.acquiredAt, namespace: nextNamespace });
+      apply(ig, visiting, { source: g.abilityId, acquiredAt: actx.acquiredAt, namespace: nextNamespace });
+    visiting.delete(g.abilityId);
   }
 };
 
