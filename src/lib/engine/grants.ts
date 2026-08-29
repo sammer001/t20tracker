@@ -359,40 +359,70 @@ export function pickByLevel<T extends { min: number }>(
 
 // ─── Valor escalável (Parte C) ────────────────────────────────
 // number → constante. objeto → base + porNivel×nível + porPatamar×patamar.
-// Aplicável a pv/pm/defense/resistance e usosPorDia (AbilityDef). O pipeline
-// chama isto ao consolidar esses grants, com o nível já disponível.
-// { attr } é resolvido em display-time (ver AbilityDef.dailyUsages) — retorna 0 aqui.
-// categoryCounts (default {}) resolve `porOutroPoderDaCategoria` — chamadores que
-// não passam contagem (ex.: preview de grant avulso na UI) recebem 0 nesse caso.
-export function resolveScaled(
+//
+// O caso `{ attr }` ("soma sua Sabedoria no total de PM") NÃO tem valor aqui:
+// os modificadores finais só existem depois deste passo. A versão anterior
+// devolvia 0 para ele — um número perfeitamente plausível —, e cabia a quem
+// chamava lembrar de também chamar `attrScalingOf` e guardar o recado para o
+// pipeline. Quem esquecia não recebia erro nenhum: o valor simplesmente sumia.
+// E alguém esqueceu — a ficha imprimia "+0 Defesa" para a Insolência e o
+// "+0 Iniciativa" do Bucaneiro, e um situacional feito só desses grants somava
+// 0 e era descartado antes de chegar à tela.
+//
+// A união etiquetada tira a escolha das mãos de quem chama: não dá para somar
+// um ScaledResult sem antes dizer o que fazer com o caso adiado.
+//
+// categoryCounts (default {}) resolve `porOutroPoderDaCategoria` — chamadores
+// que não passam contagem (ex.: preview de grant avulso na UI) recebem 0.
+export type ScaledResult =
+  | { kind: "value"; n: number }
+  | { kind: "deferred"; attr: AttrKey; capByLevel: boolean };
+
+export function evalScaled(
   v: Scaled,
   level: number,
   categoryCounts: Record<string, number> = {}
-): number {
-  if (typeof v === "number") return v;
-  // attr / attrCappedByLevel: marcadores resolvidos em display-time (character.ts
-  // soma via attrScalings, onde os modifiers finais existem). Aqui retornam 0.
-  if ("attr" in v || "attrCappedByLevel" in v) return 0;
-  if ("byLevel" in v) {
-    return pickByLevel(v.byLevel, level)?.value ?? 0;
-  }
+): ScaledResult {
+  if (typeof v === "number") return { kind: "value", n: v };
+  if ("attr" in v) return { kind: "deferred", attr: v.attr, capByLevel: false };
+  if ("attrCappedByLevel" in v)
+    return { kind: "deferred", attr: v.attrCappedByLevel, capByLevel: true };
+  if ("byLevel" in v) return { kind: "value", n: pickByLevel(v.byLevel, level)?.value ?? 0 };
   if ("porOutroPoderDaCategoria" in v) {
     const { category, per, value, base } = v.porOutroPoderDaCategoria;
     const outros = Math.max(0, (categoryCounts[category] ?? 0) - 1);
-    return (base ?? 0) + Math.floor(outros / per) * value;
+    return { kind: "value", n: (base ?? 0) + Math.floor(outros / per) * value };
   }
-  return (v.base ?? 0) + (v.porNivel ?? 0) * level + (v.porPatamar ?? 0) * tierOf(level);
+  return {
+    kind: "value",
+    n: (v.base ?? 0) + (v.porNivel ?? 0) * level + (v.porPatamar ?? 0) * tierOf(level),
+  };
 }
 
-// Se o Scaled é baseado em atributo, devolve {attr, capByLevel} para ser
-// resolvido em display-time (character.ts); senão null.
-export function attrScalingOf(
-  v: Scaled
-): { attr: AttrKey; capByLevel: boolean } | null {
-  if (typeof v === "number") return null;
-  if ("attr" in v) return { attr: v.attr, capByLevel: false };
-  if ("attrCappedByLevel" in v) return { attr: v.attrCappedByLevel, capByLevel: true };
-  return null;
+// Fecha um valor adiado agora que os modificadores finais existem.
+// `capByLevel` = min(mod, nível) — "soma seu Carisma na Defesa, limitado pelo
+// seu nível" (Insolência, Autoconfiança, Braços Calejados). A regra estava
+// escrita três vezes em character.ts e faltava na ficha; aqui é uma só.
+export function attrScaleValue(
+  s: { attr: AttrKey; capByLevel: boolean },
+  modifiers: Record<AttrKey, number>,
+  level: number
+): number {
+  const m = modifiers[s.attr];
+  return s.capByLevel ? Math.min(m, level) : m;
+}
+
+// Valor de EXIBIÇÃO de um Scaled: o adiado deixa de valer 0 porque quem exibe
+// já tem os modificadores finais na mão. É o que a ficha deve usar — ver o
+// comentário de evalScaled sobre o "+0 Defesa".
+export function scaledDisplayValue(
+  v: Scaled,
+  level: number,
+  categoryCounts: Record<string, number>,
+  modifiers: Record<AttrKey, number>
+): number {
+  const r = evalScaled(v, level, categoryCounts);
+  return r.kind === "value" ? r.n : attrScaleValue(r, modifiers, level);
 }
 
 // ─── Helpers de stacking tipado (Fase 4) ─────────────────────
@@ -522,33 +552,47 @@ export function resolveGrants(
       }
       case "pv": {
         // value:Scaled (Parte C) tem precedência; senão a forma legada base/perLevel.
-        const pvAttr = g.value !== undefined ? attrScalingOf(g.value) : null;
-        if (pvAttr) out.attrScalings.push({ target: "pv", ...pvAttr });
-        out.pvFromGrants +=
-          g.value !== undefined
-            ? resolveScaled(g.value, ctx.level, ctx.categoryCounts)
-            : scalePerLevel(g.base ?? 0, g.perLevel ?? 0, ctx.level);
+        if (g.value === undefined) {
+          out.pvFromGrants += scalePerLevel(g.base ?? 0, g.perLevel ?? 0, ctx.level);
+          break;
+        }
+        const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
+        if (r.kind === "deferred") out.attrScalings.push({ target: "pv", attr: r.attr, capByLevel: r.capByLevel });
+        else out.pvFromGrants += r.n;
         break;
       }
       case "pm": {
-        const pmAttr = g.value !== undefined ? attrScalingOf(g.value) : null;
-        if (pmAttr) out.attrScalings.push({ target: "pm", ...pmAttr });
-        out.pmFromGrants +=
-          g.value !== undefined
-            ? resolveScaled(g.value, ctx.level, ctx.categoryCounts)
-            : scalePerLevel(g.base ?? 0, g.perLevel ?? 0, ctx.level) +
-              (g.perPatamar ?? 0) * tierOf(ctx.level);
+        if (g.value === undefined) {
+          out.pmFromGrants +=
+            scalePerLevel(g.base ?? 0, g.perLevel ?? 0, ctx.level) +
+            (g.perPatamar ?? 0) * tierOf(ctx.level);
+          break;
+        }
+        const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
+        if (r.kind === "deferred") out.attrScalings.push({ target: "pm", attr: r.attr, capByLevel: r.capByLevel });
+        else out.pmFromGrants += r.n;
         break;
       }
-      case "resistance":
-        out.resistances[g.damageType] =
-          (out.resistances[g.damageType] ?? 0) + resolveScaled(g.value, ctx.level, ctx.categoryCounts);
+      case "resistance": {
+        // O contrato do Scaled { attr } vale em pv/pm/defense/skillBonus/carry —
+        // são os alvos que attrScalings sabe endereçar. Resistência não tem
+        // alvo, então um dado adiado aqui é dado malformado: vale 0, como
+        // sempre valeu, mas agora dito em voz alta em vez de escorregar pelo
+        // `resolveScaled`.
+        const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
+        if (r.kind === "value") {
+          out.resistances[g.damageType] = (out.resistances[g.damageType] ?? 0) + r.n;
+        }
         break;
+      }
       case "defense": {
-        const defAttr = attrScalingOf(g.value);
-        if (defAttr) out.attrScalings.push({ target: "defense", ...defAttr });
-        if (g.bonusType) putTyped(out.typedBonuses.defense, g.bonusType, resolveScaled(g.value, ctx.level, ctx.categoryCounts));
-        else out.defenseBonus += resolveScaled(g.value, ctx.level, ctx.categoryCounts);
+        const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
+        if (r.kind === "deferred") {
+          out.attrScalings.push({ target: "defense", attr: r.attr, capByLevel: r.capByLevel });
+          break;
+        }
+        if (g.bonusType) putTyped(out.typedBonuses.defense, g.bonusType, r.n);
+        else out.defenseBonus += r.n;
         break;
       }
       case "ability": {
@@ -613,9 +657,12 @@ export function resolveGrants(
           break;
         }
       case "skillBonus": {
-        const skAttr = attrScalingOf(g.value);
-        if (skAttr) out.skillAttrScalings.push({ skill: g.skill, ...skAttr });
-        const v = resolveScaled(g.value, ctx.level, ctx.categoryCounts);
+        const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
+        if (r.kind === "deferred") {
+          out.skillAttrScalings.push({ skill: g.skill, attr: r.attr, capByLevel: r.capByLevel });
+          break;
+        }
+        const v = r.n;
         if (g.onlyUntrained) {
           out.skillBonusUntrained += v;
         } else if (g.bonusType) {
@@ -721,8 +768,11 @@ export function resolveGrants(
         });
         break;
       case "damageStep": {
-        const passos = resolveScaled(g.value, ctx.level, ctx.categoryCounts);
-        if (passos !== 0) out.damageSteps.push({ value: passos, weaponGroup: g.weaponGroup, weaponNames: scopeNames(g.weaponNames) });
+        // Como resistance: passo de dano não é alvo de attrScalings, então um
+        // Scaled adiado aqui não tem para onde ir — não vira passo nenhum.
+        const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
+        if (r.kind === "value" && r.n !== 0)
+          out.damageSteps.push({ value: r.n, weaponGroup: g.weaponGroup, weaponNames: scopeNames(g.weaponNames) });
         break;
       }
       case "healBonus":
@@ -767,9 +817,9 @@ export function resolveGrants(
       case "carryCapacity": {
         // Mesma mecânica de pv/pm: { attr } vira escala resolvida no pipeline
         // (os modificadores só existem depois deste passo).
-        const carryAttr = attrScalingOf(g.value);
-        if (carryAttr) out.attrScalings.push({ target: "carry", ...carryAttr });
-        out.carryCapacity += resolveScaled(g.value, ctx.level, ctx.categoryCounts);
+        const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
+        if (r.kind === "deferred") out.attrScalings.push({ target: "carry", attr: r.attr, capByLevel: r.capByLevel });
+        else out.carryCapacity += r.n;
         break;
       }
       case "attributeSwap":

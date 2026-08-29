@@ -6,7 +6,7 @@ import { Sword, Shield, Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import { useCharacterStats } from "../../hooks/useCharacterStats";
 import { useDerivedCharacter, type DerivedCharacter } from "../../lib/engine/character";
-import { pickByLevel, resolveScaled } from "../../lib/engine/grants";
+import { pickByLevel, scaledDisplayValue } from "../../lib/engine/grants";
 import { ATTRIBUTE_LABELS, T20_LEVEL_TABLE } from "../../types/index";
 import {
   SPELLS, SCHOOL_COLORS, getSpellBudget, spellSummary,
@@ -62,20 +62,20 @@ function describeGrant(
   g: Grant, level: number, mods: Attributes, categoryCounts: Record<string, number>
 ): string {
   switch (g.type) {
-    case "defense":     return `+${resolveScaled(g.value, level, categoryCounts)} Defesa`;
+    case "defense":     return `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} Defesa`;
     case "resistance":  return g.damageType === "geral"
-      ? `RD ${resolveScaled(g.value, level, categoryCounts)}`
-      : `+${resolveScaled(g.value, level, categoryCounts)} resist. a ${g.damageType}`;
+      ? `RD ${scaledDisplayValue(g.value, level, categoryCounts, mods)}`
+      : `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} resist. a ${g.damageType}`;
     case "attribute":   return `${formatModifier(g.value)} ${ATTR_ABBR[g.attr]}`;
     case "skill":       return `treinado em ${g.skill}`;
-    case "pv":          return `+${g.value !== undefined ? resolveScaled(g.value, level, categoryCounts) : g.base ?? 0} PV`;
-    case "pm":          return `+${g.value !== undefined ? resolveScaled(g.value, level, categoryCounts) : g.base ?? 0} PM`;
+    case "pv":          return `+${g.value !== undefined ? scaledDisplayValue(g.value, level, categoryCounts, mods) : g.base ?? 0} PV`;
+    case "pm":          return `+${g.value !== undefined ? scaledDisplayValue(g.value, level, categoryCounts, mods) : g.base ?? 0} PM`;
     case "proficiency": return `proficiência: ${g.proficiencyId}`;
     case "attackBonus": return `${bonusSourceLabel(g.source, mods)} ataque`;
     case "damageBonus": return `${bonusSourceLabel(g.source, mods)} dano`;
     case "skillBonus":  return g.skill === ALL_SKILLS
-      ? `+${resolveScaled(g.value, level, categoryCounts)} em ${g.onlyUntrained ? "perícias não treinadas" : "testes de perícia"}`
-      : `+${resolveScaled(g.value, level, categoryCounts)} ${g.skill}`;
+      ? `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} em ${g.onlyUntrained ? "perícias não treinadas" : "testes de perícia"}`
+      : `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} ${g.skill}`;
     case "maneuverBonus": return `+${g.value} para ${g.maneuver}`;
     case "damageDice": {
       const faixa = pickByLevel(g.byLevel, level);
@@ -103,13 +103,13 @@ function situationalValue(
   for (const g of grants) {
     if (g.type === "attribute") total += g.value;
     else if (g.type === "defense" || g.type === "resistance")
-      total += resolveScaled(g.value, level, categoryCounts);
+      total += scaledDisplayValue(g.value, level, categoryCounts, mods);
     else if (g.type === "attackBonus" || g.type === "damageBonus")
       total += "flat" in g.source ? g.source.flat : mods[g.source.attr];
     // Sem estes dois, um situacional composto SÓ de bônus de perícia/manobra
     // (o subterrâneo do Anão, o "vs. armadilhas" do Ladino) somava 0 e era
     // descartado pelo filtro da ficha — o jogador nunca via a linha.
-    else if (g.type === "skillBonus") total += resolveScaled(g.value, level, categoryCounts);
+    else if (g.type === "skillBonus") total += scaledDisplayValue(g.value, level, categoryCounts, mods);
     else if (g.type === "maneuverBonus") total += g.value;
     else if (g.type === "critModifier") total += (g.rangeBonus ?? 0) + (g.multiplierBonus ?? 0);
   }

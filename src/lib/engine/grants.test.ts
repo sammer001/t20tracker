@@ -12,7 +12,9 @@ import { describe, it, expect } from "vitest";
 import {
   scalePerLevel,
   tierOf,
-  resolveScaled,
+  evalScaled,
+  attrScaleValue,
+  scaledDisplayValue,
   pickByLevel,
   lookupByLevel,
   classMaxCircle,
@@ -64,16 +66,58 @@ describe("tierOf", () => {
   });
 });
 
-describe("resolveScaled", () => {
+describe("evalScaled", () => {
   it("trata number como constante", () => {
-    expect(resolveScaled(5, 10)).toBe(5);
+    expect(evalScaled(5, 10)).toEqual({ kind: "value", n: 5 });
   });
   it("calcula base + porNivel×nível + porPatamar×patamar", () => {
     // base 2 + 1/nível + 2/patamar, no nível 5 (patamar 2): 2 + 5 + 4 = 11
-    expect(resolveScaled({ base: 2, porNivel: 1, porPatamar: 2 }, 5)).toBe(11);
+    expect(evalScaled({ base: 2, porNivel: 1, porPatamar: 2 }, 5)).toEqual({ kind: "value", n: 11 });
   });
   it("usa 0 para campos ausentes", () => {
-    expect(resolveScaled({ porNivel: 2 }, 3)).toBe(6);
+    expect(evalScaled({ porNivel: 2 }, 3)).toEqual({ kind: "value", n: 6 });
+  });
+  it("resolve degraus por nível pela maior faixa alcançada", () => {
+    const v = { byLevel: [{ min: 1, value: 1 }, { min: 7, value: 2 }, { min: 15, value: 3 }] };
+    expect(evalScaled(v, 6)).toEqual({ kind: "value", n: 1 });
+    expect(evalScaled(v, 15)).toEqual({ kind: "value", n: 3 });
+  });
+  it("escala por outros poderes da categoria", () => {
+    // 3 poderes Tormenta → 2 outros → base 1 + floor(2/2)×1 = 2
+    const v = { porOutroPoderDaCategoria: { category: "tormenta", per: 2, value: 1, base: 1 } };
+    expect(evalScaled(v, 5, { tormenta: 3 })).toEqual({ kind: "value", n: 2 });
+  });
+
+  // O ponto da união etiquetada: o caso adiado deixa de se disfarçar de 0.
+  it("marca a escala por atributo como ADIADA em vez de devolver 0", () => {
+    expect(evalScaled({ attr: "wis" }, 10)).toEqual({ kind: "deferred", attr: "wis", capByLevel: false });
+    expect(evalScaled({ attrCappedByLevel: "cha" }, 10)).toEqual({
+      kind: "deferred",
+      attr: "cha",
+      capByLevel: true,
+    });
+  });
+});
+
+describe("attrScaleValue e scaledDisplayValue", () => {
+  const mods = { str: 2, dex: 3, con: 1, int: 4, wis: 0, cha: 5 };
+
+  it("fecha o adiado com os modificadores finais", () => {
+    expect(attrScaleValue({ attr: "cha", capByLevel: false }, mods, 3)).toBe(5);
+  });
+
+  it("capByLevel limita pelo nível — min(mod, nível)", () => {
+    // Insolência no 3º nível: Carisma +5, mas limitado pelo nível → +3.
+    expect(attrScaleValue({ attr: "cha", capByLevel: true }, mods, 3)).toBe(3);
+    expect(attrScaleValue({ attr: "cha", capByLevel: true }, mods, 9)).toBe(5);
+  });
+
+  it("scaledDisplayValue deixa a ficha mostrar o valor real, não 0", () => {
+    // Era esta a lacuna: a ficha imprimia "+0 Defesa" para a Insolência,
+    // porque quem exibia chamava só o resolvedor e engolia o marcador.
+    expect(scaledDisplayValue({ attrCappedByLevel: "cha" }, 9, {}, mods)).toBe(5);
+    expect(scaledDisplayValue({ attr: "wis" }, 9, {}, mods)).toBe(0); // Sab 0 é 0 de verdade
+    expect(scaledDisplayValue(4, 9, {}, mods)).toBe(4);
   });
 });
 

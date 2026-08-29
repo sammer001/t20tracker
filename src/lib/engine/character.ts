@@ -38,6 +38,7 @@ import {
   classMaxCircle,
   classSpellsKnown,
   collapseTyped,
+  attrScaleValue,
   type SpellProgression,
 } from "./grants";
 import type { ResolvedGrants } from "./grants";
@@ -476,7 +477,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     resolved.carryCapacity +
     resolved.attrScalings
       .filter((sc) => sc.target === "carry")
-      .reduce((acc, sc) => acc + (sc.capByLevel ? Math.min(modifiers[sc.attr], input.level) : modifiers[sc.attr]), 0);
+      .reduce((acc, sc) => acc + attrScaleValue(sc, modifiers, input.level), 0);
   const maxLoadBase = 10 + 2 * modifiers.str + (input.hasMochila ? 2 : 0) + carryFromGrants;
   const maxLoad = Math.floor(maxLoadBase * sizeData.loadFactor);
   const maxLoadCeiling = 2 * maxLoad;
@@ -577,14 +578,10 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // AGORA, que os modifiers finais existem. capByLevel → min(mod, nível).
   // Vêm dos grants fixos e dos condicionais ativos.
   const allAttrScalings = [...resolved.attrScalings, ...condResolved.attrScalings];
-  const attrScaleValue = (s: { attr: AttrKey; capByLevel: boolean }): number => {
-    const m = modifiers[s.attr];
-    return s.capByLevel ? Math.min(m, input.level) : m;
-  };
   const sumAttrScale = (target: "pv" | "pm" | "defense"): number =>
     allAttrScalings
       .filter((s) => s.target === target)
-      .reduce((acc, s) => acc + attrScaleValue(s), 0);
+      .reduce((acc, s) => acc + attrScaleValue(s, modifiers, input.level), 0);
 
   const maxPv = maxPV(input.pvClasses ?? [], modifiers[pvAttr])
     + resolved.pvFromGrants + condResolved.pvFromGrants + sumAttrScale("pv");
@@ -650,7 +647,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
       );
     // Escalas por atributo em perícia (ex.: Presença Paralisante "+Car na Iniciativa").
     for (const s of [...resolved.skillAttrScalings, ...condResolved.skillAttrScalings]) {
-      if (s.skill === sk.name) mod += attrScaleValue(s);
+      if (s.skill === sk.name) mod += attrScaleValue(s, modifiers, input.level);
     }
     skillModifiers[sk.name] = mod;
   }
