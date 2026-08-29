@@ -52,6 +52,12 @@ describe("poder ativo respeita o toggle", () => {
     "sszzaas-presas-venenosas",
     "furia",
     "ladino-ataque-furtivo",
+    "ataque-poderoso",
+    "disparo-rapido",
+    "barbaro-investida-imprudente",
+    "lutador-golpe-imprudente",
+    "paladino-bloqueio-divino",
+    "paladino-investida-sagrada",
   ];
 
   for (const id of ativos) {
@@ -159,6 +165,44 @@ describe("valores de cada poder ligado", () => {
     expect(damageDiceFor(espada, resolver("ladino-ataque-furtivo", true, 1).damageDiceBonuses)).toEqual(["1d6"]);
     expect(damageDiceFor(espada, resolver("ladino-ataque-furtivo", true, 5).damageDiceBonuses)).toEqual(["2d6"]);
     expect(damageDiceFor(espada, resolver("ladino-ataque-furtivo", true, 17).damageDiceBonuses)).toEqual(["5d6"]);
+  });
+
+  it("Ataque Poderoso: -2 ataque, +5 dano, só corpo a corpo", () => {
+    const r = resolver("ataque-poderoso", true);
+    expect(attackModifiers(espada, MODS, r.attackBonuses)).toEqual([{ label: "poder", value: -2 }]);
+    expect(attackModifiers(arco, MODS, r.attackBonuses)).toEqual([]);
+    expect(damageModifiers(espada, MODS, r.damageBonuses)).toEqual([
+      { label: "For", value: 2 },
+      { label: "poder", value: 5 },
+    ]);
+    expect(damageModifiers(arco, MODS, r.damageBonuses)).toEqual([]);
+  });
+
+  it("Disparo Rápido: -2 em todos os testes de ataque", () => {
+    const r = resolver("disparo-rapido", true);
+    expect(attackModifiers(arco, MODS, r.attackBonuses)).toEqual([{ label: "poder", value: -2 }]);
+    expect(attackModifiers(espada, MODS, r.attackBonuses)).toEqual([{ label: "poder", value: -2 }]);
+  });
+
+  it("Investida Imprudente (Bárbaro): -5 Defesa, +1d12 dano", () => {
+    const r = resolver("barbaro-investida-imprudente", true);
+    expect(r.defenseBonus).toBe(-5);
+    expect(damageDiceFor(espada, r.damageDiceBonuses)).toEqual(["1d12"]);
+  });
+
+  it("Golpe Imprudente (Lutador): -5 Defesa", () => {
+    const r = resolver("lutador-golpe-imprudente", true);
+    expect(r.defenseBonus).toBe(-5);
+  });
+
+  it("Bloqueio Divino (Paladino): +5 Defesa só empunhando escudo", () => {
+    const r = resolver("paladino-bloqueio-divino", true);
+    expect(r.defenseBonus).toBe(0);
+  });
+
+  it("Investida Sagrada (Paladino): +1d8 dano", () => {
+    const r = resolver("paladino-investida-sagrada", true);
+    expect(damageDiceFor(espada, r.damageDiceBonuses)).toEqual(["1d8"]);
   });
 });
 

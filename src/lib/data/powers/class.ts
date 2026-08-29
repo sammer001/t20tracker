@@ -545,7 +545,12 @@ const BARBARO_POWERS: Power[] = [
   {
     id: "barbaro-investida-imprudente", name: "Investida Imprudente", category: "class",
     description: "Numa investida, pode aumentar a penalidade na Defesa para –5 para receber +1d12 na rolagem de dano deste ataque.",
-    prerequisites: [], grants: [], sourceClasses: ["barbaro"],
+    prerequisites: [], sourceClasses: ["barbaro"],
+    activation: "active",
+    grants: [
+      { type: "defense", value: -5 },
+      { type: "damageDice", byLevel: [{ min: 1, dice: "1d12" }] },
+    ],
   },
   {
     id: "barbaro-pele-de-ferro", name: "Pele de Ferro", category: "class",
@@ -3418,7 +3423,15 @@ const LUTADOR_POWERS: Power[] = [
   {
     id: "lutador-golpe-imprudente", name: "Golpe Imprudente", category: "class",
     description: "Ao usar Golpe Relâmpago, ataques desarmados recebem um dado extra de dano, mas sofre –5 na Defesa até o próximo turno.",
-    prerequisites: [], grants: [], sourceClasses: ["lutador"],
+    prerequisites: [], sourceClasses: ["lutador"],
+    activation: "active",
+    grants: [
+      { type: "defense", value: -5 },
+      // ponytail: "um dado extra do mesmo tipo" depende do dado base do ataque
+      // desarmado (varia por nível/Golpe Relâmpago) — sem grant paramétrico
+      // para isso ainda; a penalidade de Defesa é real.
+      { type: "ability", abilityId: "lutador-golpe-imprudente" },
+    ],
   },
   {
     id: "lutador-imobilizacao", name: "Imobilização", category: "class",
@@ -4058,7 +4071,11 @@ const PALADINO_POWERS: Power[] = [
     id: "paladino-bloqueio-divino", name: "Bloqueio Divino", category: "class",
     description: "Quando sofre um ataque, se estiver empunhando um escudo, você pode gastar 2 PM para receber +5 na Defesa contra esse ataque.",
     prerequisites: [{ type: "proficiency", proficiencyId: "shields" }],
-    grants: [], sourceClasses: ["paladino"],
+    activation: "active",
+    grants: [
+      { type: "conditional", when: "empunhando-escudo", grants: [{ type: "defense", value: 5 }] },
+    ],
+    sourceClasses: ["paladino"],
   },
   {
     id: "paladino-conviccao-heroica", name: "Convicção Heroica", category: "class",
@@ -4107,8 +4124,14 @@ const PALADINO_POWERS: Power[] = [
     id: "paladino-investida-sagrada", name: "Investida Sagrada", category: "class",
     description: "Quando faz uma investida montada, pode pagar 1 PM para receber deslocamento de voo igual ao seu deslocamento base até o fim do turno e causar +1d8 pontos de dano.",
     prerequisites: [{ type: "level", min: 10 }],
-    grants: [], sourceClasses: ["paladino"],
-    // ponytail: o livro exige Montaria Sagrada, ausente do catálogo.
+    activation: "active",
+    grants: [
+      { type: "damageDice", byLevel: [{ min: 1, dice: "1d8" }] },
+      // ponytail: deslocamento de voo e o livro exige Montaria Sagrada,
+      // ausente do catálogo — sem grant type para isso ainda.
+      { type: "ability", abilityId: "paladino-investida-sagrada" },
+    ],
+    sourceClasses: ["paladino"],
   },
   {
     id: "paladino-julgamento-desafio", name: "Julgamento Divino: Desafio", category: "class",
