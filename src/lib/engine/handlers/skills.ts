@@ -9,9 +9,9 @@
 // `default` depois que alguém escrevia o `case`.
 
 import type { Handler } from "./types";
-import { putTyped } from "../resolved";
+import { T } from "../modifiers";
 import { evalScaled } from "../scaled";
-import type { Grant } from "../../../types/grants";
+import { ALL_SKILLS, type Grant } from "../../../types/grants";
 
 export const skill: Handler<"skill"> = (g, env) => {
   const { out } = env;
@@ -27,20 +27,17 @@ export const skillChoice: Handler<"skillChoice"> = (g, env) => {
 };
 
 export const skillBonus: Handler<"skillBonus"> = (g, env) => {
-  const { out, ctx } = env;
+  const { out, ctx, source } = env;
   const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
-  if (r.kind === "deferred") {
-    out.skillAttrScalings.push({ skill: g.skill, attr: r.attr, capByLevel: r.capByLevel });
-    return;
-  }
-  const v = r.n;
-  if (g.onlyUntrained) {
-    out.skillBonusUntrained += v;
-  } else if (g.bonusType) {
-    let bucket = out.typedBonuses.skill[g.skill];
-    if (!bucket) { bucket = {}; out.typedBonuses.skill[g.skill] = bucket; }
-    putTyped(bucket, g.bonusType, v);
-  } else {
-    out.skillBonusFlat[g.skill] = (out.skillBonusFlat[g.skill] !== undefined ? out.skillBonusFlat[g.skill] : 0) + v;
-  }
+  // `onlyUntrained` só faz sentido com o coringa: é "+X em perícias nas quais
+  // você NÃO é treinado" (Herói dos Sete Instrumentos). Sem o coringa, o bônus
+  // valeria na perícia nomeada e a restrição não teria o que restringir.
+  out.modifiers.push({
+    target: T.skill(g.onlyUntrained ? ALL_SKILLS : g.skill),
+    op: "add",
+    value: r.kind === "value" ? r.n : { attr: r.attr, capByLevel: r.capByLevel },
+    ...(g.bonusType !== undefined ? { bonusType: g.bonusType } : {}),
+    ...(g.onlyUntrained ? { onlyUntrained: true } : {}),
+    ...(source ? { source } : {}),
+  });
 };

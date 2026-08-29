@@ -9,20 +9,38 @@
 // handler não compila — mais forte que o `never` do switch, que só avisava no
 // `default` depois que alguém escrevia o `case`.
 
-import type { Handler } from "./types";
-import { ALL_ATTRS, MOVEMENT_MODE, putTyped } from "../resolved";
+import type { Handler, HandlerEnv } from "./types";
+import { ALL_ATTRS } from "../resolved";
+import { T, type ModifierOp, type ModifierValue } from "../modifiers";
 import { evalScaled, scalePerLevel, tierOf } from "../scaled";
-import type { Grant } from "../../../types/grants";
+import type { Grant, Scaled } from "../../../types/grants";
+
+// Emite um modificador com a fonte do ramo já carimbada. Todo handler deste
+// arquivo passa por aqui — é o único ponto que escreve na coleção.
+function emitir(
+  env: HandlerEnv,
+  m: { target: string; value: ModifierValue; op?: ModifierOp; bonusType?: string; onlyUntrained?: boolean }
+): void {
+  env.out.modifiers.push({
+    target: m.target,
+    op: m.op ?? "add",
+    value: m.value,
+    ...(m.bonusType !== undefined ? { bonusType: m.bonusType } : {}),
+    ...(m.onlyUntrained ? { onlyUntrained: true } : {}),
+    ...(env.source ? { source: env.source } : {}),
+  });
+}
+
+// Um Scaled vira o valor de um modificador: número quando dá, marcador adiado
+// quando depende de atributo. A fase derivada fecha o adiado — ver
+// engine/modifiers.ts::closeDeferred.
+function valorDe(v: Scaled, env: HandlerEnv): ModifierValue {
+  const r = evalScaled(v, env.ctx.level, env.ctx.categoryCounts);
+  return r.kind === "value" ? r.n : { attr: r.attr, capByLevel: r.capByLevel };
+}
 
 export const attribute: Handler<"attribute"> = (g, env) => {
-  const { out } = env;
-  if (g.bonusType) {
-    let bucket = out.typedBonuses.attribute[g.attr];
-    if (!bucket) { bucket = {}; out.typedBonuses.attribute[g.attr] = bucket; }
-    putTyped(bucket, g.bonusType, g.value);
-  } else {
-    out.attributes[g.attr] = (out.attributes[g.attr] ?? 0) + g.value;
-  }
+  emitir(env, { target: T.attribute(g.attr), value: g.value, bonusType: g.bonusType });
 };
 
 export const attributeChoice: Handler<"attributeChoice"> = (g, env) => {
@@ -42,72 +60,48 @@ export const attributeSwap: Handler<"attributeSwap"> = (g, env) => {
 };
 
 export const pv: Handler<"pv"> = (g, env) => {
-  const { out, ctx } = env;
   // value:Scaled (Parte C) tem precedência; senão a forma legada base/perLevel.
-  if (g.value === undefined) {
-    out.pvFromGrants += scalePerLevel(g.base ?? 0, g.perLevel ?? 0, ctx.level);
-    return;
-  }
-  const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
-  if (r.kind === "deferred") out.attrScalings.push({ target: "pv", attr: r.attr, capByLevel: r.capByLevel });
-  else out.pvFromGrants += r.n;
+  const value =
+    g.value === undefined
+      ? scalePerLevel(g.base ?? 0, g.perLevel ?? 0, env.ctx.level)
+      : valorDe(g.value, env);
+  emitir(env, { target: T.pv, value });
 };
 
 export const pm: Handler<"pm"> = (g, env) => {
-  const { out, ctx } = env;
-  if (g.value === undefined) {
-    out.pmFromGrants +=
-      scalePerLevel(g.base ?? 0, g.perLevel ?? 0, ctx.level) +
-      (g.perPatamar ?? 0) * tierOf(ctx.level);
-    return;
-  }
-  const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
-  if (r.kind === "deferred") out.attrScalings.push({ target: "pm", attr: r.attr, capByLevel: r.capByLevel });
-  else out.pmFromGrants += r.n;
+  const value =
+    g.value === undefined
+      ? scalePerLevel(g.base ?? 0, g.perLevel ?? 0, env.ctx.level) +
+        (g.perPatamar ?? 0) * tierOf(env.ctx.level)
+      : valorDe(g.value, env);
+  emitir(env, { target: T.pm, value });
 };
 
 export const resistance: Handler<"resistance"> = (g, env) => {
-  const { out, ctx } = env;
-  // O contrato do Scaled { attr } vale em pv/pm/defense/skillBonus/carry — são
-  // os alvos que `attrScalings` sabe endereçar. Resistência não tem alvo, então
-  // um valor adiado aqui é dado malformado: não vira resistência nenhuma, como
-  // sempre foi, só que agora dito em voz alta em vez de virar um 0 calado.
-  const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
-  if (r.kind === "value") {
-    out.resistances[g.damageType] = (out.resistances[g.damageType] ?? 0) + r.n;
-  }
+  // Um Scaled adiado em resistência é dado malformado — a fase derivada só sabe
+  // fechar alvos que o personagem tem (PV, PM, Defesa, perícia, carga). Não
+  // vira resistência nenhuma, como sempre foi, mas agora dito em voz alta.
+  const r = evalScaled(g.value, env.ctx.level, env.ctx.categoryCounts);
+  if (r.kind === "value") emitir(env, { target: T.resistance(g.damageType), value: r.n });
 };
 
 export const defense: Handler<"defense"> = (g, env) => {
-  const { out, ctx } = env;
-  const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
-  if (r.kind === "deferred") {
-    out.attrScalings.push({ target: "defense", attr: r.attr, capByLevel: r.capByLevel });
-    return;
-  }
-  if (g.bonusType) putTyped(out.typedBonuses.defense, g.bonusType, r.n);
-  else out.defenseBonus += r.n;
+  emitir(env, { target: T.defense, value: valorDe(g.value, env), bonusType: g.bonusType });
 };
 
 export const movement: Handler<"movement"> = (g, env) => {
-  const { out } = env;
-  if (g.bonusType) {
-    let bucket = out.typedBonuses.movement[g.mode];
-    if (!bucket) { bucket = {}; out.typedBonuses.movement[g.mode] = bucket; }
-    putTyped(bucket, g.bonusType, g.value);
-    return;
-  }
-  // Um grant é uma contribuição de um modo; fundi-la no que já existe é
-  // exatamente o que MOVEMENT_MODE faz — a mesma regra que o merge usa.
-  const contribuicao = {
-    value: g.kind === "bonus" ? 0 : g.value,
-    bonus: g.kind === "bonus" ? g.value : 0,
-    ignoreLoadPenalty: g.ignoreLoadPenalty === true,
-  };
-  out.movement[g.mode] = MOVEMENT_MODE.merge(
-    out.movement[g.mode] ?? MOVEMENT_MODE.empty(),
-    contribuicao
-  );
+  // A distinção base/bônus vira a OPERAÇÃO do modificador, que é o que ela
+  // sempre foi: base é absoluta (entre o 6m do Anão e o 12m do Elfo vale o
+  // maior), bônus somam (+3m do Atlético com +3m do Mensageiro = +6m). Sem
+  // ela, um +3m de poder era comparado com o 9m da raça e sumia.
+  emitir(env, {
+    target: T.movement(g.mode),
+    value: g.value,
+    op: g.kind === "bonus" ? "add" : "max",
+    bonusType: g.bonusType,
+  });
+  // Flag, não número: não cabe na coleção de modificadores.
+  if (g.ignoreLoadPenalty) env.out.movementIgnoresLoad.add(g.mode);
 };
 
 export const sense: Handler<"sense"> = (g, env) => {
@@ -116,10 +110,5 @@ export const sense: Handler<"sense"> = (g, env) => {
 };
 
 export const carryCapacity: Handler<"carryCapacity"> = (g, env) => {
-  const { out, ctx } = env;
-  // Mesma mecânica de pv/pm: { attr } vira escala resolvida no pipeline
-  // (os modificadores só existem depois deste passo).
-  const r = evalScaled(g.value, ctx.level, ctx.categoryCounts);
-  if (r.kind === "deferred") out.attrScalings.push({ target: "carry", attr: r.attr, capByLevel: r.capByLevel });
-  else out.carryCapacity += r.n;
+  emitir(env, { target: T.carry, value: valorDe(g.value, env) });
 };

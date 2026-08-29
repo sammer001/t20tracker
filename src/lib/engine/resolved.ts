@@ -23,7 +23,13 @@ import type { Power } from "../../types/powers";
 import type { SpellDef } from "../constants/spells";
 import type { SkillDef } from "../constants/skills";
 import {
+  type Modifier,
+  isDeferred,
+  splitTarget,
+} from "./modifiers";
+import {
   byKey,
+  derived,
   combineInto,
   concat,
   last,
@@ -39,6 +45,20 @@ export const ALL_ATTRS: AttrKey[] = ["str", "dex", "con", "int", "wis", "cha"];
 
 // ─── Resultado agregado da resolução ──────────────────────────
 export interface ResolvedGrants {
+  // ─── A coleção ────────────────────────────────────────────────
+  // Todo número que incide num alvo vive aqui: atributo, Defesa, perícia,
+  // resistência, deslocamento, PV, PM e carga. Fonte da verdade.
+  modifiers: Modifier[];
+  // Isenção de penalidade de carga por modo. Fica fora de `modifiers` porque é
+  // uma FLAG, não um número somado num alvo — e forçá-la a caber ali seria
+  // repetir o erro que este arquivo acabou de desfazer.
+  movementIgnoresLoad: Set<MovementMode>;
+
+  // ─── Views derivadas de `modifiers` ───────────────────────────
+  // Os campos abaixo não são escritos por handler nem fundidos pelo merge: são
+  // recalculados por `projectViews` a partir de `modifiers`. Existem para que
+  // o pipeline e a UI migrem no seu tempo, e saem quando o último consumidor
+  // sair. Ver o SHAPE, onde estão marcados com `derived`.
   attributes: Partial<Record<AttrKey, number>>;       // deltas somados
   skills: Set<SkillKey>;
   proficiencies: Set<string>;
@@ -125,17 +145,6 @@ export interface ResolvedGrants {
   };
 }
 
-// A regra de deslocamento de UM modo, escrita uma vez: base absoluta vale o
-// MAIOR (raça Anão 6m vs. Elfo 12m), bônus SOMAM (+3m do Atlético com +3m do
-// Mensageiro = +6m) e a isenção de penalidade de carga basta uma fonte ligar.
-// Sem a distinção base/bônus, um +3m de poder era comparado com o 9m da raça e
-// simplesmente sumia — o bug que motivou o campo `kind`.
-export const MOVEMENT_MODE = struct<{ value: number; bonus: number; ignoreLoadPenalty: boolean }>({
-  value: max,
-  bonus: sum,
-  ignoreLoadPenalty: or,
-});
-
 export interface ResolveContext {
   level: number;
   resolvedChoices?: ResolvedChoices;
@@ -180,14 +189,27 @@ export interface ResolveContext {
 // (o `-?` do Shape<> exige a chave), em vez do bug silencioso de antes: fundir
 // esquecido não quebrava o build, só fazia o bônus sumir ao juntar raça+classe.
 const SHAPE: Shape<ResolvedGrants> = {
+  // A coleção de modificadores e a flag de carga — o que de fato se funde.
+  modifiers: concat<Modifier>(),
+  movementIgnoresLoad: unionSet<MovementMode>(),
+
+  // Views: recalculadas de `modifiers` depois do merge, nunca fundidas.
+  attributes: derived(() => ({})),
+  resistances: derived(() => ({})),
+  movement: derived(() => ({})),
+  defenseBonus: derived(() => 0),
+  pvFromGrants: derived(() => 0),
+  pmFromGrants: derived(() => 0),
+  carryCapacity: derived(() => 0),
+  skillBonusFlat: derived(() => ({})),
+  skillBonusUntrained: derived(() => 0),
+  attrScalings: derived(() => []),
+  skillAttrScalings: derived(() => []),
+  typedBonuses: derived(() => ({ skill: {}, defense: {}, movement: {}, attribute: {} })),
+
   // Somas puras.
-  defenseBonus: sum,
   bonusSpellsKnown: sum,
-  pvFromGrants: sum,
-  pmFromGrants: sum,
   healPerDie: sum,
-  carryCapacity: sum,
-  skillBonusUntrained: sum,
   hasDivineSpellcasting: or,
 
   // Conjuntos: a mesma perícia treinada por duas fontes é uma perícia.
@@ -195,26 +217,8 @@ const SHAPE: Shape<ResolvedGrants> = {
   proficiencies: unionSet<string>(),
   abilities: unionSet<string>(),
 
-  // Mapas somados por chave.
-  attributes: byKey<ResolvedGrants["attributes"]>(sum),
-  resistances: byKey<ResolvedGrants["resistances"]>(sum),
-  skillBonusFlat: byKey<ResolvedGrants["skillBonusFlat"]>(sum),
   // Override por magia: a última fonte vence (era um Object.assign em cadeia).
   spellCastingAttr: byKey<ResolvedGrants["spellCastingAttr"]>(last<AttrKey>()),
-
-  // Deslocamento: base pelo MAIOR, bônus SOMADOS, penalidade de carga por OU.
-  // Esta linha é a regra inteira — o `case "movement"` do resolvedor usa este
-  // mesmo combinador, então não há como as duas metades divergirem.
-  movement: byKey<ResolvedGrants["movement"]>(MOVEMENT_MODE),
-
-  // Bônus tipados: dentro do mesmo bonusType vale o maior; entre tipos
-  // diferentes, somam (o `collapseTyped` do pipeline faz a soma).
-  typedBonuses: struct<ResolvedGrants["typedBonuses"]>({
-    skill: byKey<ResolvedGrants["typedBonuses"]["skill"]>(byKey<Record<string, number>>(max)),
-    defense: byKey<ResolvedGrants["typedBonuses"]["defense"]>(max),
-    movement: byKey<ResolvedGrants["typedBonuses"]["movement"]>(byKey<Record<string, number>>(max)),
-    attribute: byKey<ResolvedGrants["typedBonuses"]["attribute"]>(byKey<Record<string, number>>(max)),
-  }),
 
   // Listas: acumulam preservando ordem. A maioria é "recado para a próxima
   // fase" (attrScalings, conditionals) ou efeito de exibição (ataque, dano).
@@ -222,8 +226,6 @@ const SHAPE: Shape<ResolvedGrants> = {
   items: concat<ResolvedGrants["items"][number]>(),
   grantedSpells: concat<string>(),
   castingAttrOverrides: concat<ResolvedGrants["castingAttrOverrides"][number]>(),
-  attrScalings: concat<ResolvedGrants["attrScalings"][number]>(),
-  skillAttrScalings: concat<ResolvedGrants["skillAttrScalings"][number]>(),
   weaponRecategorizations: concat<ResolvedGrants["weaponRecategorizations"][number]>(),
   pmCostReductions: concat<ResolvedGrants["pmCostReductions"][number]>(),
   spellAccessRules: concat<ResolvedGrants["spellAccessRules"][number]>(),
@@ -260,6 +262,8 @@ const SHAPE: Shape<ResolvedGrants> = {
  */
 export function emptyResolved(): ResolvedGrants {
   return {
+    modifiers: [],
+    movementIgnoresLoad: new Set(),
     attributes: {},
     skills: new Set(),
     proficiencies: new Set(),
@@ -313,7 +317,120 @@ export const RESOLVED_SHAPE = SHAPE;
 // A lei que amarra isto ao resolvedor está em grants.homomorphism.test.ts:
 //   merge([resolve(a), resolve(b)]) === resolve([...a, ...b])
 export function mergeResolved(parts: ResolvedGrants[]): ResolvedGrants {
-  return combineInto(SHAPE, emptyResolved(), parts);
+  // As views não se fundem (são `derived` no SHAPE): a fusão junta os
+  // `modifiers` das fontes e a projeção recalcula tudo por cima. É o que
+  // garante que fundir raça + classe dê o MESMO resultado que resolver as duas
+  // juntas, inclusive para o stacking por tipo — o ponto exato em que o
+  // pipeline errava ao colapsar os baldes de cada fonte separadamente.
+  return projectViews(combineInto(SHAPE, emptyResolved(), parts));
+}
+
+// ─── Projeção: modifiers → views antigas ──────────────────────
+//
+// Recalcula, a partir de `modifiers`, os campos que o pipeline e a UI ainda
+// leem. É a ponte que permite migrar `resolveGrants` para o modelo unificado
+// sem reescrever os consumidores no mesmo commit.
+//
+// A regra de stacking aplicada aqui é a de `totalFor` — deliberadamente a
+// mesma, e por isso escrita como uma decomposição dela e não como uma segunda
+// implementação: modificador sem tipo vai para o campo somado (ou para o de
+// `max`, no deslocamento base), modificador com tipo vai para o balde daquele
+// tipo guardando o maior, e valor adiado vai para a lista de escalas.
+//
+// Quando o último consumidor migrar para `totalFor`, esta função e as views
+// que ela alimenta saem juntas.
+export function projectViews(out: ResolvedGrants): ResolvedGrants {
+  out.attributes = {};
+  out.resistances = {};
+  out.movement = {};
+  out.defenseBonus = 0;
+  out.pvFromGrants = 0;
+  out.pmFromGrants = 0;
+  out.carryCapacity = 0;
+  out.skillBonusFlat = {};
+  out.skillBonusUntrained = 0;
+  out.attrScalings = [];
+  out.skillAttrScalings = [];
+  out.typedBonuses = { skill: {}, defense: {}, movement: {}, attribute: {} };
+
+  const modoDe = (mode: string) =>
+    (out.movement[mode as MovementMode] ??= {
+      value: 0,
+      bonus: 0,
+      ignoreLoadPenalty: out.movementIgnoresLoad.has(mode as MovementMode),
+    });
+
+  for (const m of out.modifiers) {
+    const [dominio, chave] = splitTarget(m.target);
+
+    // Adiado: vira recado para a fase que tem os modificadores finais.
+    if (isDeferred(m.value)) {
+      const { attr, capByLevel } = m.value;
+      if (dominio === "skill" && chave !== undefined) {
+        out.skillAttrScalings.push({ skill: chave, attr, capByLevel });
+      } else if (dominio === "pv" || dominio === "pm" || dominio === "defense" || dominio === "carry") {
+        out.attrScalings.push({ target: dominio, attr, capByLevel });
+      }
+      continue;
+    }
+    const v = m.value;
+
+    if (m.bonusType !== undefined) {
+      // Com tipo: o balde daquele tipo guarda o MAIOR.
+      switch (dominio) {
+        case "skill":
+          putTyped((out.typedBonuses.skill[chave!] ??= {}), m.bonusType, v);
+          break;
+        case "defense":
+          putTyped(out.typedBonuses.defense, m.bonusType, v);
+          break;
+        case "movement":
+          putTyped((out.typedBonuses.movement[chave as MovementMode] ??= {}), m.bonusType, v);
+          break;
+        case "attribute":
+          putTyped((out.typedBonuses.attribute[chave as AttrKey] ??= {}), m.bonusType, v);
+          break;
+      }
+      continue;
+    }
+
+    // Sem tipo: soma livre — exceto o deslocamento BASE, que é `max`.
+    switch (dominio) {
+      case "attribute":
+        out.attributes[chave as AttrKey] = (out.attributes[chave as AttrKey] ?? 0) + v;
+        break;
+      case "defense":
+        out.defenseBonus += v;
+        break;
+      case "pv":
+        out.pvFromGrants += v;
+        break;
+      case "pm":
+        out.pmFromGrants += v;
+        break;
+      case "carry":
+        out.carryCapacity += v;
+        break;
+      case "resistance":
+        out.resistances[chave!] = (out.resistances[chave!] ?? 0) + v;
+        break;
+      case "skill":
+        if (m.onlyUntrained) out.skillBonusUntrained += v;
+        else out.skillBonusFlat[chave!] = (out.skillBonusFlat[chave!] ?? 0) + v;
+        break;
+      case "movement": {
+        const modo = modoDe(chave!);
+        if (m.op === "max") modo.value = Math.max(modo.value, v);
+        else modo.bonus += v;
+        break;
+      }
+    }
+  }
+
+  // Um modo pode ter só a isenção de carga (sem nenhum número): ainda precisa
+  // existir na view, senão a ficha perde a informação.
+  for (const mode of out.movementIgnoresLoad) modoDe(mode);
+  return out;
 }
 
 // ─── Helpers de stacking tipado (Fase 4) ─────────────────────

@@ -13,7 +13,7 @@
 
 import type { AttrKey, Grant, ResolvedChoices } from "../../types/grants";
 import { DEITY_WEAPON } from "../../types/grants";
-import { emptyResolved, type ResolvedGrants, type ResolveContext } from "./resolved";
+import { emptyResolved, projectViews, type ResolvedGrants, type ResolveContext } from "./resolved";
 import { HANDLERS, type ApplyCtx, type HandlerEnv } from "./handlers";
 
 // Reexportado para não quebrar quem importa de "engine/grants".
@@ -92,7 +92,9 @@ export function resolveGrants(
   }
 
   for (const g of grants) apply(g, new Set<string>());
-  return out;
+  // Os handlers escrevem em `modifiers`; as views antigas que o pipeline e a UI
+  // ainda leem saem daqui. Ver resolved.ts::projectViews.
+  return projectViews(out);
 }
 
 // ─── Resolução da troca por opção (Parte D) ───────────────────

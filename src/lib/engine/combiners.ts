@@ -120,6 +120,22 @@ export const unionSet = <T>(): Combiner<Set<T>> => ({
   },
 });
 
+/**
+ * Campo que NÃO se funde: é uma projeção de outro campo, recalculada depois do
+ * merge. O `merge` devolve o acumulador intocado, e quem projeta sobrescreve.
+ *
+ * Existe para que o SHAPE diga a verdade. A alternativa era dar a esses campos
+ * o combinador "natural" (soma, max) e confiar que ele concorda com a projeção
+ * — o que é verdade hoje e é exatamente o tipo de acordo tácito que esta
+ * refatoração inteira existe para eliminar. `derived` deixa escrito, na linha
+ * do campo, que ali não se funde nada.
+ */
+export const derived = <T>(empty: () => T): Combiner<T> => ({
+  empty,
+  merge: (acc) => acc,
+  mergeInto: (acc) => acc,
+});
+
 // ─── Compostos ──────────────────────────────────────────────────
 
 /** Estratégia por campo de um registro de forma fixa. */
