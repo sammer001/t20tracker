@@ -67,7 +67,7 @@ export const choice: Handler<"choice"> = (g, env) => {
         maxCircle: ctx.maxCircle,
       });
     }
-    const allOptions = [...g.options, ...queryOptions];
+    const allOptions = [...(g.options ?? []), ...queryOptions];
 
     // Parte F: remove colisões de perícias já treinadas
     const colliding: string[] = [];
@@ -115,7 +115,9 @@ export const itemChoice: Handler<"itemChoice"> = (g, env) => {
 
 export const grantBundle: Handler<"grantBundle"> = (g, env) => {
   const { apply, visiting, actx } = env;
-  for (const ig of g.grants) apply(ig, visiting, actx);
+  // `grants` pode faltar ou vir null em dado de fora — não é motivo para
+  // derrubar a ficha inteira; o pacote simplesmente não concede nada.
+  for (const ig of g.grants ?? []) apply(ig, visiting, actx);
 };
 
 export const conditional: Handler<"conditional"> = (g, env) => {

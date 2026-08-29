@@ -85,10 +85,34 @@ export function resolveGrants(
       // handlers/types.ts).
       choiceIdOf: (id) => (actx.namespace ? `${actx.namespace}/${id}` : id),
     };
-    // O registry é um tipo mapeado sobre Grant["type"], então a chave existe
-    // para toda variante. O cast é só para reunir as 37 assinaturas —
-    // cada uma aceita a sua variante — numa que aceite a união.
-    (HANDLERS[g.type] as (g: Grant, env: HandlerEnv) => void)(g, env);
+    // O registry é um tipo mapeado sobre Grant["type"], então para todo grant
+    // BEM TIPADO a chave existe. O cast reúne as 37 assinaturas — cada uma
+    // aceita a sua variante — numa que aceite a união.
+    //
+    // A guarda não é para eles: é para o dado que o TypeScript não viu. Grants
+    // chegam de JSON — ficha salva de uma versão futura, conteúdo de homebrew,
+    // resposta de API —, e ali `g.type` pode ser qualquer string. Sem a guarda,
+    // `HANDLERS[g.type]` é `undefined` e a chamada derruba `deriveCharacter`,
+    // que roda a cada render da ficha: uma linha de dado ruim vira tela branca,
+    // não um efeito faltando. Ignorar é a única falha proporcional aqui — o
+    // personagem perde UM efeito e o resto da ficha continua de pé.
+    //
+    // O tipo desconhecido é registrado em `out.unknownGrantTypes` para quem
+    // valida (ver engine/grantSchema.ts) e para o editor da Forja poder dizer
+    // ao criador o que ele escreveu errado.
+    // `g` é tipado como Grant, mas pode ser null, string ou número quando a
+    // lista veio de JSON — um elemento nulo sobrando é o acidente mais banal
+    // que existe num arquivo de conteúdo.
+    if (g === null || typeof g !== "object" || typeof g.type !== "string") {
+      out.unknownGrantTypes.add(String((g as { type?: unknown } | null)?.type ?? g));
+      return;
+    }
+    const handler = HANDLERS[g.type] as ((g: Grant, env: HandlerEnv) => void) | undefined;
+    if (!handler) {
+      out.unknownGrantTypes.add(g.type);
+      return;
+    }
+    handler(g, env);
   }
 
   for (const g of grants) apply(g, new Set<string>());

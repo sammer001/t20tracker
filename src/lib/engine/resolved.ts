@@ -51,6 +51,10 @@ export interface ResolvedGrants {
   // uma FLAG, não um número somado num alvo — e forçá-la a caber ali seria
   // repetir o erro que este arquivo acabou de desfazer.
   movementIgnoresLoad: Set<MovementMode>;
+  // Tipos de grant que o motor não reconheceu — dado que veio de fora do
+  // TypeScript (JSON salvo, homebrew, API). Coletados em vez de derrubarem a
+  // resolução; quem valida decide o que fazer com a lista.
+  unknownGrantTypes: Set<string>;
 
   skills: Set<SkillKey>;
   proficiencies: Set<string>;
@@ -153,6 +157,7 @@ const SHAPE: Shape<ResolvedGrants> = {
   // A coleção de modificadores e a flag de carga — o que de fato se funde.
   modifiers: concat<Modifier>(),
   movementIgnoresLoad: unionSet<MovementMode>(),
+  unknownGrantTypes: unionSet<string>(),
 
   // Somas puras.
   bonusSpellsKnown: sum,
@@ -211,6 +216,7 @@ export function emptyResolved(): ResolvedGrants {
   return {
     modifiers: [],
     movementIgnoresLoad: new Set(),
+    unknownGrantTypes: new Set(),
     skills: new Set(),
     proficiencies: new Set(),
     senses: [],

@@ -370,7 +370,8 @@ function countPowerCategories(
   const counts: Record<string, number> = {};
   const seen = new Set<string>();
   function visit(gs: Grant[]): void {
-    for (const g of gs) {
+    for (const g of gs ?? []) {
+      if (g === null || typeof g !== "object") continue;
       if (g.type === "ability") {
         const power = POWER_BY_ID[g.abilityId];
         if (power && !seen.has(power.id)) {
@@ -635,11 +636,11 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // cálculo concreto para interceptar (ataque/dano ainda não têm resolvedor
   // de rolagem — ver docs/poderes-gaps-engine.md P1#3).
   const allAttributeSwaps = total.attributeSwaps;
-  const pvAttrSwap = allAttributeSwaps.find((s) => s.scope.kind === "pv");
+  const pvAttrSwap = allAttributeSwaps.find((s) => s.scope?.kind === "pv");
   const pvAttr: AttrKey = pvAttrSwap ? pvAttrSwap.to : "con";
   const skillAttrOverride: Partial<Record<string, AttrKey>> = {};
   for (const s of allAttributeSwaps) {
-    if (s.scope.kind === "skill") skillAttrOverride[s.scope.skill] = s.to;
+    if (s.scope?.kind === "skill") skillAttrOverride[s.scope.skill] = s.to;
   }
 
   // Escalas por atributo (Scaled { attr } / { attrCappedByLevel }) — resolvidas

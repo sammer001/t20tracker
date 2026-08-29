@@ -39,7 +39,9 @@ export function pickByLevel<T extends { min: number }>(
   level: number
 ): T | undefined {
   let melhor: T | undefined;
-  for (const f of faixas) {
+  for (const f of faixas ?? []) {
+    // Faixa null/malformada em dado de fora: ignora em vez de derrubar.
+    if (f === null || typeof f !== "object" || typeof f.min !== "number") continue;
     if (level >= f.min && (melhor === undefined || f.min > melhor.min)) melhor = f;
   }
   return melhor;
@@ -72,6 +74,13 @@ export function evalScaled(
   categoryCounts: Record<string, number> = {}
 ): ScaledResult {
   if (typeof v === "number") return { kind: "value", n: v };
+  // `v` é tipado como Scaled, mas chega de JSON: ficha salva por outra versão,
+  // conteúdo de homebrew, resposta de API. Se não for número nem objeto, o
+  // `in` abaixo lançaria — e como `evalScaled` roda dentro de deriveCharacter,
+  // que roda a cada render, um `"value": "muito"` numa linha de dado derrubaria
+  // a ficha inteira. Vale 0, que é o mesmo que o motor faz com um Scaled cujo
+  // formato ele não reconhece.
+  if (v === null || typeof v !== "object") return { kind: "value", n: 0 };
   if ("attr" in v) return { kind: "deferred", attr: v.attr, capByLevel: false };
   if ("attrCappedByLevel" in v)
     return { kind: "deferred", attr: v.attrCappedByLevel, capByLevel: true };

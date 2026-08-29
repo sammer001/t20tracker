@@ -69,10 +69,17 @@ export interface ConditionContext {
 // Trinta linhas, e é tudo o que separa o motor de aceitar condição de homebrew.
 // Forma desconhecida → false: dado malformado não derruba a ficha nem concede
 // um bônus por engano.
-export function evalPredicate(p: Predicate, c: ConditionContext): boolean {
-  if ("all" in p) return p.all.every((q) => evalPredicate(q, c));
-  if ("any" in p) return p.any.some((q) => evalPredicate(q, c));
-  if ("not" in p) return !evalPredicate(p.not, c);
+export function evalPredicate(p: Predicate, c: ConditionContext, profundidade = 0): boolean {
+  // Predicado vem de dado, e dado pode ser circular: `p.not === p` faz a
+  // recursão descer até estourar a pilha — e um RangeError aqui derruba a ficha
+  // toda, porque isto roda dentro de deriveCharacter. Um teto generoso o
+  // bastante para qualquer condição que alguém escreva de verdade, e baixo o
+  // bastante para não custar nada.
+  if (p === null || typeof p !== "object" || profundidade > 32) return false;
+  const desce = (q: Predicate) => evalPredicate(q, c, profundidade + 1);
+  if ("all" in p) return Array.isArray(p.all) && p.all.every(desce);
+  if ("any" in p) return Array.isArray(p.any) && p.any.some(desce);
+  if ("not" in p) return !desce(p.not);
   if ("equipped" in p) {
     switch (p.equipped) {
       case "escudo": return c.hasShield;
