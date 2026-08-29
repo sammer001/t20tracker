@@ -153,6 +153,27 @@ export default function DevMesaLootPage() {
       </section>
 
       <section>
+        <h2 className="mb-2 font-semibold text-ink">
+          Visão do mestre — liberado e vazio (o jogador não vê)
+        </h2>
+        <BauCard
+          bau={bau({ id: "b7", nome: "Espólios", tibares: 0, visible_to_players: true })}
+          itens={[]}
+          isMestre
+          jogadores={JOGADORES}
+          temPersonagem
+          onPegar={nada}
+          onLiberar={nada}
+          onAdicionarItem={nada}
+          onRemoverItem={nada}
+          onDividirTibares={nada}
+          onSalvarTibares={nada}
+          onSalvarLimite={nada}
+          onApagar={nada}
+        />
+      </section>
+
+      <section>
         <h2 className="mb-2 font-semibold text-ink">Visão do mestre — baú liberado</h2>
         <BauCard
           bau={bau()}

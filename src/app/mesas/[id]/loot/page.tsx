@@ -264,7 +264,9 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
         <p className="rounded-lg border border-dashed border-line p-4 text-sm text-inkSoft">
           {isMestre
             ? "Nenhum baú ainda. Crie um quando o grupo limpar o covil."
-            : "O mestre ainda não liberou nenhum espólio."}
+            /* Não afirma o que o mestre fez: pode haver baú liberado e vazio,
+               que não chega até aqui de propósito. */
+            : "Nada pra pegar por aqui ainda."}
         </p>
       ) : (
         <div className="flex flex-col gap-4">

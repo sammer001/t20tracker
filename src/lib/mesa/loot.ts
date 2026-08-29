@@ -109,6 +109,18 @@ export function bauVisivelPara(
   return bau.tibares > 0 || itensDisponiveis(itens).length > 0;
 }
 
+/**
+ * Baú que o mestre liberou e que, mesmo assim, o jogador NÃO vê — porque não
+ * tem nada dentro (ver bauVisivelPara).
+ *
+ * Existe pra tela do mestre poder DIZER isso. Sem esse aviso, liberar um baú
+ * vazio é indistinguível de um bug: o mestre clica em "Liberado", olha a tela
+ * do jogador e não há nada lá, nem explicação. Aconteceu em jogo.
+ */
+export function liberadoMasVazio(bau: BauDeEspolios, itens: ItemDoBau[]): boolean {
+  return bau.visible_to_players && bau.tibares <= 0 && itensDisponiveis(itens).length === 0;
+}
+
 /** "3 itens · T$ 120" — o subtítulo do baú na lista. */
 export function resumoDoBau(bau: BauDeEspolios, itens: ItemDoBau[]): string {
   const disponiveis = itensDisponiveis(itens).length;

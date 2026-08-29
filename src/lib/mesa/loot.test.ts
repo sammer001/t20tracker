@@ -12,6 +12,7 @@ import {
   escolhasRestantes,
   itensQuePeguei,
   jaEscolheu,
+  liberadoMasVazio,
   mensagemDeErroDoLoot,
   resumoDoBau,
   type BauDeEspolios,
@@ -247,5 +248,42 @@ describe("baú de escolha", () => {
     expect(mensagemDeErroDoLoot(new Error("bau_de_escolha"))).toBe(
       "Neste baú cada um escolhe o seu — não há o que disputar."
     );
+  });
+});
+
+// ─── O aviso que faltava ───────────────────────────────────────
+// Um baú liberado e vazio não chega ao jogador (bauVisivelPara), e isso é de
+// propósito. O que faltava era a tela do MESTRE dizer isso: em jogo, ele
+// liberou um baú vazio, olhou a tela do jogador, não viu nada e concluiu que
+// a feature estava quebrada.
+describe("liberadoMasVazio", () => {
+  const item = (over: Partial<ItemDoBau> = {}): ItemDoBau => ({
+    id: "i1", container_id: "b1", item_nome: "Espada Longa", quantidade: 1,
+    claimed_by: null, claimed_character_id: null, claimed_at: null,
+    created_at: "2026-08-29T03:00:00Z", ...over,
+  });
+
+  it("é o caso do baú liberado sem nada dentro", () => {
+    expect(liberadoMasVazio(bau({ visible_to_players: true, tibares: 0 }), [])).toBe(true);
+  });
+
+  it("baú ainda fechado não gera o aviso — vazio ali é o normal", () => {
+    expect(liberadoMasVazio(bau({ visible_to_players: false, tibares: 0 }), [])).toBe(false);
+  });
+
+  it("com item ou com tibares, o jogador vê — nada a avisar", () => {
+    expect(liberadoMasVazio(bau({ visible_to_players: true, tibares: 0 }), [item()])).toBe(false);
+    expect(liberadoMasVazio(bau({ visible_to_players: true, tibares: 50 }), [])).toBe(false);
+  });
+
+  it("todos os itens já pegos volta a ser um baú vazio pro jogador", () => {
+    const pego = item({ claimed_by: "u2", claimed_character_id: "c2" });
+    expect(liberadoMasVazio(bau({ visible_to_players: true, tibares: 0 }), [pego])).toBe(true);
+  });
+
+  it("concorda com bauVisivelPara: avisa exatamente quando o jogador não vê", () => {
+    const vazio = bau({ visible_to_players: true, tibares: 0 });
+    expect(bauVisivelPara(vazio, [], false)).toBe(false);
+    expect(liberadoMasVazio(vazio, [])).toBe(true);
   });
 });

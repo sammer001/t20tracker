@@ -190,6 +190,27 @@ O mestre pode **apertar o limite** depois que alguém já pegou mais do que o no
 teto. Ninguém perde o que levou: a pessoa só não pega mais nada (a conta é
 `>= limite`, e a tela mostra zero em vez de número negativo).
 
+## Baú liberado e vazio
+
+`bauVisivelPara()` esconde do jogador o baú que não tem nada dentro, mesmo
+liberado. A regra é boa (não anunciar prateleira vazia) e produziu um bug de
+uso: o mestre criou um baú, clicou em "Liberado", olhou a tela do jogador, não
+viu nada e concluiu que a feature estava quebrada. Estava certa — o baú não
+tinha item nem tibar.
+
+O que faltava era a tela do mestre **dizer isso**. Agora um baú liberado e
+vazio mostra o aviso pra ele, e só pra ele: `liberadoMasVazio()` é verdadeira
+exatamente quando `bauVisivelPara()` é falsa pro jogador, e há teste fixando
+esse par.
+
+O mesmo vale depois que todo mundo se serve: baú sem item disponível volta a
+sumir da tela dos jogadores.
+
+A mensagem de lista vazia do jogador também mudou. Dizia "o mestre ainda não
+liberou nenhum espólio", o que podia ser mentira — pode haver baú liberado que
+não chega até ele. Agora diz só "nada pra pegar por aqui ainda", que é o que a
+tela realmente sabe.
+
 ## Estado no banco
 
 Aplicada no projeto de produção (`t20tracker`) em 28/08/2026, pelo conector do

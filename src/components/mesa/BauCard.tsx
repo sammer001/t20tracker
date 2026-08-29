@@ -16,6 +16,7 @@ import {
   explicarDivisao,
   itemExisteNoCatalogo,
   itensDisponiveis,
+  liberadoMasVazio,
   itensJaPegos,
   resumoDoBau,
   textoDoLimite,
@@ -149,6 +150,15 @@ export function BauCard({
           </div>
         )}
       </header>
+
+      {/* Liberado e vazio não chega ao jogador — e sem este aviso o mestre não
+          tem como saber disso, porque a tela dele mostra o baú normalmente. */}
+      {isMestre && liberadoMasVazio(bau, itens) && (
+        <p className="rounded-lg border border-alert1/30 bg-alert1/10 px-3 py-2 text-sm text-alert1">
+          Liberado, mas vazio: o jogador não vê baú sem nada dentro. Ponha itens ou tibares e ele
+          aparece na hora, sem precisar liberar de novo.
+        </p>
+      )}
 
       {/* ── Tibares: área fixa no topo ───────────────────────── */}
       <section className="rounded-lg border border-line bg-surface2 p-3">
