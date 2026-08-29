@@ -67,7 +67,6 @@ export const ACCEPTED_POWER_GRANT_GAPS = new Set<string>([
 
   // ── Ativo/reativo: gasta PM ao sofrer ou desferir um golpe ──
   "lutador-gingado-elusivo::defense",        // +5 por 2 PM contra UM efeito
-  "paladino-bloqueio-divino::defense",       // +5 por 2 PM contra UM ataque
   "paladino-escudo-sagrado::resistance",     // RD sustentada por 1 PM
   "paladino-investida-sagrada::movement",    // voo por 1 PM até o fim do turno
 

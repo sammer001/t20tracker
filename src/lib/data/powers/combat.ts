@@ -90,7 +90,13 @@ export const COMBAT_POWERS: Power[] = [
       "Sempre que faz um ataque corpo a corpo, você pode sofrer –2 no teste de ataque para receber +5 na rolagem de dano. A decisão deve ser feita antes de rolar o ataque.",
     category: "combat",
     prerequisites: [{ type: "attribute", attr: "str", min: 1 }],
-    grants: [{ type: "ability", abilityId: "ataque-poderoso" }],
+    // Escolha do jogador antes de rolar o ataque: entra como habilidade ATIVA
+    // (só vale com o toggle ligado), com as duas pontas do trade.
+    activation: "active",
+    grants: [
+      { type: "attackBonus", source: { flat: -2 }, weaponGroup: "melee" },
+      { type: "damageBonus", source: { flat: 5 }, weaponGroup: "melee" },
+    ],
   },
   {
     id: "ataque-preciso",
@@ -185,7 +191,15 @@ export const COMBAT_POWERS: Power[] = [
       { type: "attribute", attr: "dex", min: 1 },
       { type: "power", powerId: "estilo-de-disparo" },
     ],
-    grants: [{ type: "ability", abilityId: "disparo-rapido" }],
+    // Escolha do jogador ao gastar a ação completa: entra como habilidade
+    // ATIVA. O ataque extra em si não tem grant type ainda (ver header do
+    // arquivo); a penalidade de -2 em todos os testes de ataque é real.
+    activation: "active",
+    grants: [
+      { type: "attackBonus", source: { flat: -2 } },
+      // ponytail: ataque adicional — sem grant type; flag.
+      { type: "ability", abilityId: "disparo-rapido" },
+    ],
   },
   {
     id: "empunhadura-poderosa",
