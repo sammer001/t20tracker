@@ -1,8 +1,11 @@
 # Revisão pós-refatoração do motor de grants
 
 > **STATUS:** §0 e §1 (os cinco bugs) foram **corrigidos** em
-> `claude/correcoes-pos-revisao`. §2 (custo de PM + duração — o desbloqueio de
-> ~226 poderes) e §3 (oportunidades) seguem abertos.
+> `claude/correcoes-pos-revisao`. §3 (oportunidades) segue aberto.
+>
+> **§2 abaixo está errado e foi reescrito** — a tese de que "custo de PM +
+> duração destrava ~226 poderes" não sobreviveu à leitura dos poderes. Ver
+> `docs/poderes-que-custam-pm.md`.
 >
 > Sobre §1.1, a decisão foi tomada: montaria concede 15m **apenas quando
 > montado**, e "montado" virou estado de cena com interruptor na ficha — você
@@ -152,43 +155,53 @@ vai acontecer de novo em português.
 
 ## 2. Conteúdo descrito e não implementado
 
-**A resposta curta: 536 dos 854 poderes não emitem grant, mas isso não são 536
-lacunas — são majoritariamente uma capacidade que falta.**
+> **Esta seção foi reescrita.** A versão original afirmava que 226 poderes
+> esperavam UMA capacidade faltante — custo de PM e duração no contrato de
+> Grant — e chamava isso de "o maior desbloqueio de conteúdo disponível hoje".
+> A afirmação é falsa: a capacidade proposta alcança **cerca de 6** deles.
+> O erro foi de amostragem — li os poderes que confirmavam a hipótese (Ímpeto,
+> Fuga Formidável) e generalizei para os 226.
 
-Classificando os 331 que têm número na descrição:
+536 dos 854 poderes não emitem grant. Destes, 226 citavam custo em PM, e é aí
+que estava a tese errada: **o PM é o preço escrito na frente do poder, não o
+obstáculo**. O obstáculo é o que o poder faz depois de pago, e isso quase nunca
+é "somar um número na sua ficha".
 
-| | quantos | o que são |
-|---|---|---|
-| Custam PM | **226** | efeito ativo: "gaste 2 PM para receber +5 na Defesa até o fim da rodada" |
-| Duram rodada/cena/turno | 26 | efeito temporário sem custo explícito |
-| Nem PM nem duração | **79** | ← candidatos a grant que faltou mesmo |
+Classificando-os pela capacidade que o motor precisaria ganhar
+(`npm run poderes:pm`, reproduzível — a soma dá 225 porque `cavaleiro-escudeiro`
+já saiu do universo, implementado nesta leva):
 
-Os outros 205 sem número são narrativos ou dependem de mecânica de mesa
-(reação, manobra, ação livre).
+| quantos | o que faltaria |
+|---:|---|
+| 80 | resolvedor de ação/reação em combate |
+| 47 | outras criaturas além da ficha aberta (aliado, invocação, montaria) |
+| 46 | resolvedor de conjuração (custo, CD, alcance, execução) |
+| 19 | modificador de UMA rolagem |
+| 14 | condição imposta ao alvo |
+| 13 | recurso de cena (PV/PM temporário) |
+| **6** | **custo + duração** ← o que esta seção propunha |
 
-### A capacidade que falta: efeito com custo e duração
+Modelar os baldes grandes como grants ligáveis não seria implementação parcial,
+seria implementação **errada**: um grant vale enquanto está ligado, e "gaste 1
+PM para somar Sabedoria em UM teste" não é isso — o bônus continuaria valendo
+até o jogador lembrar de desligar.
 
-`Power` já tem `activation: "active"`, e o motor já tem `activeToggles` — mas
-não existe **custo de PM** nem **duração** no contrato de Grant. Sem isso,
-"+6m por uma rodada, gastando 1 PM" não tem como ser expresso, e é por isso que
-a allowlist de lacunas aceitas
-(`scripts/power-grant-gaps.allow.ts`, 32 entradas) tem "ATIVO/PM" como motivo
-recorrente.
+**O detalhamento, com exemplos por balde, o que foi implementado desta leva
+(`cavaleiro-escudeiro`) e a ordem sugerida por retorno está em
+`docs/poderes-que-custam-pm.md`.** O resumo da ordem: modificador de uma
+rolagem primeiro (19 poderes, menor salto de desenho); custo + duração como
+extensão, não como plano de conteúdo; ação/reação é um resolvedor de combate, e
+vale decidir se o app quer ser ficha ou mesa antes de começar.
 
-**É o maior desbloqueio de conteúdo disponível hoje:** uma extensão do contrato
-alcança ~226 poderes de uma vez. E o toggle da ficha já existe — falta o custo
-e a duração, mais a UI cobrar o PM.
+### Os 79 sem PM nem duração
 
-### Os 79 que provavelmente são lacuna real
-
-Amostra:
+Estes continuam valendo como levantados: são candidatos a grant que faltou
+mesmo. Amostra:
 
 ```
-catafractario           +1 Defesa montado e de armadura pesada  (já na allowlist: escala pelo parceiro)
 raca-ajudante-nato      bônus de ajudar aumenta
 raca-magia-ofidica      CD sobe por círculo que você lança
 amigo-especial          +5 em Adestramento com animais comuns   ← grant simples, parece só faltar
-tatuagem-de-gangue      efeito social
 ```
 
 Merece uma passada manual: alguns são grant trivial que ninguém escreveu
@@ -199,6 +212,7 @@ Merece uma passada manual: alguns são grant trivial que ninguém escreveu
 Não refiz o que já está feito. Estes docs cobrem o levantamento por domínio e
 estão recentes:
 
+- `docs/poderes-que-custam-pm.md` — os 225 que citam PM, por capacidade faltante
 - `docs/poderes-gaps-engine.md` (588 linhas) — P0/P1 fechados, P2/P3 abertos
 - `docs/racas-gaps-engine.md` (222 linhas)
 - `docs/classes-gaps-engine.md`, `docs/itens-gaps-engine.md`,
@@ -267,6 +281,7 @@ qualquer fronteira que já leia grants de JSON — ficha salva, por exemplo.
    pegar não pega
 3. **§1.1** — decidir o que montaria deve fazer, e corrigir
 4. **§1.3, §1.4, §1.5** — as três correções pequenas
-5. **§2** — custo de PM + duração no contrato de Grant: o desbloqueio de ~226
-   poderes
-6. **§3.1** — `op: "override"`, que sai de graça no caminho do item 5
+5. **§2** — modificador de UMA rolagem (19 poderes), que é o menor salto de
+   desenho a partir do que existe. Custo + duração vem depois, como extensão de
+   ~6 poderes, não como plano de conteúdo.
+6. **§3.1** — `op: "override"`, que fecha uma lacuna aceita numa linha
