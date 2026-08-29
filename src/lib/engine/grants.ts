@@ -215,6 +215,27 @@ export function tierOf(level: number): 1 | 2 | 3 | 4 {
   return 1;
 }
 
+// ─── Faixas por nível ─────────────────────────────────────────
+// Vale a MAIOR faixa cujo `min` o personagem já alcançou. É o padrão dos
+// degraus do livro ("+1; no 7º nível +2; no 15º nível +3", "1d6 … 2d10"),
+// e aparecia copiado em cinco lugares — Scaled.byLevel, damageDice, healing,
+// unarmedDamage e o resumo de grant da ficha —, sempre como
+// `[...arr].filter().sort()[0]`: duas alocações e um sort O(n log n) para
+// achar um máximo, no caminho quente de cada re-resolução.
+//
+// Um único percurso resolve. `>` estrito preserva o desempate do sort estável
+// que isto substitui: entre faixas de `min` igual, vence a PRIMEIRA declarada.
+export function pickByLevel<T extends { min: number }>(
+  faixas: readonly T[],
+  level: number
+): T | undefined {
+  let melhor: T | undefined;
+  for (const f of faixas) {
+    if (level >= f.min && (melhor === undefined || f.min > melhor.min)) melhor = f;
+  }
+  return melhor;
+}
+
 // ─── Valor escalável (Parte C) ────────────────────────────────
 // number → constante. objeto → base + porNivel×nível + porPatamar×patamar.
 // Aplicável a pv/pm/defense/resistance e usosPorDia (AbilityDef). O pipeline
@@ -232,8 +253,7 @@ export function resolveScaled(
   // soma via attrScalings, onde os modifiers finais existem). Aqui retornam 0.
   if ("attr" in v || "attrCappedByLevel" in v) return 0;
   if ("byLevel" in v) {
-    const faixa = [...v.byLevel].filter((f) => level >= f.min).sort((a, b) => b.min - a.min)[0];
-    return faixa?.value ?? 0;
+    return pickByLevel(v.byLevel, level)?.value ?? 0;
   }
   if ("porOutroPoderDaCategoria" in v) {
     const { category, per, value, base } = v.porOutroPoderDaCategoria;
@@ -562,9 +582,7 @@ export function resolveGrants(
         out.attackBonuses.push({ source: g.source, weaponGroup: g.weaponGroup, weaponNames: scopeNames(g.weaponNames) });
         break;
       case "damageDice": {
-        const faixa = g.byLevel
-          .filter((f) => ctx.level >= f.min)
-          .sort((a, b) => b.min - a.min)[0];
+        const faixa = pickByLevel(g.byLevel, ctx.level);
         if (faixa) out.damageDiceBonuses.push({ dice: faixa.dice, source, weaponGroup: g.weaponGroup, weaponNames: scopeNames(g.weaponNames) });
         break;
       }
@@ -588,9 +606,7 @@ export function resolveGrants(
         out.healPerDie += g.value;
         break;
       case "healing": {
-        const faixa = g.byLevel
-          .filter((f) => ctx.level >= f.min)
-          .sort((a, b) => b.min - a.min)[0];
+        const faixa = pickByLevel(g.byLevel, ctx.level);
         if (faixa) out.healingAbilities.push({ name: g.name, dice: faixa.dice, pmCost: g.pmCost });
         break;
       }
@@ -607,9 +623,7 @@ export function resolveGrants(
         break;
       case "unarmedDamage": {
         // Faixa de maior `min` que o nível alcança.
-        const faixa = g.byLevel
-          .filter((f) => ctx.level >= f.min)
-          .sort((a, b) => b.min - a.min)[0];
+        const faixa = pickByLevel(g.byLevel, ctx.level);
         if (faixa) out.unarmedDamageDice.push(faixa.dice);
         break;
       }

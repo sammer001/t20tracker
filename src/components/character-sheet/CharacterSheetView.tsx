@@ -6,7 +6,7 @@ import { Sword, Shield, Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import { useCharacterStats } from "../../hooks/useCharacterStats";
 import { useDerivedCharacter, type DerivedCharacter } from "../../lib/engine/character";
-import { resolveScaled } from "../../lib/engine/grants";
+import { pickByLevel, resolveScaled } from "../../lib/engine/grants";
 import { ATTRIBUTE_LABELS, T20_LEVEL_TABLE } from "../../types/index";
 import {
   SPELLS, SCHOOL_COLORS, getSpellBudget, spellSummary,
@@ -78,7 +78,7 @@ function describeGrant(
       : `+${resolveScaled(g.value, level, categoryCounts)} ${g.skill}`;
     case "maneuverBonus": return `+${g.value} para ${g.maneuver}`;
     case "damageDice": {
-      const faixa = [...g.byLevel].filter((f) => level >= f.min).sort((a, b) => b.min - a.min)[0];
+      const faixa = pickByLevel(g.byLevel, level);
       return faixa ? `+${faixa.dice} dano` : "";
     }
     case "critModifier": return g.rangeBonus

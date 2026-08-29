@@ -13,6 +13,7 @@ import {
   scalePerLevel,
   tierOf,
   resolveScaled,
+  pickByLevel,
   lookupByLevel,
   classMaxCircle,
   classSpellsKnown,
@@ -691,5 +692,45 @@ describe("stacking por bonusType (Fase 4)", () => {
     const m = mergeResolved([a, b]);
     expect(collapseTyped(m.typedBonuses.skill["Percepção"] ?? {})).toBe(3); // max
     expect(m.skillBonusFlat["Reflexos"]).toBe(2); // soma
+  });
+});
+
+// ─── pickByLevel ────────────────────────────────────────────────
+describe("pickByLevel", () => {
+  const faixas = [
+    { min: 1, dice: "1d6" },
+    { min: 7, dice: "1d8" },
+    { min: 15, dice: "2d6" },
+  ];
+
+  it("vale a maior faixa já alcançada", () => {
+    expect(pickByLevel(faixas, 1)?.dice).toBe("1d6");
+    expect(pickByLevel(faixas, 6)?.dice).toBe("1d6");
+    expect(pickByLevel(faixas, 7)?.dice).toBe("1d8");
+    expect(pickByLevel(faixas, 14)?.dice).toBe("1d8");
+    expect(pickByLevel(faixas, 20)?.dice).toBe("2d6");
+  });
+
+  it("devolve undefined quando nenhuma faixa foi alcançada", () => {
+    expect(pickByLevel([{ min: 5, dice: "1d8" }], 1)).toBeUndefined();
+    expect(pickByLevel([], 20)).toBeUndefined();
+  });
+
+  it("independe da ordem em que as faixas foram declaradas", () => {
+    const bagunçada = [{ min: 15, dice: "2d6" }, { min: 1, dice: "1d6" }, { min: 7, dice: "1d8" }];
+    expect(pickByLevel(bagunçada, 8)?.dice).toBe("1d8");
+  });
+
+  it("entre faixas de mesmo `min`, vence a primeira declarada", () => {
+    // Contrato herdado do `[...arr].filter().sort()[0]` que isto substitui:
+    // o sort da engine é estável, então o empate ficava com a primeira. Dado
+    // malformado não deveria mudar de resultado por causa da refatoração.
+    expect(pickByLevel([{ min: 3, dice: "1d6" }, { min: 3, dice: "1d10" }], 5)?.dice).toBe("1d6");
+  });
+
+  it("não muta nem reordena a lista recebida", () => {
+    const original = [{ min: 15, dice: "2d6" }, { min: 1, dice: "1d6" }];
+    pickByLevel(original, 20);
+    expect(original.map((f) => f.min)).toEqual([15, 1]);
   });
 });
