@@ -656,3 +656,64 @@ describe("condição declarada como predicado (homebrew)", () => {
     expect(com.skillModifiers["Reflexos"] - sem.skillModifiers["Reflexos"]).toBe(2);
   });
 });
+
+// ─── Catálogo de habilidades por derivação ──────────────────────
+//
+// A união ABILITY_DEFS + catálogo de poderes é montada uma vez e guardada por
+// catálogo. Era remontada a cada derivação e custava 15,7 ms — 94% do custo
+// total, um quadro inteiro por clique de toggle. Estes testes prendem o que o
+// cache não pode quebrar: catálogos diferentes não se misturam, e trocar de
+// catálogo entre derivações é visto.
+describe("catálogo de poderes injetado", () => {
+  const poder = (id: string, pv: number) => ({
+    id,
+    name: id,
+    category: "general" as const,
+    prerequisites: [],
+    grants: [{ type: "pv" as const, base: pv }],
+  });
+
+  it("expande os grants de um poder do catálogo injetado", () => {
+    const catalogo = [poder("caseiro-a", 7)];
+    const d = deriveCharacter(input({
+      grants: [{ type: "ability", abilityId: "caseiro-a" }],
+      powerCatalog: catalogo as never,
+    }));
+    expect(d.maxPv - deriveCharacter(input()).maxPv).toBe(7);
+  });
+
+  it("dois catálogos distintos não vazam um no outro", () => {
+    const a = [poder("so-no-a", 5)];
+    const b = [poder("so-no-b", 3)];
+    const usandoA = deriveCharacter(input({
+      grants: [{ type: "ability", abilityId: "so-no-b" }],
+      powerCatalog: a as never,
+    }));
+    const usandoB = deriveCharacter(input({
+      grants: [{ type: "ability", abilityId: "so-no-b" }],
+      powerCatalog: b as never,
+    }));
+    const nada = deriveCharacter(input()).maxPv;
+    expect(usandoA.maxPv).toBe(nada);      // o poder não existe no catálogo A
+    expect(usandoB.maxPv - nada).toBe(3);  // existe no B
+  });
+
+  it("sem catálogo, as habilidades de raça/classe continuam valendo", () => {
+    // O cache guarda também o caso "nenhum catálogo", e ele não pode vir vazio.
+    const d = deriveCharacter(input({ grants: [{ type: "ability", abilityId: "duro-como-pedra" }], level: 5 }));
+    expect(d.maxPv).toBeGreaterThan(deriveCharacter(input({ level: 5 })).maxPv);
+  });
+
+  it("um id de poder chamado como propriedade de Object resolve pelo catálogo", () => {
+    // Ids vêm de dado, e dado pode chamar um poder de "toString". O mapa tem
+    // protótipo nulo por precaução; medido, hoje isso não é load-bearing (o
+    // resolvedor só lê `.grants`, que a função herdada não tem, então a busca
+    // falharia de forma segura de qualquer jeito). O teste prende o
+    // comportamento, não a implementação.
+    const d = deriveCharacter(input({
+      grants: [{ type: "ability", abilityId: "toString" }],
+      powerCatalog: [poder("toString", 4)] as never,
+    }));
+    expect(d.maxPv - deriveCharacter(input()).maxPv).toBe(4);
+  });
+});
