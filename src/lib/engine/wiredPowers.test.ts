@@ -232,3 +232,55 @@ describe("poder passivo não precisa de toggle", () => {
     ]);
   });
 });
+
+// ─── Ofertas de UMA rolagem (Grant 'rollOption') ─────────────
+// O contrato que importa aqui é o ESCOPO: a oferta tem de nomear em que
+// perícias vale. Uma oferta sem escopo correto vira bônus em teste que o poder
+// não alcança — e como ela não passa por `modifiers`, nenhum outro teste
+// pegaria isso.
+describe("bônus opcional de uma rolagem", () => {
+  function opcoes(id: string) {
+    return resolver(id, false).rollOptions;
+  }
+
+  it("Busca Interior: +Sabedoria em qualquer perícia, 1 PM", () => {
+    expect(opcoes("busca-interior")).toEqual([
+      { id: "busca-interior", label: "Busca Interior", skills: "*", value: { attr: "wis" }, pmCost: 1 },
+    ]);
+  });
+
+  it("Corpo Fechado: +Constituição só nas três resistências, 1 PM", () => {
+    const [o] = opcoes("lutador-corpo-fechado");
+    expect(o.skills).toEqual(["Fortitude", "Reflexos", "Vontade"]);
+    expect(o.value).toEqual({ attr: "con" });
+    expect(o.pmCost).toBe(1);
+  });
+
+  it("Invencível: +Força nas perícias de Carisma, 2 PM", () => {
+    const [o] = opcoes("lutador-invencivel");
+    expect(o.value).toEqual({ attr: "str" });
+    expect(o.pmCost).toBe(2);
+    // O escopo vem de porAtributo("cha"): tem de conter as de Carisma e
+    // NENHUMA de outro atributo — é o que impede o +Força de vazar para
+    // Fortitude (con) ou Furtividade (dex).
+    expect(o.skills).toContain("Diplomacia");
+    expect(o.skills).toContain("Enganação");
+    expect(o.skills).not.toContain("Fortitude");
+    expect(o.skills).not.toContain("Furtividade");
+  });
+
+  it("Força Indomável: +nível nas perícias de Força", () => {
+    const [o] = opcoes("barbaro-forca-indomavel");
+    expect(o.value).toEqual({ porNivel: 1 });
+    expect(o.skills).toContain("Atletismo");
+    expect(o.skills).not.toContain("Acrobacia"); // dex, não str
+  });
+
+  it("uma oferta NÃO vira modificador da ficha", () => {
+    // O ponto central do desenho: se ela entrasse em `modifiers`, o bônus
+    // valeria sempre — que é exatamente o poder que o jogador não comprou.
+    const r = resolver("busca-interior", false);
+    expect(totalFor(r.modifiers, T.skill("Diplomacia"))).toBe(0);
+    expect(r.modifiers).toEqual([]);
+  });
+});

@@ -14,7 +14,7 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Dices, Swords, WandSparkles, ListChecks, X } from "lucide-react";
 import { SelectionDrawer } from "../ui/SelectionDrawer";
-import { SkillsRollPanel, rollId, type RollEntry, type SituationalOption } from "./SkillsRollPanel";
+import { SkillsRollPanel, rollId, type RollEntry, type RollOption, type SituationalOption } from "./SkillsRollPanel";
 import { SPELLS, SCHOOL_COLORS, type SpellDef } from "../../lib/constants/spells";
 import type { DerivedCharacter } from "../../lib/engine/character";
 import type { AttrKey } from "../../types/grants";
@@ -51,6 +51,7 @@ const ATTACK_SKILLS = new Set(["Luta", "Pontaria"]);
 export function FloatingRollDock({
   skillModifiers,
   situationalOptions,
+  rollOptions,
   knownSpells,
   derived,
   sheetIsCaster,
@@ -59,6 +60,7 @@ export function FloatingRollDock({
 }: {
   skillModifiers: Record<string, number>;
   situationalOptions: SituationalOption[];
+  rollOptions: RollOption[];
   knownSpells: string[];
   derived: DerivedCharacter | null;
   sheetIsCaster: boolean;
@@ -137,6 +139,7 @@ export function FloatingRollDock({
           skillModifiers={skillModifiers}
           trainedSkills={derived?.trainedSkills}
           situationalOptions={situationalOptions}
+          rollOptions={rollOptions}
           history={compactHistory}
           pushRoll={pushRoll}
           filter={(name) => ATTACK_SKILLS.has(name)}
@@ -185,6 +188,7 @@ export function FloatingRollDock({
           skillModifiers={skillModifiers}
           trainedSkills={derived?.trainedSkills}
           situationalOptions={situationalOptions}
+          rollOptions={rollOptions}
           history={compactHistory}
           pushRoll={pushRoll}
           filter={(name) => !ATTACK_SKILLS.has(name)}

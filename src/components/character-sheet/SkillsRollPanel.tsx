@@ -20,6 +20,8 @@ import {
   INITIATIVE_SKILL,
   ATTR_ABBR,
 } from "../../lib/constants/skills";
+import { ALL_SKILLS, type SkillKey } from "../../types/grants";
+import { ofertasVisiveis, somaDasOfertas } from "../../lib/ui/rollOptions";
 
 // Uma rolagem no log. `kind` separa o TESTE (1d20 + modificador) do DADO DE
 // DANO/CURA da arma ou magia — os dois dividem o mesmo campo de resultado e o
@@ -62,6 +64,20 @@ export interface SituationalOption {
   value: number;  // valor numérico somado à rolagem
 }
 
+// Oferta de bônus para UMA rolagem, paga em PM (Grant 'rollOption' — Busca
+// Interior, Corpo Fechado). Difere do situacional em duas coisas que a UI
+// precisa respeitar, senão o poder vira bônus permanente disfarçado:
+//   • vale só nas perícias de `skills` (ALL_SKILLS = qualquer uma);
+//   • **some depois da rolagem** — é o que faz "em UM teste" ser verdade.
+export interface RollOption {
+  id: string;
+  label: string;
+  skills: string[] | SkillKey;
+  value: number;
+  pmCost?: number;
+}
+
+
 // Fortitude/Reflexos/Vontade + Iniciativa: perícias destacadas no topo.
 const HIGHLIGHT: string[] = [...RESISTANCE_SKILLS, INITIATIVE_SKILL];
 
@@ -78,6 +94,7 @@ export function SkillsRollPanel({
   skillModifiers,
   trainedSkills,
   situationalOptions,
+  rollOptions = [],
   history,
   pushRoll,
   filter,
@@ -90,6 +107,7 @@ export function SkillsRollPanel({
   // antigas que não tinham essa info à mão).
   trainedSkills?: Set<string>;
   situationalOptions: SituationalOption[];
+  rollOptions?: RollOption[];
   history: RollEntry[];
   pushRoll: (e: RollEntry) => void;
   // Restringe quais perícias aparecem (dock flutuante de rolagem rápida —
@@ -108,11 +126,27 @@ export function SkillsRollPanel({
   // Mestre consultando ficha alheia não rola os dados do jogador.
   const readOnly = useSheetReadOnly();
   const [activeSit, setActiveSit] = useState<Set<number>>(new Set());
+  // Ofertas marcadas, por id. Zeradas a cada rolagem — ver `roll`.
+  const [activeOpts, setActiveOpts] = useState<Set<string>>(new Set());
 
   const sitSum = situationalOptions.reduce(
     (sum, o, i) => (activeSit.has(i) ? sum + o.value : sum),
     0
   );
+
+  // Ofertas que fazem sentido NESTE painel: o drawer de ataque só mostra
+  // Luta/Pontaria, e uma oferta que não alcança nenhuma perícia visível ali só
+  // teria como resultado o jogador marcá-la e ela não somar nada.
+  const visiveis = ofertasVisiveis(rollOptions, filter);
+
+  function toggleOpt(id: string) {
+    setActiveOpts((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   function toggleSit(i: number) {
     setActiveSit((prev) => {
@@ -126,10 +160,21 @@ export function SkillsRollPanel({
   function roll(label: string) {
     if (readOnly) return;
     const modifier = skillModifiers[label] ?? 0;
+    // Uma oferta marcada só entra se valer NESTA perícia. Sem este filtro,
+    // marcar Corpo Fechado (resistências) e rolar Furtividade somaria a
+    // Constituição num teste que o poder não alcança.
+    const optSum = somaDasOfertas(visiveis, activeOpts, label);
     const d20 = rollD20();
-    const total = d20 + modifier + sitSum;
+    // Vai junto do situacional no log: para quem joga, os dois são "o extra
+    // que entrou nesta rolagem".
+    const situational = sitSum + optSum;
+    const total = d20 + modifier + situational;
     const nat = d20 === 20 ? "crit" : d20 === 1 ? "fail" : null;
-    pushRoll({ kind: "d20", id: rollId(label), label, d20, modifier, situational: sitSum, total, nat });
+    pushRoll({ kind: "d20", id: rollId(label), label, d20, modifier, situational, total, nat });
+    // O ponto do poder: a oferta valia para UM teste, e o teste aconteceu.
+    // Sem isto o chip continuaria somando nas rolagens seguintes e o "gaste 1
+    // PM em um teste" viraria um bônus permanente que custou 1 PM uma vez.
+    if (activeOpts.size > 0) setActiveOpts(new Set());
   }
 
   const latest = history[0] ?? null;
@@ -149,7 +194,7 @@ export function SkillsRollPanel({
       {/* Bônus situacionais (opcional) — somados à PRÓXIMA rolagem */}
       {situationalOptions.length > 0 && (
         <div>
-          <SectionLabel>Bônus situacionais (somados à próxima rolagem)</SectionLabel>
+          <SectionLabel>Bônus situacionais (valem enquanto a situação valer)</SectionLabel>
           <div className="flex flex-wrap gap-1.5">
             {situationalOptions.map((o, i) => {
               const on = activeSit.has(i);
@@ -173,7 +218,46 @@ export function SkillsRollPanel({
           </div>
           {sitSum !== 0 && (
             <p className="text-[10px] font-sans text-pmInk mt-1.5">
-              Bônus ativo: <span className="font-semibold tabular-nums">{fmtMod(sitSum)}</span> na próxima rolagem.
+              Bônus ativo: <span className="font-semibold tabular-nums">{fmtMod(sitSum)}</span> nas rolagens.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Ofertas de UMA rolagem: custam PM e somem depois de rolar. */}
+      {visiveis.length > 0 && (
+        <div>
+          <SectionLabel>Gastar PM nesta rolagem (vale uma vez)</SectionLabel>
+          <div className="flex flex-wrap gap-1.5">
+            {visiveis.map((o) => {
+              const on = activeOpts.has(o.id);
+              const onde = o.skills === ALL_SKILLS
+                ? "qualquer perícia"
+                : (o.skills as string[]).join(", ");
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => toggleOpt(o.id)}
+                  aria-pressed={on}
+                  title={`${o.label}: ${fmtMod(o.value)} em ${onde}`}
+                  className={`text-[11px] font-sans rounded-full border px-2.5 py-1 transition-colors ${
+                    on
+                      ? "bg-pmInk/15 border-pmInk text-pmInk font-semibold"
+                      : "border-line text-inkSoft hover:text-ink"
+                  }`}
+                >
+                  {o.label} {fmtMod(o.value)}
+                  {o.pmCost !== undefined && (
+                    <span className="opacity-70"> · {o.pmCost} PM</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {activeOpts.size > 0 && (
+            <p className="text-[10px] font-sans text-pmInk mt-1.5">
+              Debite os PM na ficha: o motor mostra a oferta, quem gasta é você.
             </p>
           )}
         </div>

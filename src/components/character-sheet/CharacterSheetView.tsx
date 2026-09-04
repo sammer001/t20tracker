@@ -433,6 +433,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
                   skillModifiers={derived?.skillModifiers ?? {}}
                   trainedSkills={derived?.trainedSkills}
                   situationalOptions={situationalOptions}
+                  rollOptions={derived?.rollOptions ?? []}
                   history={rollHistory}
                   pushRoll={pushRoll}
                 />
@@ -449,6 +450,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
         <FloatingRollDock
           skillModifiers={derived?.skillModifiers ?? {}}
           situationalOptions={situationalOptions}
+          rollOptions={derived?.rollOptions ?? []}
           knownSpells={spellsParaRolar}
           derived={derived}
           sheetIsCaster={sheetIsCaster}

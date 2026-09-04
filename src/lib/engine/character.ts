@@ -22,7 +22,7 @@ import {
   totalFor,
 } from "./modifiers";
 import type { Attributes, Race, Class, Item, Character } from "../../types/index";
-import type { Grant, AttrKey, ResolvedChoices, PendingChoice, SpellTradition, MovementMode } from "../../types/grants";
+import type { Grant, AttrKey, SkillKey, ResolvedChoices, PendingChoice, SpellTradition, MovementMode } from "../../types/grants";
 import { ALL_SKILLS } from "../../types/grants";
 import type { Power } from "../../types/powers";
 import { ALL_POWERS, POWER_BY_ID } from "../data/powers";
@@ -49,6 +49,7 @@ import {
   classMaxCircle,
   classSpellsKnown,
   mergeResolved,
+  scaledDisplayValue,
   type SpellProgression,
 } from "./grants";
 import type { ResolvedGrants } from "./grants";
@@ -358,6 +359,10 @@ export interface DerivedCharacter {
   // Parte B: bônus situacionais (alvo/ambiente: vs-tipo:*, subterrâneo…) — NÃO
   // somados fixo; a ficha os mostra para o jogador aplicar quando a situação ocorre.
   situationalBonuses: { when: string; grants: Grant[] }[];
+  // Ofertas de bônus para UMA rolagem (Grant 'rollOption'), com o valor já
+  // resolvido — a UI não precisa saber avaliar Scaled, e "some sua Sabedoria"
+  // vira o número que o personagem tem AGORA.
+  rollOptions: { id: string; label: string; skills: string[] | SkillKey; value: number; pmCost?: number }[];
   resolved: ResolvedGrants;
   pendingChoices: PendingChoice[];
   // Perda de Carisma por poderes da Tormenta (já aplicada em finalAttributes.cha
@@ -670,6 +675,17 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // trafegava numa lista paralela e era somado por fora, escapando da regra.
   const mods = closeDeferred(total.modifiers, modifiers, input.level);
 
+  // Ofertas de rolagem única: o valor sai daqui já resolvido ("some sua
+  // Sabedoria" vira +3), porque quem sabe nível e atributos é esta fase. A UI
+  // recebe número, não `Scaled` — ela decide QUANDO oferecer, não quanto vale.
+  const rollOptions = total.rollOptions.map((o) => ({
+    id: o.id,
+    label: o.label,
+    skills: o.skills,
+    value: scaledDisplayValue(o.value, input.level, categoryCounts, modifiers),
+    ...(o.pmCost !== undefined ? { pmCost: o.pmCost } : {}),
+  }));
+
   // ── Deslocamento (metros) ──────────────────────────────────
   // base (maior dos grants base, ou o padrão do tamanho) + bônus somados
   // (Atlético, Mensageiro, Fúria da Savana…) − redução por armadura pesada ou
@@ -819,6 +835,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     hasDivineSpellcasting: total.hasDivineSpellcasting,
     resistances: effectiveResistances,
     situationalBonuses,
+    rollOptions,
     // O agregado que sai daqui é o das DUAS fases (base + condicionais ativos),
     // porque é isso que a ficha mostra. Antes o condicional era enxertado no
     // `resolved` campo a campo, à mão, logo acima — e quem adicionasse um campo

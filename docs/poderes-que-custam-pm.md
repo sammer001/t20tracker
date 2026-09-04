@@ -6,9 +6,10 @@
 > disponível hoje". **Isso está errado.** Os 226 não esperam uma capacidade;
 > esperam pelo menos seis, e a que o §2 propôs alcança **cerca de 6 deles**.
 >
-> Números reproduzíveis com `npx tsx scripts/classify-pm-powers.ts --tudo`.
-> Eles encolhem sozinhos: o universo era 226 e hoje é 225, porque Escudeiro
-> saiu dele.
+> Números reproduzíveis com `npm run poderes:pm`. A tabela abaixo é a medição
+> original (universo de 225, logo após Escudeiro sair dele). Ela encolhe
+> sozinha: hoje o universo é 221, porque o balde de rolagem única já perdeu
+> quatro — ver "O balde de rolagem única: feito".
 
 ## Como o erro aconteceu
 
@@ -31,7 +32,7 @@ construir.
 | **80** | resolvedor de **ação/reação em combate** | Contra-Ataque: "se uma criatura atacá-lo e errar, gaste 2 PM para atacá-la" |
 | **47** | **outras criaturas** além da ficha aberta | Invocar os Ancestrais: "invoca 1d4+1 ancestrais capangas" |
 | **46** | resolvedor de **conjuração** (custo, CD, alcance, execução) | Magia Pungente: "ao lançar uma magia, +1 PM aumenta em +2 a CD" |
-| **19** | **modificador de UMA rolagem** | Busca Interior: "gaste 1 PM para somar Sabedoria em um teste" |
+| **19** | **modificador de UMA rolagem** ← *implementado, ver abaixo* | Busca Interior: "gaste 1 PM para somar Sabedoria em um teste" |
 | **14** | **condição imposta ao alvo** | Pancada Estonteante: "o alvo fica desprevenido por uma rodada" |
 | **13** | **recurso de cena** (PV/PM temporário) | Foco de Batalha: "recebe 1 PM temporário cumulativo" |
 | **6** | ← **custo + duração**, o que o §2 propôs | Ímpeto: "1 PM para +6m de deslocamento por uma rodada" |
@@ -87,14 +88,54 @@ ou "+N de Defesa"). Agora o poder está coberto pelo check.
 
 Teste em `src/lib/engine/wiredPowers.test.ts`.
 
-## O que fazer com isto
+## O balde de rolagem única: feito
+
+**Grant `rollOption`** — "gaste N PM para somar X em UM teste destas perícias".
+Foi o primeiro da ordem sugerida abaixo, e o mecanismo de UI já existia: o
+painel de rolagem tem chips de bônus situacional desde antes. Faltavam três
+coisas, e são elas que fazem a diferença entre implementar e mentir:
+
+1. **Escopo por perícia.** O chip do Corpo Fechado (só resistências) não pode
+   somar Constituição numa Furtividade. A soma filtra por perícia na hora de
+   rolar, não na hora de exibir.
+2. **O chip some depois da rolagem.** É isto que faz "em UM teste" ser verdade.
+   Sem isso o poder de 1 PM viraria bônus permanente que custou 1 PM uma vez.
+3. **A oferta não é um modificador.** `rollOption` não entra em `modifiers`:
+   não é um valor da ficha, é uma oferta que a UI apresenta e esquece. Um teste
+   prende isso (`wiredPowers.test.ts`: "uma oferta NÃO vira modificador").
+
+Implementados: **Busca Interior** (+Sab em qualquer perícia, 1 PM), **Corpo
+Fechado** (+Con nas três resistências, 1 PM), **Invencível** (+For nas perícias
+de Carisma, 2 PM) e **Força Indomável** (+nível nas perícias de Força, 1 PM).
+O balde caiu de 19 para 15 (`npm run poderes:pm` mede).
+
+### Os 15 que sobraram, e por quê
+
+- **Substituição de atributo (4)** — Língua dos Becos ("Força no lugar de
+  Carisma"), Lógica Gnômica, Palpite Fundamentado, Invencível na outra metade.
+  O valor é `For − Car`, que depende da perícia rolada; `Scaled` não subtrai.
+  É a extensão natural: um `rollOption` com `swap: { de, para }` em vez de
+  `value`.
+- **Rolar dois dados e usar o melhor (3)** — Duas Cabeças, Dupla Inteligência,
+  Mestre Assassino. Não há número: muda a distribuição do d20, não o total.
+  Precisa que a rolagem aceite uma política de dado, não um bônus.
+- **Rerrolagem e escolher 10 (3)** — Chutes e Palavrões, Rolamento
+  Escapatório, Maestria em Perícia. Agem sobre um teste **já rolado**; o painel
+  não guarda "o último teste" como algo re-executável.
+- **Escolha de perícias na criação (1)** — Especialista dobra o bônus de
+  treinamento em perícias escolhidas. O valor cabe (`byLevel`: +2/+4/+6); falta
+  o `choice` que registra QUAIS perícias.
+- **Duração longa demais (4)** — Firula Inspiradora (até o próximo turno),
+  Programação Holística (o dia), Celebridade Artoniana (a aventura), Combinação
+  Esquiva Técnica. Não são "uma rolagem": são o balde de custo + duração.
+
+## O que fazer com o resto
 
 A ordem por retorno, se o objetivo for conteúdo implementado:
 
-1. **Modificador de UMA rolagem (19)** — é o menor salto de desenho a partir do
-   que existe. Não precisa de turno nem de outras criaturas: precisa de um
-   ponto de entrada onde a rolagem pergunte "que bônus opcionais se aplicam
-   aqui?", e o dock já é o lugar natural para o jogador responder.
+1. ~~**Modificador de UMA rolagem**~~ — feito acima; sobraram 15, e os dois
+   próximos passos ali são a substituição de atributo (4 poderes) e a política
+   de dado (3).
 2. **Custo + duração (6 a 9)** — vale como extensão, não como plano de
    conteúdo. Fecha ~5 entradas da allowlist de lacunas aceitas.
 3. **Ação/reação (80)** — o maior balde e o maior projeto: é um resolvedor de

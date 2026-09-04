@@ -17,6 +17,7 @@ import type {
   ResolvedChoices,
   PendingChoice,
   BonusSource,
+  Scaled,
   Grant,
 } from "../../types/grants";
 import type { Predicate } from "./conditions";
@@ -106,6 +107,10 @@ export interface ResolvedGrants {
   // Parte B: condicionais ainda NÃO avaliados — o pipeline os resolve depois de
   // ter atributos finais/equipamento (CONDITIONS precisa do personagem derivado).
   conditionals: { when: string | Predicate; grants: Grant[] }[];
+  // Ofertas de bônus para UMA rolagem (ver Grant 'rollOption'). NÃO entram em
+  // `modifiers`: não são valores da ficha, são escolhas que a UI de rolagem
+  // apresenta ao jogador na hora e esquece depois de usadas.
+  rollOptions: { id: string; label: string; skills: string[] | SkillKey; value: Scaled; pmCost?: number }[];
   // Choices ainda sem seleção suficiente (para a UI cobrar do jogador).
   pendingChoices: PendingChoice[];
 }
@@ -204,6 +209,7 @@ const SHAPE: Shape<ResolvedGrants> = {
   naturalWeapons: concat<ResolvedGrants["naturalWeapons"][number]>(),
   attributeSwaps: concat<ResolvedGrants["attributeSwaps"][number]>(),
   conditionals: concat<ResolvedGrants["conditionals"][number]>(),
+  rollOptions: concat<ResolvedGrants["rollOptions"][number]>(),
   pendingChoices: concat<ResolvedGrants["pendingChoices"][number]>(),
 };
 
@@ -254,6 +260,7 @@ export function emptyResolved(): ResolvedGrants {
     naturalWeapons: [],
     attributeSwaps: [],
     conditionals: [],
+    rollOptions: [],
     pendingChoices: [],
   };
 }

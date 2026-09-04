@@ -10,6 +10,7 @@
 // usado em abilities.ts para poderes gerais/raciais.
 
 import type { Power } from "../../../types/powers";
+import { porAtributo, RESISTANCE_SKILLS } from "../../constants/skills";
 import { WEAPON_FAMILIES } from "../../constants/weaponFamilies";
 import { ALL_SKILLS, DEITY_WEAPON } from "../../../types/grants";
 
@@ -520,7 +521,15 @@ const BARBARO_POWERS: Power[] = [
   {
     id: "barbaro-forca-indomavel", name: "Força Indomável", category: "class",
     description: "Você pode gastar 1 PM para somar seu nível em um teste de Força ou Atletismo, mesmo após rolar o dado.",
-    prerequisites: [], grants: [], sourceClasses: ["barbaro"],
+    prerequisites: [],
+    // "teste de Força" no livro é o teste cru do atributo; a ficha rola
+    // perícias, então o escopo são as perícias baseadas em Força — o conjunto
+    // que inclui Atletismo e é o mais próximo do que o poder alcança aqui.
+    grants: [{
+      type: "rollOption", id: "barbaro-forca-indomavel", label: "Força Indomável",
+      skills: porAtributo("str"), value: { porNivel: 1 }, pmCost: 1,
+    }],
+    sourceClasses: ["barbaro"],
   },
   {
     id: "barbaro-frenesi", name: "Frenesi", category: "class",
@@ -3588,7 +3597,12 @@ const LUTADOR_POWERS: Power[] = [
   {
     id: "lutador-corpo-fechado", name: "Corpo Fechado", category: "class",
     description: "Quando faz um teste de resistência, você pode gastar 1 PM para somar sua Constituição no teste.",
-    prerequisites: [], grants: [], sourceClasses: ["lutador"],
+    prerequisites: [],
+    grants: [{
+      type: "rollOption", id: "lutador-corpo-fechado", label: "Corpo Fechado",
+      skills: [...RESISTANCE_SKILLS], value: { attr: "con" }, pmCost: 1,
+    }],
+    sourceClasses: ["lutador"],
   },
   {
     id: "lutador-danca-marcial", name: "Dança Marcial", category: "class",
@@ -3620,7 +3634,14 @@ const LUTADOR_POWERS: Power[] = [
       { type: "power", powerId: "lutador-nome-na-arena" },
       { type: "level", min: 17 },
     ],
-    grants: [], sourceClasses: ["lutador"],
+    // Só a primeira metade cabe no contrato. A segunda ("ao ser reduzido a 0
+    // PV, 5 PM recuperam metade dos PV máximos") é gatilho de evento, que o
+    // motor não tem — está na allowlist de lacunas aceitas.
+    grants: [{
+      type: "rollOption", id: "lutador-invencivel", label: "Invencível",
+      skills: porAtributo("cha"), value: { attr: "str" }, pmCost: 2,
+    }],
+    sourceClasses: ["lutador"],
   },
   {
     id: "lutador-jogo-de-pernas", name: "Jogo de Pernas", category: "class",

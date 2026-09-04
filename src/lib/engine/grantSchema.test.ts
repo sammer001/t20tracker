@@ -152,7 +152,7 @@ describe("exaustividade", () => {
     const doCatalogo = new Set<string>();
     for (const g of Object.values(RACE_GRANTS).flat()) doCatalogo.add(g.type);
     for (const t of doCatalogo) expect(doSchema.has(t), t).toBe(true);
-    expect(doSchema.size).toBe(37);
+    expect(doSchema.size).toBe(38);
   });
 });
 

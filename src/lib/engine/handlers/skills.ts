@@ -41,3 +41,21 @@ export const skillBonus: Handler<"skillBonus"> = (g, env) => {
     ...(source ? { source } : {}),
   });
 };
+
+// Oferta de bônus para UMA rolagem. Diferente de todo o resto deste arquivo,
+// NÃO produz modificador: `rollOptions` é uma lista que a UI de rolagem lê para
+// oferecer o bônus ao jogador na hora. O valor fica sem avaliar (`Scaled`)
+// porque quem sabe nível e atributos é o pipeline, não o resolvedor.
+//
+// A oferta vale sempre que o poder está na ficha — não precisa de toggle. O
+// toggle é a própria decisão de marcar o chip antes de rolar, e é isso que faz
+// "em UM teste" ser verdade: o chip some depois da rolagem.
+export const rollOption: Handler<"rollOption"> = (g, env) => {
+  env.out.rollOptions.push({
+    id: g.id,
+    label: g.label,
+    skills: g.skills,
+    value: g.value,
+    ...(g.pmCost !== undefined ? { pmCost: g.pmCost } : {}),
+  });
+};

@@ -21,6 +21,7 @@
 // não compila — a mesma amarra que o registry de handlers usa.
 
 import { z } from "zod";
+import { ALL_SKILLS } from "../../types/grants";
 import type { Grant, GrantType } from "../../types/grants";
 import { SIZE_MODIFIER, type Size } from "../constants/sizes";
 
@@ -188,6 +189,16 @@ const SCHEMA_POR_TIPO: Record<GrantType, z.ZodTypeAny> = {
     value: scaled,
     bonusType: naoVazia.optional(),
     onlyUntrained: z.boolean().optional(),
+  }),
+  // `skills` aceita a lista de nomes OU o coringa ALL_SKILLS ("*"). Lista vazia
+  // é rejeitada: uma oferta que não vale em perícia nenhuma é um no-op
+  // silencioso — exatamente o que este validador existe para pegar.
+  rollOption: z.object({
+    id: naoVazia,
+    label: naoVazia,
+    skills: z.union([z.array(naoVazia).min(1), z.literal(ALL_SKILLS)]),
+    value: scaled,
+    pmCost: z.number().int().nonnegative().optional(),
   }),
   castingAttrOverride: z.object({ scope: z.enum(["arcana", "divina", "all"]), attr }),
   grantBundle: z.object({ label: z.string(), grants: z.array(grant) }),

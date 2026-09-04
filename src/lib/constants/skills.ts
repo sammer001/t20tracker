@@ -132,6 +132,14 @@ export function skillHasMore(s: SkillDesc): boolean {
 export const RESISTANCE_SKILLS = ["Fortitude", "Reflexos", "Vontade"] as const;
 export const INITIATIVE_SKILL = "Iniciativa";
 
+// Nomes das perícias com um dado atributo-chave. Existe para os grants que
+// escopam por atributo ("uma perícia baseada em Carisma") sem guardar o
+// atributo no dado: o grant precisa ser serializável, então guarda a LISTA de
+// nomes, e esta função a gera na hora de escrever o conteúdo.
+export function porAtributo(attr: AttributeKey): string[] {
+  return SKILLS.filter((s) => s.attr === attr).map((s) => s.name);
+}
+
 // Perícias afetadas pela penalidade de armadura (baseadas em FOR ou DES,
 // exceto as que não envolvem mobilidade — aqui usamos o atributo-chave).
 export function skillTakesArmorPenalty(skill: SkillDef): boolean {

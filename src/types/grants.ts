@@ -196,6 +196,21 @@ export type Grant =
   // nas quais você NÃO é treinado" (Herói dos Sete Instrumentos). Sem o
   // marcador, o coringa somaria também nas treinadas — o dobro do prometido.
   | { type: "skillBonus"; skill: SkillKey; value: Scaled; bonusType?: string; onlyUntrained?: boolean }
+  // Bônus OPCIONAL de UMA rolagem, pago na hora (Busca Interior: "gaste 1 PM
+  // para somar sua Sabedoria em um teste de qualquer perícia").
+  //
+  // Por que não é `skillBonus` com toggle: um grant ligado vale ENQUANTO
+  // estiver ligado. "Em um teste" não é isso — o bônus continuaria valendo até
+  // o jogador lembrar de desligar, e o motor estaria mentindo por omissão no
+  // meio da sessão. Por isso este grant não entra em `modifiers`: ele não é um
+  // modificador da ficha, é uma oferta que a UI de rolagem apresenta e some
+  // depois de usada.
+  //
+  // `skills` restringe onde a oferta aparece: lista de nomes do catálogo, ou o
+  // coringa ALL_SKILLS. Nomes explícitos (e não "toda perícia de Carisma") para
+  // manter o grant serializável — homebrew e ficha salva precisam sobreviver a
+  // JSON.stringify. `porAtributo()` em constants/skills gera a lista.
+  | { type: "rollOption"; id: string; label: string; skills: string[] | SkillKey; value: Scaled; pmCost?: number }
   // Sobrescreve o atributo-chave de uma tradição (ou ambas) para o personagem.
   // Emitido por caminho de classe (Arcanista→Bruxo: arcana/Cha) ou raça/poder.
   | { type: "castingAttrOverride"; scope: "arcana" | "divina" | "all"; attr: AttrKey }

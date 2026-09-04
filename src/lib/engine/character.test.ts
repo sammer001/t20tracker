@@ -15,6 +15,7 @@ import { T, breakdown, closeDeferred, totalFor } from "./modifiers";
 const MODS_CHA4 = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 4 };
 import { deriveCharacter, derivePoC, arcanePathGrants, collectGrants, collectGrantSources, type DeriveInput, type ArmorPiece } from "./character";
 import type { Grant } from "../../types/grants";
+import { ALL_SKILLS } from "../../types/grants";
 import { resolveGrants } from "./grants";
 import { ALL_POWERS } from "../data/powers";
 import type { CreationItemDef } from "../constants/items";
@@ -899,5 +900,48 @@ describe("defenseParts — a composição da Defesa, parcela a parcela", () => {
 
   it("sem efeito de grant, não há parcela nenhuma", () => {
     expect(deriveCharacter(input()).defenseParts).toEqual([]);
+  });
+});
+
+// ─── Ofertas de uma rolagem chegam à ficha com o valor resolvido ──
+describe("rollOptions no personagem derivado", () => {
+  it('"+sua Sabedoria" vira o número que o personagem tem agora', () => {
+    const d = deriveCharacter(input({
+      baseScores: { str: 10, dex: 10, con: 10, int: 10, wis: 16, cha: 10 },
+      grants: [{
+        type: "rollOption", id: "busca", label: "Busca Interior",
+        skills: ALL_SKILLS, value: { attr: "wis" }, pmCost: 1,
+      }],
+    }));
+    // Sab 16 → +3. A UI recebe número: ela decide QUANDO oferecer, não quanto vale.
+    expect(d.rollOptions).toEqual([
+      { id: "busca", label: "Busca Interior", skills: ALL_SKILLS, value: 3, pmCost: 1 },
+    ]);
+  });
+
+  it('"+seu nível" acompanha o nível', () => {
+    const grants: Grant[] = [{
+      type: "rollOption", id: "forca", label: "Força Indomável",
+      skills: ["Atletismo"], value: { porNivel: 1 },
+    }];
+    expect(deriveCharacter(input({ level: 1, grants })).rollOptions[0].value).toBe(1);
+    expect(deriveCharacter(input({ level: 9, grants })).rollOptions[0].value).toBe(9);
+  });
+
+  it("a oferta não mexe em nenhum número da ficha", () => {
+    // Se ela virasse modificador, o bônus valeria sempre — o poder que o
+    // jogador NÃO comprou.
+    const semOferta = deriveCharacter(input({
+      baseScores: { str: 10, dex: 10, con: 10, int: 10, wis: 16, cha: 10 },
+    }));
+    const comOferta = deriveCharacter(input({
+      baseScores: { str: 10, dex: 10, con: 10, int: 10, wis: 16, cha: 10 },
+      grants: [{
+        type: "rollOption", id: "busca", label: "Busca Interior",
+        skills: ALL_SKILLS, value: { attr: "wis" }, pmCost: 1,
+      }],
+    }));
+    expect(comOferta.skillModifiers).toEqual(semOferta.skillModifiers);
+    expect(comOferta.defense).toBe(semOferta.defense);
   });
 });
