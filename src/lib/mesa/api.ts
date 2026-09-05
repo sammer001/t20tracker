@@ -315,11 +315,14 @@ export async function getIniciativa(mesaId: string): Promise<EstadoDaIniciativa 
   return (data as EstadoDaIniciativa) ?? null;
 }
 
+const COLUNAS_DA_ENTRADA =
+  "id, mesa_id, nome, valor, dado, bonus, character_id, user_id, created_at, pv_atual, pv_max, pm_atual, pm_max, defesa, ataque";
+
 export async function listEntradasDeIniciativa(mesaId: string): Promise<EntradaDeIniciativa[]> {
   const supabase = createSupabaseBrowserClient();
   const { data, error } = await supabase
     .from("mesa_iniciativa_entradas")
-    .select("id, mesa_id, nome, valor, dado, bonus, character_id, user_id, created_at")
+    .select(COLUNAS_DA_ENTRADA)
     .eq("mesa_id", mesaId)
     .order("valor", { ascending: false })
     .order("created_at", { ascending: true });
@@ -349,13 +352,24 @@ export async function rolarMinhaIniciativa(mesaId: string): Promise<RolagemDeIni
 
 export async function addEntradaDeIniciativa(
   mesaId: string,
-  entrada: { nome: string; valor: number; character_id?: string | null; user_id?: string | null }
+  entrada: {
+    nome: string;
+    valor: number;
+    character_id?: string | null;
+    user_id?: string | null;
+    pv_atual?: number;
+    pv_max?: number;
+    pm_atual?: number | null;
+    pm_max?: number | null;
+    defesa?: number | null;
+    ataque?: string | null;
+  }
 ): Promise<EntradaDeIniciativa> {
   const supabase = createSupabaseBrowserClient();
   const { data, error } = await supabase
     .from("mesa_iniciativa_entradas")
     .insert({ mesa_id: mesaId, ...entrada })
-    .select("id, mesa_id, nome, valor, dado, bonus, character_id, user_id, created_at")
+    .select(COLUNAS_DA_ENTRADA)
     .single();
   if (error) throw error;
   return data as EntradaDeIniciativa;
@@ -363,7 +377,7 @@ export async function addEntradaDeIniciativa(
 
 export async function updateEntradaDeIniciativa(
   entradaId: string,
-  campos: Partial<Pick<EntradaDeIniciativa, "nome" | "valor">>
+  campos: Partial<Pick<EntradaDeIniciativa, "nome" | "valor" | "pv_atual" | "pm_atual">>
 ) {
   const supabase = createSupabaseBrowserClient();
   const { error } = await supabase

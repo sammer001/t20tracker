@@ -17,6 +17,7 @@ import {
   Store,
   Swords,
   Coins,
+  UserPlus,
   Wrench,
   X,
   type LucideIcon,
@@ -59,6 +60,12 @@ const FERRAMENTAS: Ferramenta[] = [
     descricao: "Ordem de turno compartilhada, ao vivo.",
     Icon: Swords,
     href: (id) => `/mesas/${id}/iniciativa`,
+  },
+  {
+    titulo: "Criar personagem",
+    descricao: "Um NPC seu, um alt de apoio — sem trocar de guia pra montar a ficha.",
+    Icon: UserPlus,
+    href: (id) => `/personagens/criar?mesa=${id}`,
   },
 ];
 

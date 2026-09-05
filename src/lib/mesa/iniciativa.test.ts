@@ -31,6 +31,12 @@ const entrada = (
   character_id: null,
   user_id: null,
   created_at: new Date(T0 + minuto * 60_000).toISOString(),
+  pv_atual: null,
+  pv_max: null,
+  pm_atual: null,
+  pm_max: null,
+  defesa: null,
+  ataque: null,
   ...extra,
 });
 
