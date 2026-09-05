@@ -38,9 +38,11 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     .maybeSingle();
 
   if (!membro) return NextResponse.json({ error: "not_a_member" }, { status: 403 });
-  if (membro.role !== "jogador") {
-    return NextResponse.json({ error: "mestre_nao_rola" }, { status: 403 });
-  }
+  // Antes travava quem conduz a mesa (role !== 'jogador'): fazia sentido
+  // enquanto só jogador tinha personagem vinculado. Agora o mestre também pode
+  // ter um personagem de apoio na campanha (ver FerramentasDoMestre → "Criar
+  // personagem"), e a regra vira a mesma pra todo mundo: tem ficha, rola a
+  // própria; não tem, entra pela mão de quem conduz.
   if (!membro.character_id) {
     return NextResponse.json({ error: "sem_personagem" }, { status: 400 });
   }
