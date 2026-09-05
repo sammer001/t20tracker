@@ -27,6 +27,12 @@ const entrada = (
   character_id: null,
   user_id: null,
   created_at: new Date(T0 + minuto * 60_000).toISOString(),
+  pv_atual: null,
+  pv_max: null,
+  pm_atual: null,
+  pm_max: null,
+  defesa: null,
+  ataque: null,
   ...extra,
 });
 
@@ -34,8 +40,15 @@ const ORDEM: EntradaDeIniciativa[] = [
   // Os jogadores rolaram na própria ficha: dado + modificador de Iniciativa.
   entrada("e1", "Arus", 21, { character_id: "c1", user_id: "u1", dado: 14, bonus: 7 }, 0),
   entrada("e2", "Nimb", 18, { character_id: "c2", user_id: "u2", dado: 16, bonus: 2 }, 1),
-  // Monstros continuam entrando pela mão do mestre, sem conta a conferir.
-  entrada("e3", "Ogro", 18, {}, 2),
+  // Monstros continuam entrando pela mão do mestre, sem conta a conferir; o
+  // Ogro já tem o bloco de status criado na hora.
+  entrada(
+    "e3",
+    "Ogro",
+    18,
+    { pv_atual: 22, pv_max: 34, pm_atual: 0, pm_max: 0, defesa: 15, ataque: "Machado +9 (1d12+6)" },
+    2
+  ),
   entrada("e4", "Capanga 2", 7, {}, 3),
 ];
 

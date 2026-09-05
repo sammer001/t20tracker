@@ -19,7 +19,19 @@ export type EntradaDeIniciativa = {
   character_id: string | null;
   user_id: string | null;
   created_at: string;
+  /** Bloco de status do monstro. Nulo em entradas de jogador (a ficha manda). */
+  pv_atual: number | null;
+  pv_max: number | null;
+  pm_atual: number | null;
+  pm_max: number | null;
+  defesa: number | null;
+  ataque: string | null;
 };
+
+/** Tem PV gravado = é um card de monstro, com barra pra ajustar em combate. */
+export function ehMonstroComStatus(entrada: EntradaDeIniciativa): boolean {
+  return entrada.pv_max !== null;
+}
 
 export type EstadoDaIniciativa = {
   mesa_id: string;
@@ -48,6 +60,41 @@ export function validarEntrada(entrada: unknown): { nome: string; valor: number 
   const r = EntradaSchema.safeParse(entrada);
   if (!r.success) return null;
   return { nome: String(r.data.nome), valor: Number(r.data.valor) };
+}
+
+/**
+ * Bloco de status do monstro criado na hora: PV é o único obrigatório (sem
+ * teto não há barra pra desenhar); o resto o mestre preenche do bestiário
+ * conforme tem à mão.
+ */
+export const MonstroSchema = EntradaSchema.extend({
+  pvMax: z.number().int().min(1).max(9999),
+  pmMax: z.number().int().min(0).max(9999).nullable(),
+  defesa: z.number().int().min(0).max(99).nullable(),
+  ataque: z.string().trim().max(120).nullable(),
+});
+
+export type DadosDoMonstro = {
+  nome: string;
+  valor: number;
+  pvMax: number;
+  pmMax: number | null;
+  defesa: number | null;
+  ataque: string | null;
+};
+
+/** Mesma ideia de validarEntrada(), com o bloco de status do monstro junto. */
+export function validarMonstro(entrada: unknown): DadosDoMonstro | null {
+  const r = MonstroSchema.safeParse(entrada);
+  if (!r.success) return null;
+  return {
+    nome: String(r.data.nome),
+    valor: Number(r.data.valor),
+    pvMax: Number(r.data.pvMax),
+    pmMax: r.data.pmMax === null ? null : Number(r.data.pmMax),
+    defesa: r.data.defesa === null ? null : Number(r.data.defesa),
+    ataque: r.data.ataque || null,
+  };
 }
 
 /**

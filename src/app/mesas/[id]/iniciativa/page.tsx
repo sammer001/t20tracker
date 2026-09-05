@@ -24,6 +24,7 @@ import {
   turnoAnterior,
   type EntradaDeIniciativa,
   validarEntrada,
+  validarMonstro,
   type EstadoDaIniciativa,
 } from "@/lib/mesa/iniciativa";
 import { TABELAS_DA_INICIATIVA, useMesaAoVivo } from "@/hooks/useMesaAoVivo";
@@ -47,6 +48,11 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
   const [nome, setNome] = useState("");
   const [valor, setValor] = useState("");
   const [minhaRolagem, setMinhaRolagem] = useState<string | null>(null);
+  const [detalharMonstro, setDetalharMonstro] = useState(false);
+  const [pvMax, setPvMax] = useState("");
+  const [pmMax, setPmMax] = useState("");
+  const [defesa, setDefesa] = useState("");
+  const [ataque, setAtaque] = useState("");
 
   const souJogadorComFicha = roster.some(
     (r) => r.user_id === meuUserId && r.role === "jogador" && !!r.character_id
@@ -99,18 +105,60 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
     }
   }
 
+  function limparFormulario() {
+    setNome("");
+    setValor("");
+    setPvMax("");
+    setPmMax("");
+    setDefesa("");
+    setAtaque("");
+  }
+
   async function adicionar(e: React.FormEvent) {
     e.preventDefault();
-    const entrada = validarEntrada({ nome, valor: Number(valor) });
-    if (!entrada) {
-      return setErro("Nome de 1 a 60 caracteres e iniciativa inteira entre -20 e 100.");
+
+    if (!detalharMonstro) {
+      const entrada = validarEntrada({ nome, valor: Number(valor) });
+      if (!entrada) {
+        return setErro("Nome de 1 a 60 caracteres e iniciativa inteira entre -20 e 100.");
+      }
+      return acao(
+        () => addEntradaDeIniciativa(id, entrada),
+        (nova) => {
+          setEntradas((atuais) => [...atuais, nova]);
+          limparFormulario();
+        }
+      );
+    }
+
+    const monstro = validarMonstro({
+      nome,
+      valor: Number(valor),
+      pvMax: Number(pvMax),
+      pmMax: pmMax.trim() === "" ? null : Number(pmMax),
+      defesa: defesa.trim() === "" ? null : Number(defesa),
+      ataque: ataque.trim() === "" ? null : ataque,
+    });
+    if (!monstro) {
+      return setErro(
+        "Nome de 1 a 60, iniciativa entre -20 e 100, e PV de 1 a 9999 (PM, Defesa e Ataque são opcionais)."
+      );
     }
     await acao(
-      () => addEntradaDeIniciativa(id, entrada),
+      () =>
+        addEntradaDeIniciativa(id, {
+          nome: monstro.nome,
+          valor: monstro.valor,
+          pv_atual: monstro.pvMax,
+          pv_max: monstro.pvMax,
+          pm_atual: monstro.pmMax,
+          pm_max: monstro.pmMax,
+          defesa: monstro.defesa,
+          ataque: monstro.ataque,
+        }),
       (nova) => {
         setEntradas((atuais) => [...atuais, nova]);
-        setNome("");
-        setValor("");
+        limparFormulario();
       }
     );
   }
@@ -208,6 +256,60 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
               Adicionar
             </button>
           </form>
+
+          <button
+            type="button"
+            onClick={() => setDetalharMonstro((v) => !v)}
+            aria-expanded={detalharMonstro}
+            className="self-start text-sm font-medium text-brand hover:underline"
+          >
+            {detalharMonstro
+              ? "Adicionar sem detalhar (só nome e iniciativa)"
+              : "Criar monstro com PV, PM, Defesa e Ataque"}
+          </button>
+
+          {detalharMonstro && (
+            <div className="flex flex-wrap gap-2 rounded-lg border border-line bg-surface p-3">
+              <input
+                type="number"
+                value={pvMax}
+                onChange={(e) => setPvMax(e.target.value)}
+                placeholder="PV"
+                min={1}
+                aria-label="PV do monstro"
+                className={`${campo} w-20`}
+              />
+              <input
+                type="number"
+                value={pmMax}
+                onChange={(e) => setPmMax(e.target.value)}
+                placeholder="PM"
+                min={0}
+                aria-label="PM do monstro"
+                className={`${campo} w-20`}
+              />
+              <input
+                type="number"
+                value={defesa}
+                onChange={(e) => setDefesa(e.target.value)}
+                placeholder="Defesa"
+                min={0}
+                aria-label="Defesa do monstro"
+                className={`${campo} w-24`}
+              />
+              <input
+                value={ataque}
+                onChange={(e) => setAtaque(e.target.value)}
+                placeholder="Ataque (ex: Garra +8, 1d6+4)"
+                maxLength={120}
+                aria-label="Ataque do monstro"
+                className={`${campo} min-w-[12rem] flex-1`}
+              />
+              <p className="w-full text-xs text-inkSoft">
+                Só PV é obrigatório aqui — preenche o resto com o que tiver do bestiário.
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-2">
             <button
@@ -316,6 +418,15 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
               () =>
                 setEntradas((atuais) =>
                   atuais.map((x) => (x.id === entrada.id ? { ...x, valor: novoValor } : x))
+                )
+            )
+          }
+          onAjustarVitaisDoMonstro={(entrada, vitais) =>
+            acao(
+              () => updateEntradaDeIniciativa(entrada.id, vitais),
+              () =>
+                setEntradas((atuais) =>
+                  atuais.map((x) => (x.id === entrada.id ? { ...x, ...vitais } : x))
                 )
             )
           }
