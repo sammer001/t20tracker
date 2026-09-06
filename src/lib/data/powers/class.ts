@@ -1103,7 +1103,11 @@ const BUCANEIRO_POWERS: Power[] = [
   {
     id: "bucaneiro-flagelo-dos-mares", name: "Flagelo dos Mares", category: "class",
     description: "Aprende e pode lançar Amedrontar (atributo-chave Carisma), não é uma habilidade mágica.",
-    prerequisites: [{ type: "skill", skillId: "Intimidação" }], grants: [], sourceClasses: ["bucaneiro"],
+    prerequisites: [{ type: "skill", skillId: "Intimidação" }],
+    // Sem `divine`: a magia é arcana no catálogo e o poder diz explicitamente
+    // que NÃO é habilidade mágica — o que muda aqui é só a chave de conjuração.
+    grants: [{ type: "spell", spellId: "amedrontar", castingAttr: "cha" }],
+    sourceClasses: ["bucaneiro"],
   },
   {
     id: "bucaneiro-foliao", name: "Folião", category: "class",
@@ -1253,7 +1257,14 @@ const CACADOR_POWERS: Power[] = [
     id: "cacador-elo-com-a-natureza", name: "Elo com a Natureza", category: "class",
     description: "Soma Sabedoria no total de PM; aprende e pode lançar Caminhos da Natureza (atributo-chave Sabedoria).",
     prerequisites: [{ type: "attribute", attr: "wis", min: 1 }, { type: "level", min: 3 }],
-    grants: [{ type: "pm", value: { attr: "wis" } }], sourceClasses: ["cacador"],
+    // A magia estava só na descrição: o PM entrava, a magia não. Mesma forma
+    // que Elo Com a Natureza Maior (o poder que tem este como pré-requisito)
+    // já usava pras magias dele.
+    grants: [
+      { type: "pm", value: { attr: "wis" } },
+      { type: "spell", spellId: "caminhos-da-natureza", castingAttr: "wis", divine: true },
+    ],
+    sourceClasses: ["cacador"],
   },
   {
     id: "cacador-empatia-selvagem", name: "Empatia Selvagem", category: "class",
