@@ -54,9 +54,10 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
   const [defesa, setDefesa] = useState("");
   const [ataque, setAtaque] = useState("");
 
-  const souJogadorComFicha = roster.some(
-    (r) => r.user_id === meuUserId && r.role === "jogador" && !!r.character_id
-  );
+  // Vale pra qualquer um com personagem vinculado — inclusive o mestre, que
+  // agora pode ter o próprio personagem de apoio na mesa (ver
+  // FerramentasDoMestre). Só quem conduz a mesa SEM personagem fica de fora.
+  const souJogadorComFicha = roster.some((r) => r.user_id === meuUserId && !!r.character_id);
   const jaRolei = entradas.some((e) => e.user_id === meuUserId);
 
   const carregar = useCallback(() => {
@@ -85,7 +86,6 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
     combate_ja_comecou:
       "O combate já começou — peça pro mestre te encaixar na ordem.",
     sem_personagem: "Você está na mesa sem personagem, então não tem iniciativa pra rolar.",
-    mestre_nao_rola: "Quem conduz a mesa não entra na ordem como jogador.",
     not_a_member: "Você não está nesta mesa.",
     character_not_owned: "Esse personagem não é seu.",
   };
@@ -342,10 +342,11 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
         </div>
       )}
 
-      {/* O jogador rola a DELE: 1d20 + o modificador de Iniciativa da ficha,
-          calculado no servidor pelo mesmo motor da ficha. Sem isto, a ordem
-          ignorava treinamento, DES e itens — não era a iniciativa de ninguém. */}
-      {!isMestre && souJogadorComFicha && (
+      {/* Quem tem personagem rola o DELE: 1d20 + o modificador de Iniciativa
+          da ficha, calculado no servidor pelo mesmo motor da ficha. Sem isto,
+          a ordem ignorava treinamento, DES e itens — não era a iniciativa de
+          ninguém. Vale pro mestre também, quando ele tem personagem na mesa. */}
+      {souJogadorComFicha && (
         <div className="mb-6 flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-ink">

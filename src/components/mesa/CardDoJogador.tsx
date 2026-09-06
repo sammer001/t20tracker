@@ -103,7 +103,7 @@ export function CardDoJogador({
   return (
     <article
       className={`flex w-full min-w-[15rem] flex-col gap-3 rounded-xl border bg-surface p-3 ${
-        (vida === "caido" || vida === "morto") && !ehMestre ? "border-alert2/40" : "border-line"
+        (vida === "caido" || vida === "morto") && linha.character_id ? "border-alert2/40" : "border-line"
       } ${status === "offline" ? "opacity-75" : ""}`}
     >
       <header className="flex items-start gap-3">
@@ -129,7 +129,9 @@ export function CardDoJogador({
           </p>
           <p className="truncate text-sm text-inkSoft">
             {ehMestre
-              ? "Conduz a mesa"
+              ? linha.character_name
+                ? `Conduz a mesa · também joga ${linha.character_name}`
+                : "Conduz a mesa"
               : linha.character_name
                 ? `${linha.class_name ?? "Sem classe"} nv ${linha.level ?? "?"} · ${linha.display_name}`
                 : "(sem personagem)"}
@@ -144,7 +146,10 @@ export function CardDoJogador({
         />
       </header>
 
-      {!ehMestre && linha.character_id && (
+      {/* O mestre também pode ter um personagem vinculado (um NPC de apoio
+          criado pela sala) — os vitais dele aparecem igual aos de qualquer
+          jogador, só a etiqueta acima já deixou claro quem conduz a mesa. */}
+      {linha.character_id && (
         <>
           <div className="flex flex-col gap-1.5">
             <Barra

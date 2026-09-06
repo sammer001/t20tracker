@@ -18,7 +18,7 @@ import { SkillsRollPanel, rollId, type RollEntry, type SituationalOption } from 
 import { SPELLS, SCHOOL_COLORS, type SpellDef } from "../../lib/constants/spells";
 import type { DerivedCharacter } from "../../lib/engine/character";
 import type { AttrKey } from "../../types/grants";
-import { rollFormula, critDice } from "../../lib/dice";
+import { rollFormula, critDice, scaleDiceByCircle } from "../../lib/dice";
 import { effectiveWeaponRange } from "../../lib/engine/itemChoice";
 import {
   attackModifiers,
@@ -792,16 +792,28 @@ function SpellRollPicker({
     .filter((s): s is SpellDef => !!s)
     .sort((a, b) => a.circle - b.circle || a.name.localeCompare(b.name, "pt-BR"));
 
+  // Dano com perCircle (Raio Arcano e futuras magias no mesmo padrão) escala
+  // com o círculo máximo do conjurador, não com o círculo mínimo da magia —
+  // "1d6, +1d6 a cada círculo acima do 1º" vira Nd6 pro conjurador de Nº
+  // círculo. sp.circle é o piso (o círculo em que a magia é aprendida).
+  function diceFor(sp: SpellDef): string {
+    if (!sp.damage) return "";
+    if (!sp.damage.perCircle) return sp.damage.dice;
+    const passos = Math.max(0, (derived?.maxCircle ?? sp.circle) - Math.max(1, sp.circle));
+    return scaleDiceByCircle(sp.damage.dice, sp.damage.perCircle, passos);
+  }
+
   // Mesmo destino do teste de conjuração: o campo de resultado lá em cima.
   function rollDamage(sp: SpellDef) {
     if (!sp.damage) return;
-    const { rolls, flat, total } = rollFormula(sp.damage.dice);
+    const dice = diceFor(sp);
+    const { rolls, flat, total } = rollFormula(dice);
     // Magia de cura soma os bonus de cura (Cura Gentil, Aura Restauradora);
     // magia de dano nao. Magia e sempre habilidade magica, entao magical=true.
     const mods =
       sp.damage.type === "cura"
         ? healModifiers(
-            sp.damage.dice,
+            dice,
             derived?.modifiers ?? {},
             derived?.resolved.healBonuses ?? [],
             derived?.resolved.healPerDie ?? 0,
@@ -812,7 +824,7 @@ function SpellRollPicker({
       kind: "dano",
       id: rollId(sp.name),
       label: sp.name,
-      dice: sp.damage.dice,
+      dice,
       rolls,
       flat,
       mods,
@@ -875,10 +887,10 @@ function SpellRollPicker({
                         type="button"
                         onClick={() => rollDamage(sp)}
                         aria-label={`Rolar ${sp.damage.type === "cura" ? "cura" : "dano"} de ${sp.name}`}
-                        title={`Rolar ${sp.damage.dice} (${sp.damage.type})`}
+                        title={`Rolar ${diceFor(sp)} (${sp.damage.type})`}
                         className="inline-flex h-11 items-center justify-center rounded-md border border-pmInk/40 bg-pmInk/5 px-2 font-sans text-[10px] font-semibold text-pmInk transition-colors hover:bg-pmInk hover:text-surface motion-safe:active:scale-95"
                       >
-                        {sp.damage.dice}
+                        {diceFor(sp)}
                       </button>
                     )}
                   </div>
