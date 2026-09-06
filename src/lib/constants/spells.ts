@@ -629,6 +629,31 @@ export const SPELLS_ARCANE = [
     ],
   },
   {
+    // Não é bem uma "magia" — é o poder de classe do Arcanista (Raio Arcano,
+    // ver lib/data/powers/class.ts), conjurável à vontade e sem custo em PM.
+    // Cadastrado aqui só para entrar no mesmo mecanismo de "magia concedida"
+    // (grantedSpells) que já existe para Orar, Truque Mágico etc. — sem
+    // entrada no catálogo, o poder era escolhido e não aparecia em lugar
+    // nenhum da ficha.
+    id: "raio-arcano",
+    name: "Raio Arcano",
+    circle: 1,
+    school: "Evocação",
+    tradition: "arcana",
+    type: "arcana",
+    descricaoResumida:
+      "Dispara um raio de energia arcana que causa dano de essência, mais forte quanto maior o círculo de magia do conjurador.",
+    descricaoCompleta:
+      "Você dispara um raio de energia arcana em alcance curto, causando 1d6 pontos de dano de essência (+1d6 para cada círculo de magia acima do 1º que você possa lançar). O alvo pode fazer um teste de Reflexos (mesma CD de suas magias) para reduzir o dano à metade. Poder de classe do Arcanista: à vontade, sem custo em PM.",
+    execution: "Ação Padrão",
+    range: "Curto",
+    target: "1 criatura",
+    duration: "Instantânea",
+    save: { skill: "Reflexos", effect: "reduz à metade" },
+    cost: 0,
+    damage: { dice: "1d6", type: "essência", perCircle: "1d6" },
+  },
+  {
     id: "raio-do-enfraquecimento",
     name: "Raio do Enfraquecimento",
     circle: 1,

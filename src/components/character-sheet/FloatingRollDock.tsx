@@ -18,7 +18,7 @@ import { SkillsRollPanel, rollId, type RollEntry, type SituationalOption } from 
 import { SPELLS, SCHOOL_COLORS, type SpellDef } from "../../lib/constants/spells";
 import type { DerivedCharacter } from "../../lib/engine/character";
 import type { AttrKey } from "../../types/grants";
-import { rollFormula, critDice } from "../../lib/dice";
+import { rollFormula, critDice, scaleDiceByCircle } from "../../lib/dice";
 import { effectiveWeaponRange } from "../../lib/engine/itemChoice";
 import {
   attackModifiers,
@@ -170,7 +170,6 @@ export function FloatingRollDock({
             onde rolar de outro jeito. */}
         <ActiveAbilityToggles derived={derived} grantTypes={HEAL_GRANTS} />
         <HealingAbilityPicker derived={derived} pushRoll={pushRoll} />
-        <RaioArcanoPicker derived={derived} pushRoll={pushRoll} />
         <UsurparPicker derived={derived} skillModifiers={skillModifiers} pushRoll={pushRoll} />
         <SpellRollPicker
           knownSpells={knownSpells}
@@ -293,79 +292,6 @@ function HealingAbilityPicker({
             </button>
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── Raio Arcano (poder de Arcanista) — ataque à distância, não é magia ──
-// O poder (class.ts, "arcanista-raio-arcano") nunca teve `grants`: seu dano
-// escala com o círculo máximo do conjurador, e não existe grant genérico pra
-// isso. Como não é uma magia aprendida (não passa pelo SpellbookSelection),
-// não tinha onde rolar — o jogador escolhia o poder e nada aparecia em lugar
-// nenhum da ficha. Mesmo padrão do Usurpar: rolagem de mesa, gated no id do
-// poder em vez de num grant.
-//
-// Dois upgrades de classe mudam a conta direto (também "ponytail" em
-// class.ts, mesmo motivo): Raio Poderoso troca o dado por d8, e Arcano de
-// Batalha soma o atributo-chave no dano. Os outros dois upgrades (Raio
-// Elemental — tipo de dano à escolha por 1 PM; Raio Dividido — ação completa
-// em vários alvos) mudam economia de ação/alvo, não a rolagem — ficam só na
-// descrição por ora.
-function RaioArcanoPicker({
-  derived,
-  pushRoll,
-}: {
-  derived: DerivedCharacter | null;
-  pushRoll: (e: RollEntry) => void;
-}) {
-  const abilities = derived?.resolved.abilities;
-  const temPoder = abilities?.has("arcanista-raio-arcano") ?? false;
-  if (!temPoder) return null;
-
-  const circulos = Math.max(1, derived?.maxCircle ?? 1);
-  const ladoDoDado = abilities?.has("arcanista-raio-poderoso") ? 8 : 6;
-  const bonusDeAtributo = abilities?.has("arcanista-arcano-de-batalha")
-    ? (derived?.modifiers[derived.castingKeyAttr.arcana] ?? 0)
-    : 0;
-  const dice = `${circulos}d${ladoDoDado}${
-    bonusDeAtributo !== 0 ? (bonusDeAtributo > 0 ? `+${bonusDeAtributo}` : `${bonusDeAtributo}`) : ""
-  }`;
-  const cd = derived?.castingCd.arcana ?? 10;
-
-  function roll() {
-    const { rolls, flat, total } = rollFormula(dice);
-    pushRoll({
-      kind: "dano",
-      id: rollId("Raio Arcano"),
-      label: "Raio Arcano",
-      dice,
-      rolls,
-      flat,
-      total,
-      detail: "essência",
-    });
-  }
-
-  return (
-    <div className="mb-4">
-      <h3 className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
-        Raio Arcano
-      </h3>
-      <p className="mb-2 text-[9px] font-sans text-inkSoft italic">
-        Ação padrão, alcance curto, sem custo de PM. Reflexos (CD {cd}) reduz à metade.
-      </p>
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-1.5">
-        <span className="text-[12px] font-sans text-ink">Raio Arcano · {circulos}º círculo</span>
-        <button
-          type="button"
-          onClick={roll}
-          aria-label="Rolar Raio Arcano"
-          title={`Rolar ${dice} de dano de essência`}
-          className="inline-flex h-11 shrink-0 items-center justify-center rounded-md border border-brand/40 bg-brand/5 px-2.5 font-sans text-[11px] font-semibold text-brand transition-colors hover:bg-brand hover:text-surface motion-safe:active:scale-95"
-        >
-          {dice}
-        </button>
       </div>
     </div>
   );
@@ -866,16 +792,28 @@ function SpellRollPicker({
     .filter((s): s is SpellDef => !!s)
     .sort((a, b) => a.circle - b.circle || a.name.localeCompare(b.name, "pt-BR"));
 
+  // Dano com perCircle (Raio Arcano e futuras magias no mesmo padrão) escala
+  // com o círculo máximo do conjurador, não com o círculo mínimo da magia —
+  // "1d6, +1d6 a cada círculo acima do 1º" vira Nd6 pro conjurador de Nº
+  // círculo. sp.circle é o piso (o círculo em que a magia é aprendida).
+  function diceFor(sp: SpellDef): string {
+    if (!sp.damage) return "";
+    if (!sp.damage.perCircle) return sp.damage.dice;
+    const passos = Math.max(0, (derived?.maxCircle ?? sp.circle) - Math.max(1, sp.circle));
+    return scaleDiceByCircle(sp.damage.dice, sp.damage.perCircle, passos);
+  }
+
   // Mesmo destino do teste de conjuração: o campo de resultado lá em cima.
   function rollDamage(sp: SpellDef) {
     if (!sp.damage) return;
-    const { rolls, flat, total } = rollFormula(sp.damage.dice);
+    const dice = diceFor(sp);
+    const { rolls, flat, total } = rollFormula(dice);
     // Magia de cura soma os bonus de cura (Cura Gentil, Aura Restauradora);
     // magia de dano nao. Magia e sempre habilidade magica, entao magical=true.
     const mods =
       sp.damage.type === "cura"
         ? healModifiers(
-            sp.damage.dice,
+            dice,
             derived?.modifiers ?? {},
             derived?.resolved.healBonuses ?? [],
             derived?.resolved.healPerDie ?? 0,
@@ -886,7 +824,7 @@ function SpellRollPicker({
       kind: "dano",
       id: rollId(sp.name),
       label: sp.name,
-      dice: sp.damage.dice,
+      dice,
       rolls,
       flat,
       mods,
@@ -949,10 +887,10 @@ function SpellRollPicker({
                         type="button"
                         onClick={() => rollDamage(sp)}
                         aria-label={`Rolar ${sp.damage.type === "cura" ? "cura" : "dano"} de ${sp.name}`}
-                        title={`Rolar ${sp.damage.dice} (${sp.damage.type})`}
+                        title={`Rolar ${diceFor(sp)} (${sp.damage.type})`}
                         className="inline-flex h-11 items-center justify-center rounded-md border border-pmInk/40 bg-pmInk/5 px-2 font-sans text-[10px] font-semibold text-pmInk transition-colors hover:bg-pmInk hover:text-surface motion-safe:active:scale-95"
                       >
-                        {sp.damage.dice}
+                        {diceFor(sp)}
                       </button>
                     )}
                   </div>

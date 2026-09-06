@@ -282,7 +282,13 @@ const ARCANISTA_POWERS: Power[] = [
   {
     id: "arcanista-raio-arcano", name: "Raio Arcano", category: "class",
     description: "Ação padrão: dispara um raio em alcance curto causando 1d6 (escala +1d6 a cada círculo acima do 1º) de dano de essência. Reflexos (CD atributo-chave) reduz à metade.",
-    prerequisites: [], grants: [], sourceClasses: ["arcanista"], // ponytail: ataque à distância customizado com dano escalável por círculo — fora do escopo de damageBonus.
+    prerequisites: [],
+    // Cadastrada em constants/spells.ts como "raio-arcano" só para entrar no
+    // mesmo grantedSpells que Orar/Truque Mágico já usam — sem isso o poder
+    // era escolhido e não aparecia em lugar nenhum da ficha (nem magia
+    // conhecida, nem qualquer outro efeito).
+    grants: [{ type: "spell", spellId: "raio-arcano" }],
+    sourceClasses: ["arcanista"],
   },
   {
     id: "arcanista-raio-elemental", name: "Raio Elemental", category: "class",
