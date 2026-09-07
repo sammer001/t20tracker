@@ -22,6 +22,8 @@ export interface ArcanePathChoiceData {
   path: ArcanePath;
   focus?: string;
   lineage?: string;
+  /** Linhagem Dracônica: o tipo de dano da RD 5 (e das heranças seguintes). */
+  dragonType?: string;
 }
 
 // Dados da sub-escolha salvos na store:
@@ -77,19 +79,19 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
           value: "bruxo",
           label: "Bruxo",
           description:
-            "Bruxo: seu poder vem de um pacto com uma entidade sobrenatural. Você recebe a habilidade Penumbra (um familiar espiritual) e usa Carisma como atributo-chave de conjuração.",
+            "Bruxo: você lança magias através de um foco — varinha, cajado, chapéu. Precisa segurá-lo para conjurar (ou passar em Misticismo CD 20 + custo em PM). Atributo-chave: Inteligência. Começa com 3 magias de 1º círculo.",
         },
         {
           value: "mago",
           label: "Mago",
           description:
-            "Mago: você trilha o estudo acadêmico da magia. Possui um grimório, usa Inteligência como atributo-chave e pode aprender magias adicionais de qualquer escola arcana.",
+            "Mago: você lança magias estudando e memorizando fórmulas do seu grimório — só pode lançar as que estiverem memorizadas (metade das conhecidas, 1 hora de estudo). Atributo-chave: Inteligência. Começa com 4 magias de 1º círculo e aprende +1 a cada novo círculo.",
         },
         {
           value: "feiticeiro",
           label: "Feiticeiro",
           description:
-            "Feiticeiro: a magia corre no seu sangue. Você recebe uma Linhagem Feiticeira (herança mágica inata), usa Carisma como atributo-chave e conjura sem precisar de grimório.",
+            "Feiticeiro: a magia corre no seu sangue, herdada de um antepassado sobrenatural. Escolhe uma linhagem e recebe a herança básica dela. Atributo-chave: Carisma. Começa com 3 magias de 1º círculo e aprende uma nova a cada nível ímpar.",
         },
       ],
     },
@@ -463,43 +465,73 @@ export const ARCANE_FOCI: { id: string; label: string; equipSlot: EquipSlot }[] 
 
 // `description` alimenta a caixa de texto exibida ao passar o mouse.
 // `accent`/`ring` são classes Tailwind para a cor sutil de cada linhagem.
+// ─── Linhagens Sobrenaturais (Feiticeiro) ─────────────────────
+// Texto conforme o livro (04-classes/01-arcanista.md → "Linhagens
+// Sobrenaturais"). As três heranças ficam em campos separados porque só a
+// BÁSICA vale no 1º nível — a aprimorada e a superior chegam pelos poderes
+// Herança Aprimorada (6º) e Herança Superior (11º). A UI mostra a básica no
+// card (é o que você leva agora) e as outras duas no detalhe.
+//
+// Duas destas descrições estavam INVENTADAS antes ("vantagem em testes" não é
+// mecânica de T20; a Rubra trocava PV por PM, o que não existe no livro) —
+// quem escolhia linhagem escolhia por informação errada.
 export const ARCANE_LINEAGES: {
   id: string;
   label: string;
-  description: string;
+  /** Uma linha de origem — o antepassado de quem veio o sangue. */
+  resumo: string;
+  /** O que vale JÁ no 1º nível. */
+  basica: string;
+  /** Poder Herança Aprimorada (6º nível). */
+  aprimorada: string;
+  /** Poder Herança Superior (11º nível). */
+  superior: string;
   accent: string;
   ring: string;
 }[] = [
   {
     id: "draconica",
     label: "Dracônica",
-    description:
-      `Um de seus antepassados foi um majestoso dragão. Escolha um tipo de dano entre ácido, eletricidade, fogo ou frio.
-    - Básica: Você soma seu Carisma em seus pontos de vida iniciais e recebe redução de dano de 5 ao tipo escolhido. 
-    
-    - Avançada: Suas magias do tipo escolhido custam -1 PM e causam +1 de dano por dado.
-
-    - Superior: você passa o dobro do seu Carisma em seus pontos de vida iniciais e se torna imune a dano do tipo escolhido. Além disso, sempre que reduz um ou mais inimigos a 0 PV ou menos com uma magia do tipo escolhido, você recebe uma quantidade de PM temporários igual ao círculo da magia.`,
+    resumo: "Um antepassado seu foi um majestoso dragão.",
+    basica:
+      "Escolha um tipo de dano (ácido, eletricidade, fogo ou frio). Você soma seu Carisma nos PV iniciais e recebe RD 5 contra o tipo escolhido.",
+    aprimorada:
+      "Suas magias do tipo escolhido custam –1 PM e causam +1 ponto de dano por dado.",
+    superior:
+      "Soma o dobro do Carisma nos PV iniciais e fica imune ao tipo escolhido. Sempre que reduz um inimigo a 0 PV ou menos com magia desse tipo, recebe PM temporários iguais ao círculo da magia.",
     accent: "border-amber-700/60 bg-amber-950/30",
     ring: "ring-amber-500/50",
   },
   {
     id: "feerica",
     label: "Feérica",
-    description:
-      "Herança das cortes feéricas. Você aprende uma magia de Encantamento ou Ilusão adicional e recebe vantagem em testes para resistir a medo e a efeitos de enfeitiçamento.",
+    resumo: "Seu sangue foi tocado pelas fadas.",
+    basica:
+      "Você se torna treinado em Enganação e aprende uma magia de 1º círculo de Encantamento ou Ilusão (arcana ou divina).",
+    aprimorada:
+      "A CD para resistir às suas magias de Encantamento e Ilusão aumenta em +2, e essas magias custam –1 PM.",
+    superior:
+      "Recebe +2 em Carisma. Se uma criatura passar na resistência contra sua magia de Encantamento ou Ilusão, você fica alquebrado até o fim da cena.",
     accent: "border-emerald-700/60 bg-emerald-950/30",
     ring: "ring-emerald-500/50",
   },
   {
     id: "rubra",
     label: "Rubra",
-    description:
-      "Tocado pela Tormenta. Seu poder arcano é instável e voraz: ao conjurar, você pode pagar 2 PV no lugar de 1 PM — mas falhas mágicas podem atrair a atenção da Tempestade Rubra.",
+    resumo: "Seu sangue foi corrompido pela Tormenta.",
+    basica:
+      "Você recebe um poder da Tormenta. Quando perder Carisma por adquirir poderes da Tormenta, pode aplicar a perda a outro atributo.",
+    aprimorada:
+      "Escolha uma magia para cada poder da Tormenta que possui — elas custam –1 PM (e você escolhe outra a cada novo poder da Tormenta). Conta como um poder da Tormenta.",
+    superior:
+      "Recebe +4 PM para cada poder da Tormenta que tiver. Conta como um poder da Tormenta.",
     accent: "border-red-800/60 bg-red-950/30",
     ring: "ring-red-500/60",
   },
 ];
+
+/** Tipos de dano da Linhagem Dracônica — a sub-escolha que define a RD. */
+export const DRAGON_DAMAGE_TYPES = ["Ácido", "Eletricidade", "Fogo", "Frio"] as const;
 
 // ─── Helpers ──────────────────────────────────────────────────
 export function classSlug(className: string): string {

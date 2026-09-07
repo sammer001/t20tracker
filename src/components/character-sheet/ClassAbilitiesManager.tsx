@@ -7,6 +7,7 @@ import {
   getClassAbilities,
   ARCANE_FOCI,
   ARCANE_LINEAGES,
+  DRAGON_DAMAGE_TYPES,
 } from "../../lib/constants/classAbilities";
 import type {
   Ability,
@@ -162,11 +163,15 @@ function ArcanePathChoice({ ability }: { ability: Ability }) {
   const options = ability.choiceOptions ?? [];
   const selectedOption = options.find((o) => o.value === path) ?? null;
 
-  // Trava do Confirmar: sub-escolha obrigatória conforme o caminho.
+  // Trava do Confirmar: sub-escolha obrigatória conforme o caminho. A
+  // Dracônica tem uma segunda camada (o tipo de dano define a RD), então não
+  // basta ter linhagem escolhida.
+  const linhagemCompleta =
+    !!data?.lineage && (data.lineage !== "Dracônica" || !!data.dragonType);
   const canConfirm =
     path === "mago" ||
     (path === "bruxo" && !!data?.focus) ||
-    (path === "feiticeiro" && !!data?.lineage);
+    (path === "feiticeiro" && linhagemCompleta);
 
   function choosePath(value: string) {
     // Trocar de caminho zera a sub-escolha anterior (foco/linhagem).
@@ -222,7 +227,16 @@ function ArcanePathChoice({ ability }: { ability: Ability }) {
       {path === "feiticeiro" && (
         <LineagePicker
           value={data?.lineage ?? null}
+          dragonType={data?.dragonType ?? null}
+          // Trocar de linhagem zera o tipo de dano — ele só existe na Dracônica.
           onPick={(label) => setChoice(ability.id, { path: "feiticeiro", lineage: label })}
+          onPickDragonType={(tipo) =>
+            setChoice(ability.id, {
+              path: "feiticeiro",
+              lineage: data?.lineage,
+              dragonType: tipo,
+            })
+          }
         />
       )}
       {path === "mago" && <MagoNotice />}
@@ -285,63 +299,129 @@ const LINEAGE_POPOVER: Record<string, { border: string; glow: string; title: str
   rubra:     { border: "border-red-500",      glow: "shadow-red-500/20",      title: "text-red-700"      },
 };
 
-// Conteúdo completo do popover de uma linhagem — mesmo layout dos
-// detalhes de magia/perícia (cabeçalho colorido + descrição completa).
+// Popover: as três heranças da linhagem, cada uma com o nível em que chega.
+// A básica também aparece no card; aprimorada e superior só aqui, porque são
+// poderes de 6º e 11º nível — informação de planejamento, não de agora.
 function LineageDetailContent({ l }: { l: (typeof ARCANE_LINEAGES)[number] }) {
   const pop = LINEAGE_POPOVER[l.id];
+  const heranças = [
+    { rotulo: "Básica", quando: "1º nível", texto: l.basica },
+    { rotulo: "Aprimorada", quando: "poder de 6º", texto: l.aprimorada },
+    { rotulo: "Superior", quando: "poder de 11º", texto: l.superior },
+  ];
   return (
     <div className="text-left">
       <div className={`px-3 py-2 border-b ${pop.border} bg-surface2`}>
         <span className={`text-sm font-serif font-bold ${pop.title}`}>{l.label}</span>
+        <span className="block text-[10px] font-sans text-inkSoft mt-0.5">{l.resumo}</span>
       </div>
-      <div className="px-3 py-2.5">
-        <p className="text-[11px] font-sans text-ink leading-relaxed whitespace-pre-line">
-          {l.description}
-        </p>
+      <div className="px-3 py-2.5 space-y-2.5">
+        {heranças.map((h) => (
+          <div key={h.rotulo}>
+            <p className="text-[9px] uppercase tracking-widest font-sans font-semibold text-inkSoft">
+              {h.rotulo} <span className="normal-case tracking-normal">· {h.quando}</span>
+            </p>
+            <p className="text-[11px] font-sans text-ink leading-relaxed mt-0.5">{h.texto}</p>
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
-// ── Feiticeiro: Linhagem Sobrenatural (ⓘ com descrição completa) ──
+// ── Feiticeiro: Linhagem Sobrenatural ──
+// Empilhada, não em três colunas: a escolha é permanente e define o build
+// inteiro do feiticeiro, e antes o card só dizia o NOME — pra saber o que a
+// linhagem fazia era preciso caçar um ⓘ de 20px. Agora a herança básica (a
+// única que vale no 1º nível) vem escrita no próprio card.
 function LineagePicker({
   value,
+  dragonType,
   onPick,
+  onPickDragonType,
 }: {
   value: string | null;
+  dragonType: string | null;
   onPick: (label: string) => void;
+  onPickDragonType: (tipo: string) => void;
 }) {
   return (
     <div className="mt-3">
       <p className="text-[9px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-1.5">
-        Linhagem Sobrenatural <span className="text-inkSoft">· obrigatório</span>
+        Linhagem Sobrenatural <span className="text-inkSoft">· obrigatório · permanente</span>
       </p>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="flex flex-col gap-2">
         {ARCANE_LINEAGES.map((l) => {
           const active = value === l.label;
+          const pop = LINEAGE_POPOVER[l.id];
 
           return (
-            <DetailPopover
-              key={l.id}
-              ariaLabel={`Ver detalhes da linhagem ${l.label}`}
-              panel={<LineageDetailContent l={l} />}
-              triggerClassName="top-1 right-1 w-5 h-5"
-            >
-              <button
-                type="button"
-                onClick={() => onPick(l.label)}
-                aria-pressed={active}
-                className={`w-full rounded-lg border px-3 py-2.5 text-left transition-all duration-150 ${l.accent} ${
-                  active ? `ring-1 ${l.ring} brightness-125` : "opacity-80 hover:opacity-100"
-                }`}
+            <div key={l.id}>
+              <DetailPopover
+                ariaLabel={`Ver as três heranças da linhagem ${l.label}`}
+                panel={<LineageDetailContent l={l} />}
+                triggerClassName="top-2 right-2 w-5 h-5"
               >
-                <span className="block text-[12px] font-serif font-bold text-ink pr-4">
-                  {l.label}
-                </span>
-                <span className="block text-[9px] font-sans text-inkSoft mt-0.5">Linhagem</span>
-              </button>
-            </DetailPopover>
+                <button
+                  type="button"
+                  onClick={() => onPick(l.label)}
+                  aria-pressed={active}
+                  className={`w-full rounded-lg border px-3 py-2.5 pr-9 text-left transition-all duration-150 ${l.accent} ${
+                    active
+                      ? `ring-2 ${l.ring} border-transparent`
+                      : "opacity-90 hover:opacity-100 hover:border-line"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    {/* Marca de seleção explícita: antes o "escolhido" era só
+                        um brilho a mais, indistinguível no escuro. */}
+                    <span
+                      className={`flex items-center justify-center w-3.5 h-3.5 rounded-full border text-[8px] shrink-0 ${
+                        active ? `${pop.border} bg-ink/10 text-ink` : "border-line text-transparent"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      ✓
+                    </span>
+                    <span className="text-[12px] font-serif font-bold text-ink">{l.label}</span>
+                    <span className="text-[9px] font-sans text-inkSoft truncate">{l.resumo}</span>
+                  </span>
+                  <span className="block text-[10px] font-sans text-inkSoft leading-relaxed mt-1 pl-5">
+                    {l.basica}
+                  </span>
+                </button>
+              </DetailPopover>
+
+              {/* Dracônica: sem o tipo de dano não há RD a conceder. */}
+              {active && l.id === "draconica" && (
+                <div className="mt-1.5 ml-5 rounded-lg border border-line bg-canvas p-2">
+                  <p className="text-[9px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-1.5">
+                    Tipo de dano do dragão <span className="text-inkSoft">· obrigatório</span>
+                  </p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {DRAGON_DAMAGE_TYPES.map((tipo) => {
+                      const on = dragonType === tipo;
+                      return (
+                        <button
+                          key={tipo}
+                          type="button"
+                          onClick={() => onPickDragonType(tipo)}
+                          aria-pressed={on}
+                          className={`rounded-md border px-1.5 py-1.5 text-[10px] font-serif font-semibold transition-all duration-150 ${
+                            on
+                              ? "bg-surface2 border-amber-500 text-amber-700"
+                              : "bg-canvas border-line text-inkSoft hover:border-amber-500/50"
+                          }`}
+                        >
+                          {tipo}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           );
         })}
       </div>
@@ -566,7 +646,7 @@ function FinalizedSummary({
     const extra = data.focus
       ? ` · Foco: ${data.focus}`
       : data.lineage
-      ? ` · Linhagem: ${data.lineage}`
+      ? ` · Linhagem: ${data.lineage}${data.dragonType ? ` (${data.dragonType})` : ""}`
       : "";
     summary = `${pathLabel}${extra}`;
   } else {

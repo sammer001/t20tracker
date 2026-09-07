@@ -23,6 +23,7 @@ import { getDivindade } from "../lib/data/divindades";
 import { GRANTED_POWER_BY_ID } from "../lib/data/grantedPowers";
 import { makeDevotionContext, resolveGrantedPowerCount, hasHolySymbol } from "../lib/engine/devotion";
 import { maxPM } from "../lib/engine/grants";
+import { arcanePathGrants } from "../lib/engine/arcanePath";
 import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
 import {
   resolveCreationState,
@@ -839,6 +840,21 @@ export const useCharacterStore = create<CharacterState>()(
           const data = existing.data;
           if (data && typeof data === "object" && !Array.isArray(data)) {
             applyArcanePathEffects(state, data);
+            // E os grants que o MOTOR precisa ver. Sem esta linha a escolha
+            // morria aqui: virava só texto no resumo da ficha, e o
+            // atributo-chave do caminho e a herança da linhagem nunca
+            // chegavam à derivação (o `choice` de arcanista-caminho ficava
+            // pendente pra sempre no PendingChoicesDrawer).
+            //
+            // `item` fica de fora de propósito: applyArcanePathEffects já
+            // materializa Grimório/Foco em creationInventory (é de lá que o
+            // paper-doll e a ficha salva leem) — emitir como grant também
+            // duplicaria o item.
+            state.resolvedChoices["arcanista-caminho"] = arcanePathGrants(
+              data.path,
+              data.focus,
+              { lineage: data.lineage, dragonType: data.dragonType }
+            ).filter((g) => g.type !== "item");
           }
         }
       }),

@@ -69,6 +69,7 @@ import {
 import { DIVINDADE_BY_ID } from "../data/divindades";
 import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
 import { tibaresSpaces } from "../character/tibares";
+import { arcanePathGrants } from "./arcanePath";
 
 // ============================================================
 // ADAPTADORES DE FONTES → Grant[] (inlined from sources.ts)
@@ -170,22 +171,11 @@ export function itemGrants(item: Item): Grant[] {
 }
 
 // ─── Caminho do Arcanista ─────────────────────────────────────
-export function arcanePathGrants(path: ArcanePath, focus?: string): Grant[] {
-  const grants: Grant[] = [];
-  if (path === "mago") {
-    grants.push(
-      { type: "item", itemId: "arcana-grimorio" },
-      { type: "spell", bonusKnown: 1 },
-      { type: "castingAttrOverride", scope: "arcana", attr: "int" },
-    );
-  } else if (path === "bruxo") {
-    if (focus) grants.push({ type: "item", itemId: `arcana-foco:${focus}` });
-    grants.push({ type: "castingAttrOverride", scope: "arcana", attr: "cha" });
-  } else if (path === "feiticeiro") {
-    grants.push({ type: "castingAttrOverride", scope: "arcana", attr: "cha" });
-  }
-  return grants;
-}
+// Mora em ./arcanePath (módulo puro): a store precisa desta função para
+// resolver a escolha, e importar daqui criaria ciclo (character.ts importa a
+// própria store para o hook useDerivedCharacter). Reexportado para quem já
+// importava de "engine/character".
+export { arcanePathGrants };
 
 // ─── Item de Criação ──────────────────────────────────────────
 export function creationItemGrants(def: CreationItemDef): Grant[] {

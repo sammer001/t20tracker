@@ -351,10 +351,15 @@ describe("derivePoC (Anão + Acólito + Caminho do Mago)", () => {
 });
 
 // ─── Caminho do Arcanista — override de chave ────────────────────
+// Fonte: 04-classes/01-arcanista.md — "Bruxo … Atributo-chave: Inteligência",
+// "Feiticeiro … Carisma", "Mago … Inteligência", e a tabela do resumo
+// mecânico ("Int (Bruxo/Mago) ou Car (Feiticeiro)"). O teste antigo fixava
+// Carisma para o Bruxo, junto com um texto de UI que também falava em uma
+// habilidade "Penumbra" que não existe no livro.
 describe("caminho do Arcanista — override de chave", () => {
-  it("Bruxo emite castingAttrOverride arcana/Cha", () => {
+  it("Bruxo emite castingAttrOverride arcana/Int", () => {
     expect(arcanePathGrants("bruxo")).toContainEqual({
-      type: "castingAttrOverride", scope: "arcana", attr: "cha",
+      type: "castingAttrOverride", scope: "arcana", attr: "int",
     });
   });
   it("Mago emite castingAttrOverride arcana/Int", () => {
