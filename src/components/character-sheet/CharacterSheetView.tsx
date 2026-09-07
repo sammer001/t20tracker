@@ -1143,7 +1143,14 @@ function SpellsBlock({
 
   // Capacidade: spellsKnown do motor (se a classe tem progressão) ou o
   // orçamento inicial da classe como fallback. "atual" = nº de conhecidas.
-  const capacity = derived?.spellsKnown ?? getSpellBudget(primaryClass.name);
+  //
+  // bonusSpellsKnown entra por cima: é onde vive o ajuste por CAMINHO do
+  // Arcanista (Mago +1 por círculo, Feiticeiro aprendendo só em nível ímpar),
+  // que a tabela da classe não tem como expressar. Sem somar aqui, a ficha
+  // mostrava a capacidade do Bruxo para os três caminhos.
+  const capacity =
+    (derived?.spellsKnown ?? getSpellBudget(primaryClass.name)) +
+    (derived?.resolved.bonusSpellsKnown ?? 0);
   const maxCircleVal = derived?.maxCircle ?? 1;
   const isDivine = !!derived?.hasDivineSpellcasting;
   const tradicao: "arcana" | "divina" = isDivine ? "divina" : "arcana";

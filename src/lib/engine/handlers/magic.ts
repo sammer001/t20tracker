@@ -10,10 +10,10 @@
 // `default` depois que alguém escrevia o `case`.
 
 import type { Handler } from "./types";
-import { pickByLevel } from "../scaled";
+import { pickByLevel, evalScaled } from "../scaled";
 
 export const spell: Handler<"spell"> = (g, env) => {
-  const { out } = env;
+  const { out, ctx } = env;
   if (g.spellId) {
     out.grantedSpells.push(g.spellId);
     // Magia divina concedida → conjurada com Sabedoria (Devoção).
@@ -23,7 +23,14 @@ export const spell: Handler<"spell"> = (g, env) => {
     }
     if (g.castingAttr) out.spellCastingAttr[g.spellId] = g.castingAttr;
   }
-  out.bonusSpellsKnown += g.bonusKnown ?? 0;
+  if (g.bonusKnown !== undefined) {
+    // Scaled: o Mago ganha +1 por círculo novo, o Feiticeiro fica atrás da
+    // tabela da classe conforme sobe de nível. Um Scaled adiado (por atributo)
+    // não faz sentido para contagem de magias — cai em 0, como o resto do
+    // motor faz com forma que não reconhece.
+    const r = evalScaled(g.bonusKnown, ctx.level, ctx.categoryCounts);
+    if (r.kind === "value") out.bonusSpellsKnown += r.n;
+  }
 };
 
 export const spellAccess: Handler<"spellAccess"> = (g, env) => {

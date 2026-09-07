@@ -150,7 +150,11 @@ export type Grant =
   // divine: magia divina concedida (Devoção) — tradição divina (gating de símbolo
   // sagrado). castingAttr: sobrescreve o atributo-chave SÓ desta magia (ex.: Suraggel
   // Luz com Carisma), independente da tradição. Ausente → chave da tradição.
-  | { type: "spell"; spellId?: string; bonusKnown?: number; divine?: boolean; castingAttr?: AttrKey }
+  // bonusKnown é Scaled porque a quantidade de magias conhecidas pode depender
+  // do nível: o Mago aprende +1 a cada novo círculo, e o Feiticeiro aprende em
+  // metade dos níveis (a diferença para a tabela da classe cresce com o nível).
+  // Número solto continua valendo — Scaled inclui `number`.
+  | { type: "spell"; spellId?: string; bonusKnown?: Scaled; divine?: boolean; castingAttr?: AttrKey }
   // Acesso a uma LISTA de magias (≠ 'spell', que concede magia específica/slots).
   // schools ausente = todas as escolas. Vários spellAccess se SOMAM (união).
   // A escolha "3 escolas" do Bardo/Druida é um nó 'choice' cujas options são

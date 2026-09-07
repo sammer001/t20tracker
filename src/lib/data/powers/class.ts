@@ -182,7 +182,13 @@ const ARCANISTA_POWERS: Power[] = [
   {
     id: "arcanista-caldeirao-do-bruxo", name: "Caldeirão do Bruxo", category: "class",
     description: "Você pode criar poções, como se tivesse o poder geral Preparar Poção. Se tiver ambos, pode criar poções de até 5º círculo.",
-    prerequisites: [{ type: "skill", skillId: "Ofício (alquimista)" }], grants: [], sourceClasses: ["arcanista"],
+    // O caminho agora é um marcador em resolved.abilities (ver engine/arcanePath),
+    // então o "Bruxo apenas" do livro deixou de ser inexprimível.
+    prerequisites: [
+      { type: "power", powerId: "arcanista-caminho:bruxo" },
+      { type: "skill", skillId: "Ofício (alquimista)" },
+    ],
+    grants: [], sourceClasses: ["arcanista"],
   },
   {
     id: "arcanista-conhecimento-magico", name: "Conhecimento Mágico", category: "class",
@@ -225,12 +231,19 @@ const ARCANISTA_POWERS: Power[] = [
   {
     id: "arcanista-escriba-arcano", name: "Escriba Arcano", category: "class",
     description: "Você pode aprender magias copiando pergaminhos e grimórios de outros magos (1 dia de trabalho + T$250 por PM necessário para lançar a magia).",
-    prerequisites: [{ type: "skill", skillId: "Conhecimento" }], grants: [], sourceClasses: ["arcanista"],
+    prerequisites: [
+      { type: "power", powerId: "arcanista-caminho:mago" },
+      { type: "skill", skillId: "Conhecimento" },
+    ],
+    grants: [], sourceClasses: ["arcanista"],
   },
   {
     id: "arcanista-especialista-em-escola", name: "Especialista em Escola", category: "class",
     description: "Escolha uma escola de magia. A CD para resistir a suas magias dessa escola aumenta em +2.",
-    prerequisites: [], grants: [], sourceClasses: ["arcanista"], // ponytail: CD por escola escolhida — sem Grant de CD-de-magia-por-escola.
+    prerequisites: [
+      { type: "powerAnyOf", powerIds: ["arcanista-caminho:bruxo", "arcanista-caminho:mago"] },
+    ],
+    grants: [], sourceClasses: ["arcanista"], // ponytail: CD por escola escolhida — sem Grant de CD-de-magia-por-escola.
   },
   {
     id: "arcanista-familiar", name: "Familiar", category: "class",
@@ -245,7 +258,8 @@ const ARCANISTA_POWERS: Power[] = [
   {
     id: "arcanista-foco-vital", name: "Foco Vital", category: "class",
     description: "Se estiver segurando seu foco e sofrer dano que o levaria a 0 PV ou menos, fica com 1 PV e o foco perde PV igual ao excedente, até ser destruído.",
-    prerequisites: [], grants: [], sourceClasses: ["arcanista"], // ponytail: Bruxo apenas — pré-requisito de caminho não modelado (sem grant de "escolheu caminho X").
+    prerequisites: [{ type: "power", powerId: "arcanista-caminho:bruxo" }],
+    grants: [], sourceClasses: ["arcanista"],
   },
   {
     id: "arcanista-fortalecimento-arcano", name: "Fortalecimento Arcano", category: "class",
@@ -255,11 +269,21 @@ const ARCANISTA_POWERS: Power[] = [
   {
     id: "arcanista-heranca-aprimorada", name: "Herança Aprimorada", category: "class",
     description: "Você recebe a herança aprimorada de sua linhagem sobrenatural.",
-    prerequisites: [{ type: "level", min: 6 }], grants: [], sourceClasses: ["arcanista"], // ponytail: Feiticeiro apenas; linhagens não catalogadas como AbilityDef ainda.
+    // Feiticeiro apenas. Os efeitos NÃO ficam aqui: um poder só não sabe qual
+    // linhagem o personagem tem — quem sabe é a escolha do caminho, então a
+    // linhagem emite a herança atrás de um conditional que checa este poder
+    // (ver engine/arcanePath.ts).
+    prerequisites: [
+      { type: "power", powerId: "arcanista-caminho:feiticeiro" },
+      { type: "level", min: 6 },
+    ],
+    grants: [], sourceClasses: ["arcanista"],
   },
   {
     id: "arcanista-heranca-superior", name: "Herança Superior", category: "class",
     description: "Você recebe a herança superior de sua linhagem sobrenatural.",
+    // Como a Aprimorada: o efeito vem da linhagem, atrás de um conditional que
+    // checa este poder (engine/arcanePath.ts).
     prerequisites: [{ type: "power", powerId: "arcanista-heranca-aprimorada" }, { type: "level", min: 11 }],
     grants: [], sourceClasses: ["arcanista"],
   },
