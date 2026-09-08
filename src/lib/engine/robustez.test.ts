@@ -26,7 +26,6 @@ const entrada = (grants: unknown): DeriveInput => ({
   level: 5,
   pvClasses: [{ pvBase: 16, pvPerLevel: 4, level: 5 }],
   pmClasses: [],
-  pmAttr: "int",
   grants: grants as Grant[],
   resolvedChoices: {},
   trainedSkills: new Set(),

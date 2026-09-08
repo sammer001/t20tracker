@@ -235,8 +235,12 @@ export interface DeriveInput {
   baseScores: Record<AttrKey, number>;   // input do jogador (escala D&D)
   level: number;
   pvClasses?: { pvBase: number; pvPerLevel: number; level: number }[];
-  pmClasses: { pmPerLevel: number; level: number }[];
-  pmAttr: AttrKey;                        // atributo de conjuração/PM
+  /**
+   * Uma entrada por classe. `pmAttr` é o atributo somado ao PM POR NÍVEL
+   * (ClassDef.pmAttributePerLevel); "chave" adia para a chave de conjuração
+   * arcana resolvida, porque o Caminho do Arcanista pode trocá-la.
+   */
+  pmClasses: { pmPerLevel: number; level: number; pmAttr?: AttrKey | "chave" | null }[];
   grants: Grant[];                        // de todas as fontes (sem rótulo)
   /**
    * As mesmas fontes, com nome. Somam-se a `grants` — o total é a fusão de tudo
@@ -589,10 +593,6 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // Penalidade de sobrecarga — coexiste com a de armadura (somadas UMA vez).
   const overloadPenalty = overloaded ? 2 : 0; // valor ainda não conferido contra o livro (ver docs/content-gaps.md)
 
-  // Base de PM da classe + atributo-chave. Grants de PM (pmFromGrants) e escalas
-  // por atributo são somados após resolver os condicionais (ver maxPm abaixo).
-  const maxPmBase = maxPM(input.pmClasses, modifiers[input.pmAttr]);
-
   // ── Armadura / escudo: Defesa, penalidade e proficiência ──
   const armor = input.equippedArmor ?? null;
   const shield = input.equippedShield ?? null;
@@ -688,12 +688,30 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     if (s.scope?.kind === "skill") skillAttrOverride[s.scope.skill] = s.to;
   }
 
+  // A chave de conjuração precisa estar resolvida ANTES do PM: o Arcanista soma
+  // o atributo-chave por nível, e o Caminho (Feiticeiro → Carisma) troca qual é.
+  const castingKeyAttr = resolveCastingKey(
+    total,
+    input.spellProgression?.atributoChave,
+    input.classSpellTradition
+  );
+
   // Escalas por atributo (Scaled { attr } / { attrCappedByLevel }) — resolvidas
   // AGORA, que os modifiers finais existem. capByLevel → min(mod, nível).
   // Vêm dos grants fixos e dos condicionais ativos.
   const maxPv = maxPV(input.pvClasses ?? [], modifiers[pvAttr]) + totalFor(mods, T.pv);
-  // PM final: base (classe+chave) + grants de PM + escalas por atributo
-  // (ex.: Totem Espiritual "+Sab no total de PM").
+  // PM final: base das classes (com o atributo por nível de quem tem) + grants
+  // de PM e escalas por atributo (ex.: Totem Espiritual "+Sab no total de PM",
+  // Abençoado "+Car no total").
+  const maxPmBase = maxPM(
+    input.pmClasses.map((c) => ({
+      pmPerLevel: c.pmPerLevel,
+      level: c.level,
+      pmAttrMod: c.pmAttr
+        ? modifiers[c.pmAttr === "chave" ? castingKeyAttr.arcana : c.pmAttr]
+        : 0,
+    }))
+  );
   const maxPm = maxPmBase + totalFor(mods, T.pm);
   const effectiveDefenseBonus = totalFor(mods, T.defense);
   const effectiveResistances: Record<string, number> = {};
@@ -758,11 +776,6 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // CD de habilidades: 10 + floor(nível/2) + mod(atributo).
   const cd = (attr: AttrKey) => 10 + Math.floor(input.level / 2) + modifiers[attr];
 
-  const castingKeyAttr = resolveCastingKey(
-    total,
-    input.spellProgression?.atributoChave,
-    input.classSpellTradition
-  );
   const castingCd = { arcana: cd(castingKeyAttr.arcana), divina: cd(castingKeyAttr.divina) };
 
   return {
@@ -962,8 +975,8 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
     pmClasses: character.classes.map((c) => ({
       pmPerLevel: c.class.manaPerLevel || c.class.initialMana,
       level: c.classLevel,
+      pmAttr: getClassDef(c.class.name)?.pmAttributePerLevel ?? null,
     })),
-    pmAttr: primaryClass?.primaryAttribute ?? "int",
     // Fontes com nome: é o que faz a ficha conseguir dizer "+2 de Armadura de
     // Couro" em vez de "+2 (?)".
     grants: [],
@@ -1055,7 +1068,6 @@ export function derivePoC(): DerivedCharacter {
     baseScores: { str: 10, dex: 12, con: 14, int: 16, wis: 12, cha: 8 },
     level: 3,
     pmClasses: [{ pmPerLevel: 4, level: 3 }],
-    pmAttr: "int",
     grants,
     resolvedChoices,
     trainedSkills: new Set(),

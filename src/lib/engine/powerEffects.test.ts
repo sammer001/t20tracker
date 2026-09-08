@@ -29,7 +29,6 @@ function derive(escolhidos: Grant[], level: number): DerivedCharacter {
     baseScores: { str: 14, dex: 12, con: 12, int: 14, wis: 12, cha: 10 },
     level,
     pmClasses: [{ pmPerLevel: 4, level }],
-    pmAttr: "int",
     grants: [
       {
         type: "choice",
@@ -131,7 +130,6 @@ describe("condição intrínseca resolve sozinha", () => {
       baseScores: { str: 14, dex: 12, con: 12, int: 12, wis: 12, cha: 10 },
       level: 12,
       pmClasses: [{ pmPerLevel: 4, level: 12 }],
-      pmAttr: "int" as const,
       grants: [{ type: "ability" as const, abilityId: "guerreiro-especializacao-em-armadura" }],
       resolvedChoices: {},
       trainedSkills: new Set<string>(),

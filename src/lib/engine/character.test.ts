@@ -24,7 +24,6 @@ function input(over: Partial<DeriveInput> = {}): DeriveInput {
     baseScores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     level: 1,
     pmClasses: [],
-    pmAttr: "int",
     grants: [],
     resolvedChoices: {},
     trainedSkills: new Set(),
@@ -157,13 +156,29 @@ describe("carga / sobrecarga", () => {
 
 // ─── PM ─────────────────────────────────────────────────────────
 describe("PM máximo", () => {
-  it("Σ(pmPorNível×nível) + mod do atributo de PM (uma vez)", () => {
+  it("classe sem atributo no PM: Σ(pmPorNível×nível), e só", () => {
     const d = deriveCharacter(input({
       baseScores: { str: 10, dex: 10, con: 10, int: 16, wis: 10, cha: 10 }, // mod INT +3
-      pmAttr: "int",
-      pmClasses: [{ pmPerLevel: 4, level: 3 }], // 12
+      pmClasses: [{ pmPerLevel: 4, level: 3 }],
     }));
-    expect(d.maxPm).toBe(15); // 12 + 3
+    expect(d.maxPm).toBe(12); // 4×3 — o INT não entra: a classe não soma atributo
+  });
+
+  it("classe que soma atributo: o modificador entra EM CADA NÍVEL", () => {
+    const d = deriveCharacter(input({
+      baseScores: { str: 10, dex: 10, con: 10, int: 16, wis: 10, cha: 10 }, // mod INT +3
+      pmClasses: [{ pmPerLevel: 6, level: 3, pmAttr: "int" }],
+    }));
+    expect(d.maxPm).toBe(27); // (6+3)×3 — Arcanista de 3º nível com INT 16
+  });
+
+  it('"chave" segue a chave de conjuração arcana, não um atributo fixo', () => {
+    const d = deriveCharacter(input({
+      baseScores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 18 }, // CAR +4
+      pmClasses: [{ pmPerLevel: 6, level: 2, pmAttr: "chave" }],
+      grants: [{ type: "castingAttrOverride", attr: "cha", scope: "arcana" }],
+    }));
+    expect(d.maxPm).toBe(20); // (6+4)×2 — Feiticeiro troca a chave para Carisma
   });
 });
 

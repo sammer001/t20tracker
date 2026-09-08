@@ -19,6 +19,7 @@ export const ATLETA_VARIANTE: ClassDef = {
   pvPerLevel: 5,
   pmPerLevel: 3,
   pmAttribute: null,
+  pmAttributePerLevel: null,
 
   // Fonte explícita: "Atletismo (For) e Luta (For), mais 4 a sua escolha"
   // (fixedSkills difere do Lutador básico, que fixa Fortitude+Luta).

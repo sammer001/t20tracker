@@ -23,6 +23,7 @@ export const VENTANISTA_VARIANTE: ClassDef = {
   // "Truques do Ofício [...] Seu atributo-chave para lançar magias é
   // Inteligência." — ao contrário do ladino básico, que não conjura.
   pmAttribute: "int",
+  pmAttributePerLevel: null,
 
   // "Ladinagem (Des) e Reflexos (Des), mais 8 a sua escolha entre..."
   trainedSkillsCount: 8,

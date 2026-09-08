@@ -23,6 +23,7 @@ import { getDivindade } from "../lib/data/divindades";
 import { GRANTED_POWER_BY_ID } from "../lib/data/grantedPowers";
 import { makeDevotionContext, resolveGrantedPowerCount, hasHolySymbol } from "../lib/engine/devotion";
 import { maxPM } from "../lib/engine/grants";
+import { pmAttrModDaClasse } from "../lib/data/classes";
 import { arcanePathGrants } from "../lib/engine/arcanePath";
 import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
 import {
@@ -357,17 +358,22 @@ export const useCharacterStore = create<CharacterState>()(
             str: "baseStr", dex: "baseDex", con: "baseCon",
             int: "baseInt", wis: "baseWis", cha: "baseCha",
           };
-          const pmAttr = primaryClass.primaryAttribute as AttributeKey;
-          const pmAttrScore = (state.character as unknown as Record<string, number>)[attrMap[pmAttr]];
-          const pmAttrBaseMod = Math.floor((pmAttrScore - 10) / 2);
-          const pmAttrRaceBonus =
-            ((state.character.race as unknown as Record<string, number>)[`${pmAttr}Bonus`] ?? 0) +
-            state.flexibleRacialBonuses.filter((a) => a === pmAttr).length;
+          const modOf = (attr: AttributeKey) => {
+            const score = (state.character as unknown as Record<string, number>)[attrMap[attr]];
+            const raca =
+              ((state.character!.race as unknown as Record<string, number>)[`${attr}Bonus`] ?? 0) +
+              state.flexibleRacialBonuses.filter((a) => a === attr).length;
+            return Math.floor((score - 10) / 2) + raca;
+          };
+          // Só clampa o PM atual; o valor de exibição vem do motor, que resolve
+          // o Caminho do Arcanista. Aqui "chave" cai no atributo primário.
+          const chave = primaryClass.primaryAttribute as AttributeKey;
           const pmClasses = state.character.classes.map((c) => ({
             pmPerLevel: c.class.manaPerLevel || c.class.initialMana,
             level: c.classLevel,
+            pmAttrMod: pmAttrModDaClasse(c.class.name, modOf, chave),
           }));
-          const maxMana = maxPM(pmClasses, pmAttrBaseMod + pmAttrRaceBonus);
+          const maxMana = maxPM(pmClasses);
           state.currentPm = Math.max(0, Math.min(state.currentPm, maxMana));
         }
 

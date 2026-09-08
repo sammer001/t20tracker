@@ -21,6 +21,7 @@ export const INOVADOR_VARIANTE: ClassDef = {
   pvPerLevel: 5,
   pmPerLevel: 3,
   pmAttribute: null,
+  pmAttributePerLevel: null,
 
   // Fonte explícita: "Luta (For) ou Pontaria (Des) e Acrobacia (Des), mais
   // 2 a sua escolha". Acrobacia é fixa; a escolha forçada Luta-ou-Pontaria

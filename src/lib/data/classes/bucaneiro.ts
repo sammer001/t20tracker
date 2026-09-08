@@ -26,6 +26,7 @@ export const BUCANEIRO: ClassDef = {
 
       // 3 PM + Carisma por nível (livro). Não conjura, mas o Carisma entra no PM.
       pmAttribute: "cha",
+      pmAttributePerLevel: "cha",
       isCaster: false,
       isDivineCaster: false,
       supplementSource: "Livro Básico"

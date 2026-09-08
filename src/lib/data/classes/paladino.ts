@@ -31,6 +31,7 @@ export const PALADINO: ClassDef = {
     // Devoto OBRIGATÓRIO (escolhe um deus), porém SEM acesso a magias:
     // isDivineCaster marca a devoção automática; isCaster controla o grimório.
     pmAttribute: null,
+    pmAttributePerLevel: null,
     isCaster: false,
     isDivineCaster: true,
     supplementSource: "Livro Básico"

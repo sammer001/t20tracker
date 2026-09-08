@@ -20,6 +20,17 @@ export interface ClassDef {
   pvPerLevel: number;    // PV ganhos por nível seguinte (antes de CON)
   pmPerLevel: number;    // PM ganhos por nível
   pmAttribute: AttrKey | null;  // atributo-chave de conjuração; null = não conjura
+  /**
+   * Atributo somado ao PM A CADA NÍVEL da classe. No Livro Básico só três
+   * classes têm isso: Arcanista ("6 PM + atributo-chave", que muda com o
+   * Caminho — daí o "chave"), Bardo e Bucaneiro ("+ Carisma").
+   *
+   * NÃO é a mesma coisa que `pmAttribute`: o Clérigo conjura com Sabedoria e
+   * mesmo assim ganha 5 PM secos por nível. E não é aqui que entram as
+   * habilidades que somam o atributo UMA VEZ (o Abençoado do paladino) — essas
+   * são grants de `pm`.
+   */
+  pmAttributePerLevel: AttrKey | "chave" | null;
 
   // ── Perícias ───────────────────────────────────────────────
   trainedSkillsCount: number;   // escolhas-base da classe (+ modificador de INT)

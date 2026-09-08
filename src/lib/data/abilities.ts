@@ -852,8 +852,11 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
     id:"abençoado",
     name:"Abençoado",
     type:"passive",
-    grants:[],
-    description:"Você soma seu modificador de Carisma nas jogadas de resistência.",
+    // O livro soma Carisma no TOTAL de PM (uma vez, no 1º nível) — não nas
+    // resistências, como dizia a descrição errada daqui. Quem soma Carisma nas
+    // resistências dos aliados é a Aura Sagrada, no 3º nível.
+    grants:[{ type:"pm", value:{ attr:"cha" } }],
+    description:"Você soma seu Carisma no seu total de pontos de mana no 1º nível. Além disso, torna-se devoto de uma divindade disponível para paladinos (Azgher, Khalmyr, Lena, Lin-Wu, Marah, Tanna-Toh, Thyatis ou Valkaria) — ou pode ser um paladino do bem, sem Poder Concedido e sem Obrigações & Restrições.",
   },
   "codigo-do-heroi":{
     id:"codigo-do-heroi",

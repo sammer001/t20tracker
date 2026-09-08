@@ -20,6 +20,7 @@ export const USURPADOR_VARIANTE: ClassDef = {
   // "Pontos de Mana. Como o clérigo básico" (5 + Sab), "mas usa Car"
   pmPerLevel: 5,
   pmAttribute: "cha",
+  pmAttributePerLevel: null,
 
   // "Enganação (Car) e Vontade (Sab), mais 2 a sua escolha entre..."
   trainedSkillsCount: 2,

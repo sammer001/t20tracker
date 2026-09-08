@@ -26,7 +26,6 @@ function derive(resolvedChoices: ResolvedChoices) {
     baseScores: { str: 14, dex: 12, con: 12, int: 10, wis: 10, cha: 10 },
     level: 8,
     pmClasses: [{ pmPerLevel: 3, level: 8 }],
-    pmAttr: "int",
     grants: [poderDeNivel(4), poderDeNivel(8)],
     resolvedChoices,
     trainedSkills: new Set(),

@@ -23,6 +23,7 @@ export const CAVALEIRO: ClassDef = {
         ],
     },
     pmAttribute: null,
+    pmAttributePerLevel: null,
     isCaster: false,
     isDivineCaster: false,
     supplementSource: "Livro Básico",

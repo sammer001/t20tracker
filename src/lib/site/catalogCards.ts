@@ -52,7 +52,15 @@ export function classCard(def: ClassDef): CatalogCard {
     stats: [
       `${def.pvBase} PV`,
       `+${def.pvPerLevel} PV/nível`,
-      `${def.pmPerLevel} PM/nível`,
+      // Três classes somam um atributo ao PM a cada nível; esconder isso fazia
+      // o Arcanista parecer ter o mesmo PM de qualquer outro conjurador.
+      def.pmAttributePerLevel
+        ? `${def.pmPerLevel} PM/nível + ${
+            def.pmAttributePerLevel === "chave"
+              ? "atributo-chave"
+              : ATTR_LABEL[def.pmAttributePerLevel]
+          }`
+        : `${def.pmPerLevel} PM/nível`,
       `${def.trainedSkillsCount} perícias treinadas`,
     ],
     // Fixas PRIMEIRO, depois as de escolha. Mostrar só `skillList` escondia as

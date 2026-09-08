@@ -21,6 +21,7 @@ export const ALQUIMISTA_VARIANTE: ClassDef = {
   pvPerLevel: 3,
   pmPerLevel: 4,
   pmAttribute: null,
+  pmAttributePerLevel: null,
 
   // Perícias idênticas ao Inventor básico (fixedSkills/skillList/trainedSkillsCount);
   // o Ofício treinado inicial é fixado em "alquimista" pela ficha, não pelo catálogo.

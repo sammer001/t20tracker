@@ -43,6 +43,7 @@ export const LADINO: ClassDef = {
       ],
     },
     pmAttribute: null,
+    pmAttributePerLevel: null,
     isCaster: false,
     isDivineCaster: false,
     supplementSource: "Livro Básico",

@@ -19,7 +19,7 @@
 // deferida. Ver docs/superpowers/plans/2026-06-10-cutover-catalogo-classe.md.
 
 import type { ClassDef } from "./types";
-import type { Grant } from "../../../types/grants";
+import type { Grant, AttrKey } from "../../../types/grants";
 import { classSlug } from "../../constants/classAbilities";
 import { CLERIGO } from "./clerigo";
 import { GUERREIRO } from "./guerreiro";
@@ -111,4 +111,18 @@ export function classDefGrants(def: ClassDef, level: number): Grant[] {
 export function getClassGrants(className: string | undefined, level: number): Grant[] {
   const def = getClassDef(className);
   return def ? classDefGrants(def, level) : [];
+}
+
+// Modificador que ESTA classe soma ao PM a cada nível (0 na maioria delas).
+// `chaveArcana` só é consultada por quem declara "chave" (o Arcanista, cujo
+// atributo-chave depende do Caminho). Fora do motor não há Caminho resolvido,
+// então o chamador passa a melhor aproximação que tiver.
+export function pmAttrModDaClasse(
+  className: string | undefined,
+  modOf: (attr: AttrKey) => number,
+  chaveArcana: AttrKey = "int"
+): number {
+  const attr = getClassDef(className)?.pmAttributePerLevel ?? null;
+  if (!attr) return 0;
+  return modOf(attr === "chave" ? chaveArcana : attr);
 }

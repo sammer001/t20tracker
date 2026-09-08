@@ -20,7 +20,6 @@ function derive(grants: Grant[], opts: { size?: Size; armorPesada?: boolean; car
     baseScores: { str: 14, dex: 12, con: 12, int: 12, wis: 12, cha: 10 },
     level: 3,
     pmClasses: [{ pmPerLevel: 4, level: 3 }],
-    pmAttr: "int",
     grants,
     resolvedChoices: {},
     trainedSkills: new Set(["Atletismo"]),

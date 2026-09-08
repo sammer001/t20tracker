@@ -26,7 +26,6 @@ function der(powerId: string | null, toggles?: string[]) {
     baseScores: { str: 14, dex: 14, con: 14, int: 14, wis: 18, cha: 14 },
     level,
     pmClasses: [{ pmPerLevel: 3, level }],
-    pmAttr: "wis",
     grants: powerId ? GRANTED_POWER_BY_ID[powerId].grants : ([] as Grant[]),
     resolvedChoices: {},
     trainedSkills: new Set(),

@@ -24,6 +24,7 @@ export const ERMITAO_VARIANTE: ClassDef = {
   // PM/atributo-chave: "Como o druida básico" (src/lib/data/classes/druida.ts).
   pmPerLevel: 3,
   pmAttribute: "wis",
+  pmAttributePerLevel: null,
 
   // Fonte explícita: "Sobrevivência (Sab) e Vontade (Sab), mais 2 a sua
   // escolha" (idêntico ao fixedSkills do Druida básico).

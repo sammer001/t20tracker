@@ -50,8 +50,6 @@ function opcoesDeEscolha(def: ClassDef): Set<string> {
  * "conferi esta classe".
  */
 const NAO_CONFERIDAS = new Set([
-  // Livro Básico
-  "Paladino",
   // Heróis de Arton
   "Alquimista", "Burguês", "Duelista", "Inovador",
 ]);
@@ -119,4 +117,33 @@ describe("ClassDef e seed do Prisma contam a mesma história", () => {
       });
     });
   }
+});
+
+// ── PM com atributo por nível ────────────────────────────────────
+// O seed não modela isso (só guarda `manaPerLevel`), então a checagem é contra
+// o livro, não contra o seed. No Básico são exatamente estas três classes.
+describe("quem soma atributo ao PM a cada nível", () => {
+  const ESPERADO: Record<string, "chave" | "cha"> = {
+    arcanista: "chave", // 6 PM + atributo-chave (muda com o Caminho)
+    bardo: "cha",       // 4 PM + Carisma
+    bucaneiro: "cha",   // 3 PM + Carisma
+  };
+
+  for (const [slug, attr] of Object.entries(ESPERADO)) {
+    it(`${slug} soma ${attr}`, () => {
+      expect(CLASS_DEFS[slug].pmAttributePerLevel).toBe(attr);
+    });
+  }
+
+  it("nenhuma outra classe do Básico soma atributo ao PM", () => {
+    const sobrando = Object.values(CLASS_DEFS)
+      .filter(
+        (d) =>
+          d.supplementSource === "Livro Básico" &&
+          d.pmAttributePerLevel &&
+          !(d.id in ESPERADO)
+      )
+      .map((d) => d.name);
+    expect(sobrando).toEqual([]);
+  });
 });

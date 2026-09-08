@@ -22,6 +22,7 @@ export const BURGUES_VARIANTE: ClassDef = {
   // PM: "Como o nobre básico" (src/lib/data/classes/nobre.ts).
   pmPerLevel: 4,
   pmAttribute: null,
+  pmAttributePerLevel: null,
 
   // Fonte explícita: "Diplomacia (Car) e Vontade (Sab), mais 6 a sua
   // escolha" (fixedSkills difere do Nobre básico, que só fixa Vontade

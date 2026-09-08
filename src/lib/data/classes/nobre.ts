@@ -27,6 +27,7 @@ export const NOBRE: ClassDef = {
     proficiencyIds:["simple-weapons"],
 
     pmAttribute: null,
+    pmAttributePerLevel: null,
     isCaster: false,
     isDivineCaster: false,
     supplementSource: "Livro Básico"

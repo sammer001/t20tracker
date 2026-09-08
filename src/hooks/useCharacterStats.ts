@@ -8,7 +8,8 @@
 import { useMemo, useCallback } from "react";
 import { useCharacterStore } from "../store/character-store";
 import { computeCharacterStats, getModifier } from "../lib/utils/character-calculator";
-import { maxPM } from "../lib/engine/grants";
+import { maxPM, maxPV } from "../lib/engine/grants";
+import { getClassDef, pmAttrModDaClasse } from "../lib/data/classes";
 import type {
   T20CharacterStats,
   Attributes,
@@ -56,15 +57,27 @@ export function useCharacterStats(): T20CharacterStats | null {
 
     // ── Estatísticas secundárias ───────────────────────────
     const primaryClass = character.classes[0]?.class;
-    const maxHp   = (primaryClass?.initialHp ?? 8) + t20Final.con;
-    // PM ciente de nível: Σ (PM por nível × nível na classe) + mod do atributo
-    // de conjuração, somado UMA única vez (regra estrita em maxPM).
-    const pmAttr = primaryClass?.primaryAttribute ?? "int";
+    // PV ciente de nível: Σ por classe + Constituição EM CADA NÍVEL (regra do livro).
+    const maxHp = maxPV(
+      character.classes.map((c) => {
+        const def = getClassDef(c.class.name);
+        return {
+          pvBase: def?.pvBase ?? c.class.initialHp,
+          pvPerLevel: def?.pvPerLevel ?? 0,
+          level: c.classLevel,
+        };
+      }),
+      t20Final.con
+    );
+    // PM ciente de nível: Σ ((PM por nível + atributo da classe, quando houver)
+    // × nível na classe).
+    const chave = (primaryClass?.primaryAttribute ?? "int") as AttributeKey;
     const pmClasses = character.classes.map((c) => ({
       pmPerLevel: c.class.manaPerLevel || c.class.initialMana,
       level: c.classLevel,
+      pmAttrMod: pmAttrModDaClasse(c.class.name, (a) => t20Final[a], chave),
     }));
-    const maxMana = maxPM(pmClasses, t20Final[pmAttr]);
+    const maxMana = maxPM(pmClasses);
     const armorBonus  = equippedItems.body?.defenseBonus ?? 0;
     const shieldBonus = equippedItems.offHand?.category === "shield"
       ? equippedItems.offHand.defenseBonus ?? 0

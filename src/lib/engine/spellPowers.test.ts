@@ -24,7 +24,6 @@ function derive(
     baseScores: { str: 12, dex: 12, con: 12, int: 14, wis: 14, cha: 14 },
     level,
     pmClasses: [{ pmPerLevel: 3, level }],
-    pmAttr: "wis",
     grants: [
       {
         type: "choice",
@@ -92,7 +91,6 @@ describe("Orar (Paladino)", () => {
       baseScores: { str: 12, dex: 12, con: 12, int: 12, wis: 14, cha: 14 },
       level: 8,
       pmClasses: [{ pmPerLevel: 3, level: 8 }],
-      pmAttr: "wis",
       grants: [nivel(4), nivel(8)],
       resolvedChoices: {
         "classe-poder-nivel-4": [{ type: "ability", abilityId: "paladino-orar" }],

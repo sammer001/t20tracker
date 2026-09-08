@@ -6,7 +6,7 @@ import type { Class } from "../../types/index";
 function input(over: Partial<DeriveInput> = {}): DeriveInput {
   return {
     baseScores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
-    level: 1, pmClasses: [], pmAttr: "int", grants: [], resolvedChoices: {},
+    level: 1, pmClasses: [], grants: [], resolvedChoices: {},
     trainedSkills: new Set(), inventory: [], tibares: 0, hasMochila: false,
     equippedArmor: null, equippedShield: null, size: "Médio", ...over,
   };

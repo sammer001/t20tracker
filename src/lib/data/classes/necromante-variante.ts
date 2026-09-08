@@ -23,6 +23,8 @@ export const NECROMANTE_VARIANTE: ClassDef = {
   pmPerLevel: 6,
   // "Seu atributo-chave para magias é Inteligência." — igual ao padrão do arcanista.
   pmAttribute: "int",
+  // Herdado da classe-mãe; não conferido contra Heróis de Arton.
+  pmAttributePerLevel: "chave",
 
   // "Misticismo (Int) e Vontade (Sab), mais 2 a sua escolha entre..."
   trainedSkillsCount: 2,

@@ -39,6 +39,7 @@ export const SANTO_VARIANTE: ClassDef = {
 
   // Devoto obrigatório como o paladino básico, mas sem grimório/magias.
   pmAttribute: null,
+  pmAttributePerLevel: null,
   isCaster: false,
   isDivineCaster: true,
   supplementSource: "Heróis de Arton",

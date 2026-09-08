@@ -121,7 +121,6 @@ describe("um efeito ruim não leva os bons junto", () => {
       level: 3,
       pvClasses: [],
       pmClasses: [],
-      pmAttr: "int" as const,
       resolvedChoices: {},
       trainedSkills: new Set<string>(),
       inventory: [],

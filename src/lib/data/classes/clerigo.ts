@@ -20,6 +20,7 @@ export const CLERIGO: ClassDef = {
   // 5 PM por nível — o maior do livro (o seed já tinha 5; aqui estava 3).
   pmPerLevel: 5,
   pmAttribute: "wis",
+  pmAttributePerLevel: null,
 
   trainedSkillsCount: 2,
   // Lista do livro (04-classes/07-clerigo.md). A anterior tinha oito entradas,

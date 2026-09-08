@@ -19,6 +19,7 @@ export const TREINADOR: ClassDef = {
   pvPerLevel: 3,
   pmPerLevel: 4,
   pmAttribute: "cha",
+  pmAttributePerLevel: null,
 
   trainedSkillsCount: 4,
   skillList: [

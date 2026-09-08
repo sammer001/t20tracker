@@ -14,6 +14,7 @@ export const GUERREIRO: ClassDef = {
   pvPerLevel: 5,
   pmPerLevel: 3,
   pmAttribute: null, // não conjura — PM sem bônus de atributo-chave
+  pmAttributePerLevel: null,
 
   trainedSkillsCount: 2,
   // Lista do livro (04-classes/09-guerreiro.md). Fortitude saiu da lista de

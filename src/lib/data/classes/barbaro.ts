@@ -21,6 +21,7 @@ export const BARBARO: ClassDef =   {
       1: [{ type: "ability", abilityId: "furia" }],
     },
     pmAttribute: null,
+    pmAttributePerLevel: null,
     isCaster: false,
     isDivineCaster: false,
     supplementSource: "Livro Básico",

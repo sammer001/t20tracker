@@ -22,6 +22,7 @@ export const BARDO: ClassDef = {
   // aqui estava 3 — e é ESTE número que a página /regras mostra ao jogador).
   pmPerLevel: 4,
   pmAttribute: "cha",
+  pmAttributePerLevel: "cha",
 
   trainedSkillsCount: 6,
   // Lista do livro (04-classes/03-bardo.md). A anterior inventava Atletismo e

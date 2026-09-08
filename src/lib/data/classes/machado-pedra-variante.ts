@@ -22,6 +22,7 @@ export const MACHADO_PEDRA_VARIANTE: ClassDef = {
   pvPerLevel: 6,
   pmPerLevel: 3,
   pmAttribute: null,
+  pmAttributePerLevel: null,
 
   // Fonte explícita: "Fortitude (Con) e Luta (For), mais 2 a sua escolha"
   // (trainedSkillsCount reduzido de 4 para 2 em relação ao Bárbaro básico;

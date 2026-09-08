@@ -18,6 +18,7 @@ export const ARCANISTA: ClassDef = {
   pvPerLevel: 2,
   pmPerLevel: 6,
   pmAttribute: "int", // Bruxo e Mago; o Feiticeiro usa CAR — ver Caminho
+  pmAttributePerLevel: "chave",
 
   // Livro: treinado em Misticismo E Vontade, mais DUAS à escolha. Estava com
   // 4 escolhas, Vontade fora das treinadas, e a lista de escolha incluía as

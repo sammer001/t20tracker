@@ -28,7 +28,6 @@ function derive(powerId: string, opts: { level?: number; extra?: Record<string, 
     baseScores: { str: 14, dex: 14, con: 14, int: 14, wis: 14, cha: 14 },
     level,
     pmClasses: [{ pmPerLevel: 3, level }],
-    pmAttr: "int",
     grants: [
       { type: "choice", choiceId: CHOICE, pick: 1, options: [], query: { entity: "power" } } as Grant,
     ],
@@ -63,7 +62,6 @@ function deriveWith(
     baseScores: { str: 14, dex: 14, con: 14, int: 14, wis: 14, cha: 14 },
     level,
     pmClasses: [{ pmPerLevel: 3, level }],
-    pmAttr: "int",
     grants: [
       {
         type: "choice",

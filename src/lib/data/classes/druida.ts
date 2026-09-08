@@ -18,6 +18,7 @@ export const DRUIDA: ClassDef = {
   pvPerLevel: 4,
   pmPerLevel: 4,
   pmAttribute: "wis",
+  pmAttributePerLevel: null,
 
   trainedSkillsCount: 4,
   // Lista do livro (04-classes/08-druida.md): treze perícias. A anterior tinha

@@ -23,6 +23,8 @@ export const MAGIMARCIALISTA_VARIANTE: ClassDef = {
   // "Pontos de Mana. Como o bardo básico (veja Tormenta20, p. 43)." → bardo.ts
   pmPerLevel: 3,
   pmAttribute: "cha",
+  // Herdado da classe-mãe; não conferido contra Heróis de Arton.
+  pmAttributePerLevel: "cha",
 
   // "Atuação (Car) e Luta (For), mais 6 a sua escolha entre..."
   trainedSkillsCount: 6,

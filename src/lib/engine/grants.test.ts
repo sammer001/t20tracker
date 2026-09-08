@@ -23,6 +23,7 @@ import {
   trainingBonus,
   skillBonus,
   maxPM,
+  maxPV,
   totalLevel,
   resolveGrants,
   mergeResolved,
@@ -178,16 +179,51 @@ describe("trainingBonus / skillBonus", () => {
   });
 });
 
-describe("maxPM", () => {
-  it("soma pmPorNível×nível por classe e adiciona o mod UMA vez", () => {
-    // Arcanista 6 PM/nível, nível 3 → 18; + mod INT (+4) = 22
-    expect(maxPM([{ pmPerLevel: 6, level: 3 }], 4)).toBe(22);
+describe("maxPV", () => {
+  it("Constituição entra EM CADA NÍVEL, não uma vez só", () => {
+    // Guerreiro 4º nível, CON +2: 20 + 5×3 = 35 de classe, + 2×4 de CON = 43
+    expect(maxPV([{ pvBase: 20, pvPerLevel: 5, level: 4 }], 2)).toBe(43);
   });
-  it("multiclasse soma cada classe, mod somado só no total", () => {
-    expect(maxPM([{ pmPerLevel: 6, level: 2 }, { pmPerLevel: 3, level: 2 }], 2)).toBe(20);
+  it("no 1º nível é pvBase + CON", () => {
+    expect(maxPV([{ pvBase: 16, pvPerLevel: 4, level: 1 }], 3)).toBe(19);
+  });
+  it("multiclasse: cada nível vale seu CON", () => {
+    // Guerreiro 2 (20+5) + Ladino 2 (12+4) = 41, + CON +1 × 4 níveis = 45
+    expect(
+      maxPV(
+        [
+          { pvBase: 20, pvPerLevel: 5, level: 2 },
+          { pvBase: 12, pvPerLevel: 4, level: 2 },
+        ],
+        1
+      )
+    ).toBe(45);
+  });
+  it("nunca retorna negativo (CON muito baixa)", () => {
+    expect(maxPV([{ pvBase: 8, pvPerLevel: 2, level: 5 }], -5)).toBe(0);
+  });
+});
+
+describe("maxPM", () => {
+  it("soma pmPorNível×nível por classe", () => {
+    // Clérigo 5 PM/nível, nível 3 → 15 (não soma atributo: o livro dá PM seco)
+    expect(maxPM([{ pmPerLevel: 5, level: 3 }])).toBe(15);
+  });
+  it("o atributo da classe entra EM CADA NÍVEL, não uma vez", () => {
+    // Arcanista 6 PM + atributo-chave por nível, nível 3, INT +4 → (6+4)×3 = 30
+    expect(maxPM([{ pmPerLevel: 6, level: 3, pmAttrMod: 4 }])).toBe(30);
+  });
+  it("multiclasse: cada classe usa o próprio atributo", () => {
+    // Bardo 2 (4+Car 3) + Guerreiro 2 (3 seco) = 14 + 6 = 20
+    expect(
+      maxPM([
+        { pmPerLevel: 4, level: 2, pmAttrMod: 3 },
+        { pmPerLevel: 3, level: 2 },
+      ])
+    ).toBe(20);
   });
   it("nunca retorna negativo (mod muito baixo)", () => {
-    expect(maxPM([{ pmPerLevel: 0, level: 1 }], -3)).toBe(0);
+    expect(maxPM([{ pmPerLevel: 0, level: 1, pmAttrMod: -3 }])).toBe(0);
   });
 });
 

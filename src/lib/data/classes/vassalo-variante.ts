@@ -42,6 +42,7 @@ export const VASSALO_VARIANTE: ClassDef = {
   },
 
   pmAttribute: null,
+  pmAttributePerLevel: null,
   isCaster: false,
   isDivineCaster: false,
   supplementSource: "Heróis de Arton",

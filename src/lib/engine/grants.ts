@@ -177,8 +177,10 @@ export function skillBonus(args: {
   );
 }
 
-// PV máximo: Σ (pvBase + pvPerLevel × (nível − 1)) por classe + mod(CON).
-// pvBase é o valor do 1º nível (antes do CON); pvPerLevel é o ganho por nível seguinte.
+// PV máximo: Σ (pvBase + pvPerLevel × (nível − 1)) por classe + mod(CON) × nível.
+// pvBase é o valor do 1º nível (antes do CON); pvPerLevel é o ganho por nível
+// seguinte. O livro soma Constituição EM CADA NÍVEL ("20 PV + Constituição
+// inicial; +5 PV + Constituição por nível"), não uma vez só no total.
 export function maxPV(
   classes: { pvBase: number; pvPerLevel: number; level: number }[],
   conMod: number
@@ -187,21 +189,23 @@ export function maxPV(
     (sum, c) => sum + c.pvBase + c.pvPerLevel * Math.max(0, c.level - 1),
     0
   );
-  return Math.max(0, fromClasses + conMod);
+  const niveis = classes.reduce((sum, c) => sum + Math.max(0, c.level), 0);
+  return Math.max(0, fromClasses + conMod * Math.max(1, niveis));
 }
 
-// PM máximo: Σ (pmPorNível_da_classe × nívelNaClasse) + mod(pmAttribute).
-// Regra estrita: o modificador do atributo é somado UMA ÚNICA VEZ no total,
-// nunca por classe nem por nível.
+// PM máximo: Σ ((pmPorNível + mod do atributo da classe) × nívelNaClasse).
+// Só algumas classes somam atributo no PM por nível (Arcanista: atributo-chave;
+// Bardo e Bucaneiro: Carisma) — daí o modificador vir por classe, e não um só
+// para o personagem inteiro. Quem soma o atributo UMA VEZ (o Abençoado do
+// paladino, por exemplo) faz isso por grant de `pm`, não por aqui.
 export function maxPM(
-  classes: { pmPerLevel: number; level: number }[],
-  pmAttrMod: number
+  classes: { pmPerLevel: number; level: number; pmAttrMod?: number }[]
 ): number {
   const fromClasses = classes.reduce(
-    (sum, c) => sum + c.pmPerLevel * c.level,
+    (sum, c) => sum + (c.pmPerLevel + (c.pmAttrMod ?? 0)) * c.level,
     0
   );
-  return Math.max(0, fromClasses + pmAttrMod);
+  return Math.max(0, fromClasses);
 }
 
 // Nível total do personagem (soma das classes) — útil para proficiência/perícia.

@@ -12,6 +12,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { DeleteCharacterButton } from "@/components/character-sheet/DeleteCharacterButton";
 import { maxPM } from "@/lib/engine/grants";
+import { pmAttrModDaClasse } from "@/lib/data/classes";
 import { ORIGIN_BY_ID } from "@/lib/constants/origins";
 import type { AttributeKey } from "@/types";
 
@@ -37,20 +38,24 @@ function dndMod(score: number): number {
 function computeMaxMana(
   character: Record<string, unknown>,
   race: Record<string, unknown>,
-  classes: { classLevel: number; class: { primaryAttribute: string; manaPerLevel: number; initialMana: number } }[]
+  classes: { classLevel: number; class: { name: string; primaryAttribute: string; manaPerLevel: number; initialMana: number } }[]
 ): number {
   const primary = classes[0]?.class;
   if (!primary) return 0;
-  const attr = (primary.primaryAttribute as AttributeKey) ?? "int";
-  const base = Number(character[BASE_ATTR_FIELD[attr]] ?? 10);
-  const raceBonus = Number(race[RACE_BONUS_FIELD[attr]] ?? 0);
-  const mod = dndMod(base + raceBonus);
+  const modOf = (attr: AttributeKey) =>
+    dndMod(
+      Number(character[BASE_ATTR_FIELD[attr]] ?? 10) +
+        Number(race[RACE_BONUS_FIELD[attr]] ?? 0)
+    );
+  // Aproximação: a lista de personagens não resolve o Caminho do Arcanista, então
+  // "chave" cai no atributo primário da classe (certo para Bruxo e Mago).
+  const chave = (primary.primaryAttribute as AttributeKey) ?? "int";
   return maxPM(
     classes.map((cc) => ({
       pmPerLevel: cc.class.manaPerLevel || cc.class.initialMana,
       level: cc.classLevel,
-    })),
-    mod
+      pmAttrMod: pmAttrModDaClasse(cc.class.name, modOf, chave),
+    }))
   );
 }
 

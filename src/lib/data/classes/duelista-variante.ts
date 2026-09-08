@@ -23,6 +23,8 @@ export const DUELISTA_VARIANTE: ClassDef = {
   pvPerLevel: 4,
   pmPerLevel: 3,
   pmAttribute: null,
+  // Herdado da classe-mãe; não conferido contra Heróis de Arton.
+  pmAttributePerLevel: "cha",
 
   // Fonte explícita: "Luta (For) ou Pontaria (Des) e Reflexos (Des), mais 2
   // a sua escolha". Reflexos é fixa (igual ao Bucaneiro básico); a escolha
