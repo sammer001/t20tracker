@@ -16,16 +16,22 @@ export const GUERREIRO: ClassDef = {
   pmAttribute: null, // não conjura — PM sem bônus de atributo-chave
 
   trainedSkillsCount: 2,
+  // Lista do livro (04-classes/09-guerreiro.md). Fortitude saiu da lista de
+  // escolha porque é treinada de graça.
   skillList: [
-    "Atletismo", "Cavalgar", "Fortitude", "Guerra",
-    "Intimidação", "Luta", "Ofício", "Pontaria",
+    "Adestramento", "Atletismo", "Cavalgar", "Guerra", "Iniciativa",
+    "Intimidação", "Ofício", "Percepção", "Pontaria", "Reflexos",
   ],
-  fixedSkills: [],
+  // Livro: "Luta OU Pontaria, Fortitude". Fortitude é fixa; a outra é escolha
+  // de 1º nível (mesmo desenho do Bucaneiro e do Caçador) — antes a classe não
+  // treinava perícia nenhuma automaticamente.
+  fixedSkills: ["Fortitude"],
 
   proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor", "heavy-armor", "shields"],
 
   grantsByLevel: {
     1: [
+      { type: "skillChoice", choiceId: "guerreiro-pericia-combate", pick: 1, options: ["Luta", "Pontaria"] },
       // Reaproveita as habilidades já modeladas em constants/classAbilities.
       { type: "ability", abilityId: "guerreiro-ataque-especial" },
       { type: "ability", abilityId: "guerreiro-aparar" },

@@ -55,7 +55,11 @@ export function classCard(def: ClassDef): CatalogCard {
       `${def.pmPerLevel} PM/nível`,
       `${def.trainedSkillsCount} perícias treinadas`,
     ],
-    skills: def.skillList ?? def.fixedSkills,
+    // Fixas PRIMEIRO, depois as de escolha. Mostrar só `skillList` escondia as
+    // perícias que a classe treina de graça — e elas são metade da resposta
+    // para "o que esta classe sabe fazer". Antes isso passava porque algumas
+    // classes repetiam a perícia fixa dentro da lista de escolha.
+    skills: [...new Set([...def.fixedSkills, ...(def.skillList ?? [])])],
   };
 }
 

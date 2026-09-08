@@ -19,7 +19,9 @@ export const INVENTOR: ClassDef = {
     "Investigação",
     "Luta",
     "Misticismo",
-    "Ofício",
+    // Ofício fica FORA da lista de escolha: já é treinada de graça. O livro a
+    // repete porque o inventor pode treinar vários Ofícios diferentes, coisa
+    // que a ficha não modela (perícia é única por nome).
     "Pilotagem",
     "Percepção",
     "Pontaria"

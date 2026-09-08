@@ -17,15 +17,18 @@ export const CLERIGO: ClassDef = {
 
   pvBase: 16,
   pvPerLevel: 4,
-  pmPerLevel: 3,
+  // 5 PM por nível — o maior do livro (o seed já tinha 5; aqui estava 3).
+  pmPerLevel: 5,
   pmAttribute: "wis",
 
   trainedSkillsCount: 2,
+  // Lista do livro (04-classes/07-clerigo.md). A anterior tinha oito entradas,
+  // duas delas (Religião e Vontade) já treinadas de graça, e omitia cinco.
   skillList: [
-    "Diplomacia", "Fortitude", "Intuição", "Luta",
-    "Misticismo", "Nobreza", "Religião", "Vontade",
+    "Conhecimento", "Cura", "Diplomacia", "Fortitude", "Iniciativa",
+    "Intuição", "Luta", "Misticismo", "Nobreza", "Ofício", "Percepção",
   ],
-  fixedSkills: ["Religião"],
+  fixedSkills: ["Religião", "Vontade"],
 
   proficiencyIds: ["simple-weapons", "light-armor", "heavy-armor", "shields"],
 
@@ -39,6 +42,17 @@ export const CLERIGO: ClassDef = {
       { type: "ability", abilityId: "clerigo-devoto-fiel" }, // paridade com CLASS_ABILITIES (legado)
       // (Religião é treinada via fixedSkills → classDefGrants emite o grant.)
     ],
+  },
+
+  // Progressão de magias (04-classes/07-clerigo.md): começa com 3 magias de 1º
+  // círculo e aprende UMA POR NÍVEL — no nível L, 3 + (L-1). Círculos a cada
+  // quatro níveis: 1º/1, 5º/2, 9º/3, 13º/4, 17º/5.
+  magias: {
+    atributoChave: "wis",
+    conhecidasPorNivel: Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [i + 1, 3 + i])
+    ),
+    circuloMaxPorNivel: { 1: 1, 5: 2, 9: 3, 13: 4, 17: 5 },
   },
 
   isCaster: true,

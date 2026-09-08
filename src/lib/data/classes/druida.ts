@@ -12,15 +12,20 @@ export const DRUIDA: ClassDef = {
   description:
     "Guardião da natureza que canaliza as forças do mundo selvagem. Conjura magias arcanas e divinas de três escolas à sua escolha, usando Sabedoria.",
 
-  pvBase: 12,
-  pvPerLevel: 3,
-  pmPerLevel: 3,
+  // 16 PV + 4 por nível, 4 PM por nível (o seed já tinha; aqui estava com os
+  // números de uma classe de d8 fraca — 12/+3/3).
+  pvBase: 16,
+  pvPerLevel: 4,
+  pmPerLevel: 4,
   pmAttribute: "wis",
 
   trainedSkillsCount: 4,
+  // Lista do livro (04-classes/08-druida.md): treze perícias. A anterior tinha
+  // oito, duas delas já treinadas de graça.
   skillList: [
-    "Adestramento", "Atletismo", "Iniciativa", "Misticismo",
-    "Percepção", "Religião", "Sobrevivência", "Vontade",
+    "Adestramento", "Atletismo", "Cavalgar", "Conhecimento", "Cura",
+    "Fortitude", "Iniciativa", "Intuição", "Luta", "Misticismo", "Ofício",
+    "Percepção", "Religião",
   ],
   fixedSkills: ["Sobrevivência", "Vontade"],
 
@@ -42,6 +47,17 @@ export const DRUIDA: ClassDef = {
       { type: "ability", abilityId: "empatia-selvagem" }, // paridade com CLASS_ABILITIES (legado)
     ],
     // Fora do escopo desta fatia: Forma Selvagem e demais habilidades.
+  },
+
+  // Progressão de magias (04-classes/08-druida.md): começa com 2 magias de 1º
+  // círculo e aprende uma a cada nível PAR — no nível L, 2 + ⌊L/2⌋. Como o
+  // bardo, para no 4º círculo: 1º/1, 6º/2, 10º/3, 14º/4.
+  magias: {
+    atributoChave: "wis",
+    conhecidasPorNivel: Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [i + 1, 2 + Math.floor((i + 1) / 2)])
+    ),
+    circuloMaxPorNivel: { 1: 1, 6: 2, 10: 3, 14: 4 },
   },
 
   isCaster: true,
