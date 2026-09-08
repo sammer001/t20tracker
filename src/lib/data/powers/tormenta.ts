@@ -135,8 +135,19 @@ export const TORMENTA_POWERS: Power[] = [
     description:
       "Você pode gastar 1 PM para cobrir as mãos com carapaça rubra: até o fim da cena, +1 em Luta. O bônus aumenta em +1 para cada dois outros poderes da Tormenta que possui.",
     category: "tormenta",
+    activation: "active",
     prerequisites: [],
-    grants: [{ type: "ability", abilityId: "empunhadura-rubra" }],
+    // O grant era uma auto-referência ({ability: "empunhadura-rubra"}), que não
+    // produz efeito nenhum: o poder só se registrava como habilidade. O +1 em
+    // Luta escalando "a cada dois outros poderes da Tormenta" é exatamente o
+    // caso de porOutroPoderDaCategoria (ver types/grants.ts).
+    grants: [
+      {
+        type: "skillBonus",
+        skill: "Luta",
+        value: { porOutroPoderDaCategoria: { category: "tormenta", per: 2, value: 1, base: 1 } },
+      },
+    ],
   },
   {
     id: "fome-de-mana",

@@ -12,6 +12,8 @@
 import type { Power } from "../../../types/powers";
 import { WEAPON_FAMILIES } from "../../constants/weaponFamilies";
 import { ALL_SKILLS, DEITY_WEAPON } from "../../../types/grants";
+import type { AttrKey } from "../../../types/grants";
+import { SKILLS } from "../../constants/skills";
 
 // "espadas longas e bastardas, escudos leves e pesados, lanças montadas e de
 // justa, maças e alabardas" (Armas da Cavalaria). Escudos e lanças de justa não
@@ -27,7 +29,10 @@ const GENIO_INOVADOR_PERICIAS = [
 ].map((skill) => ({
   type: "attributeSwap" as const,
   scope: { kind: "skill" as const, skill },
-  from: "cha" as const,
+  // O atributo que sai é o da própria perícia (Atletismo é Força, Fortitude é
+  // Constituição...). Estava "cha" em todas — hoje o motor só lê `to`, mas um
+  // `from` mentiroso é uma armadilha para quem for usá-lo depois.
+  from: (SKILLS.find((sk) => sk.name === skill)!.attr as AttrKey),
   to: "int" as const,
 }));
 
@@ -2660,6 +2665,9 @@ const GUERREIRO_POWERS: Power[] = [
               { min: 5, dice: "1d8" },
               { min: 9, dice: "1d10" },
               { min: 13, dice: "1d12" },
+              // "a cada quatro níveis além do 1º" também alcança o 17º; o
+              // degrau depois de 1d12 é 3d6 (ver damageSteps.ts).
+              { min: 17, dice: "3d6" },
             ],
           },
         ],
