@@ -24,10 +24,12 @@ import { getDivindade } from "../../lib/data/divindades";
 import { BEM_DEVOTION_ID, PANTEAO_DEVOTION_ID } from "../../types/devotion";
 import { SaveCharacterButton } from "./SaveCharacterButton";
 import { EditTrainedSkillsButton } from "./EditTrainedSkillsPanel";
+import { EditAttributesButton } from "./EditAttributesPanel";
 import { EquipmentSheet } from "./EquipmentSheet";
 import { ClassAbilitiesManager } from "./ClassAbilitiesManager";
 import { ProficiencyList } from "./ProficiencyList";
 import { PendingChoicesDrawer } from "./PendingChoicesDrawer";
+import { ExtrasBlock } from "./ExtrasPanel";
 import { SheetModeProvider, useSheetReadOnly } from "./sheetMode";
 import type { Grant, AttrKey } from "../../types/grants";
 import { ALL_SKILLS } from "../../types/grants";
@@ -331,6 +333,11 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
                   <aside className="space-y-4">
                     <div>
                       <SectionTitle>Atributos</SectionTitle>
+                      {!readOnly && (
+                        <div className="flex justify-end -mt-1 mb-2">
+                          <EditAttributesButton />
+                        </div>
+                      )}
                       <div className="grid grid-cols-2 gap-3">
                         {(Object.keys(ATTRIBUTE_LABELS) as AttributeKey[]).map((attr) => (
                           <AttributeCard
@@ -397,6 +404,10 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
                     <div className="mt-3">
                       <ObligationBlock />
                     </div>
+                  </div>
+                  <div>
+                    <SectionTitle>Extras do Mestre</SectionTitle>
+                    <ExtrasBlock />
                   </div>
                 </div>
 

@@ -13,6 +13,8 @@ describe("serializeCreationState", () => {
       origin: "acolito",
       classAbilitiesChoices: {},
       knownSpells: ["luz"],
+      extraSpells: ["bola-fogo"],
+      extraPowers: ["ataque-poderoso"],
       bonusSpellsLimit: 1,
       mainHandGrip: "2H",
       creationInventory: [adaga("Adaga-0"), adaga("Adaga-1", true)],
@@ -31,11 +33,15 @@ describe("serializeCreationState", () => {
     // têm linha em `gods`, então a FK sozinha não basta pra reidratar.
     expect(blob.devotion).toEqual({ godId: "khalmyr", chosenPowers: ["p1"], energyChoice: "positiva", pmBlocked: undefined });
     expect(blob.origin).toBe("acolito");
+    // Extras do mestre viajam por aqui (não têm coluna própria): sem isso a
+    // magia de assinatura sumia no primeiro reload da ficha.
+    expect(blob.extraSpells).toEqual(["bola-fogo"]);
+    expect(blob.extraPowers).toEqual(["ataque-poderoso"]);
   });
 
   it("devotion null vira null", () => {
     const blob = serializeCreationState({
-      origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
+      origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], extraPowers: [], bonusSpellsLimit: 0,
       mainHandGrip: "1H", creationInventory: [], equippedItems: {}, tibares: 0, devotion: null,
       classTrainedSkills: [], intTrainedSkills: [],
     });
@@ -52,6 +58,8 @@ describe("parseCreationStateBlob", () => {
       origin: null,
       classAbilitiesChoices: {},
       knownSpells: [],
+      extraSpells: [],
+      extraPowers: [],
       bonusSpellsLimit: 0,
       mainHandGrip: "1H",
       creationInventory: [],
@@ -77,6 +85,12 @@ describe("parseCreationStateBlob", () => {
     expect(blob.origin).toBe("acolito");
     expect(blob.mainHandGrip).toBe("2H");
     expect(blob.devotion).toEqual({ godId: "khalmyr", chosenPowers: ["p1"] });
+  });
+
+  it("ficha salva antes dos extras existirem lê como listas vazias", () => {
+    const blob = parseCreationStateBlob({ origin: "acolito", knownSpells: ["luz"] });
+    expect(blob.extraSpells).toEqual([]);
+    expect(blob.extraPowers).toEqual([]);
   });
 });
 
@@ -111,7 +125,7 @@ describe("reskin de item", () => {
 
   it("serialize leva o custom junto da ref — não tem de onde re-derivar", () => {
     const blob = serializeCreationState({
-      origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
+      origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], extraPowers: [], bonusSpellsLimit: 0,
       mainHandGrip: "1H", tibares: 0, devotion: null, classTrainedSkills: [], intTrainedSkills: [],
       creationInventory: [
         comReskin("Adaga-0", { customName: "Presa da Víbora", customDescription: "Herança do mestre." }),
@@ -131,7 +145,7 @@ describe("reskin de item", () => {
 
   it("item sem reskin não ganha chave nenhuma (blob continua enxuto)", () => {
     const blob = serializeCreationState({
-      origin: null, classAbilitiesChoices: {}, knownSpells: [], bonusSpellsLimit: 0,
+      origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], extraPowers: [], bonusSpellsLimit: 0,
       mainHandGrip: "1H", tibares: 0, devotion: null, classTrainedSkills: [], intTrainedSkills: [],
       creationInventory: [comReskin("Adaga-0", {})],
       equippedItems: {},

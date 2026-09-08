@@ -161,6 +161,18 @@ interface CharacterState {
   // Bônus ao limite de magias (ex.: Mago do Caminho do Arcanista concede +1)
   bonusSpellsLimit: number;
 
+  // ─── Extras concedidos fora das regras (o mestre deu) ───────
+  // Magia/poder que o personagem TEM mas que não sai de nenhum orçamento:
+  // a magia de assinatura que o mestre liberou, o poder de recompensa de
+  // aventura. Ficam separados de knownSpells/resolvedChoices de propósito —
+  // misturá-los ali faria o orçamento da classe e as escolhas pendentes
+  // contarem coisas que a regra não concedeu.
+  extraSpells: string[];
+  extraPowers: string[];
+  toggleExtraSpell: (spellId: string) => void;
+  toggleExtraPower: (powerId: string) => void;
+  clearExtras: () => void;
+
   // Sub-escolhas das Habilidades de Classe (chave = ability.id)
   // ex.: { "arcanista-caminho": { data: "mago", isFinalized: true } }
   classAbilitiesChoices: Record<string, ClassAbilityChoice>;
@@ -235,6 +247,8 @@ export const useCharacterStore = create<CharacterState>()(
     vehicleStorage: {},
     origin: null,
     knownSpells: [],
+    extraSpells: [],
+    extraPowers: [],
     classAbilitiesChoices: {},
     bonusSpellsLimit: 0,
     resolvedChoices: {},
@@ -273,6 +287,7 @@ export const useCharacterStore = create<CharacterState>()(
       g.clearTrainedSkills();
       g.revertClassAbilities();
       g.clearSpells();
+      g.clearExtras();
       g.setOrigin(null);
       g.clearCreationInventory();
       set((s) => { s.character = null; s.isPersisted = false; });
@@ -292,6 +307,8 @@ export const useCharacterStore = create<CharacterState>()(
         state.vehicleStorage = {};
         state.origin = null;
         state.knownSpells = [];
+        state.extraSpells = [];
+        state.extraPowers = [];
         // Trocar de classe invalida todas as sub-escolhas de habilidades
         // e qualquer efeito colateral derivado delas (ex.: bônus do Mago).
         state.classAbilitiesChoices = {};
@@ -323,6 +340,8 @@ export const useCharacterStore = create<CharacterState>()(
         state.vehicleStorage = {};
         state.origin = resolved.origin;
         state.knownSpells = resolved.knownSpells;
+        state.extraSpells = resolved.extraSpells;
+        state.extraPowers = resolved.extraPowers;
         state.classAbilitiesChoices = resolved.classAbilitiesChoices;
         state.bonusSpellsLimit = resolved.bonusSpellsLimit;
         state.resolvedChoices = resolvedChoices;
@@ -468,6 +487,8 @@ export const useCharacterStore = create<CharacterState>()(
         state.vehicleStorage = {};
         state.origin = null;
         state.knownSpells = [];
+        state.extraSpells = [];
+        state.extraPowers = [];
         // Trocar de classe invalida todas as sub-escolhas de habilidades
         // e qualquer efeito colateral derivado delas (ex.: bônus do Mago).
         state.classAbilitiesChoices = {};
@@ -817,6 +838,30 @@ export const useCharacterStore = create<CharacterState>()(
         state.knownSpells = [];
       }),
 
+    // Extras não têm orçamento nem pré-requisito: quem valida é o mestre que
+    // concedeu. A única regra aqui é não duplicar o que a ficha já tem por
+    // outra via (a magia já conhecida da classe, o poder já escolhido) —
+    // marcar de novo como extra só faria a mesma linha aparecer duas vezes.
+    toggleExtraSpell: (spellId) =>
+      set((state) => {
+        state.extraSpells = state.extraSpells.includes(spellId)
+          ? state.extraSpells.filter((id) => id !== spellId)
+          : [...state.extraSpells, spellId];
+      }),
+
+    toggleExtraPower: (powerId) =>
+      set((state) => {
+        state.extraPowers = state.extraPowers.includes(powerId)
+          ? state.extraPowers.filter((id) => id !== powerId)
+          : [...state.extraPowers, powerId];
+      }),
+
+    clearExtras: () =>
+      set((state) => {
+        state.extraSpells = [];
+        state.extraPowers = [];
+      }),
+
     setClassAbilityChoice: (abilityId, choiceData) =>
       set((state) => {
         const existing = state.classAbilitiesChoices[abilityId];
@@ -1079,6 +1124,8 @@ export function selectCreationSource(state: CharacterState): CreationStateSource
     origin: state.origin,
     classAbilitiesChoices: state.classAbilitiesChoices,
     knownSpells: state.knownSpells,
+    extraSpells: state.extraSpells,
+    extraPowers: state.extraPowers,
     bonusSpellsLimit: state.bonusSpellsLimit,
     mainHandGrip: state.mainHandGrip,
     creationInventory: state.creationInventory,

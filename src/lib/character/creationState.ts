@@ -40,6 +40,11 @@ export interface CreationStateBlob {
   origin: string | null;
   classAbilitiesChoices: Record<string, ClassAbilityChoice>;
   knownSpells: string[];
+  // Magias/poderes que o MESTRE concedeu fora dos limites da ficha (a magia
+  // de assinatura, o poder de recompensa). Guardados por id de catálogo, como
+  // knownSpells — separados dele porque não gastam o orçamento da classe.
+  extraSpells: string[];
+  extraPowers: string[];
   bonusSpellsLimit: number;
   mainHandGrip: WeaponGrip;
   creationInventory: CreationItemRef[];
@@ -63,6 +68,8 @@ export interface CreationStateSource {
   origin: string | null;
   classAbilitiesChoices: Record<string, ClassAbilityChoice>;
   knownSpells: string[];
+  extraSpells: string[];
+  extraPowers: string[];
   bonusSpellsLimit: number;
   mainHandGrip: WeaponGrip;
   creationInventory: CreationItem[];
@@ -90,6 +97,8 @@ export function serializeCreationState(s: CreationStateSource): CreationStateBlo
     origin: s.origin,
     classAbilitiesChoices: s.classAbilitiesChoices,
     knownSpells: s.knownSpells,
+    extraSpells: s.extraSpells,
+    extraPowers: s.extraPowers,
     bonusSpellsLimit: s.bonusSpellsLimit,
     mainHandGrip: s.mainHandGrip,
     creationInventory: s.creationInventory.map(toRef),
@@ -129,6 +138,8 @@ const EMPTY_STATE: CreationStateBlob = {
   origin: null,
   classAbilitiesChoices: {},
   knownSpells: [],
+  extraSpells: [],
+  extraPowers: [],
   bonusSpellsLimit: 0,
   mainHandGrip: "1H",
   creationInventory: [],
@@ -148,6 +159,9 @@ export function parseCreationStateBlob(raw: unknown): CreationStateBlob {
     origin: typeof r.origin === "string" ? r.origin : null,
     classAbilitiesChoices: r.classAbilitiesChoices ?? {},
     knownSpells: Array.isArray(r.knownSpells) ? r.knownSpells : [],
+    // Ficha salva antes dos extras existirem não tem os campos → listas vazias.
+    extraSpells: Array.isArray(r.extraSpells) ? r.extraSpells : [],
+    extraPowers: Array.isArray(r.extraPowers) ? r.extraPowers : [],
     bonusSpellsLimit: typeof r.bonusSpellsLimit === "number" ? r.bonusSpellsLimit : 0,
     mainHandGrip: r.mainHandGrip === "2H" ? "2H" : "1H",
     creationInventory: Array.isArray(r.creationInventory) ? r.creationInventory : [],

@@ -5,6 +5,14 @@ import { useCharacterStore } from "../../store/character-store";
 import { CharacterStatsDisplay } from "./CharacterStatsDisplay";
 import { WizardBackButton } from "./WizardBackButton";
 import type { AttributeKey } from "../../types/index";
+import {
+  MANUAL_MAX,
+  MANUAL_MIN,
+  clampManual,
+  fromStoreValue,
+  parseManual,
+  toStoreValue,
+} from "../../lib/character/attributeEntry";
 
 // ─────────────────────────────────────────────────────────────
 // ESCALA T20 vs. STORE
@@ -22,6 +30,10 @@ import type { AttributeKey } from "../../types/index";
 //
 // O sistema de Rolagem (4d6) gera valores já em escala D&D (3–18)
 // e os salva diretamente — sem conversão.
+//
+// A entrada MANUAL usa a mesma conversão da compra por pontos (o jogador
+// digita o atributo T20), sem orçamento e sem sorteio: é pra quem fechou a
+// ficha fora do app — na mesa, num gerador, no papel — e só quer transcrever.
 // ─────────────────────────────────────────────────────────────
 
 const TOTAL_POINTS = 10;
@@ -36,9 +48,6 @@ const STEP_COST: Record<number, number> = {
   [ 2]: 2, //  2 → 3 custa 2 pts
   [ 3]: 3, //  3 → 4 custa 3 pts
 };
-
-// Converte valor T20 (−1…4) para escala D&D (8…18)
-const toStoreValue = (t20: number): number => t20 * 2 + 10;
 
 // Modificador D&D a partir de um score
 const dndMod = (score: number): number => Math.floor((score - 10) / 2);
@@ -80,9 +89,15 @@ function rollColor(v: number): string {
 }
 
 // ─── Tipos ────────────────────────────────────────────────
-type Mode = "buy" | "roll";
+type Mode = "buy" | "roll" | "manual";
 type BuyValues  = Record<AttributeKey, number>;
 type Assignment = Record<AttributeKey, number | null>; // índice do pool ou null
+
+const MODES: { id: Mode; label: string; hint: string }[] = [
+  { id: "buy",    label: "Compra por Pontos", hint: "Estratégico · Balanceado" },
+  { id: "roll",   label: "Rolagem de Dados",  hint: "4d6 descarta o menor" },
+  { id: "manual", label: "Inserir Manual",    hint: "Já tenho os valores" },
+];
 
 const INIT_BUY: BuyValues    = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
 const INIT_ASS: Assignment   = { str: null, dex: null, con: null, int: null, wis: null, cha: null };
@@ -91,16 +106,41 @@ const INIT_ASS: Assignment   = { str: null, dex: null, con: null, int: null, wis
 interface AttributeGeneratorProps {
   onConfirm: () => void;
   onBack?: () => void;
+  // A MESMA tela serve ao passo do wizard e à edição da ficha já salva (ver
+  // EditAttributesPanel) — só o texto do cabeçalho, o modo inicial e o rótulo
+  // do botão mudam.
+  initialMode?: Mode;
+  eyebrow?: string;
+  heading?: string;
+  confirmLabel?: string;
 }
 
-export function AttributeGenerator({ onConfirm, onBack }: AttributeGeneratorProps) {
+export function AttributeGenerator({
+  onConfirm,
+  onBack,
+  initialMode = "buy",
+  eyebrow = "Criação · Atributos",
+  heading = "Geração de Atributos",
+  confirmLabel = "Confirmar Atributos →",
+}: AttributeGeneratorProps) {
   const character      = useCharacterStore((s) => s.character);
   const updateAttr     = useCharacterStore((s) => s.updateBaseAttribute);
 
-  const [mode, setMode]           = useState<Mode>("buy");
+  const [mode, setMode]           = useState<Mode>(initialMode);
   const [buyValues, setBuyValues] = useState<BuyValues>({ ...INIT_BUY });
   const [pool, setPool]           = useState<number[]>([]);
   const [assignment, setAssignment] = useState<Assignment>({ ...INIT_ASS });
+  // Parte dos atributos que o personagem JÁ tem: editar uma ficha salva abre
+  // com os valores dela, e no wizard (tudo 10 = +0) começa zerado.
+  const [manualValues, setManualValues] = useState<BuyValues>(() => {
+    const c = useCharacterStore.getState().character;
+    if (!c) return { ...INIT_BUY };
+    return {
+      str: fromStoreValue(c.baseStr), dex: fromStoreValue(c.baseDex),
+      con: fromStoreValue(c.baseCon), int: fromStoreValue(c.baseInt),
+      wis: fromStoreValue(c.baseWis), cha: fromStoreValue(c.baseCha),
+    };
+  });
 
   // ─── Cálculos de compra por pontos ────────────────────
   const spentPoints = useMemo(() =>
@@ -157,6 +197,16 @@ export function AttributeGenerator({ onConfirm, onBack }: AttributeGeneratorProp
 
   const allAssigned = pool.length > 0 && ATTRS.every(({ key }) => assignment[key] !== null);
 
+  // ─── Entrada manual ───────────────────────────────────
+  // Escreve na store a cada tecla: o painel lateral de stats (PV, PM, Defesa)
+  // é o retorno de que o número digitado é o certo — esperar o "Confirmar"
+  // deixaria a pessoa digitando às cegas.
+  function setManual(key: AttributeKey, value: number) {
+    const v = clampManual(value);
+    setManualValues((p) => ({ ...p, [key]: v }));
+    updateAttr(key, toStoreValue(v));
+  }
+
   // ─── Bônus de raça (para preview) ─────────────────────
   const raceBonus: Record<AttributeKey, number> = {
     str: character?.race.strBonus ?? 0,
@@ -168,12 +218,16 @@ export function AttributeGenerator({ onConfirm, onBack }: AttributeGeneratorProp
   };
 
   // ─── Validação e confirmação ───────────────────────────
-  const canConfirm = mode === "buy" ? remaining >= 0 : allAssigned;
+  // Manual não tem o que validar: o número já veio pronto de fora, e o clamp
+  // do input mantém tudo dentro do que o banco aceita.
+  const canConfirm = mode === "buy" ? remaining >= 0 : mode === "manual" ? true : allAssigned;
 
   function handleConfirm() {
     if (!canConfirm) return;
     if (mode === "buy") {
       ATTRS.forEach(({ key }) => updateAttr(key, toStoreValue(buyValues[key])));
+    } else if (mode === "manual") {
+      ATTRS.forEach(({ key }) => updateAttr(key, toStoreValue(manualValues[key])));
     } else {
       ATTRS.forEach(({ key }) => {
         const idx = assignment[key];
@@ -196,9 +250,9 @@ export function AttributeGenerator({ onConfirm, onBack }: AttributeGeneratorProp
         {/* Cabeçalho */}
         <div className="mb-8">
           <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-2">
-            Criação · Atributos
+            {eyebrow}
           </p>
-          <h2 className="text-3xl font-bold text-brand">Geração de Atributos</h2>
+          <h2 className="text-3xl font-bold text-brand">{heading}</h2>
           {character && (
             <p className="text-inkSoft font-sans text-sm mt-1">
               {character.name} · {character.race.name} ·{" "}
@@ -208,22 +262,22 @@ export function AttributeGenerator({ onConfirm, onBack }: AttributeGeneratorProp
         </div>
 
         {/* Seletor de modo */}
-        <div className="flex bg-surface border border-line rounded-xl p-1 mb-6 gap-1">
-          {(["buy", "roll"] as Mode[]).map((m) => (
+        <div className="flex flex-col sm:flex-row bg-surface border border-line rounded-xl p-1 mb-6 gap-1">
+          {MODES.map(({ id, label, hint }) => (
             <button
-              key={m}
-              onClick={() => setMode(m)}
+              key={id}
+              onClick={() => setMode(id)}
               className={`flex-1 py-3 rounded-lg text-center transition-all ${
-                mode === m
+                mode === id
                   ? "bg-brand shadow-inner"
                   : "hover:bg-surface"
               }`}
             >
-              <div className={`text-sm font-sans font-bold ${mode === m ? "text-surface" : "text-inkSoft"}`}>
-                {m === "buy" ? "Compra por Pontos" : "Rolagem de Dados"}
+              <div className={`text-sm font-sans font-bold ${mode === id ? "text-surface" : "text-inkSoft"}`}>
+                {label}
               </div>
-              <div className={`text-[10px] font-sans mt-0.5 ${mode === m ? "text-surface/80" : "text-inkSoft"}`}>
-                {m === "buy" ? "Estratégico · Balanceado" : "4d6 descarta o menor"}
+              <div className={`text-[10px] font-sans mt-0.5 ${mode === id ? "text-surface/80" : "text-inkSoft"}`}>
+                {hint}
               </div>
             </button>
           ))}
@@ -238,6 +292,15 @@ export function AttributeGenerator({ onConfirm, onBack }: AttributeGeneratorProp
             onIncrement={increment}
             onDecrement={decrement}
             onReset={() => setBuyValues({ ...INIT_BUY })}
+          />
+        )}
+
+        {/* Painel de entrada manual */}
+        {mode === "manual" && (
+          <ManualEntryPanel
+            values={manualValues}
+            raceBonus={raceBonus}
+            onChange={setManual}
           />
         )}
 
@@ -262,7 +325,7 @@ export function AttributeGenerator({ onConfirm, onBack }: AttributeGeneratorProp
               disabled={!canConfirm}
               className="flex-1 py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark active:scale-[0.99]"
             >
-              Confirmar Atributos →
+              {confirmLabel}
             </button>
           </div>
 
@@ -276,6 +339,12 @@ export function AttributeGenerator({ onConfirm, onBack }: AttributeGeneratorProp
           {mode === "roll" && pool.length > 0 && !allAssigned && (
             <p className="text-center text-xs font-sans text-pv">
               Distribua todos os 6 valores antes de confirmar
+            </p>
+          )}
+          {mode === "manual" && (
+            <p className="text-center text-xs font-sans text-inkSoft">
+              Digite os valores <span className="text-brand font-semibold">base</span> — os
+              bônus de raça entram por cima, sozinhos
             </p>
           )}
           {mode === "roll" && pool.length === 0 && (
@@ -467,6 +536,108 @@ function PointBuyPanel({ values, remaining, raceBonus, onIncrement, onDecrement,
           </div>
         </div>
       </details>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// PAINEL: ENTRADA MANUAL
+// ─────────────────────────────────────────────────────────────
+// Ficha fechada fora do app (na mesa, no papel, num gerador) só precisa ser
+// transcrita: nada de orçamento, nada de sorteio. O que a pessoa digita é o
+// atributo BASE — o bônus de raça continua sendo do app, e aparece somado na
+// linha de baixo pra ela conferir contra a ficha de origem.
+
+interface ManualEntryPanelProps {
+  values: BuyValues;
+  raceBonus: Record<AttributeKey, number>;
+  onChange: (key: AttributeKey, value: number) => void;
+}
+
+function ManualEntryPanel({ values, raceBonus, onChange }: ManualEntryPanelProps) {
+  return (
+    <div className="space-y-4">
+      <div className="bg-surface border border-line rounded-xl p-4">
+        <p className="text-[11px] font-sans text-inkSoft leading-relaxed">
+          Digite o valor T20 de cada atributo (o modificador: <span className="text-ink">−1</span>,{" "}
+          <span className="text-ink">0</span>, <span className="text-ink">+2</span>…), sem os bônus
+          de raça — eles são somados automaticamente e aparecem no total de cada card.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {ATTRS.map(({ key, label, abbr }) => {
+          const v = values[key];
+          const bonus = raceBonus[key];
+          const finalScore = toStoreValue(v) + bonus;
+          const finalMod = dndMod(finalScore);
+
+          return (
+            <div key={key} className="bg-surface border border-line rounded-xl p-3 flex flex-col items-center gap-2">
+              <div className="text-center">
+                <div className="text-sm font-bold text-brand">{abbr}</div>
+                <div className="text-[9px] text-inkSoft font-sans">{label}</div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onChange(key, v - 1)}
+                  disabled={v <= MANUAL_MIN}
+                  aria-label={`Diminuir ${label}`}
+                  className="w-8 h-8 rounded-lg border border-line text-inkSoft font-bold text-base flex items-center justify-center transition-all select-none
+                    disabled:opacity-25 disabled:cursor-not-allowed
+                    enabled:hover:border-pv enabled:hover:text-pv enabled:hover:bg-surface2 enabled:active:scale-95"
+                >
+                  −
+                </button>
+
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={MANUAL_MIN}
+                  max={MANUAL_MAX}
+                  step={1}
+                  value={v}
+                  aria-label={label}
+                  onChange={(e) => {
+                    const parsed = parseManual(e.target.value);
+                    if (parsed !== null) onChange(key, parsed);
+                  }}
+                  className="w-14 bg-canvas border border-line text-ink rounded-lg px-1 py-1.5 text-center text-xl font-bold tabular-nums focus:border-brand focus:outline-none"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => onChange(key, v + 1)}
+                  disabled={v >= MANUAL_MAX}
+                  aria-label={`Aumentar ${label}`}
+                  className="w-8 h-8 rounded-lg border border-line text-inkSoft font-bold text-base flex items-center justify-center transition-all select-none
+                    disabled:opacity-25 disabled:cursor-not-allowed
+                    enabled:hover:border-ok enabled:hover:text-ok enabled:hover:bg-surface2 enabled:active:scale-95"
+                >
+                  +
+                </button>
+              </div>
+
+              <div className="w-full pt-2 border-t border-line space-y-1">
+                <div className="flex justify-between items-center text-[9px] font-sans">
+                  <span className="text-inkSoft">Bônus raça</span>
+                  <span className={bonus !== 0 ? "text-ink" : "text-inkSoft"}>
+                    {bonus > 0 ? "+" : ""}{bonus}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center text-[10px] font-sans font-semibold">
+                  <span className="text-inkSoft">Total</span>
+                  <span className={finalMod >= 0 ? "text-ok" : "text-pv"}>
+                    {finalMod >= 0 ? "+" : ""}{finalMod}
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

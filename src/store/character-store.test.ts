@@ -697,3 +697,33 @@ describe("markPersisted", () => {
     expect(S().isPersisted).toBe(false);
   });
 });
+
+// ─── Extras concedidos pelo mestre ──────────────────────────────
+describe("extras (magias/poderes fora dos limites)", () => {
+  it("alterna magia e poder extra sem tocar no orçamento de knownSpells", () => {
+    useCharacterStore.setState({ knownSpells: ["luz"] });
+    S().toggleExtraSpell("bola-fogo");
+    S().toggleExtraPower("esquiva");
+
+    expect(S().extraSpells).toEqual(["bola-fogo"]);
+    expect(S().extraPowers).toEqual(["esquiva"]);
+    expect(S().knownSpells).toEqual(["luz"]);
+
+    S().toggleExtraSpell("bola-fogo");
+    expect(S().extraSpells).toEqual([]);
+  });
+
+  it("entram no blob persistido — senão sumiriam no reload", () => {
+    useCharacterStore.setState({ extraSpells: ["bola-fogo"], extraPowers: ["esquiva"] });
+    const blob = snapshotCreationState();
+    expect(blob.extraSpells).toEqual(["bola-fogo"]);
+    expect(blob.extraPowers).toEqual(["esquiva"]);
+  });
+
+  it("clearCharacter/clearExtras zeram a fatia", () => {
+    useCharacterStore.setState({ extraSpells: ["bola-fogo"], extraPowers: ["esquiva"] });
+    S().clearExtras();
+    expect(S().extraSpells).toEqual([]);
+    expect(S().extraPowers).toEqual([]);
+  });
+});

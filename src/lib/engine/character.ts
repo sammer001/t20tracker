@@ -156,6 +156,20 @@ export function originGrants(origin: OriginDef): Grant[] {
   return grants;
 }
 
+// ─── Extras concedidos pelo mestre ────────────────────────────
+// Magia/poder que o personagem TEM sem gastar orçamento nenhum (a magia de
+// assinatura liberada na mesa, o poder de recompensa). Entram pelo mesmo
+// contrato de todo o resto: o poder vira `{ability}` (e portanto seus grants
+// internos valem de verdade, incluindo a contagem por categoria), a magia vira
+// `{spell}` — o mesmo grant que Orar/Truque Mágico usam pra cair em
+// `resolved.grantedSpells`, que é o que a ficha e o dock de rolagem leem.
+export function extrasGrants(args: { powers?: string[]; spells?: string[] }): Grant[] {
+  return [
+    ...(args.powers ?? []).map((abilityId): Grant => ({ type: "ability", abilityId })),
+    ...(args.spells ?? []).map((spellId): Grant => ({ type: "spell", spellId })),
+  ];
+}
+
 // ─── Item ─────────────────────────────────────────────────────
 export function itemGrants(item: Item): Grant[] {
   const grants: Grant[] = [];
@@ -826,7 +840,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
  */
 export interface FonteDeGrants {
   label: string;
-  kind: "race" | "class" | "origin" | "item" | "devotion";
+  kind: "race" | "class" | "origin" | "item" | "devotion" | "extra";
   grants: Grant[];
 }
 
@@ -852,6 +866,9 @@ export function collectGrantSources(args: {
   // Devoção é uma fonte como as outras: entra na mesma fila de grants.
   devotion?: DevotionState | null;
   hasHolySymbol?: boolean;
+  // Concedidos pelo mestre, fora dos limites da ficha (ver extrasGrants).
+  extraPowers?: string[];
+  extraSpells?: string[];
 }): FonteDeGrants[] {
   const fontes: FonteDeGrants[] = [];
   const põe = (label: string, kind: FonteDeGrants["kind"], grants: Grant[]) => {
@@ -884,6 +901,12 @@ export function collectGrantSources(args: {
     );
   }
 
+  põe(
+    "Extra (mestre)",
+    "extra",
+    extrasGrants({ powers: args.extraPowers, spells: args.extraSpells })
+  );
+
   return fontes;
 }
 
@@ -907,6 +930,10 @@ export type FatiasDaFicha = {
   activeToggles: string[];
   tibares: number;
   allTrained: string[];
+  // Concedidos pelo mestre fora dos limites (ver extrasGrants). Ausentes em
+  // ficha antiga/chamador que não tem a fatia → sem extras.
+  extraPowers?: string[];
+  extraSpells?: string[];
 };
 
 export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
@@ -920,6 +947,8 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
     activeToggles,
     tibares,
     allTrained,
+    extraPowers,
+    extraSpells,
   } = f;
   if (!character) return null;
   const primaryClass = character.classes[0]?.class;
@@ -939,6 +968,8 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
     equippedCreationItems: Object.values(equippedItems).filter(Boolean) as CreationItemDef[],
     devotion,
     hasHolySymbol: holySymbol,
+    extraPowers,
+    extraSpells,
   });
 
   const toPiece = (it: CreationItem | undefined) =>
@@ -1010,6 +1041,8 @@ export function useDerivedCharacter(): DerivedCharacter | null {
   const devotion = useCharacterStore((s) => s.devotion);
   const activeToggles = useCharacterStore((s) => s.activeToggles);
   const tibares = useCharacterStore((s) => s.tibares);
+  const extraPowers = useCharacterStore((s) => s.extraPowers);
+  const extraSpells = useCharacterStore((s) => s.extraSpells);
   const allTrained = useAllTrainedSkills();
 
   return useMemo(
@@ -1024,8 +1057,10 @@ export function useDerivedCharacter(): DerivedCharacter | null {
         activeToggles,
         tibares,
         allTrained,
+        extraPowers,
+        extraSpells,
       }),
-    [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, tibares, allTrained]
+    [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, tibares, allTrained, extraPowers, extraSpells]
   );
 }
 

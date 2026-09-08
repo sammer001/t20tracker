@@ -31,6 +31,8 @@ export function SaveCharacterButton() {
   const origin = useCharacterStore((s) => s.origin);
   const classAbilitiesChoices = useCharacterStore((s) => s.classAbilitiesChoices);
   const knownSpells = useCharacterStore((s) => s.knownSpells);
+  const extraSpells = useCharacterStore((s) => s.extraSpells);
+  const extraPowers = useCharacterStore((s) => s.extraPowers);
   const bonusSpellsLimit = useCharacterStore((s) => s.bonusSpellsLimit);
   const mainHandGrip = useCharacterStore((s) => s.mainHandGrip);
   const creationInventory = useCharacterStore((s) => s.creationInventory);
@@ -57,6 +59,8 @@ export function SaveCharacterButton() {
       origin,
       classAbilitiesChoices,
       knownSpells,
+      extraSpells,
+      extraPowers,
       bonusSpellsLimit,
       mainHandGrip,
       creationInventory,
