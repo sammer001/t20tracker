@@ -13,7 +13,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { Lock, Pencil } from "lucide-react";
+import { Lock, Pencil, Trash2, Undo2 } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
@@ -29,6 +29,8 @@ import { useSheetReadOnly } from "./sheetMode";
 import { DamageBadge } from "../ui/DamageBadge";
 import { CompanionSlots } from "../inventory/CompanionSlots";
 import { ItemCustomizeDialog } from "./ItemCustomizeDialog";
+import { AddBackpackItemButton } from "./BackpackEditor";
+import { usePersistCreation } from "./usePersistCreation";
 import { TibaresWallet } from "./TibaresWallet";
 import { critProfile } from "../../lib/engine/weaponBonuses";
 import type {
@@ -147,6 +149,16 @@ export function EquipmentSheet() {
   // Reskin: guarda o instanceId, não o item. O modal precisa ler a instância
   // VIVA da store (o "Restaurar original" liga/desliga conforme o que já está
   // salvo); um snapshot congelado no clique ficaria desatualizado.
+  const addInventoryItem    = useCharacterStore((s) => s.addInventoryItem);
+  const removeInventoryItem = useCharacterStore((s) => s.removeInventoryItem);
+  const { persist } = usePersistCreation();
+
+  // Desfazer em vez de confirmar: remover item é ação frequente e barata de
+  // reverter, e um diálogo de confirmação a cada largada de item cansa mais do
+  // que protege. O item removido fica à mão até o próximo, e é o MESMO objeto
+  // (instanceId incluso), então voltar não cria uma cópia nova.
+  const [removido, setRemovido] = useState<CreationItem | null>(null);
+
   const [customizingId, setCustomizingId] = useState<string | null>(null);
   const customizingItem = customizingId
     ? creationInventory.find((i) => i.instanceId === customizingId) ?? null
@@ -223,6 +235,20 @@ export function EquipmentSheet() {
     if (alvo) equipItem(item, alvo);
   }
 
+  function handleRemove(item: CreationItem) {
+    if (readOnly || item.granted) return;
+    removeInventoryItem(item.instanceId);
+    setRemovido(item);
+    void persist();
+  }
+
+  function handleUndoRemove() {
+    if (!removido) return;
+    addInventoryItem(removido);
+    setRemovido(null);
+    void persist();
+  }
+
   function handleSlotClick(slot: EquipSlot) {
     if (readOnly) return;
     if (equippedItems[slot]) unequipItem(slot);
@@ -237,8 +263,12 @@ export function EquipmentSheet() {
             Nenhum item selecionado na criação do personagem.
           </p>
           <p className="text-inkSoft text-xs font-sans mt-1">
-            Complete a etapa de inventário inicial para ver seus itens aqui.
+            Complete a etapa de inventário inicial — ou lance aqui mesmo o que o
+            personagem já carrega.
           </p>
+          <div className="mt-2 flex justify-center">
+            <AddBackpackItemButton />
+          </div>
         </div>
         {/* Dinheiro não é item: a bolsa aparece mesmo com a mochila vazia. */}
         <TibaresWallet />
@@ -299,13 +329,16 @@ export function EquipmentSheet() {
 
         {/* ── Mochila ────────────────────────────────────── */}
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between gap-2 mb-2">
             <h3 className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold">
               Mochila
             </h3>
-            <span className="text-[10px] font-sans text-inkSoft">
-              {backpack.length} item{backpack.length !== 1 ? "ns" : ""}
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-[10px] font-sans text-inkSoft">
+                {backpack.length} {backpack.length === 1 ? "item" : "itens"}
+              </span>
+              <AddBackpackItemButton />
+            </div>
           </div>
 
           {/* Carga: espaços usados / total e DISPONÍVEIS (alerta se no limite).
@@ -315,11 +348,28 @@ export function EquipmentSheet() {
           {/* Bolsa de tibares: +/− para gastar e ganhar depois da criação. */}
           <TibaresWallet className="mb-3" />
 
+          {removido && (
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+              <span className="text-[10px] font-sans text-inkSoft truncate">
+                {itemDisplayName(removido)} saiu da mochila
+              </span>
+              <button
+                type="button"
+                onClick={handleUndoRemove}
+                className="inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-[11px] font-sans font-semibold text-brand hover:text-brandDark"
+              >
+                <Undo2 className="h-3 w-3" strokeWidth={2} aria-hidden />
+                Desfazer
+              </button>
+            </div>
+          )}
+
           <BackpackZone
             items={backpack}
             draggedItem={draggedItem}
             onItemClick={handleBackpackClick}
             onCustomize={(id) => { if (!readOnly) setCustomizingId(id); }}
+            onRemove={handleRemove}
           />
         </div>
 
@@ -561,11 +611,13 @@ function BackpackZone({
   draggedItem,
   onItemClick,
   onCustomize,
+  onRemove,
 }: {
   items: CreationItem[];
   draggedItem: CreationItem | null;
   onItemClick: (item: CreationItem) => void;
   onCustomize: (instanceId: string) => void;
+  onRemove: (item: CreationItem) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: "backpack", disabled: useSheetReadOnly() });
   const isDragging = draggedItem !== null;
@@ -594,6 +646,7 @@ function BackpackZone({
             item={item}
             onItemClick={onItemClick}
             onCustomize={onCustomize}
+            onRemove={onRemove}
           />
         ))
       )}
@@ -607,10 +660,12 @@ function BackpackItemCard({
   item,
   onItemClick,
   onCustomize,
+  onRemove,
 }: {
   item: CreationItem;
   onItemClick: (item: CreationItem) => void;
   onCustomize: (instanceId: string) => void;
+  onRemove: (item: CreationItem) => void;
 }) {
   const readOnly = useSheetReadOnly();
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -661,7 +716,19 @@ function BackpackItemCard({
           <TraitBadges traits={item.traits} />
         </div>
         <div className="text-right shrink-0">
-          <CustomizeButton item={item} onCustomize={onCustomize} className="mb-1 ml-auto" />
+          <div className="flex items-center justify-end mb-1">
+            {/* h-11: o lápis nasceu com 20px de alvo, o que já era apertado no
+                toque e virou risco de erro agora que a lixeira mora ao lado —
+                dois alvos vizinhos de tamanhos muito diferentes. Nos slots do
+                boneco ele continua compacto (o card lá é pequeno). */}
+            <CustomizeButton item={item} onCustomize={onCustomize} className="h-11 w-11" />
+            {/* Item concedido não some por aqui: ele existe porque uma escolha
+                o concedeu (origem, Grimório do Mago) e volta sozinho — tirar à
+                mão só criaria divergência com o motor. */}
+            {!readOnly && !item.granted && (
+              <RemoveButton item={item} onRemove={onRemove} />
+            )}
+          </div>
           <p className="text-[9px] font-sans text-inkSoft">{item.weight} kg</p>
           {canEquip && (
             <p className="text-[9px] font-sans text-inkSoft">
@@ -706,6 +773,34 @@ function CustomizeButton({
                   hover:bg-surface2 hover:text-brand ${className ?? ""}`}
     >
       <Pencil className="w-3 h-3" strokeWidth={2} aria-hidden />
+    </button>
+  );
+}
+
+// ─── Botão de remover da mochila ──────────────────────────────
+// Mesmo cuidado do lápis com os dois eventos (o card é draggable E clicável):
+// sem stopPropagation, remover também tentaria equipar, e no toque o
+// pointerdown já iniciaria o arraste.
+function RemoveButton({
+  item,
+  onRemove,
+}: {
+  item: CreationItem;
+  onRemove: (item: CreationItem) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        onRemove(item);
+      }}
+      title={`Remover ${itemDisplayName(item)} da mochila`}
+      aria-label={`Remover ${itemDisplayName(item)} da mochila`}
+      className="shrink-0 flex h-11 w-11 items-center justify-center rounded-md text-inkSoft transition-colors hover:bg-surface2 hover:text-pv"
+    >
+      <Trash2 className="w-3 h-3" strokeWidth={2} aria-hidden />
     </button>
   );
 }

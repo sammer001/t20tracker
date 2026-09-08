@@ -122,6 +122,19 @@ export interface CreationItem extends CreationItemDef {
   // catálogo. Ver itemDisplayName/itemDisplayDescription.
   customName?: string;
   customDescription?: string;
+  // ─── Item fora do catálogo ────────────────────────────────
+  // Criado pelo jogador ao trazer a ficha de papel (a relíquia que o mestre
+  // deu, o item de suplemento que ainda não cadastramos). `name` não resolve
+  // contra CREATION_ITEMS, então a serialização guarda a DEFINIÇÃO inteira
+  // junto da referência — sem esta marca o item sumiria no reload.
+  custom?: boolean;
+}
+
+// instanceId de um item adicionado à mão. Precisa ser único dentro da mochila
+// e ESTÁVEL (é ele que atravessa a serialização e liga o item ao slot em que
+// está equipado), então carrega o momento da criação, não o índice na lista.
+export function makeInstanceId(name: string): string {
+  return `user-${name}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
 // Indexado pelo nome exato usado em Class.initialEquipment

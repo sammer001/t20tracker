@@ -35,6 +35,10 @@ export function derivarFichaSalva(
     // condicional que depende de toggle não entra na iniciativa.
     activeToggles: [],
     tibares: resolvido.tibares,
+    // Extras concedidos pelo mestre valem fora do navegador também: um poder
+    // extra que mexe em Iniciativa tem que entrar na rolagem do servidor.
+    extraPowers: resolvido.extraPowers,
+    extraSpells: resolvido.extraSpells,
     allTrained: [
       ...(character.classes[0]?.class.fixedSkills ?? []),
       ...resolvido.classTrainedSkills,

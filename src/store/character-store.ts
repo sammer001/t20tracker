@@ -116,6 +116,13 @@ interface CharacterState {
 
   // Inventário de criação
   setCreationInventory: (items: CreationItem[]) => void;
+  // ─── Mochila editável depois da criação ────────────────────
+  // Quem chega com a ficha pronta do papel precisa lançar o que já carrega, e
+  // quem joga precisa poder largar/perder item. Item CONCEDIDO (granted) fica
+  // de fora: ele é efeito de uma escolha (origem, Grimório do Mago), some e
+  // volta com ela — removê-lo à mão só criaria divergência com o motor.
+  addInventoryItem: (item: CreationItem) => void;
+  removeInventoryItem: (instanceId: string) => void;
   // Kit inicial de nível 1 (Parte 2): substitui os itens kit-* no inventário
   // (idempotente) a partir dos nomes escolhidos nos dropdowns do passo.
   setStartingKit: (itemNames: string[]) => void;
@@ -160,6 +167,18 @@ interface CharacterState {
   clearSpells: () => void;
   // Bônus ao limite de magias (ex.: Mago do Caminho do Arcanista concede +1)
   bonusSpellsLimit: number;
+
+  // ─── Extras concedidos fora das regras (o mestre deu) ───────
+  // Magia/poder que o personagem TEM mas que não sai de nenhum orçamento:
+  // a magia de assinatura que o mestre liberou, o poder de recompensa de
+  // aventura. Ficam separados de knownSpells/resolvedChoices de propósito —
+  // misturá-los ali faria o orçamento da classe e as escolhas pendentes
+  // contarem coisas que a regra não concedeu.
+  extraSpells: string[];
+  extraPowers: string[];
+  toggleExtraSpell: (spellId: string) => void;
+  toggleExtraPower: (powerId: string) => void;
+  clearExtras: () => void;
 
   // Sub-escolhas das Habilidades de Classe (chave = ability.id)
   // ex.: { "arcanista-caminho": { data: "mago", isFinalized: true } }
@@ -235,6 +254,8 @@ export const useCharacterStore = create<CharacterState>()(
     vehicleStorage: {},
     origin: null,
     knownSpells: [],
+    extraSpells: [],
+    extraPowers: [],
     classAbilitiesChoices: {},
     bonusSpellsLimit: 0,
     resolvedChoices: {},
@@ -273,6 +294,7 @@ export const useCharacterStore = create<CharacterState>()(
       g.clearTrainedSkills();
       g.revertClassAbilities();
       g.clearSpells();
+      g.clearExtras();
       g.setOrigin(null);
       g.clearCreationInventory();
       set((s) => { s.character = null; s.isPersisted = false; });
@@ -292,6 +314,8 @@ export const useCharacterStore = create<CharacterState>()(
         state.vehicleStorage = {};
         state.origin = null;
         state.knownSpells = [];
+        state.extraSpells = [];
+        state.extraPowers = [];
         // Trocar de classe invalida todas as sub-escolhas de habilidades
         // e qualquer efeito colateral derivado delas (ex.: bônus do Mago).
         state.classAbilitiesChoices = {};
@@ -323,6 +347,8 @@ export const useCharacterStore = create<CharacterState>()(
         state.vehicleStorage = {};
         state.origin = resolved.origin;
         state.knownSpells = resolved.knownSpells;
+        state.extraSpells = resolved.extraSpells;
+        state.extraPowers = resolved.extraPowers;
         state.classAbilitiesChoices = resolved.classAbilitiesChoices;
         state.bonusSpellsLimit = resolved.bonusSpellsLimit;
         state.resolvedChoices = resolvedChoices;
@@ -468,6 +494,8 @@ export const useCharacterStore = create<CharacterState>()(
         state.vehicleStorage = {};
         state.origin = null;
         state.knownSpells = [];
+        state.extraSpells = [];
+        state.extraPowers = [];
         // Trocar de classe invalida todas as sub-escolhas de habilidades
         // e qualquer efeito colateral derivado delas (ex.: bônus do Mago).
         state.classAbilitiesChoices = {};
@@ -697,6 +725,39 @@ export const useCharacterStore = create<CharacterState>()(
         }
       }),
 
+    addInventoryItem: (item) =>
+      set((state) => {
+        if (state.creationInventory.some((i) => i.instanceId === item.instanceId)) return;
+        state.creationInventory.push(item);
+      }),
+
+    removeInventoryItem: (instanceId) =>
+      set((state) => {
+        const item = state.creationInventory.find((i) => i.instanceId === instanceId);
+        if (!item || item.granted) return;
+        state.creationInventory = state.creationInventory.filter(
+          (i) => i.instanceId !== instanceId
+        );
+        // O item pode estar EQUIPADO (a mochila mostra só os que não estão,
+        // mas nada impede o chamador de pedir a remoção de outro) e pode ser
+        // uma montaria/veículo com carga: sem devolver o cargo, aqueles itens
+        // ficariam órfãos em vehicleStorage, contando carga que não existe.
+        for (const [slot, equipado] of Object.entries(state.equippedItems) as [
+          EquipSlot,
+          CreationItem | undefined
+        ][]) {
+          if (equipado?.instanceId === instanceId) {
+            delete state.equippedItems[slot];
+            if (slot === "mainHand") state.mainHandGrip = "1H";
+          }
+        }
+        const carga = state.vehicleStorage[instanceId];
+        if (carga) {
+          state.creationInventory.push(...carga);
+          delete state.vehicleStorage[instanceId];
+        }
+      }),
+
     moveToVehicle: (itemInstanceId, vehicleInstanceId) =>
       set((state) => {
         const idx = state.creationInventory.findIndex((i) => i.instanceId === itemInstanceId);
@@ -815,6 +876,30 @@ export const useCharacterStore = create<CharacterState>()(
     clearSpells: () =>
       set((state) => {
         state.knownSpells = [];
+      }),
+
+    // Extras não têm orçamento nem pré-requisito: quem valida é o mestre que
+    // concedeu. A única regra aqui é não duplicar o que a ficha já tem por
+    // outra via (a magia já conhecida da classe, o poder já escolhido) —
+    // marcar de novo como extra só faria a mesma linha aparecer duas vezes.
+    toggleExtraSpell: (spellId) =>
+      set((state) => {
+        state.extraSpells = state.extraSpells.includes(spellId)
+          ? state.extraSpells.filter((id) => id !== spellId)
+          : [...state.extraSpells, spellId];
+      }),
+
+    toggleExtraPower: (powerId) =>
+      set((state) => {
+        state.extraPowers = state.extraPowers.includes(powerId)
+          ? state.extraPowers.filter((id) => id !== powerId)
+          : [...state.extraPowers, powerId];
+      }),
+
+    clearExtras: () =>
+      set((state) => {
+        state.extraSpells = [];
+        state.extraPowers = [];
       }),
 
     setClassAbilityChoice: (abilityId, choiceData) =>
@@ -1079,6 +1164,8 @@ export function selectCreationSource(state: CharacterState): CreationStateSource
     origin: state.origin,
     classAbilitiesChoices: state.classAbilitiesChoices,
     knownSpells: state.knownSpells,
+    extraSpells: state.extraSpells,
+    extraPowers: state.extraPowers,
     bonusSpellsLimit: state.bonusSpellsLimit,
     mainHandGrip: state.mainHandGrip,
     creationInventory: state.creationInventory,
