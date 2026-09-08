@@ -116,6 +116,13 @@ interface CharacterState {
 
   // Inventário de criação
   setCreationInventory: (items: CreationItem[]) => void;
+  // ─── Mochila editável depois da criação ────────────────────
+  // Quem chega com a ficha pronta do papel precisa lançar o que já carrega, e
+  // quem joga precisa poder largar/perder item. Item CONCEDIDO (granted) fica
+  // de fora: ele é efeito de uma escolha (origem, Grimório do Mago), some e
+  // volta com ela — removê-lo à mão só criaria divergência com o motor.
+  addInventoryItem: (item: CreationItem) => void;
+  removeInventoryItem: (instanceId: string) => void;
   // Kit inicial de nível 1 (Parte 2): substitui os itens kit-* no inventário
   // (idempotente) a partir dos nomes escolhidos nos dropdowns do passo.
   setStartingKit: (itemNames: string[]) => void;
@@ -715,6 +722,39 @@ export const useCharacterStore = create<CharacterState>()(
             // Versátil entra sempre em 1H; arma comum também é 1H.
             state.mainHandGrip = "1H";
           }
+        }
+      }),
+
+    addInventoryItem: (item) =>
+      set((state) => {
+        if (state.creationInventory.some((i) => i.instanceId === item.instanceId)) return;
+        state.creationInventory.push(item);
+      }),
+
+    removeInventoryItem: (instanceId) =>
+      set((state) => {
+        const item = state.creationInventory.find((i) => i.instanceId === instanceId);
+        if (!item || item.granted) return;
+        state.creationInventory = state.creationInventory.filter(
+          (i) => i.instanceId !== instanceId
+        );
+        // O item pode estar EQUIPADO (a mochila mostra só os que não estão,
+        // mas nada impede o chamador de pedir a remoção de outro) e pode ser
+        // uma montaria/veículo com carga: sem devolver o cargo, aqueles itens
+        // ficariam órfãos em vehicleStorage, contando carga que não existe.
+        for (const [slot, equipado] of Object.entries(state.equippedItems) as [
+          EquipSlot,
+          CreationItem | undefined
+        ][]) {
+          if (equipado?.instanceId === instanceId) {
+            delete state.equippedItems[slot];
+            if (slot === "mainHand") state.mainHandGrip = "1H";
+          }
+        }
+        const carga = state.vehicleStorage[instanceId];
+        if (carga) {
+          state.creationInventory.push(...carga);
+          delete state.vehicleStorage[instanceId];
         }
       }),
 

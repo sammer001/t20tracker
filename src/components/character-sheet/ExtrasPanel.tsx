@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useCharacterStore, snapshotCreationState } from "../../store/character-store";
+import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
-import { persistCreationState } from "../../lib/character/persistChoices";
+import { usePersistCreation } from "./usePersistCreation";
 import { SPELLS, spellSummary } from "../../lib/constants/spells";
 import { ALL_POWERS, POWER_BY_ID } from "../../lib/data/powers";
 import { SPELLS_BY_ID } from "../../lib/constants/spellIndex";
@@ -44,25 +44,12 @@ export function ExtrasBlock() {
   const toggleExtraSpell = useCharacterStore((s) => s.toggleExtraSpell);
   const toggleExtraPower = useCharacterStore((s) => s.toggleExtraPower);
   const knownSpells = useCharacterStore((s) => s.knownSpells);
-  const characterId = useCharacterStore((s) => s.character?.id);
-  const isPersisted = useCharacterStore((s) => s.isPersisted);
+  const { persist, state: saveState } = usePersistCreation();
   const derived = useDerivedCharacter();
 
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<ExtraTab>("spell");
   const [query, setQuery] = useState("");
-  // Sem isto o toque só respondia quando dava ERRO: no celular, com a rede
-  // ruim da mesa, não havia nenhum sinal de que o extra tinha sido gravado.
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-
-  // Ficha já salva: cada extra vai pro banco na hora (mesmo contrato do
-  // PendingChoicesDrawer). Durante a criação quem grava é o botão Salvar.
-  async function persist() {
-    if (!isPersisted || !characterId) return;
-    setSaveState("saving");
-    const ok = await persistCreationState(characterId, snapshotCreationState());
-    setSaveState(ok ? "saved" : "error");
-  }
 
   function addSpell(spellId: string) {
     toggleExtraSpell(spellId);

@@ -727,3 +727,55 @@ describe("extras (magias/poderes fora dos limites)", () => {
     expect(S().extraPowers).toEqual([]);
   });
 });
+
+// ─── Mochila editável (migração da ficha de papel) ──────────────
+describe("addInventoryItem / removeInventoryItem", () => {
+  it("adiciona e remove pela instância, sem tocar nas outras cópias", () => {
+    useCharacterStore.setState({ creationInventory: [] });
+    S().addInventoryItem(fakeItem("corda-1", "Corda"));
+    S().addInventoryItem(fakeItem("corda-2", "Corda"));
+    expect(S().creationInventory.map((i) => i.instanceId)).toEqual(["corda-1", "corda-2"]);
+
+    S().removeInventoryItem("corda-1");
+    expect(S().creationInventory.map((i) => i.instanceId)).toEqual(["corda-2"]);
+  });
+
+  it("ignora instanceId repetido — dois cliques rápidos não duplicam a mesma instância", () => {
+    useCharacterStore.setState({ creationInventory: [] });
+    S().addInventoryItem(fakeItem("corda-1", "Corda"));
+    S().addInventoryItem(fakeItem("corda-1", "Corda"));
+    expect(S().creationInventory).toHaveLength(1);
+  });
+
+  it("item CONCEDIDO não sai à mão (ele volta com a escolha que o concedeu)", () => {
+    const concedido = { ...fakeItem("origem-adaga", "Adaga"), granted: true } as CreationItem;
+    useCharacterStore.setState({ creationInventory: [concedido] });
+    S().removeInventoryItem("origem-adaga");
+    expect(S().creationInventory).toHaveLength(1);
+  });
+
+  it("remover item EQUIPADO tira ele do slot — senão o boneco exibia um item que não existe mais", () => {
+    const espada = fakeItem("espada-1", "Espada");
+    useCharacterStore.setState({
+      creationInventory: [espada],
+      equippedItems: { mainHand: espada } as never,
+      mainHandGrip: "2H",
+    });
+    S().removeInventoryItem("espada-1");
+    expect(S().equippedItems.mainHand).toBeUndefined();
+    // Mão principal vazia volta pra 1H, como no unequipItem.
+    expect(S().mainHandGrip).toBe("1H");
+  });
+
+  it("remover montaria devolve a carga dela à mochila em vez de deixá-la órfã", () => {
+    const carroca = fakeItem("carroca-1", "Carroça");
+    const barril = fakeItem("barril-1", "Barril");
+    useCharacterStore.setState({
+      creationInventory: [carroca],
+      vehicleStorage: { "carroca-1": [barril] } as never,
+    });
+    S().removeInventoryItem("carroca-1");
+    expect(S().creationInventory.map((i) => i.instanceId)).toEqual(["barril-1"]);
+    expect(S().vehicleStorage["carroca-1"]).toBeUndefined();
+  });
+});

@@ -8,7 +8,13 @@
 // não existe linha em `items` pra cada um dos ~180 itens de criação, então
 // serialize/resolve re-associam contra o catálogo em vez de ir ao banco.
 
-import { CREATION_ITEMS, type CreationItem, type EquipSlot, type WeaponGrip } from "../constants/items";
+import {
+  CREATION_ITEMS,
+  type CreationItem,
+  type CreationItemDef,
+  type EquipSlot,
+  type WeaponGrip,
+} from "../constants/items";
 import type { ClassAbilityChoice } from "../constants/classAbilities";
 import { normalizeTibares } from "./tibares";
 import type { ChosenEnergy } from "../../types/devotion";
@@ -23,6 +29,11 @@ export interface CreationItemRef {
   // existe aqui. Ausente = item usa o original do catálogo.
   customName?: string;
   customDescription?: string;
+  // Item que NÃO existe no catálogo (criado pelo jogador ao migrar a ficha de
+  // papel). `name` não resolve contra CREATION_ITEMS, então a definição viaja
+  // aqui inteira — sem ela resolveRef descartaria o item silenciosamente e a
+  // mochila perderia o que a pessoa acabou de cadastrar.
+  customDef?: CreationItemDef;
 }
 
 export interface CreationDevotionRef {
@@ -80,12 +91,21 @@ export interface CreationStateSource {
   intTrainedSkills: string[];
 }
 
+// Def do item custom, sem os campos de instância (instanceId/reskin/custom) —
+// o que volta do banco tem que ser uma DEFINIÇÃO, igualzinha às do catálogo.
+function toCustomDef(it: CreationItem): CreationItemDef {
+  const { instanceId, granted, customName, customDescription, custom, ...def } = it;
+  void instanceId; void granted; void customName; void customDescription; void custom;
+  return def;
+}
+
 const toRef = (it: CreationItem): CreationItemRef => ({
   name: it.name,
   instanceId: it.instanceId,
   ...(it.granted ? { granted: true } : {}),
   ...(it.customName ? { customName: it.customName } : {}),
   ...(it.customDescription ? { customDescription: it.customDescription } : {}),
+  ...(it.custom ? { customDef: toCustomDef(it) } : {}),
 });
 
 export function serializeCreationState(s: CreationStateSource): CreationStateBlob {
@@ -121,12 +141,17 @@ export function serializeCreationState(s: CreationStateSource): CreationStateBlo
 // não existem mais no catálogo (dado velho, item removido/renomeado) somem
 // silenciosamente em vez de quebrar a hidratação inteira.
 function resolveRef(ref: CreationItemRef): CreationItem | null {
-  const def = CREATION_ITEMS[ref.name];
+  // Catálogo primeiro: se o item passou a existir lá, é a versão do catálogo
+  // que vale (mecânica mantida por nós). Só então a def embutida do custom.
+  const doCatalogo = CREATION_ITEMS[ref.name];
+  const def = doCatalogo ?? ref.customDef;
   if (!def) return null;
+  const marcaCustom = !doCatalogo && ref.customDef ? { custom: true } : {};
   // O reskin entra DEPOIS do spread da def — é overlay sobre o catálogo, que
   // segue sendo a fonte de toda a mecânica (dano, defesa, traits, grants).
   return {
     ...def,
+    ...marcaCustom,
     instanceId: ref.instanceId,
     ...(ref.granted ? { granted: true } : {}),
     ...(typeof ref.customName === "string" ? { customName: ref.customName } : {}),
