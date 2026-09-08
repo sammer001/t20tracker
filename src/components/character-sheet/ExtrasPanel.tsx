@@ -51,14 +51,17 @@ export function ExtrasBlock() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<ExtraTab>("spell");
   const [query, setQuery] = useState("");
-  const [saveError, setSaveError] = useState(false);
+  // Sem isto o toque só respondia quando dava ERRO: no celular, com a rede
+  // ruim da mesa, não havia nenhum sinal de que o extra tinha sido gravado.
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   // Ficha já salva: cada extra vai pro banco na hora (mesmo contrato do
   // PendingChoicesDrawer). Durante a criação quem grava é o botão Salvar.
   async function persist() {
     if (!isPersisted || !characterId) return;
+    setSaveState("saving");
     const ok = await persistCreationState(characterId, snapshotCreationState());
-    setSaveError(!ok);
+    setSaveState(ok ? "saved" : "error");
   }
 
   function addSpell(spellId: string) {
@@ -153,13 +156,13 @@ export function ExtrasBlock() {
             setQuery("");
             setOpen(true);
           }}
-          className="text-[11px] font-sans font-semibold text-brand hover:text-brandDark underline underline-offset-2 px-1"
+          className="inline-flex min-h-11 items-center px-1 text-[11px] font-sans font-semibold text-brand hover:text-brandDark underline underline-offset-2"
         >
           + Adicionar magia ou poder extra
         </button>
       )}
 
-      {saveError && (
+      {saveState === "error" && (
         <p className="text-[10px] font-sans text-alert1 px-1">
           Não foi possível salvar os extras. Tente de novo.
         </p>
@@ -168,12 +171,33 @@ export function ExtrasBlock() {
       <SelectionDrawer
         open={open}
         onClose={() => setOpen(false)}
-        title="Extras concedidos pelo mestre"
+        title="Extras do mestre"
+        footer={
+          // O ✕ fica no topo do drawer: depois de rolar uma lista longa no
+          // celular, fechar exigia voltar até lá em cima. Este rodapé encerra
+          // a tarefa onde o polegar já está — e diz o que foi gravado.
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[11px] font-sans text-inkSoft">
+              {saveState === "saving"
+                ? "Salvando…"
+                : saveState === "error"
+                ? "Erro ao salvar"
+                : `${total} extra${total === 1 ? "" : "s"} na ficha`}
+            </span>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="min-h-11 px-5 bg-brand text-surface font-bold rounded-xl font-serif text-sm tracking-wide transition-all hover:bg-brandDark"
+            >
+              Concluído
+            </button>
+          </div>
+        }
       >
         <p className="text-[11px] font-sans text-inkSoft leading-relaxed mb-3">
           O que entra aqui não gasta o orçamento de magias nem ocupa uma escolha
           de poder — e os pré-requisitos não travam nada, porque quem aprovou foi
-          o mestre. Clique de novo para tirar.
+          o mestre. Selecione de novo para tirar.
         </p>
 
         <div className="flex gap-1 mb-3" role="tablist" aria-label="Tipo de extra">
@@ -187,7 +211,7 @@ export function ExtrasBlock() {
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`px-3 py-1.5 rounded-full text-[11px] font-sans font-semibold transition-colors ${
+              className={`inline-flex min-h-11 items-center px-4 rounded-full text-xs font-sans font-semibold transition-colors ${
                 tab === t.id
                   ? "bg-brand text-surface"
                   : "border border-line text-inkSoft hover:text-ink"
@@ -198,6 +222,8 @@ export function ExtrasBlock() {
           ))}
         </div>
 
+        {/* 16px de fonte no mobile: abaixo disso o Safari do iPhone dá zoom na
+            página ao focar o campo, e a lista sai do enquadramento. */}
         <div className="relative mb-3">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-inkSoft text-xs pointer-events-none select-none">
             ⌕
@@ -208,7 +234,7 @@ export function ExtrasBlock() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="buscar por nome…"
             aria-label="buscar magia ou poder"
-            className="w-full bg-surface border border-line text-ink placeholder-inkSoft rounded-lg pl-7 pr-3 py-2 text-sm font-sans focus:border-brand focus:outline-none"
+            className="w-full bg-surface border border-line text-ink placeholder-inkSoft rounded-lg pl-7 pr-3 py-2.5 text-base sm:text-sm font-sans focus:border-brand focus:outline-none"
           />
         </div>
 
@@ -256,12 +282,14 @@ function ExtraCard({
         <p className="text-[12px] font-serif font-semibold text-ink">{title}</p>
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-[9px] font-sans text-inkSoft">{tag}</span>
+          {/* -my-2/-mr-1 devolvem o espaço que o alvo de toque ocupa: a área
+              clicável cresce pra 44px sem inchar o card. */}
           {onRemove && (
             <button
               type="button"
               onClick={onRemove}
               aria-label={`Remover ${title} dos extras`}
-              className="text-[10px] font-sans text-inkSoft hover:text-pv transition-colors"
+              className="-my-2 -mr-1 flex h-11 w-11 items-center justify-center text-xs font-sans text-inkSoft hover:text-pv transition-colors"
             >
               ✕
             </button>

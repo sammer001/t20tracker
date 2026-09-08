@@ -113,6 +113,7 @@ interface AttributeGeneratorProps {
   eyebrow?: string;
   heading?: string;
   confirmLabel?: string;
+  backLabel?: string;
 }
 
 export function AttributeGenerator({
@@ -122,6 +123,7 @@ export function AttributeGenerator({
   eyebrow = "Criação · Atributos",
   heading = "Geração de Atributos",
   confirmLabel = "Confirmar Atributos →",
+  backLabel,
 }: AttributeGeneratorProps) {
   const character      = useCharacterStore((s) => s.character);
   const updateAttr     = useCharacterStore((s) => s.updateBaseAttribute);
@@ -241,11 +243,14 @@ export function AttributeGenerator({
   return (
     <div className="min-h-screen bg-canvas text-ink font-serif px-4 py-12">
       <div className="max-w-5xl mx-auto flex flex-col lg:flex-row gap-6 items-start">
-      {/* ── Painel lateral: stats reativos ─────────────── */}
-      <aside className="w-full lg:w-72 lg:sticky lg:top-8 shrink-0">
+      {/* ── Painel lateral: stats reativos ───────────────
+          No mobile ele vai DEPOIS (order-2): empilhado antes, jogava a tarefa
+          principal — escolher/digitar os atributos — inteira abaixo da dobra,
+          e quem abria a tela via só um resumo de PV/PM sem nenhum controle. */}
+      <aside className="order-2 lg:order-1 w-full lg:w-72 lg:sticky lg:top-8 shrink-0">
         <CharacterStatsDisplay />
       </aside>
-      <div className="w-full max-w-2xl flex-1">
+      <div className="order-1 lg:order-2 w-full max-w-2xl flex-1">
 
         {/* Cabeçalho */}
         <div className="mb-8">
@@ -270,7 +275,7 @@ export function AttributeGenerator({
               className={`flex-1 py-3 rounded-lg text-center transition-all ${
                 mode === id
                   ? "bg-brand shadow-inner"
-                  : "hover:bg-surface"
+                  : "border border-line sm:border-0 hover:bg-surface"
               }`}
             >
               <div className={`text-sm font-sans font-bold ${mode === id ? "text-surface" : "text-inkSoft"}`}>
@@ -319,7 +324,7 @@ export function AttributeGenerator({
         {/* Botão de confirmação + avisos */}
         <div className="sticky bottom-0 z-10 bg-canvas pt-3 pb-6 mt-6 space-y-2">
           <div className="flex gap-3">
-            <WizardBackButton onBack={onBack} />
+            <WizardBackButton onBack={onBack} label={backLabel} />
             <button
               onClick={handleConfirm}
               disabled={!canConfirm}
@@ -565,7 +570,10 @@ function ManualEntryPanel({ values, raceBonus, onChange }: ManualEntryPanelProps
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {/* Uma coluna no celular: os controles são de 44px (alvo de toque), e três
+          deles lado a lado não cabem numa coluna de ~140px — estouravam o card.
+          Em linha, digitar os seis valores em sequência também fica mais direto. */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ATTRS.map(({ key, label, abbr }) => {
           const v = values[key];
           const bonus = raceBonus[key];
@@ -573,8 +581,9 @@ function ManualEntryPanel({ values, raceBonus, onChange }: ManualEntryPanelProps
           const finalMod = dndMod(finalScore);
 
           return (
-            <div key={key} className="bg-surface border border-line rounded-xl p-3 flex flex-col items-center gap-2">
-              <div className="text-center">
+            <div key={key} className="bg-surface border border-line rounded-xl p-3 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-3 sm:flex-col sm:gap-2">
+              <div className="text-left sm:text-center">
                 <div className="text-sm font-bold text-brand">{abbr}</div>
                 <div className="text-[9px] text-inkSoft font-sans">{label}</div>
               </div>
@@ -585,7 +594,7 @@ function ManualEntryPanel({ values, raceBonus, onChange }: ManualEntryPanelProps
                   onClick={() => onChange(key, v - 1)}
                   disabled={v <= MANUAL_MIN}
                   aria-label={`Diminuir ${label}`}
-                  className="w-8 h-8 rounded-lg border border-line text-inkSoft font-bold text-base flex items-center justify-center transition-all select-none
+                  className="w-11 h-11 rounded-lg border border-line text-inkSoft font-bold text-xl leading-none flex items-center justify-center transition-all select-none
                     disabled:opacity-25 disabled:cursor-not-allowed
                     enabled:hover:border-pv enabled:hover:text-pv enabled:hover:bg-surface2 enabled:active:scale-95"
                 >
@@ -604,7 +613,7 @@ function ManualEntryPanel({ values, raceBonus, onChange }: ManualEntryPanelProps
                     const parsed = parseManual(e.target.value);
                     if (parsed !== null) onChange(key, parsed);
                   }}
-                  className="w-14 bg-canvas border border-line text-ink rounded-lg px-1 py-1.5 text-center text-xl font-bold tabular-nums focus:border-brand focus:outline-none"
+                  className="w-16 h-11 bg-canvas border border-line text-ink rounded-lg px-1 text-center text-xl font-bold tabular-nums focus:border-brand focus:outline-none"
                 />
 
                 <button
@@ -612,12 +621,13 @@ function ManualEntryPanel({ values, raceBonus, onChange }: ManualEntryPanelProps
                   onClick={() => onChange(key, v + 1)}
                   disabled={v >= MANUAL_MAX}
                   aria-label={`Aumentar ${label}`}
-                  className="w-8 h-8 rounded-lg border border-line text-inkSoft font-bold text-base flex items-center justify-center transition-all select-none
+                  className="w-11 h-11 rounded-lg border border-line text-inkSoft font-bold text-xl leading-none flex items-center justify-center transition-all select-none
                     disabled:opacity-25 disabled:cursor-not-allowed
                     enabled:hover:border-ok enabled:hover:text-ok enabled:hover:bg-surface2 enabled:active:scale-95"
                 >
                   +
                 </button>
+              </div>
               </div>
 
               <div className="w-full pt-2 border-t border-line space-y-1">

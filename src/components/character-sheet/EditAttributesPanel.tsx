@@ -91,7 +91,7 @@ export function EditAttributesButton() {
       <button
         type="button"
         onClick={startEditing}
-        className="text-[11px] font-sans font-semibold text-brand hover:text-brandDark underline underline-offset-2"
+        className="inline-flex min-h-11 items-center px-1 text-[11px] font-sans font-semibold text-brand hover:text-brandDark underline underline-offset-2"
       >
         Editar atributos
       </button>
@@ -99,20 +99,31 @@ export function EditAttributesButton() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-canvas overflow-y-auto">
-      {/* O "Voltar" do wizard só existe no mobile (o trilho de etapas cobre o
-          desktop) — aqui não há trilho nenhum, então a saída sem salvar
-          precisa de um botão próprio. */}
-      <button
-        type="button"
-        onClick={cancel}
-        className="fixed top-4 right-4 z-[55] rounded-lg border border-line bg-surface px-3 py-1.5 text-[11px] font-sans font-semibold text-inkSoft hover:text-ink hover:border-ink transition-colors"
-      >
-        Cancelar
-      </button>
+    // z acima do FAB de escolhas pendentes (z-50) da ficha embaixo: sendo
+    // irmão dele no mesmo nível, o FAB flutuava POR CIMA deste painel e ainda
+    // aceitava toque — dava pra abrir o drawer de escolhas em cima da edição.
+    <div className="fixed inset-0 z-[60] bg-canvas overflow-y-auto">
+      {/* Barra de saída no FLUXO (sticky), não flutuando: como botão fixo ela
+          cobria o seletor de modo no mobile, onde a tela é estreita e o
+          conteúdo passa por baixo. O "Voltar" do wizard só aparece no mobile
+          (lá o trilho de etapas cobre o desktop), então sem esta barra o
+          desktop ficava sem saída sem salvar. */}
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-canvas/95 backdrop-blur px-4 py-2">
+        <span className="text-[11px] uppercase tracking-widest font-sans text-inkSoft">
+          Editando atributos
+        </span>
+        <button
+          type="button"
+          onClick={cancel}
+          className="min-h-11 rounded-lg border border-line bg-surface px-4 text-xs font-sans font-semibold text-inkSoft hover:text-ink hover:border-ink transition-colors"
+        >
+          Cancelar
+        </button>
+      </div>
       <AttributeGenerator
         onConfirm={save}
         onBack={cancel}
+        backLabel="Cancelar"
         initialMode="manual"
         eyebrow="Ficha · Atributos"
         heading="Editar Atributos"
