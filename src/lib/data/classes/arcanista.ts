@@ -17,14 +17,17 @@ export const ARCANISTA: ClassDef = {
   pvBase: 8,
   pvPerLevel: 2,
   pmPerLevel: 6,
-  pmAttribute: "int", // padrão (Mago); Bruxo/Feiticeiro usam CAR — ver Caminho
+  pmAttribute: "int", // Bruxo e Mago; o Feiticeiro usa CAR — ver Caminho
 
-  trainedSkillsCount: 4,
+  // Livro: treinado em Misticismo E Vontade, mais DUAS à escolha. Estava com
+  // 4 escolhas, Vontade fora das treinadas, e a lista de escolha incluía as
+  // duas que já são fixas (e omitia quatro que o livro oferece).
+  trainedSkillsCount: 2,
   skillList: [
-    "Conhecimento", "Diplomacia", "Enganação", "Guerra",
-    "Intuição", "Investigação", "Misticismo", "Nobreza", "Vontade",
+    "Conhecimento", "Diplomacia", "Enganação", "Guerra", "Iniciativa",
+    "Intimidação", "Intuição", "Investigação", "Nobreza", "Ofício", "Percepção",
   ],
-  fixedSkills: ["Misticismo"],
+  fixedSkills: ["Misticismo", "Vontade"],
 
   proficiencyIds: ["simple-weapons"],
 
