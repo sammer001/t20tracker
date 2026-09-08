@@ -326,7 +326,10 @@ function LineagePicker({
               key={l.id}
               ariaLabel={`Ver detalhes da linhagem ${l.label}`}
               panel={<LineageDetailContent l={l} />}
-              triggerClassName="top-1 right-1 w-5 h-5"
+              // 20px era alvo de toque pequeno demais num card de ~110px —
+              // e, com a folha inferior, o ⓘ virou o ÚNICO caminho para ler
+              // a linhagem no celular.
+              triggerClassName="top-1 right-1 w-6 h-6"
             >
               <button
                 type="button"
@@ -336,7 +339,7 @@ function LineagePicker({
                   active ? `ring-1 ${l.ring} brightness-125` : "opacity-80 hover:opacity-100"
                 }`}
               >
-                <span className="block text-[12px] font-serif font-bold text-ink pr-4">
+                <span className="block text-[12px] font-serif font-bold text-ink pr-7">
                   {l.label}
                 </span>
                 <span className="block text-[9px] font-sans text-inkSoft mt-0.5">Linhagem</span>
