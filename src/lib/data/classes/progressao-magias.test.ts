@@ -88,8 +88,8 @@ describe("Druida — como o bardo no ritmo, divino na tradição", () => {
 // que impede "isCaster: true sem progressão" de passar despercebido de novo.
 describe("conjurador sem tabela de magias", () => {
   const SEM_TABELA = [
-    // Variantes de Heróis de Arton — sem MD conferido ainda.
-    "magimarcialista", "ventanista",
+    // Variante de Heróis de Arton — sem MD conferido ainda.
+    "ventanista",
   ];
 
   it("as que faltam são só as conhecidas", () => {

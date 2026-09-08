@@ -41,7 +41,11 @@ export const MACHADO_PEDRA_VARIANTE: ClassDef = {
   proficiencyIds: ["shields"],
 
   grantsByLevel: {
-    1: [{ type: "ability", abilityId: "machado-de-pedra" }],
+    1: [
+      // "Fúria. Como o bárbaro básico." — mesma habilidade da classe-mãe.
+      { type: "ability", abilityId: "furia" },
+      { type: "ability", abilityId: "machado-de-pedra" },
+    ],
   },
 
   isCaster: false,

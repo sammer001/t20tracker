@@ -51,7 +51,7 @@ function opcoesDeEscolha(def: ClassDef): Set<string> {
  */
 const NAO_CONFERIDAS = new Set([
   // Heróis de Arton
-  "Alquimista", "Burguês", "Duelista",
+  "Alquimista", "Burguês",
 ]);
 
 describe("ClassDef e seed do Prisma contam a mesma história", () => {
@@ -135,10 +135,11 @@ describe("quem soma atributo ao PM a cada nível", () => {
     });
   }
 
-  // Variantes de Heróis de Arton já conferidas contra o MD. As que ainda não
-  // foram (Duelista, Magimarcialista) carregam o atributo herdado da mãe com
-  // comentário dizendo isso — não entram aqui.
-  const VARIANTES_CONFERIDAS: Record<string, "int" | null> = {
+  // Variantes de Heróis de Arton já conferidas contra o MD.
+  const VARIANTES_CONFERIDAS: Record<string, "int" | "cha" | null> = {
+    duelista: "cha",        // "como o bucaneiro": 3 PM + Carisma por nível
+    magimarcialista: "cha", // "como o bardo": 4 PM + Carisma por nível
+    "machado de pedra": null, // "como o bárbaro" — PM seco
     necromante: "int", // "como o arcanista", mas o Caminho fixa Inteligência
     ermitao: null,     // "como o druida" — PM seco
     santo: null,       // 4 PM por nível, sem atributo

@@ -20,10 +20,10 @@ export const MAGIMARCIALISTA_VARIANTE: ClassDef = {
   // ganha 4 PV + Constituição por nível." (explícito, difere do bardo básico)
   pvBase: 16,
   pvPerLevel: 4,
-  // "Pontos de Mana. Como o bardo básico (veja Tormenta20, p. 43)." → bardo.ts
-  pmPerLevel: 3,
+  // "Pontos de Mana. Como o bardo básico (veja Tormenta20, p. 43)." — e o bardo
+  // tem 4 PM + Carisma por nível, não 3 (era 3 aqui e no seed).
+  pmPerLevel: 4,
   pmAttribute: "cha",
-  // Herdado da classe-mãe; não conferido contra Heróis de Arton.
   pmAttributePerLevel: "cha",
 
   // "Atuação (Car) e Luta (For), mais 6 a sua escolha entre..."
@@ -34,8 +34,9 @@ export const MAGIMARCIALISTA_VARIANTE: ClassDef = {
   ],
   fixedSkills: ["Atuação", "Luta"],
 
-  // "Proficiências. Como o bardo básico." → bardo.ts
-  proficiencyIds: ["simple-weapons"],
+  // "Proficiências. Como o bardo básico." — o bardo é proficiente em armas
+  // MARCIAIS (aqui estava simples, de quando o próprio bardo estava errado).
+  proficiencyIds: ["martial-weapons"],
 
   grantsByLevel: {
     1: [
@@ -53,6 +54,17 @@ export const MAGIMARCIALISTA_VARIANTE: ClassDef = {
         })),
       },
     ],
+  },
+
+  // "Magias. Como o bardo básico." — mesma tabela do bardo.ts: 2 + ⌊nível/2⌋
+  // conhecidas, parando no 4º círculo (1º/1, 6º/2, 10º/3, 14º/4), o que bate
+  // com a tabela de progressão do próprio magimarcialista.
+  magias: {
+    atributoChave: "cha",
+    conhecidasPorNivel: Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [i + 1, 2 + Math.floor((i + 1) / 2)])
+    ),
+    circuloMaxPorNivel: { 1: 1, 6: 2, 10: 3, 14: 4 },
   },
 
   isCaster: true,
