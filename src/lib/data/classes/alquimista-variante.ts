@@ -28,14 +28,16 @@ export const ALQUIMISTA_VARIANTE: ClassDef = {
   trainedSkillsCount: 4,
   skillList: [
     "Conhecimento", "Cura", "Diplomacia", "Fortitude", "Iniciativa",
-    "Investigação", "Luta", "Misticismo", "Ofício", "Pilotagem",
+    // Ofício fora da lista de escolha, como no Inventor básico: já é treinada
+    // de graça (aqui fixada em alquimista pelo livro).
+    "Investigação", "Luta", "Misticismo", "Pilotagem",
     "Percepção", "Pontaria",
   ],
   fixedSkills: ["Ofício", "Vontade"],
 
   // Fonte explícita: "Proficiências. Nenhuma." (difere do Inventor básico,
   // que tem simple-weapons).
-  proficiencyIds: [],
+  proficiencyIds: ["simple-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [{ type: "ability", abilityId: "laboratorio-pessoal" }],

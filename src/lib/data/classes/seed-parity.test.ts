@@ -49,10 +49,10 @@ function opcoesDeEscolha(def: ClassDef): Set<string> {
  * para pegar. Entram aqui com o que diverge; sair daqui é a definição de
  * "conferi esta classe".
  */
-const NAO_CONFERIDAS = new Set([
-  // Heróis de Arton
-  "Alquimista", "Burguês",
-]);
+// Vazio: as 14 classes do Livro Básico e as 15 de Heróis de Arton foram todas
+// conferidas contra o MD do capítulo. Classe nova entra aqui SÓ se vier com o
+// motivo escrito de por que ainda não foi lida.
+const NAO_CONFERIDAS = new Set<string>([]);
 
 describe("ClassDef e seed do Prisma contam a mesma história", () => {
   for (const slug of Object.keys(CLASS_DEFS)) {
@@ -135,8 +135,13 @@ describe("quem soma atributo ao PM a cada nível", () => {
     });
   }
 
-  // Variantes de Heróis de Arton já conferidas contra o MD.
+  // Variantes e classes de Heróis de Arton, todas conferidas contra o MD.
   const VARIANTES_CONFERIDAS: Record<string, "int" | "cha" | null> = {
+    alquimista: null,  // "como o inventor" — PM seco
+    atleta: null,      // "como o lutador" — PM seco
+    burgues: null,     // "como o nobre" — PM seco
+    treinador: null,   // 4 PM por nível, sem atributo
+    ventanista: null,  // "como o ladino"; o Carisma do Charme entra por grant
     duelista: "cha",        // "como o bucaneiro": 3 PM + Carisma por nível
     magimarcialista: "cha", // "como o bardo": 4 PM + Carisma por nível
     "machado de pedra": null, // "como o bárbaro" — PM seco

@@ -24,7 +24,7 @@ export const NOBRE: ClassDef = {
     },
     // O Básico dá "Nenhuma" proficiência ao Nobre; a convenção da base é
     // representar isso como armas simples (mesmo caso do Arcanista).
-    proficiencyIds:["simple-weapons"],
+    proficiencyIds: ["simple-weapons", "light-armor"],
 
     pmAttribute: null,
     pmAttributePerLevel: null,

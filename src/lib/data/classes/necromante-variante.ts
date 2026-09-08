@@ -38,7 +38,7 @@ export const NECROMANTE_VARIANTE: ClassDef = {
   fixedSkills: ["Misticismo", "Vontade"],
 
   // "Proficiências. Como o arcanista básico." → arcanista.ts
-  proficiencyIds: ["simple-weapons"],
+  proficiencyIds: ["simple-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [

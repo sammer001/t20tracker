@@ -8,7 +8,7 @@ export const CAVALEIRO: ClassDef = {
     pvBase:20,
     pvPerLevel:5,
     pmPerLevel:3,
-    proficiencyIds:["martial-weapons", "heavy-armor", "shields"],
+    proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor", "heavy-armor", "shields"],
     trainedSkillsCount:2,
     fixedSkills:["Fortitude","Luta"],
     skillList:[

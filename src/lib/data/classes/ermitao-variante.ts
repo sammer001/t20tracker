@@ -40,7 +40,7 @@ export const ERMITAO_VARIANTE: ClassDef = {
 
   // Fonte explícita: "Proficiências. Nenhuma." (difere do Druida básico,
   // que tem simple-weapons).
-  proficiencyIds: [],
+  proficiencyIds: ["simple-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [{ type: "ability", abilityId: "empatia-selvagem-ermitao" }],

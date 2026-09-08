@@ -33,7 +33,7 @@ export const ATLETA_VARIANTE: ClassDef = {
 
   // Fonte explícita: "Proficiências. Nenhuma." (difere do Lutador básico,
   // que tem simple-weapons).
-  proficiencyIds: [],
+  proficiencyIds: ["simple-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [{ type: "ability", abilityId: "facanha-atletica" }],

@@ -26,7 +26,7 @@ export const INVENTOR: ClassDef = {
     "Percepção",
     "Pontaria"
     ],
-    proficiencyIds:["simple-weapons"],
+    proficiencyIds: ["simple-weapons", "light-armor"],
 
     grantsByLevel: {
         1: [

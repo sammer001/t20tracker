@@ -33,7 +33,7 @@ export const VASSALO_VARIANTE: ClassDef = {
   // "Proficiências. Armas marciais e escudos." (explícito — SEM armadura
   // pesada; ela só chega no 3º nível via Escudeiro Aprendiz, ao contrário
   // do cavaleiro básico, que já começa proficiente)
-  proficiencyIds: ["martial-weapons", "shields"],
+  proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor", "shields"],
 
   grantsByLevel: {
     1: [

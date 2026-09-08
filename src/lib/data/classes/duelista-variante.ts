@@ -37,7 +37,7 @@ export const DUELISTA_VARIANTE: ClassDef = {
   fixedSkills: ["Reflexos"],
 
   // Fonte explícita: "Proficiências. Como o bucaneiro básico."
-  proficiencyIds: ["martial-weapons"],
+  proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [

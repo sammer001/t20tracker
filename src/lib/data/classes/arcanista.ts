@@ -30,7 +30,7 @@ export const ARCANISTA: ClassDef = {
   ],
   fixedSkills: ["Misticismo", "Vontade"],
 
-  proficiencyIds: ["simple-weapons"],
+  proficiencyIds: ["simple-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [

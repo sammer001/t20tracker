@@ -35,7 +35,7 @@ export const BARDO: ClassDef = {
   ],
   fixedSkills: ["Atuação", "Reflexos"],
 
-  proficiencyIds: ["martial-weapons"],
+  proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [

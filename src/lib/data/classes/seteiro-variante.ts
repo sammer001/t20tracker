@@ -31,7 +31,7 @@ export const SETEIRO_VARIANTE: ClassDef = {
 
   // "Proficiências. Armas marciais." (explícito — SEM escudos, ao contrário
   // do caçador básico, que tem martial-weapons + shields)
-  proficiencyIds: ["martial-weapons"],
+  proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [

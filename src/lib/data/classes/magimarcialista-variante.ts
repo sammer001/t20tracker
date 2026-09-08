@@ -36,7 +36,7 @@ export const MAGIMARCIALISTA_VARIANTE: ClassDef = {
 
   // "Proficiências. Como o bardo básico." — o bardo é proficiente em armas
   // MARCIAIS (aqui estava simples, de quando o próprio bardo estava errado).
-  proficiencyIds: ["martial-weapons"],
+  proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [

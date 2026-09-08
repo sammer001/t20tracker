@@ -29,7 +29,7 @@ export const TREINADOR: ClassDef = {
   ],
   fixedSkills: ["Adestramento", "Vontade"],
 
-  proficiencyIds: [],
+  proficiencyIds: ["simple-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [{ type: "ability", abilityId: "direcionar" }],

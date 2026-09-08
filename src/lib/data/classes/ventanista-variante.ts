@@ -35,7 +35,7 @@ export const VENTANISTA_VARIANTE: ClassDef = {
   fixedSkills: ["Ladinagem", "Reflexos"],
 
   // "Proficiências. Como o ladino básico." → ladino.ts
-  proficiencyIds: ["simple-weapons"],
+  proficiencyIds: ["simple-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [
@@ -43,7 +43,22 @@ export const VENTANISTA_VARIANTE: ClassDef = {
       // Encantamento e Ilusão.
       { type: "spellAccess", traditions: ["arcana"], schools: ["Encantamento", "Ilusão"] },
       { type: "ability", abilityId: "ventanista-truques-do-oficio" },
+      // "Charme. Você soma seu Carisma em seu total de PM." — uma vez, no
+      // total, igual ao Abençoado do paladino (por isso é grant, e não
+      // pmAttributePerLevel).
+      { type: "pm", value: { attr: "cha" } },
     ],
+  },
+
+  // "Você começa com duas magias de 1º círculo. A cada nível par (2º, 4º etc.),
+  // aprende uma magia de qualquer círculo que possa lançar" → 2 + ⌊nível/2⌋.
+  // Círculos: 1º/1, 6º/2, 10º/3, 14º/4 (para no 4º, como o bardo e o druida).
+  magias: {
+    atributoChave: "int",
+    conhecidasPorNivel: Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [i + 1, 2 + Math.floor((i + 1) / 2)])
+    ),
+    circuloMaxPorNivel: { 1: 1, 6: 2, 10: 3, 14: 4 },
   },
 
   isCaster: true,

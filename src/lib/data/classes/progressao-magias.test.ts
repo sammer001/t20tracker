@@ -87,10 +87,9 @@ describe("Druida — como o bardo no ritmo, divino na tradição", () => {
 // As classes conjuradoras que AINDA não têm tabela. Ter a lista explícita é o
 // que impede "isCaster: true sem progressão" de passar despercebido de novo.
 describe("conjurador sem tabela de magias", () => {
-  const SEM_TABELA = [
-    // Variante de Heróis de Arton — sem MD conferido ainda.
-    "ventanista",
-  ];
+  // Vazio: todas as classes conjuradoras do Básico e de Heróis de Arton têm
+  // tabela conferida contra o MD.
+  const SEM_TABELA: string[] = [];
 
   it("as que faltam são só as conhecidas", () => {
     const faltando = Object.keys(CLASS_DEFS).filter(

@@ -35,7 +35,7 @@ export const USURPADOR_VARIANTE: ClassDef = {
 
   // "Proficiências. Nenhuma." (explícito — sem nenhuma proficiência,
   // ao contrário do clérigo básico)
-  proficiencyIds: [],
+  proficiencyIds: ["simple-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [

@@ -101,12 +101,19 @@ export const CLASS_PROFICIENCIES: Record<string, string[]> = {
 // pra elas, então a ficha mostrava "Nenhuma" mesmo quando o livro diz
 // "Como o X básico" (ou dá um valor próprio). Fonte: livro Heróis de Arton,
 // seção "Proficiências" de cada classe.
-CLASS_PROFICIENCIES.treinador = [];
-CLASS_PROFICIENCIES.alquimista = []; // "Nenhuma" (variante de Inventor)
-CLASS_PROFICIENCIES.atleta = []; // "Nenhuma" (variante de Lutador)
-CLASS_PROFICIENCIES.burgues = []; // "Nenhuma" (variante de Nobre)
+// "Proficiências: Nenhuma" NÃO é lista vazia. O livro explica no Arcanista:
+// "Nenhuma (apenas armas simples e armaduras leves que todos possuem)". Ou
+// seja, armas simples e armadura leve são o piso de qualquer personagem, e a
+// linha da classe só diz o que vem ALÉM disso. A única classe que realmente
+// fica sem elas é o Machado de Pedra, que abre mão das duas por escrito.
+const NENHUMA: string[] = ["simple-weapons", "light-armor"];
+
+CLASS_PROFICIENCIES.treinador = NENHUMA;
+CLASS_PROFICIENCIES.alquimista = NENHUMA; // "Nenhuma" (variante de Inventor)
+CLASS_PROFICIENCIES.atleta = NENHUMA; // "Nenhuma" (variante de Lutador)
+CLASS_PROFICIENCIES.burgues = NENHUMA; // "Nenhuma" (variante de Nobre)
 CLASS_PROFICIENCIES.duelista = CLASS_PROFICIENCIES.bucaneiro; // "Como o bucaneiro básico"
-CLASS_PROFICIENCIES.ermitao = []; // "Nenhuma" (variante de Druida)
+CLASS_PROFICIENCIES.ermitao = NENHUMA; // "Nenhuma" (variante de Druida)
 CLASS_PROFICIENCIES.inovador = CLASS_PROFICIENCIES.guerreiro; // "Como o guerreiro básico"
 // "Escudos" — texto explícito do livro, não "como o bárbaro básico": a
 // classe abre mão de armas simples e armaduras leves em troca de bônus
@@ -115,9 +122,9 @@ CLASS_PROFICIENCIES["machado de pedra"] = ["shields"];
 CLASS_PROFICIENCIES.magimarcialista = CLASS_PROFICIENCIES.bardo; // "Como o bardo básico"
 CLASS_PROFICIENCIES.necromante = CLASS_PROFICIENCIES.arcanista; // "Como o arcanista básico"
 CLASS_PROFICIENCIES.santo = CLASS_PROFICIENCIES.paladino; // "Como o paladino básico"
-CLASS_PROFICIENCIES.seteiro = ["martial-weapons"]; // texto explícito do livro
-CLASS_PROFICIENCIES.usurpador = []; // "Nenhuma" (variante de Clérigo)
-CLASS_PROFICIENCIES.vassalo = ["martial-weapons", "shields"]; // texto explícito do livro
+CLASS_PROFICIENCIES.seteiro = [...NENHUMA, "martial-weapons"]; // texto explícito do livro
+CLASS_PROFICIENCIES.usurpador = NENHUMA; // "Nenhuma" (variante de Clérigo)
+CLASS_PROFICIENCIES.vassalo = [...NENHUMA, "martial-weapons", "shields"]; // texto explícito do livro
 CLASS_PROFICIENCIES.ventanista = CLASS_PROFICIENCIES.ladino; // "Como o ladino básico"
 
 export function getClassProficiencyIds(className: string | undefined): string[] {

@@ -15,7 +15,7 @@ export const PALADINO: ClassDef = {
         "Adestramento","Atletismo","Cavalgar","Cura","Diplomacia","Fortitude",
         "Guerra","Iniciativa","Intuição","Nobreza","Percepção","Religião"
     ],
-    proficiencyIds:["martial-weapons","heavy-armor","shields"],
+    proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor", "heavy-armor", "shields"],
 
     grantsByLevel: {
         1: [

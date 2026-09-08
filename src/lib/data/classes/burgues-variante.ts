@@ -29,7 +29,9 @@ export const BURGUES_VARIANTE: ClassDef = {
   // e usa uma escolha adicional Diplomacia-ou-Intimidação).
   trainedSkillsCount: 6,
   skillList: [
-    "Adestramento", "Atuação", "Cavalgar", "Conhecimento", "Diplomacia",
+    // O livro repete Diplomacia entre as opções, mas ela já é treinada de
+    // graça — mesma limpeza feita no Inventor e no Guerreiro.
+    "Adestramento", "Atuação", "Cavalgar", "Conhecimento",
     "Enganação", "Fortitude", "Guerra", "Iniciativa", "Intimidação",
     "Intuição", "Investigação", "Jogatina", "Luta", "Nobreza", "Ofício",
     "Percepção", "Pontaria",
@@ -38,7 +40,7 @@ export const BURGUES_VARIANTE: ClassDef = {
 
   // Fonte explícita: "Proficiências. Nenhuma." (difere do Nobre básico,
   // que tem martial-weapons/heavy-armor/shields).
-  proficiencyIds: [],
+  proficiencyIds: ["simple-weapons", "light-armor"],
 
   grantsByLevel: {
     1: [{ type: "ability", abilityId: "meios-de-producao" }],

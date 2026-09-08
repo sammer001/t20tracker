@@ -31,7 +31,7 @@ export const LADINO: ClassDef = {
     "Pilotagem",
     "Pontaria"
     ],
-    proficiencyIds:["simple-weapons"],
+    proficiencyIds: ["simple-weapons", "light-armor"],
 
     grantsByLevel: {
       // Definições (texto, choiceType "skills" do Especialista) ficam em

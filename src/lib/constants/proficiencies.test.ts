@@ -23,14 +23,23 @@ describe("proficiências — Heróis de Arton", () => {
   });
 
   it("classes com valor próprio (texto explícito do livro)", () => {
+    // Machado de Pedra é a única que fica ABAIXO do piso: o livro diz, com
+    // todas as letras, que ela não recebe armas simples nem armadura leve.
     expect(getClassProficiencyIds("Machado de Pedra")).toEqual(["shields"]);
-    expect(getClassProficiencyIds("Seteiro")).toEqual(["martial-weapons"]);
-    expect(getClassProficiencyIds("Vassalo")).toEqual(["martial-weapons", "shields"]);
+    expect(getClassProficiencyIds("Seteiro")).toEqual([
+      "simple-weapons", "light-armor", "martial-weapons",
+    ]);
+    expect(getClassProficiencyIds("Vassalo")).toEqual([
+      "simple-weapons", "light-armor", "martial-weapons", "shields",
+    ]);
   });
 
-  it("classes sem proficiência nenhuma (\"Nenhuma\" no livro)", () => {
+  it("\"Nenhuma\" no livro é o piso universal, não lista vazia", () => {
+    // "Nenhuma (apenas armas simples e armaduras leves que todos possuem)",
+    // como o próprio Arcanista explicita. Antes isso virava [] aqui, e a ficha
+    // dessas seis classes dizia que elas não sabiam empunhar nem uma adaga.
     for (const nome of ["Treinador", "Alquimista", "Atleta", "Burguês", "Ermitão", "Usurpador"]) {
-      expect(getClassProficiencyIds(nome)).toEqual([]);
+      expect(getClassProficiencyIds(nome), nome).toEqual(["simple-weapons", "light-armor"]);
     }
   });
 });

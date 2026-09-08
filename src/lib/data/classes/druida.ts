@@ -30,7 +30,7 @@ export const DRUIDA: ClassDef = {
   ],
   fixedSkills: ["Sobrevivência", "Vontade"],
 
-  proficiencyIds: ["simple-weapons"],
+  proficiencyIds: ["simple-weapons", "light-armor", "shields"],
 
   grantsByLevel: {
     1: [

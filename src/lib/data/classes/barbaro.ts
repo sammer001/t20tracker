@@ -13,7 +13,7 @@ export const BARBARO: ClassDef =   {
       "Adestramento", "Atletismo", "Cavalgar", "Iniciativa", "Intimidação",
       "Ofício", "Percepção", "Pontaria", "Sobrevivência", "Vontade"],
     fixedSkills:["Fortitude", "Luta"],
-    proficiencyIds: ["martial-weapons","shields"],
+    proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor", "shields"],
 
     grantsByLevel: {
       // Fúria: definição (texto/PM) permanece em CLASS_ABILITIES; aqui o catálogo

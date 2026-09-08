@@ -8,7 +8,7 @@ export const CACADOR: ClassDef = {
     pvBase:16,
     pvPerLevel:4,
     pmPerLevel:4,
-    proficiencyIds:["martial-weapons", "shields"],
+    proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor", "shields"],
     trainedSkillsCount:6,
     fixedSkills:["Sobrevivência"],
     skillList:[

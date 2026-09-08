@@ -29,7 +29,7 @@ export const SANTO_VARIANTE: ClassDef = {
   fixedSkills: ["Religião", "Vontade"],
 
   // "Proficiências. Como o paladino básico." → paladino.ts
-  proficiencyIds: ["martial-weapons", "heavy-armor", "shields"],
+  proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor", "heavy-armor", "shields"],
 
   grantsByLevel: {
     1: [

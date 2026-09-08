@@ -23,7 +23,7 @@ export const LUTADOR: ClassDef = {
     "Pontaria",
     "Reflexos"
     ],
-    proficiencyIds:["simple-weapons"],
+    proficiencyIds: ["simple-weapons", "light-armor"],
 
     grantsByLevel: {
         1: [

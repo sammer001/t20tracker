@@ -15,7 +15,7 @@ export const BUCANEIRO: ClassDef = {
         "Furtividade", "Iniciativa", "Intimidação", "Jogatina", "Luta",
         "Ofício", "Percepção","Pilotagem", "Pontaria"  
     ],
-    proficiencyIds:["martial-weapons"],
+    proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor"],
   grantsByLevel: {
     1: [
       {type: "skillChoice",choiceId:"bucaneiro-pericia-combate",pick: 1,options:["Luta","Pontaria"],},
