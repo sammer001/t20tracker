@@ -51,7 +51,7 @@ function opcoesDeEscolha(def: ClassDef): Set<string> {
  */
 const NAO_CONFERIDAS = new Set([
   // Livro Básico
-  "Lutador", "Nobre", "Paladino",
+  "Paladino",
   // Heróis de Arton
   "Alquimista", "Burguês", "Duelista", "Inovador",
 ]);
