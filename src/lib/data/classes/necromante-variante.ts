@@ -23,8 +23,11 @@ export const NECROMANTE_VARIANTE: ClassDef = {
   pmPerLevel: 6,
   // "Seu atributo-chave para magias é Inteligência." — igual ao padrão do arcanista.
   pmAttribute: "int",
-  // Herdado da classe-mãe; não conferido contra Heróis de Arton.
-  pmAttributePerLevel: "chave",
+  // "Pontos de Mana. Como o arcanista básico" → 6 PM + atributo-chave por
+  // nível. Aqui é "int" seco, e não "chave" como no Arcanista: o Caminho do
+  // Necromante substitui o Caminho do Arcanista e fixa Inteligência, então não
+  // existe o Feiticeiro para trocar a chave por Carisma.
+  pmAttributePerLevel: "int",
 
   // "Misticismo (Int) e Vontade (Sab), mais 2 a sua escolha entre..."
   trainedSkillsCount: 2,
@@ -45,6 +48,16 @@ export const NECROMANTE_VARIANTE: ClassDef = {
       { type: "spellAccess", traditions: ["arcana"] },
       { type: "ability", abilityId: "necromante-caminho-da-morte" },
     ],
+  },
+
+  // "Magias. Como o arcanista básico." — mesma tabela do arcanista.ts: começa
+  // com 3 magias de 1º círculo e aprende uma por nível; círculos em 1/5/9/13/17.
+  magias: {
+    atributoChave: "int",
+    conhecidasPorNivel: Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [i + 1, 3 + i])
+    ),
+    circuloMaxPorNivel: { 1: 1, 5: 2, 9: 3, 13: 4, 17: 5 },
   },
 
   isCaster: true,

@@ -4,9 +4,8 @@
 //
 // PV/PM/proficiências herdados do Guerreiro (src/lib/data/classes/
 // guerreiro.ts). Perícias: o livro pede "Luta OU Pontaria" (escolha
-// forçada) + Acrobacia fixa + 2 livres; a escolha forçada foi absorvida
-// no pool de escolha (skillList) — mesma abordagem usada no Duelista —
-// ver "known gaps" no relatório da tarefa.
+// forçada) + Acrobacia fixa + 2 livres — a escolha forçada é um
+// skillChoice de 1º nível, como no Guerreiro, Bucaneiro e Caçador.
 
 import type { ClassDef } from "./types";
 
@@ -24,10 +23,11 @@ export const INOVADOR_VARIANTE: ClassDef = {
   pmAttributePerLevel: null,
 
   // Fonte explícita: "Luta (For) ou Pontaria (Des) e Acrobacia (Des), mais
-  // 2 a sua escolha". Acrobacia é fixa; a escolha forçada Luta-ou-Pontaria
-  // foi absorvida no pool de escolha (ver nota acima) — por isso
-  // trainedSkillsCount inclui essa 3ª escolha.
-  trainedSkillsCount: 3,
+  // 2 a sua escolha". Acrobacia é fixa, Luta-ou-Pontaria é o skillChoice de
+  // 1º nível, e sobram DUAS escolhas livres (eram três, porque a escolha
+  // forçada estava diluída no pool). Luta e Pontaria continuam na lista: o
+  // livro as oferece também entre as opções livres.
+  trainedSkillsCount: 2,
   skillList: [
     "Adestramento", "Atletismo", "Conhecimento", "Fortitude", "Guerra",
     "Iniciativa", "Intimidação", "Investigação", "Luta", "Ofício",
@@ -39,7 +39,15 @@ export const INOVADOR_VARIANTE: ClassDef = {
   proficiencyIds: ["simple-weapons", "martial-weapons", "light-armor", "heavy-armor", "shields"],
 
   grantsByLevel: {
-    1: [{ type: "ability", abilityId: "do-bom-e-do-melhor" }],
+    1: [
+      {
+        type: "skillChoice",
+        choiceId: "inovador-pericia-combate",
+        pick: 1,
+        options: ["Luta", "Pontaria"],
+      },
+      { type: "ability", abilityId: "do-bom-e-do-melhor" },
+    ],
   },
 
   isCaster: false,

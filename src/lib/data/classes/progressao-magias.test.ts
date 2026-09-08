@@ -89,12 +89,7 @@ describe("Druida — como o bardo no ritmo, divino na tradição", () => {
 describe("conjurador sem tabela de magias", () => {
   const SEM_TABELA = [
     // Variantes de Heróis de Arton — sem MD conferido ainda.
-    "ermitao", "magimarcialista", "necromante", "ventanista",
-    // Usurpador é DE PROPÓSITO: por regra ele nunca tem magias conhecidas —
-    // lança qualquer divina do círculo que acessa arriscando Enganação (ver
-    // constants/spellBudget.ts). Uma tabela de "conhecidas" mentiria sobre a
-    // classe.
-    "usurpador",
+    "magimarcialista", "ventanista",
   ];
 
   it("as que faltam são só as conhecidas", () => {

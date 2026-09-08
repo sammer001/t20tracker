@@ -51,7 +51,7 @@ function opcoesDeEscolha(def: ClassDef): Set<string> {
  */
 const NAO_CONFERIDAS = new Set([
   // Heróis de Arton
-  "Alquimista", "Burguês", "Duelista", "Inovador",
+  "Alquimista", "Burguês", "Duelista",
 ]);
 
 describe("ClassDef e seed do Prisma contam a mesma história", () => {
@@ -131,6 +131,23 @@ describe("quem soma atributo ao PM a cada nível", () => {
 
   for (const [slug, attr] of Object.entries(ESPERADO)) {
     it(`${slug} soma ${attr}`, () => {
+      expect(CLASS_DEFS[slug].pmAttributePerLevel).toBe(attr);
+    });
+  }
+
+  // Variantes de Heróis de Arton já conferidas contra o MD. As que ainda não
+  // foram (Duelista, Magimarcialista) carregam o atributo herdado da mãe com
+  // comentário dizendo isso — não entram aqui.
+  const VARIANTES_CONFERIDAS: Record<string, "int" | null> = {
+    necromante: "int", // "como o arcanista", mas o Caminho fixa Inteligência
+    ermitao: null,     // "como o druida" — PM seco
+    santo: null,       // 4 PM por nível, sem atributo
+    usurpador: null,   // o Carisma entra UMA vez, por grant (ver a classe)
+    inovador: null,    // "como o guerreiro"
+  };
+
+  for (const [slug, attr] of Object.entries(VARIANTES_CONFERIDAS)) {
+    it(`${slug} (variante) → ${attr ?? "nada"}`, () => {
       expect(CLASS_DEFS[slug].pmAttributePerLevel).toBe(attr);
     });
   }
