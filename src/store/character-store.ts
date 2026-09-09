@@ -118,9 +118,19 @@ interface CharacterState {
   setCreationInventory: (items: CreationItem[]) => void;
   // ─── Mochila editável depois da criação ────────────────────
   // Quem chega com a ficha pronta do papel precisa lançar o que já carrega, e
-  // quem joga precisa poder largar/perder item. Item CONCEDIDO (granted) fica
-  // de fora: ele é efeito de uma escolha (origem, Grimório do Mago), some e
-  // volta com ela — removê-lo à mão só criaria divergência com o motor.
+  // quem joga precisa poder largar/vender/perder item — QUALQUER item.
+  //
+  // Aqui havia uma trava por `granted`, na leitura de que esse campo marcava
+  // "efeito de uma escolha, volta sozinho". Não marca: toCreationItem carimba
+  // granted em tudo que resolve pelo nome do catálogo — kit inicial, origem,
+  // símbolo sagrado da devoção —, ou seja, a mochila inteira de um personagem
+  // de verdade. Na prática a trava escondia o botão de remover em toda ficha
+  // real, e só o item adicionado à mão aparecia removível.
+  //
+  // Remover é seguro: a mochila da ficha É creationInventory (carga, símbolo
+  // sagrado e tudo o mais leem daí), e as fontes que injetam item só
+  // reinjetam quando MUDAM (trocar origem, refazer o kit no assistente) —
+  // não a cada derivação.
   addInventoryItem: (item: CreationItem) => void;
   removeInventoryItem: (instanceId: string) => void;
   // Kit inicial de nível 1 (Parte 2): substitui os itens kit-* no inventário
@@ -734,7 +744,7 @@ export const useCharacterStore = create<CharacterState>()(
     removeInventoryItem: (instanceId) =>
       set((state) => {
         const item = state.creationInventory.find((i) => i.instanceId === instanceId);
-        if (!item || item.granted) return;
+        if (!item) return;
         state.creationInventory = state.creationInventory.filter(
           (i) => i.instanceId !== instanceId
         );

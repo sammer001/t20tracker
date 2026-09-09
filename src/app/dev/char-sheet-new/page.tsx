@@ -42,8 +42,12 @@ const DEMO_CLASS: ClassOption = {
   supplementSource: "Livro Básico",
 };
 
+// `granted: true` de propósito: numa ficha REAL todo item que veio do kit
+// inicial, da origem ou da devoção chega assim (toCreationItem o carimba), e
+// uma fixture sem esse campo esconde bug — foi o que aconteceu com o botão de
+// remover item da mochila, que parecia certo aqui e sumia na ficha de verdade.
 function equip(name: string, instanceId: string): CreationItem {
-  return { ...CREATION_ITEMS[name], instanceId };
+  return { ...CREATION_ITEMS[name], instanceId, granted: true };
 }
 
 export default function CharSheetPreviewPage() {

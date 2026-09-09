@@ -236,7 +236,7 @@ export function EquipmentSheet() {
   }
 
   function handleRemove(item: CreationItem) {
-    if (readOnly || item.granted) return;
+    if (readOnly) return;
     removeInventoryItem(item.instanceId);
     setRemovido(item);
     void persist();
@@ -722,12 +722,12 @@ function BackpackItemCard({
                 dois alvos vizinhos de tamanhos muito diferentes. Nos slots do
                 boneco ele continua compacto (o card lá é pequeno). */}
             <CustomizeButton item={item} onCustomize={onCustomize} className="h-11 w-11" />
-            {/* Item concedido não some por aqui: ele existe porque uma escolha
-                o concedeu (origem, Grimório do Mago) e volta sozinho — tirar à
-                mão só criaria divergência com o motor. */}
-            {!readOnly && !item.granted && (
-              <RemoveButton item={item} onRemove={onRemove} />
-            )}
+            {/* Vale para QUALQUER item, inclusive os marcados como `granted`:
+                esse campo não quer dizer "não dá pra tirar" — toCreationItem o
+                carimba em tudo que resolve pelo catálogo (kit inicial, origem,
+                símbolo sagrado), que é a mochila inteira de uma ficha real.
+                Filtrar por ele escondia o botão justamente onde ele importa. */}
+            {!readOnly && <RemoveButton item={item} onRemove={onRemove} />}
           </div>
           <p className="text-[9px] font-sans text-inkSoft">{item.weight} kg</p>
           {canEquip && (
