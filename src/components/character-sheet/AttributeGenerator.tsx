@@ -383,8 +383,11 @@ function PointBuyPanel({ values, remaining, raceBonus, onIncrement, onDecrement,
                   −
                 </button>
 
+                {/* Valor COMPRADO — é o que os ± movem e a tabela de custos
+                    usa. Menor que o atributo final de propósito: quem joga
+                    carrega o final para a ficha, não o comprado. */}
                 <span
-                  className={`text-2xl font-bold w-7 text-center select-none tabular-nums ${
+                  className={`text-xl font-bold w-7 text-center select-none tabular-nums ${
                     v > 1 ? "text-brand" : v < 0 ? "text-pv" : "text-ink"
                   }`}
                 >
@@ -417,20 +420,29 @@ function PointBuyPanel({ values, remaining, raceBonus, onIncrement, onDecrement,
                 ) : null}
               </div>
 
-              {/* Bônus de raça + modificador final */}
-              <div className="w-full pt-2 border-t border-line space-y-1">
-                <div className="flex justify-between items-center text-[9px] font-sans">
-                  <span className="text-inkSoft">Bônus raça</span>
-                  <span className={bonus !== 0 ? "text-ink" : "text-inkSoft"}>
-                    {bonus > 0 ? "+" : ""}{bonus}
+              {/* Atributo final — a conclusão do card, e o maior número dele.
+                  Antes vinha por último, em 10px, embaixo de uma linha de
+                  "Bônus raça" que quase sempre é zero: o valor que o jogador
+                  de fato leva para a ficha era o menos visível do cartão.
+                  O bônus de raça virou legenda, e só aparece quando existe. */}
+              <div className="w-full pt-2 border-t border-line">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[9px] uppercase tracking-wider text-inkSoft font-sans">
+                    Final
                   </span>
-                </div>
-                <div className="flex justify-between items-center text-[10px] font-sans font-semibold">
-                  <span className="text-inkSoft">Modificador</span>
-                  <span className={finalMod >= 0 ? "text-ok" : "text-pv"}>
+                  <span
+                    className={`text-2xl font-bold leading-none tabular-nums ${
+                      finalMod >= 0 ? "text-ok" : "text-pv"
+                    }`}
+                  >
                     {modStr}
                   </span>
                 </div>
+                {bonus !== 0 && (
+                  <p className="mt-0.5 text-right text-[9px] font-sans text-inkSoft">
+                    inclui {bonus > 0 ? "+" : ""}{bonus} de raça
+                  </p>
+                )}
               </div>
             </div>
           );
