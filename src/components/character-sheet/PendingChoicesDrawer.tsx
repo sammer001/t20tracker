@@ -152,9 +152,19 @@ export function PendingChoicesDrawer() {
   // O teto de círculo é do PERSONAGEM, não do módulo: sem ele, uma query
   // `upToMaxCircle` cai no 1º círculo (falha fechada do queryResolver) e a
   // re-resolução ofereceria menos magias do que o motor já resolveu.
+  // casterSchools acompanha maxCircle pela mesma razão: a query re-resolvida
+  // aqui tem que enxergar o MESMO personagem que o motor enxergou, senão o
+  // picker reofereceria (pela união com as options do motor) o que a regra do
+  // poder corta — as magias fora das escolas que ele sabe usar.
+  const casterSchools = useMemo(() => {
+    const regras = derived?.resolved.spellAccessRules ?? [];
+    if (regras.some((r) => !r.schools?.length)) return [];
+    return [...new Set(regras.flatMap((r) => r.schools ?? []))];
+  }, [derived]);
+
   const catalogs = useMemo<QueryCatalogs>(
-    () => ({ ...CATALOGS, maxCircle: derived?.maxCircle ?? 1 }),
-    [derived?.maxCircle]
+    () => ({ ...CATALOGS, maxCircle: derived?.maxCircle ?? 1, casterSchools }),
+    [derived?.maxCircle, casterSchools]
   );
 
   const allVms = useMemo(

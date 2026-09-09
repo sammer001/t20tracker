@@ -104,7 +104,13 @@ export type EntityQuery =
   // Mágico e afins): o resolvedor corta pelo círculo máximo do personagem
   // (ResolveContext.maxCircle). divine marca a magia resultante como divina
   // (conta para hasDivineSpellcasting e para a chave da tradição).
-  | { entity: "spell"; circle?: number; upToMaxCircle?: boolean; school?: string[]; tradition?: SpellTradition; castingAttr?: AttrKey; divine?: boolean }
+  // fromCasterSchools = "das escolas que você sabe usar" (Aumentar Repertório
+  // do Bardo, Segredos da Natureza do Druida). Sem isto, esses poderes ofereciam
+  // o catálogo inteiro da tradição — a metade da regra que trava a ESCOLA ficava
+  // por conta do jogador lembrar. As escolas vêm do próprio personagem
+  // (ResolveContext.casterSchools / QueryCatalogs.casterSchools); ausentes = sem
+  // restrição, que é o caso de quem acessa a lista inteira de uma tradição.
+  | { entity: "spell"; circle?: number; upToMaxCircle?: boolean; school?: string[]; tradition?: SpellTradition; castingAttr?: AttrKey; divine?: boolean; fromCasterSchools?: boolean }
   // Coringa de perícia: resolve para { type:"skill" } de todas as perícias do catálogo.
   // exclude: nomes de perícias a omitir (ex.: já treinadas pela classe).
   | { entity: "skill"; exclude?: string[] };

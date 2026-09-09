@@ -296,10 +296,25 @@ describe("buildPickerOptions — magias", () => {
     expect(escolhido).toMatchObject({ type: "spell", spellId: "curar-ferimentos" });
   });
 
-  it("etiqueta traz o círculo e a descrição resume execução e custo", () => {
+  it("etiqueta traz tradição e círculo; a descrição resume execução e custo", () => {
     const vms = buildPickerOptions(choice({ options: [{ type: "spell", spellId: "luz" }] }), spellCatalogs, []);
-    expect(vms[0].typeTag).toEqual({ label: "Magia · 1º", tone: "spell" });
+    // A tradição entra porque há pools que misturam as duas (Aumentar
+    // Repertório do bardo, Segredos da Natureza do druida) — sem ela o
+    // jogador não sabe qual card é de qual lista.
+    expect(vms[0].typeTag).toEqual({ label: "Magia divina · 1º", tone: "spell" });
     expect(vms[0].description).toBe("Faz um objeto emitir luz. · Ação Padrão · 1 PM");
+  });
+
+  it("magia de tradição 'ambas' não ganha rótulo de tradição (consta das duas listas)", () => {
+    const catalogoAmbas: QueryCatalogs = {
+      ...spellCatalogs,
+      spells: [
+        { id: "aviso", name: "Aviso", circle: 1, school: "Adivinhação", tradition: "ambas",
+          descricaoResumida: "Envia um aviso.", execution: "Ação Padrão", cost: 1 } as never,
+      ],
+    };
+    const vms = buildPickerOptions(choice({ options: [{ type: "spell", spellId: "aviso" }] }), catalogoAmbas, []);
+    expect(vms[0].typeTag).toEqual({ label: "Magia · 1º", tone: "spell" });
   });
 
   it("query de magia resolve pelo catálogo e respeita o círculo máximo", () => {

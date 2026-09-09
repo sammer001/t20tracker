@@ -28,6 +28,11 @@ export interface QueryCatalogs {
   // Círculo máximo que o personagem já alcança — corta as opções de
   // { entity:"spell", upToMaxCircle:true }. Ausente = 1º círculo.
   maxCircle?: number;
+  // Escolas de magia que o personagem sabe usar (união das regras de acesso
+  // dele). Corta as opções de { entity:"spell", fromCasterSchools:true }.
+  // Ausente/vazio = sem restrição — é o caso de quem acessa a tradição inteira
+  // (Clérigo, Arcanista), onde "as escolas que você sabe usar" são todas.
+  casterSchools?: string[];
 }
 
 // "50 TO" → 50; "1.500 TO" → 1500; "—"/vazio/não-numérico → 0 (sempre passa em maxPrice).
@@ -71,6 +76,12 @@ export function resolveEntityQuery(query: EntityQuery, catalogs: QueryCatalogs):
         // catálogo inteiro (falha fechada, como no resto do motor).
         .filter((s) => !query.upToMaxCircle || s.circle <= (catalogs.maxCircle ?? 1))
         .filter((s) => !query.school || query.school.includes(s.school))
+        .filter(
+          (s) =>
+            !query.fromCasterSchools ||
+            !catalogs.casterSchools?.length ||
+            catalogs.casterSchools.includes(s.school)
+        )
         .filter((s) => !query.tradition || s.tradition === query.tradition || s.tradition === "ambas")
         .map((s) => ({
           type: "spell",

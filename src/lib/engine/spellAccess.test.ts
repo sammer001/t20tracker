@@ -143,9 +143,26 @@ describe("acesso a magias por classe", () => {
     });
   }
 
-  it("Ermitão lança arcanas E divinas (é a regra da classe, não mistura por falta de filtro)", () => {
+  // "Magias. Como o druida básico" — e o druida básico lança DIVINAS. A versão
+  // anterior deste teste afirmava arcana+divina porque eu havia conferido a
+  // classe contra a descrição do nosso próprio catálogo, não contra o livro.
+  it("Ermitão lança só divinas (como o druida básico)", () => {
     const tradicoes = new Set(regrasDaClasse("Ermitão").flatMap((r) => r.traditions));
-    expect([...tradicoes].sort()).toEqual(["arcana", "divina"]);
+    expect([...tradicoes]).toEqual(["divina"]);
+  });
+
+  it("Druida também: a lista da classe é divina", () => {
+    const tradicoes = new Set(regrasDaClasse("Druida").flatMap((r) => r.traditions));
+    expect([...tradicoes]).toEqual(["divina"]);
+  });
+
+  it("nenhuma classe do livro básico mistura as duas tradições na própria lista", () => {
+    // O que mistura é a magia de tradição "ambas" (consta das duas listas) e os
+    // PODERES que abrem a outra lista — não a habilidade Magias de ninguém.
+    for (const nome of conjuradoras) {
+      const tradicoes = new Set(regrasDaClasse(nome).flatMap((r) => r.traditions));
+      expect(tradicoes.size).toBe(1);
+    }
   });
 
   it("Magimarcialista lança só arcanas", () => {
@@ -159,4 +176,58 @@ describe("acesso a magias por classe", () => {
       expect(escolas.size).toBe(3);
     }
   });
+});
+
+// ─── Poderes que abrem a OUTRA lista ────────────────────────────
+//
+// "Aumentar Repertório: você aprende duas magias de qualquer círculo que possa
+// lançar. Elas devem pertencer às escolas que você sabe usar, mas podem ser
+// arcanas ou divinas." O bardo é conjurador arcano; é este poder (e o Segredos
+// da Natureza, do druida, com a frase idêntica) que abre a outra tradição —
+// uma magia por vez, dentro das escolas dele.
+import { resolveEntityQuery } from "./queryResolver";
+import { POWER_BY_ID } from "../data/powers";
+import { SPELLS } from "../constants/spells";
+import type { EntityQuery } from "../../types/grants";
+
+function queryDoPoder(powerId: string): EntityQuery {
+  const grant = POWER_BY_ID[powerId]?.grants.find((g) => g.type === "choice");
+  if (grant?.type !== "choice" || !grant.query) throw new Error(`sem query: ${powerId}`);
+  return grant.query;
+}
+
+describe("Aumentar Repertório / Segredos da Natureza", () => {
+  const catalogos = (casterSchools?: string[]) => ({
+    items: {}, spells: SPELLS, maxCircle: 1, casterSchools,
+  });
+  const escolasOferecidas = (powerId: string, casterSchools?: string[]) => {
+    const ids = resolveEntityQuery(queryDoPoder(powerId), catalogos(casterSchools) as never)
+      .map((g) => (g.type === "spell" ? g.spellId : undefined))
+      .filter((id): id is string => !!id);
+    const magias = ids.map((id) => SPELLS.find((s) => s.id === id)!);
+    return {
+      escolas: new Set(magias.map((s) => s.school)),
+      tradicoes: new Set(magias.map((s) => s.tradition)),
+    };
+  };
+
+  for (const powerId of ["bardo-aumentar-repertorio", "druida-segredos-da-natureza"]) {
+    it(`${powerId}: oferece as DUAS tradições`, () => {
+      const { tradicoes } = escolasOferecidas(powerId, ["Evocação", "Ilusão", "Necromancia"]);
+      expect(tradicoes.has("arcana")).toBe(true);
+      expect(tradicoes.has("divina")).toBe(true);
+    });
+
+    it(`${powerId}: só das escolas que o personagem sabe usar`, () => {
+      const { escolas } = escolasOferecidas(powerId, ["Evocação", "Ilusão", "Necromancia"]);
+      expect([...escolas].sort()).toEqual(["Evocação", "Ilusão", "Necromancia"]);
+    });
+
+    it(`${powerId}: sem escolas declaradas (acesso à lista inteira), não corta nada`, () => {
+      // Clérigo/Arcanista acessam a tradição inteira — "as escolas que você
+      // sabe usar" são todas, então não há o que restringir.
+      const { escolas } = escolasOferecidas(powerId, []);
+      expect(escolas.size).toBeGreaterThan(3);
+    });
+  }
 });

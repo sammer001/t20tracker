@@ -140,7 +140,14 @@ function grantView(
       // Etiqueta com o círculo: numa lista de "uma magia divina de 1º
       // círculo" todas têm o mesmo, mas em query `upToMaxCircle` o círculo é
       // o dado que separa uma opção da outra.
-      const label = def ? `Magia · ${def.circle}º` : "Magia";
+      //
+      // A TRADIÇÃO entra junto porque há pools que misturam as duas de
+      // propósito — Aumentar Repertório (bardo) e Segredos da Natureza
+      // (druida) oferecem arcanas ou divinas na mesma lista, e sem dizer qual
+      // é qual o jogador escolhe às cegas. "Ambas" não vira rótulo: a magia
+      // consta das duas listas, então não há o que distinguir.
+      const tradicao = def && def.tradition !== "ambas" ? ` ${def.tradition}` : "";
+      const label = def ? `Magia${tradicao} · ${def.circle}º` : "Magia";
       const description = def
         ? [def.descricaoResumida ?? def.description, def.execution, `${def.cost} PM`]
             .filter(Boolean)

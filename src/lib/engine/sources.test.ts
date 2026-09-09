@@ -42,13 +42,16 @@ describe("classGrants — spellAccess", () => {
     )).toBe(true);
   });
 
-  it("Druida emite o choice com traditions arcana+divina", () => {
+  // Livro: "Você pode lançar magias DIVINAS de 1º círculo que pertençam a essas
+  // escolas" (e o resumo da classe: "3 escolas divinas à escolha"). O acesso do
+  // druida a magia arcana existe, mas vem por PODER (Aspectos das estações,
+  // Segredos da Natureza) — uma magia por vez, não a lista inteira.
+  it("Druida emite o choice só com a tradição divina", () => {
     const grants = classGrants(mockClass("Druida"));
     const choice = grants.find((g) => g.type === "choice" && g.choiceId === "druida-escolas");
     if (choice?.type !== "choice") throw new Error("choice ausente");
     expect(choice.options.every(
-      (o) => o.type === "spellAccess" &&
-        o.traditions.includes("arcana") && o.traditions.includes("divina")
+      (o) => o.type === "spellAccess" && o.traditions.length === 1 && o.traditions[0] === "divina"
     )).toBe(true);
   });
 

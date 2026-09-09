@@ -435,6 +435,40 @@ function countPowerCategories(
   return counts;
 }
 
+// Escolas de magia que o personagem sabe usar: a união das `schools` de todo
+// grant `spellAccess` que ele já tem — inclusive os que vieram de uma escolha
+// já feita (as três escolas do Bardo/Druida moram em resolvedChoices).
+//
+// Pré-computada, como categoryCounts e maxCircle, porque a query
+// `{ entity:"spell", fromCasterSchools:true }` é resolvida DURANTE o mesmo
+// resolve que produziria essas regras — ler o resultado dele aqui seria
+// circular.
+//
+// Lista vazia = "sem restrição", e é o que sai para quem acessa a tradição
+// inteira (Clérigo, Arcanista): uma regra sem `schools` significa todas as
+// escolas, então nada a cortar.
+export function casterSchoolsOf(
+  grants: Grant[],
+  resolvedChoices: ResolvedChoices
+): string[] {
+  const escolas = new Set<string>();
+  let irrestrito = false;
+  function visit(gs: Grant[]): void {
+    for (const g of gs ?? []) {
+      if (g === null || typeof g !== "object") continue;
+      if (g.type === "spellAccess") {
+        if (!g.schools?.length) irrestrito = true;
+        else for (const s of g.schools) escolas.add(s);
+      } else if (g.type === "grantBundle" || g.type === "conditional") {
+        visit(g.grants);
+      }
+    }
+  }
+  visit(grants);
+  for (const chosen of Object.values(resolvedChoices ?? {})) visit(chosen);
+  return irrestrito ? [] : [...escolas];
+}
+
 // Uma escolha é identificada pelo choiceId — é essa a chave de
 // `resolvedChoices`. Se a mesma escolha chega duas vezes na fila (o mesmo
 // grant vindo de duas fontes, ou um conditional ativo que repete um grant
@@ -532,6 +566,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     ...(input.grantSources ?? []).flatMap((f) => f.grants),
   ];
   const categoryCounts = countPowerCategories(todosOsGrants, input.resolvedChoices ?? {});
+  const casterSchools = casterSchoolsOf(todosOsGrants, input.resolvedChoices ?? {});
   // Círculo máximo: só depende de nível × progressão da classe, então pode ser
   // calculado ANTES de resolver os grants — é o que permite a query
   // "qualquer magia de círculo que você possa lançar" (Conhecimento Mágico).
@@ -550,6 +585,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     skills: input.skills ?? SKILL_BY_NAME,
     categoryCounts,
     maxCircle: computedMaxCircle,
+    casterSchools,
     deityWeapons: input.deityWeapons,
   };
   // Cada fonte resolvida com o próprio nome, e o todo fundido pelo monoide. Sem

@@ -65,6 +65,7 @@ export const choice: Handler<"choice"> = (g, env) => {
         spells: ctx.spells,
         skills: ctx.skills,
         maxCircle: ctx.maxCircle,
+        casterSchools: ctx.casterSchools,
       });
     }
     const allOptions = [...(g.options ?? []), ...queryOptions];

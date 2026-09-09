@@ -803,20 +803,20 @@ const BARDO_POWERS: Power[] = [
   },
   {
     id: "bardo-aumentar-repertorio", name: "Aumentar Repertório", category: "class",
-    description: "Aprende duas magias de qualquer círculo que possa lançar, dentro de suas escolas. Pode escolher quantas vezes quiser.",
-    // ponytail: a restrição "dentro das suas escolas" não é aplicada — as
-    // escolas do bardo são escolha de criação e o resolvedor de query ainda
-    // não recebe esse filtro. O picker oferece o círculo certo; a escola fica
-    // por conta do jogador/mestre.
+    description: "Aprende duas magias de qualquer círculo que possa lançar, das escolas que você sabe usar — arcanas ou divinas. Pode escolher quantas vezes quiser.",
+    // A lista de magias do bardo é ARCANA, mas este poder é a exceção escrita
+    // no livro: "podem ser arcanas ou divinas". Por isso a query não fixa
+    // tradição — e fixa `fromCasterSchools`, que é a outra metade da mesma
+    // frase ("devem pertencer às escolas que você sabe usar").
     prerequisites: [],
     grants: [
       {
         type: "choice",
         choiceId: "bardo-aumentar-repertorio:magias",
         pick: 2,
-        label: "Duas magias arcanas",
+        label: "Duas magias (arcanas ou divinas) das suas escolas",
         options: [],
-        query: { entity: "spell", upToMaxCircle: true, tradition: "arcana" },
+        query: { entity: "spell", upToMaxCircle: true, fromCasterSchools: true },
       },
     ],
     sourceClasses: ["bardo"],
@@ -2245,18 +2245,20 @@ const DRUIDA_POWERS: Power[] = [
   },
   {
     id: "druida-segredos-da-natureza", name: "Segredos da Natureza", category: "class",
-    description: "Aprende duas magias, arcanas ou divinas, das escolas conhecidas. Repetível.",
-    // ponytail: mesma ressalva do Aumentar Repertório — "das escolas
-    // conhecidas" não é filtrado.
+    description: "Aprende duas magias, arcanas ou divinas, das escolas que você sabe usar. Repetível.",
+    // Espelha o Aumentar Repertório do bardo: a lista do druida é DIVINA, e é
+    // este poder (com os Aspectos) que abre o arcano — uma magia por vez, das
+    // escolas dele. `divine: true` fica: o druida conjura com Sabedoria mesmo
+    // quando a magia aprendida é arcana.
     prerequisites: [],
     grants: [
       {
         type: "choice",
         choiceId: "druida-segredos-da-natureza:magias",
         pick: 2,
-        label: "Duas magias divinas",
+        label: "Duas magias (arcanas ou divinas) das suas escolas",
         options: [],
-        query: { entity: "spell", upToMaxCircle: true, tradition: "divina", divine: true },
+        query: { entity: "spell", upToMaxCircle: true, fromCasterSchools: true, divine: true },
       },
     ],
     sourceClasses: ["druida"],

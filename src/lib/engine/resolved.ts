@@ -144,6 +144,11 @@ export interface ResolveContext {
   // Conhecimento Mágico. Calculado ANTES de resolver (só depende de nível e da
   // progressão da classe), por isso não há circularidade.
   maxCircle?: number;
+  // Escolas de magia que o personagem sabe usar — alimenta a query
+  // { entity:"spell", fromCasterSchools:true }. Como maxCircle, é pré-computada
+  // pelo chamador (character.ts) a partir das escolhas já feitas, antes de
+  // resolver: sem isso a escola dependeria do resultado do próprio resolve.
+  casterSchools?: string[];
   // Arma(s) preferida(s) da divindade do personagem, já resolvidas para nomes
   // do catálogo (ver engine/devotion.ts::deityWeapons). Substituem o coringa
   // DEITY_WEAPON em `weaponNames`. Ausente = sem devoção → o coringa não casa

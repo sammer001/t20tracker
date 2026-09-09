@@ -185,12 +185,15 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
     {
       id: "druida-escolas",
       name: "Magias",
+      // Só DIVINAS. O acesso do druida a magia arcana existe, mas vem por
+      // PODER (Aspectos das estações, Segredos da Natureza), uma magia de cada
+      // vez — não pela habilidade Magias, que é a lista do grimório.
       description:
-        "Escolha três escolas de magia. Uma vez feita, essa escolha não pode ser mudada. Você pode lançar magias arcanas e divinas de 1º círculo que pertençam a essas escolas. À medida que sobe de nível, pode lançar magias de círculos maiores.",
+        "Escolha três escolas de magia. Uma vez feita, essa escolha não pode ser mudada. Você pode lançar magias divinas de 1º círculo que pertençam a essas escolas. À medida que sobe de nível, pode lançar magias de círculos maiores.",
       hasChoices: true,
       choiceType: "spell-schools",
       schoolPick: 3,
-      spellTraditions: ["arcana", "divina"],
+      spellTraditions: ["divina"],
     },
     {
       id: "druida-devoto-fiel",
@@ -377,11 +380,11 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
       id: "ermitao-escolas",
       name: "Magias",
       description:
-        "Escolha três escolas de magia. Uma vez feita, essa escolha não pode ser mudada. Você pode lançar magias arcanas e divinas de 1º círculo que pertençam a essas escolas. À medida que sobe de nível, pode lançar magias de círculos maiores.",
+        "Escolha três escolas de magia. Uma vez feita, essa escolha não pode ser mudada. Você pode lançar magias divinas de 1º círculo que pertençam a essas escolas. À medida que sobe de nível, pode lançar magias de círculos maiores.",
       hasChoices: true,
       choiceType: "spell-schools",
       schoolPick: 3,
-      spellTraditions: ["arcana", "divina"],
+      spellTraditions: ["divina"],
     },
   ],
   inovador: [

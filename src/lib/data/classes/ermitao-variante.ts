@@ -51,7 +51,8 @@ export const ERMITAO_VARIANTE: ClassDef = {
         pick: 3,
         options: ALL_SCHOOLS.map((school): Grant => ({
           type: "spellAccess",
-          traditions: ["arcana", "divina"],
+          // Divinas apenas — o arcano do druida vem por poder, não pela lista.
+          traditions: ["divina"],
           schools: [school],
         })),
       },
