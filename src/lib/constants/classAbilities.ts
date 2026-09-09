@@ -369,6 +369,20 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
       name: "Empatia Selvagem (Ermitão)",
       description: "Como a Empatia Selvagem do druida básico, mas você também pode se comunicar com criaturas vegetais não inteligentes e espíritos.",
     },
+    {
+      // "Magias. Como o druida básico." — mesmo mecanismo de 3 escolas, com as
+      // duas tradições. Sem esta entrada a classe não emitia regra de acesso
+      // nenhuma e o Grimório caía no catálogo INTEIRO (arcanas + divinas de
+      // todas as escolas), que era o que o jogador via na tela.
+      id: "ermitao-escolas",
+      name: "Magias",
+      description:
+        "Escolha três escolas de magia. Uma vez feita, essa escolha não pode ser mudada. Você pode lançar magias arcanas e divinas de 1º círculo que pertençam a essas escolas. À medida que sobe de nível, pode lançar magias de círculos maiores.",
+      hasChoices: true,
+      choiceType: "spell-schools",
+      schoolPick: 3,
+      spellTraditions: ["arcana", "divina"],
+    },
   ],
   inovador: [
     {
@@ -389,6 +403,19 @@ export const CLASS_ABILITIES: Record<string, Ability[]> = {
       id: "magimarcialista-cadencia-marcial",
       name: "Cadência Magimarcial",
       description: "Sempre que lança uma magia de bardo, você recebe uma carga arcana; sempre que faz a ação agredir, recebe uma carga marcial (máximo = Carisma, duram até o fim da cena). Com pelo menos 1 de cada, recebe +2 em testes de ataque e rolagens de dano.",
+    },
+    {
+      // "Magias. Como o bardo básico." — o choiceId é o MESMO do catálogo
+      // (magimarcialista-escolas em classes/magimarcialista-variante.ts), que
+      // já tinha a escolha modelada mas não é lido pelo motor hoje.
+      id: "magimarcialista-escolas",
+      name: "Magias",
+      description:
+        "Escolha três escolas de magia. Uma vez feita, essa escolha não pode ser mudada. Você pode lançar magias arcanas de 1º círculo que pertençam a essas escolas. À medida que sobe de nível, pode lançar magias de círculos maiores.",
+      hasChoices: true,
+      choiceType: "spell-schools",
+      schoolPick: 3,
+      spellTraditions: ["arcana"],
     },
   ],
   necromante: [

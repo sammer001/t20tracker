@@ -77,3 +77,86 @@ describe("shouldFallbackToFullList — compat com classes não migradas", () => 
     expect(shouldFallbackToFullList([], false)).toBe(false);
   });
 });
+
+// ─── Toda classe conjuradora tem regra de acesso ────────────────
+//
+// O fallback existe como degradação graciosa, mas quando ele dispara o jogador
+// vê o CATÁLOGO INTEIRO — arcanas e divinas de todas as escolas — e não tem
+// como saber que aquilo não é a lista da classe dele. Foi exatamente o que
+// aconteceu com Ermitão e Magimarcialista ("como o druida/bardo básico"), que
+// tinham orçamento de magias e nenhuma regra cadastrada.
+//
+// Este teste percorre o MESMO caminho da tela (classGrants → resolveGrants →
+// spellAccessRules), então uma classe conjuradora nova sem regra falha aqui em
+// vez de aparecer torta na criação de personagem.
+import { classGrants } from "./character";
+import { resolveGrants } from "./grants";
+import { ABILITY_DEFS } from "../data/abilities";
+import { ALL_POWERS } from "../data/powers";
+import { ALL_SCHOOLS } from "../constants/spells";
+import { getClassAbilities } from "../constants/classAbilities";
+import { isSpellcaster } from "../constants/spellBudget";
+import { CLASS_DEFS } from "../data/classes";
+import type { Class } from "../../types/index";
+import type { Grant } from "../../types/grants";
+
+const abilityDefs: Record<string, { grants?: Grant[]; type?: string }> = { ...ABILITY_DEFS };
+for (const p of ALL_POWERS) abilityDefs[p.id] = { grants: p.grants, type: p.activation };
+
+// A escolha de escolas é obrigatória ANTES do grimório (o passo trava até
+// selar), então resolvê-la aqui reproduz o estado real de quem chega na tela.
+function regrasDaClasse(nome: string) {
+  const resolvedChoices: Record<string, Grant[]> = {};
+  for (const ab of getClassAbilities(nome)) {
+    if (ab.choiceType === "spell-schools") {
+      resolvedChoices[ab.id] = ALL_SCHOOLS.slice(0, ab.schoolPick ?? 3).map(
+        (school): Grant => ({
+          type: "spellAccess",
+          traditions: ab.spellTraditions ?? ["arcana"],
+          schools: [school],
+        })
+      );
+    }
+  }
+  const cls = { name: nome, proficiencies: [] } as unknown as Class;
+  return resolveGrants(classGrants(cls, 1), {
+    level: 1,
+    resolvedChoices,
+    abilityDefs,
+    powerCatalog: ALL_POWERS,
+  } as never).spellAccessRules;
+}
+
+describe("acesso a magias por classe", () => {
+  const conjuradoras = Object.values(CLASS_DEFS)
+    .map((d) => d.name)
+    .filter((nome) => isSpellcaster(nome));
+
+  it("o catálogo tem conjuradoras para testar", () => {
+    expect(conjuradoras.length).toBeGreaterThan(0);
+  });
+
+  for (const nome of conjuradoras) {
+    it(`${nome}: não cai na lista inteira`, () => {
+      const regras = regrasDaClasse(nome);
+      expect(shouldFallbackToFullList(regras, true)).toBe(false);
+    });
+  }
+
+  it("Ermitão lança arcanas E divinas (é a regra da classe, não mistura por falta de filtro)", () => {
+    const tradicoes = new Set(regrasDaClasse("Ermitão").flatMap((r) => r.traditions));
+    expect([...tradicoes].sort()).toEqual(["arcana", "divina"]);
+  });
+
+  it("Magimarcialista lança só arcanas", () => {
+    const tradicoes = new Set(regrasDaClasse("Magimarcialista").flatMap((r) => r.traditions));
+    expect([...tradicoes]).toEqual(["arcana"]);
+  });
+
+  it("as escolas escolhidas limitam a lista (3 escolas, não todas)", () => {
+    for (const nome of ["Ermitão", "Magimarcialista"]) {
+      const escolas = new Set(regrasDaClasse(nome).flatMap((r) => r.schools ?? []));
+      expect(escolas.size).toBe(3);
+    }
+  });
+});
