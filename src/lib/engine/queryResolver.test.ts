@@ -72,6 +72,19 @@ describe("query de spell", () => {
     ).toBe(true);
   });
 
+  it("nunca oferece magia `grantedOnly` (Raio Arcano é poder de classe)", () => {
+    // O Raio Arcano mora no catálogo só para ser concedido pelo poder do
+    // Arcanista. Se vazar para a query, todo conjurador arcano passa a poder
+    // "aprender" o poder de classe alheio na tela de grimório.
+    const out = resolveEntityQuery(
+      { entity: "spell", circle: 1 },
+      { items: {}, spells: SPELLS }
+    );
+    const ids = out.map((g) => (g as { spellId: string }).spellId);
+    expect(ids).not.toContain("raio-arcano");
+    expect(ids.length).toBeGreaterThan(0);
+  });
+
   it("sem castingAttr, as opções não carregam o campo", () => {
     const out = resolveEntityQuery(
       { entity: "spell", circle: 1 },

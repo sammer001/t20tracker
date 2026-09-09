@@ -136,6 +136,11 @@ export interface SpellDef {
   damage?: { dice: string; type: string; perCircle?: string };
   enhancements?: Aprimoramento[];
   components?: Componente[];
+  // Entrada que NÃO é uma magia do capítulo de Magia do livro: existe no
+  // catálogo só para ser CONCEDIDA por um poder/habilidade de classe (e assim
+  // aparecer na ficha e no dock de rolagem). Nunca deve entrar numa lista de
+  // magias aprendíveis — use SPELLS_LEARNABLE para isso.
+  grantedOnly?: boolean;
 }
 
 export type SpellTraditionTag = SpellDef["tradition"];
@@ -637,6 +642,7 @@ export const SPELLS_ARCANE = [
     // nenhum da ficha.
     id: "raio-arcano",
     name: "Raio Arcano",
+    grantedOnly: true,
     circle: 1,
     school: "Evocação",
     tradition: "arcana",
@@ -2511,3 +2517,9 @@ export const SPELLS: SpellDef[] = [...SPELLS_ARCANE, ...SPELLS_DIVINE];
 export const SPELLS_BY_ID: Record<string, SpellDef> = Object.fromEntries(
   SPELLS.map((s) => [s.id, s])
 );
+
+// O catálogo que pode ser APRENDIDO/ESCOLHIDO: tudo em SPELLS menos as
+// entradas `grantedOnly` (poderes de classe cadastrados como magia). SPELLS
+// continua sendo o catálogo de LOOKUP — quem já tem a magia concedida precisa
+// achá-la por id.
+export const SPELLS_LEARNABLE: SpellDef[] = SPELLS.filter((s) => !s.grantedOnly);

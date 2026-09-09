@@ -70,6 +70,9 @@ export function resolveEntityQuery(query: EntityQuery, catalogs: QueryCatalogs):
     case "spell": {
       const spells = catalogs.spells ?? [];
       return spells
+        // `grantedOnly` = poder de classe cadastrado como magia (Raio Arcano).
+        // Não é magia do livro: nunca é opção de escolha, só concessão direta.
+        .filter((s) => !s.grantedOnly)
         .filter((s) => query.circle === undefined || s.circle === query.circle)
         // "qualquer círculo que você possa lançar": sem maxCircle no contexto,
         // não dá para saber o teto — cai no 1º círculo em vez de oferecer o

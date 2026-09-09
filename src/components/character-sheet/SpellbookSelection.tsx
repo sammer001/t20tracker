@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect } from "react";
 import { Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import {
-  SPELLS,
+  SPELLS_LEARNABLE,
   SCHOOL_COLORS,
   ALL_SCHOOLS,
   getSpellBudget,
@@ -91,7 +91,7 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
   // é sobre isso que o filtro de tradição decide se tem o que separar.
   const acessiveis = useMemo(
     () =>
-      SPELLS.filter((s) =>
+      SPELLS_LEARNABLE.filter((s) =>
         useFallback
           ? s.circle <= maxAllowedCircle
           : canLearnSpell(s, accessRules, character?.level ?? 1)

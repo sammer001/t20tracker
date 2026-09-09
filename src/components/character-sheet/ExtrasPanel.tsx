@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../lib/engine/character";
 import { usePersistCreation } from "./usePersistCreation";
-import { SPELLS, spellSummary } from "../../lib/constants/spells";
+import { SPELLS_LEARNABLE, spellSummary } from "../../lib/constants/spells";
 import { ALL_POWERS, POWER_BY_ID } from "../../lib/data/powers";
 import { SPELLS_BY_ID } from "../../lib/constants/spellIndex";
 import { matchesQuery } from "../../lib/ui/choiceSearch";
@@ -66,7 +66,7 @@ export function ExtrasBlock() {
   const ownedPowers = derived?.resolved.abilities ?? new Set<string>();
 
   const spellVms = useMemo<OptionVM[]>(() => {
-    const list = SPELLS.filter((sp) => matchesQuery(sp.name, query)).map((sp): OptionVM => {
+    const list = SPELLS_LEARNABLE.filter((sp) => matchesQuery(sp.name, query)).map((sp): OptionVM => {
       const isExtra = extraSpells.includes(sp.id);
       const alreadyKnown = !isExtra && knownSpells.includes(sp.id);
       return {
