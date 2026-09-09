@@ -16,6 +16,11 @@ import { SpellDetailPopover, SpellDetailHint } from "./SpellDetailPopover";
 import { WizardBackButton } from "./WizardBackButton";
 import { useDerivedCharacter } from "../../lib/engine/character";
 import { canLearnSpell, shouldFallbackToFullList } from "../../lib/engine/spellAccess";
+import {
+  matchesTradition,
+  traditionFilterIsUseful,
+  type TraditionFilter,
+} from "../../lib/ui/spellFilters";
 import { getClassAbilities } from "../../lib/constants/classAbilities";
 
 interface SpellbookSelectionProps {
@@ -31,6 +36,7 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
 
   const [circle, setCircle]               = useState<1 | 2 | 3 | 4 | 5>(1);
   const [activeSchools, setActiveSchools] = useState<SpellSchool[]>([]);
+  const [tradition, setTradition]         = useState<TraditionFilter>("todas");
 
   // ── Trava de Círculo por nível (derivada do seletor do engine) ──
   const maxAllowedCircle = maxCircle(character?.level ?? 1);
@@ -81,18 +87,32 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
     );
   }
 
-  const visibleSpells = useMemo(
+  // Tudo que esta ficha PODE aprender (só o acesso, sem os filtros da tela) —
+  // é sobre isso que o filtro de tradição decide se tem o que separar.
+  const acessiveis = useMemo(
     () =>
       SPELLS.filter((s) =>
         useFallback
           ? s.circle <= maxAllowedCircle
           : canLearnSpell(s, accessRules, character?.level ?? 1)
-      ).filter((s) => {
+      ),
+    [maxAllowedCircle, accessRules, useFallback, character?.level]
+  );
+
+  const mostrarFiltroDeTradicao = useMemo(
+    () => traditionFilterIsUseful(acessiveis),
+    [acessiveis]
+  );
+
+  const visibleSpells = useMemo(
+    () =>
+      acessiveis.filter((s) => {
         if (s.circle !== circle) return false;
         if (activeSchools.length > 0 && !activeSchools.includes(s.school)) return false;
+        if (!matchesTradition(s, tradition)) return false;
         return true;
       }),
-    [circle, activeSchools, maxAllowedCircle, accessRules, useFallback, character?.level]
+    [acessiveis, circle, activeSchools, tradition]
   );
 
   if (!character || !primaryClass) return null;
@@ -167,12 +187,13 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
         {/* ── Filtros ────────────────────────────────────────── */}
         <div className="mb-5 bg-canvas border border-line rounded-xl p-4 space-y-3">
 
-          {/* Círculo */}
-          <div className="flex items-center gap-4">
-            <span className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold w-14 shrink-0">
+          {/* Círculo — rótulo em cima no celular (com os cinco botões e a nota
+              de nível, ele não cabia numa linha só e o texto era cortado). */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <span className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold sm:w-14 sm:shrink-0">
               Círculo
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {([1, 2, 3, 4, 5] as const).map((c) => {
                 const locked = c > maxAllowedCircle;
                 return (
@@ -199,9 +220,43 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
             </div>
           </div>
 
+          {/* Tradição — só quando a lista acessível tem as duas (Druida, ou a
+              classe que caiu na lista inteira por falta de regra cadastrada).
+              "Ambas" aparece nos dois filtros: é magia das duas listas. */}
+          {mostrarFiltroDeTradicao && (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+              <span className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold sm:w-14 sm:shrink-0">
+                Tradição
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {TRADICOES.map(({ id, label }) => {
+                  const ativo = tradition === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={ativo}
+                      onClick={() => setTradition(id)}
+                      className={`inline-flex min-h-11 items-center px-3.5 rounded-full border text-[10px] font-sans font-semibold transition-all duration-150 ${
+                        ativo
+                          ? "bg-brand border-brand text-surface"
+                          : "bg-canvas border-line text-inkSoft hover:border-brand/50 hover:text-ink"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+                <span className="self-center text-[10px] font-sans text-inkSoft">
+                  magias “ambas” entram nos dois
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Escola */}
-          <div className="flex items-start gap-4">
-            <span className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold w-14 shrink-0 pt-1.5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
+            <span className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold sm:w-14 sm:shrink-0 sm:pt-1.5">
               Escola
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -233,6 +288,22 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
             </div>
           </div>
         </div>
+
+        {/* Classe conjuradora sem regra de acesso cadastrada: a lista cai no
+            catálogo inteiro (as duas tradições). Isso já acontecia, mas só
+            aparecia como console.warn — quem estava jogando via a mistura e
+            não tinha como saber que era lacuna nossa, não regra da classe. */}
+        {useFallback && (
+          <div className="mb-4 rounded-xl border border-alert1/40 bg-alert1/5 px-4 py-2.5">
+            <p className="text-[10px] font-sans text-inkSoft leading-relaxed">
+              <span className="font-semibold text-alert1">Lista completa.</span>{" "}
+              As regras de acesso a magias de {primaryClass.name} ainda não estão
+              cadastradas, então a grade mostra o catálogo inteiro — arcanas e
+              divinas. Use o filtro de tradição e confira a lista da sua classe
+              no livro antes de escolher.
+            </p>
+          </div>
+        )}
 
         {/* ── Info do orçamento ──────────────────────────────── */}
         <div className="mb-4 bg-canvas border border-line rounded-xl px-4 py-2.5">
@@ -273,7 +344,7 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
               <p className="text-inkSoft text-4xl mb-2">✦</p>
               <p className="text-inkSoft text-sm font-sans italic">
                 Nenhuma magia de {circle}º Círculo
-                {activeSchools.length > 0 ? " com esses filtros" : ""}.
+                {activeSchools.length > 0 || tradition !== "todas" ? " com esses filtros" : ""}.
               </p>
             </div>
           </div>
@@ -321,6 +392,12 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
     </div>
   );
 }
+
+const TRADICOES: { id: TraditionFilter; label: string }[] = [
+  { id: "todas",  label: "Todas" },
+  { id: "arcana", label: "Arcanas" },
+  { id: "divina", label: "Divinas" },
+];
 
 // ─── Card de magia ────────────────────────────────────────────
 

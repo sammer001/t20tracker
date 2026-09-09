@@ -747,11 +747,16 @@ describe("addInventoryItem / removeInventoryItem", () => {
     expect(S().creationInventory).toHaveLength(1);
   });
 
-  it("item CONCEDIDO não sai à mão (ele volta com a escolha que o concedeu)", () => {
+  // Regressão: havia uma trava por `granted` aqui, na leitura de que o campo
+  // marcava "efeito de escolha, volta sozinho". Não marca — toCreationItem o
+  // carimba em tudo que resolve pelo catálogo (kit inicial, origem, símbolo
+  // sagrado da devoção), ou seja, a mochila inteira de uma ficha real. A trava
+  // escondia o botão de remover em toda ficha de verdade.
+  it("item marcado como CONCEDIDO também sai (é o kit e a origem do personagem)", () => {
     const concedido = { ...fakeItem("origem-adaga", "Adaga"), granted: true } as CreationItem;
     useCharacterStore.setState({ creationInventory: [concedido] });
     S().removeInventoryItem("origem-adaga");
-    expect(S().creationInventory).toHaveLength(1);
+    expect(S().creationInventory).toHaveLength(0);
   });
 
   it("remover item EQUIPADO tira ele do slot — senão o boneco exibia um item que não existe mais", () => {
