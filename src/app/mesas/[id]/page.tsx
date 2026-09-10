@@ -76,7 +76,7 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
   // Espectador que mudou de ideia: fora da tela bloqueante (que só aparece
   // pra quem ainda não decidiu), não havia caminho nenhum de volta pra jogar.
   const minhaLinha = roster.find((r) => r.user_id === meuUserId);
-  const semPersonagem = Boolean(minhaLinha) && !isMestre && !minhaLinha.character_id;
+  const semPersonagem = !!minhaLinha && !isMestre && !minhaLinha.character_id;
 
   const resumo = useMemo(
     () => resumirPresenca(roster.map((r) => r.user_id), presencas),

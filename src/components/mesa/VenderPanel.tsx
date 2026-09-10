@@ -74,7 +74,7 @@ export function VenderPanel({
                     <span className="ml-1.5 text-sm text-inkSoft">×{grupo.instancias.length}</span>
                   )}
                   <span className="ml-2 text-sm text-inkSoft">
-                    {grupo.precoCentavos === null
+                    {valor === null
                       ? "sem preço no catálogo"
                       : valor === 0
                         ? "não vale nada aqui"

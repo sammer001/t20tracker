@@ -61,7 +61,7 @@ export function ItemCustomizeDialog({
     setSaving(true);
     setError(null);
     // snapshot DEPOIS do setItemCustomization: precisa ver a store já atualizada.
-    const ok = await persistCreationState(characterId, snapshotCreationState());
+    const { ok } = await persistCreationState(characterId, snapshotCreationState());
     setSaving(false);
     if (!ok) {
       setError("Não foi possível salvar a customização.");
