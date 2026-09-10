@@ -27,7 +27,7 @@ O que está errado, e por que importa:
 | 6 | **God Object**: store única com 84 campos e 57 ações | 🟡 Médio | `character-store.ts` (1.214 linhas) |
 | 7 | **Fórmula paralela dentro da store** recalcula PM ignorando grants | 🟡 Médio | `updateLevel` |
 | 8 | **~49× de boilerplate idêntico** na camada de acesso a dados | 🟡 Médio | `lib/mesa/api.ts` |
-| 9 | **Código morto chamando endpoint inexistente**, documentado no README como fluxo principal | 🟡 Médio | `useInventoryActions` → `/api/characters/inventory/[itemId]` |
+| 9 | **Código morto chamando endpoint inexistente** — o README o documentava como fluxo principal | 🟡 Médio | `useInventoryActions` → `/api/characters/inventory/[itemId]` |
 | 10 | **Rotas `/dev/*` sem gate** (1.445 linhas) servidas em produção | 🟡 Médio | `src/app/dev/` |
 | 11 | **README nunca atualizado** desde o commit raiz — descreve uma prova de conceito, e sua seção de RLS instrui uma configuração insegura | 🟠 Alto | `README.md` (ver A.8) |
 
@@ -165,6 +165,8 @@ Isso não é errado por si — catálogo versionado em código tem vantagens rea
 
 ## A.8 — README descreve um sistema que não existe mais (🟠 Alto)
 
+> **Nota de leitura.** Esta seção descreve o estado **encontrado** (commit `ed24e23`). O `README.md` foi reescrito ainda nesta auditoria — ver "Ação tomada", ao fim da seção. O diagnóstico fica registrado porque a causa não foi resolvida pela reescrita.
+
 **Medida objetiva.** O `README.md` foi tocado **uma única vez em toda a história do repositório: no commit raiz** (`3f6028a`, 2026-08-21). Desde então:
 
 | | |
@@ -244,7 +246,7 @@ create policy "characters_rw_own" on public.characters for all
   with check (user_id = auth.uid()::text);
 ```
 
-O nome é **idêntico** ao do README. Existiu em produção uma política com esse nome e `USING true` — permissiva, isto é, qualquer usuário autenticado lendo qualquer ficha — e foi preciso um script de *hardening* dedicado para derrubá-la. O README continua instruindo o próximo desenvolvedor a criar uma política com esse mesmo nome, na mesma tabela.
+O nome é **idêntico** ao do README. Existiu em produção uma política com esse nome e `USING true` — permissiva, isto é, qualquer usuário autenticado lendo qualquer ficha — e foi preciso um script de *hardening* dedicado para derrubá-la. Até esta auditoria, o README seguia instruindo o próximo desenvolvedor a criar uma política com esse mesmo nome, na mesma tabela.
 
 Além disso, a política de admin que o README sugere depende de `raw_user_meta_data->>'role' = 'admin'`, um mecanismo que **não existe** no projeto: a autorização de conteúdo é feita por `entitledBooks()` contra a tabela `user_entitlements`.
 
@@ -702,7 +704,7 @@ Ordem sugerida (do mais perigoso para o mais inócuo):
 
 **Trave o passo 6 com um teste de caracterização** escrito *antes* de mexer: um punhado de personagens representativos (Anão guerreiro nv1, Elfo arcanista nv5 com poderes de PM, humano com bônus flexíveis) com os valores corretos **conferidos contra o livro** — não contra o código atual, que é justamente o que está sob suspeita.
 
-Fora do caminho crítico, no mesmo passo: **deletar `useInventoryActions`**. Não tem nenhum chamador e o `persistEquipChange` interno faz `PATCH /api/characters/inventory/[itemId]` — **rota que não existe** (`src/app/api/` contém apenas `characters`, `characters/[id]` e `mesas/[id]/iniciativa`). O README documenta essa função como o fluxo de reatividade principal do sistema; a seção precisa ser reescrita para descrever o fluxo real (drag-and-drop → `equipItem` da store → `deriveCharacter`).
+Fora do caminho crítico, no mesmo passo: **deletar `useInventoryActions`**. Não tem nenhum chamador e o `persistEquipChange` interno faz `PATCH /api/characters/inventory/[itemId]` — **rota que não existe** (`src/app/api/` contém apenas `characters`, `characters/[id]` e `mesas/[id]/iniciativa`). O README **documentava** essa função como o fluxo de reatividade principal do sistema — foi o que a manteve viva apesar de não ter chamadores. O diagrama já foi corrigido para o fluxo real (drag-and-drop → `equipItem` da store → `deriveCharacter`); ver A.8.
 
 ## S.3 — Fatiar a store: **Slice Pattern**
 
