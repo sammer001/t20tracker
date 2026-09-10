@@ -61,7 +61,8 @@ export function EditTrainedSkillsButton() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-canvas overflow-y-auto">
+    // z acima do FAB de escolhas pendentes (z-50), que flutuava sobre o painel
+    <div className="fixed inset-0 z-[60] bg-canvas overflow-y-auto">
       <SkillSelection onConfirm={save} onBack={cancel} />
       {saving && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-surface border border-line rounded-lg px-4 py-2 text-sm font-sans text-inkSoft shadow-lg">

@@ -47,3 +47,31 @@ export async function persistCreationState(
     return false;
   }
 }
+
+// Atributos base da ficha JÁ SALVA (edição depois do fato — ver
+// EditAttributesPanel). Vão junto os espelhos de PV/PM máximos calculados
+// pelo motor: mudar Constituição muda o teto de PV, e é a coluna maxHp que a
+// sala e a listagem leem sem rodar o motor de cada personagem.
+export interface BaseAttributesPatch {
+  baseStr: number; baseDex: number; baseCon: number;
+  baseInt: number; baseWis: number; baseCha: number;
+  currentHp?: number;
+  maxHp?: number;
+  maxPm?: number;
+}
+
+export async function persistBaseAttributes(
+  characterId: string,
+  attrs: BaseAttributesPatch
+): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/characters/${characterId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(attrs),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

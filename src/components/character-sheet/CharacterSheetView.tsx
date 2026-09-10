@@ -24,10 +24,12 @@ import { getDivindade } from "../../lib/data/divindades";
 import { BEM_DEVOTION_ID, PANTEAO_DEVOTION_ID } from "../../types/devotion";
 import { SaveCharacterButton } from "./SaveCharacterButton";
 import { EditTrainedSkillsButton } from "./EditTrainedSkillsPanel";
+import { EditAttributesButton } from "./EditAttributesPanel";
 import { EquipmentSheet } from "./EquipmentSheet";
 import { ClassAbilitiesManager } from "./ClassAbilitiesManager";
 import { ProficiencyList } from "./ProficiencyList";
 import { PendingChoicesDrawer } from "./PendingChoicesDrawer";
+import { ExtrasBlock } from "./ExtrasPanel";
 import { SheetModeProvider, useSheetReadOnly } from "./sheetMode";
 import type { Grant, AttrKey } from "../../types/grants";
 import { ALL_SKILLS } from "../../types/grants";
@@ -365,7 +367,16 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
             {sheetTab === "overview" && (
               <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-6 gap-y-5">
                 <div className="lg:col-span-2">
-                  <SectionTitle>Atributos</SectionTitle>
+                  {/* Título e "Editar atributos" na MESMA linha: o bloco de
+                      atributos passou a ocupar a largura toda, e o botão
+                      alinhado à direita sozinho ficava a mais de mil pixels
+                      do rótulo a que pertence. */}
+                  <div className="flex items-center justify-between gap-3 border-b border-line pb-1 mb-2">
+                    <h2 className="text-xs uppercase tracking-widest text-inkSoft font-sans font-semibold">
+                      Atributos
+                    </h2>
+                    {!readOnly && <EditAttributesButton />}
+                  </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                     {(Object.keys(ATTRIBUTE_LABELS) as AttributeKey[]).map((attr) => (
                       <AttributeCard
@@ -453,6 +464,10 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
                   <div>
                     <SectionTitle>Origem</SectionTitle>
                     <OriginBlock />
+                  </div>
+                  <div>
+                    <SectionTitle>Extras do Mestre</SectionTitle>
+                    <ExtrasBlock />
                   </div>
                 </div>
                 <div className="space-y-5">

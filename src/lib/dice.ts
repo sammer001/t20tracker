@@ -29,3 +29,32 @@ export function rollFormula(formula: string): { rolls: number[]; flat: number; t
   const total = rolls.reduce((s, r) => s + r, 0) + flat;
   return { rolls, flat, total };
 }
+
+// ─── Rolagem livre ────────────────────────────────────────────
+// O mestre pede "rola um d6" e isso não é perícia, ataque nem dano de nada
+// cadastrado — sem um lugar pra isso, a pessoa sai do app pra rolar em outra
+// aba. Os lados são os dados usados em T20 (o d100 sai de um d100 direto, que
+// é o mesmo resultado de 1d10 dezena + 1d10 unidade).
+export const DICE_SIDES = [4, 6, 8, 10, 12, 20, 100] as const;
+export type DieSides = (typeof DICE_SIDES)[number];
+
+export const DICE_MAX_COUNT = 20;
+export const DICE_MOD_LIMIT = 30;
+
+export function diceNotation(count: number, sides: number, modifier: number): string {
+  const mod = modifier > 0 ? `+${modifier}` : modifier < 0 ? `${modifier}` : "";
+  return `${count}d${sides}${mod}`;
+}
+
+// Rola NdM ± K. Uma casca sobre rollFormula (a mesma conta que dano de arma e
+// de magia já usam) — dois RNGs para a mesma coisa é como eles divergem.
+export function rollDice(
+  count: number,
+  sides: number,
+  modifier: number
+): { rolls: number[]; flat: number; total: number; notation: string } {
+  const n = Math.max(1, Math.min(DICE_MAX_COUNT, Math.trunc(count)));
+  const mod = Math.max(-DICE_MOD_LIMIT, Math.min(DICE_MOD_LIMIT, Math.trunc(modifier)));
+  const notation = diceNotation(n, sides, mod);
+  return { ...rollFormula(notation), notation };
+}

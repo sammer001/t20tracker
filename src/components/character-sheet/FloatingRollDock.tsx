@@ -12,9 +12,10 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Dices, Swords, WandSparkles, ListChecks, X } from "lucide-react";
+import { Dices, Swords, WandSparkles, ListChecks, Dice6, X } from "lucide-react";
 import { SelectionDrawer } from "../ui/SelectionDrawer";
 import { SkillsRollPanel, rollId, type RollEntry, type SituationalOption } from "./SkillsRollPanel";
+import { DiceRollPanel } from "./DiceRollPanel";
 import { SPELLS, SCHOOL_COLORS, type SpellDef } from "../../lib/constants/spells";
 import type { DerivedCharacter } from "../../lib/engine/character";
 import type { AttrKey } from "../../types/grants";
@@ -44,7 +45,7 @@ import {
 import { itemDisplayName } from "../../lib/constants/items";
 import type { CreationItem } from "../../lib/constants/items";
 
-type DrawerId = "attack" | "spell" | "skills" | null;
+type DrawerId = "attack" | "spell" | "skills" | "dice" | null;
 
 const ATTACK_SKILLS = new Set(["Luta", "Pontaria"]);
 
@@ -106,6 +107,16 @@ export function FloatingRollDock({
                 bg="rgb(var(--accentPurple))"
                 delay={reduce ? 0 : 0.08}
                 onClick={() => openDrawer("skills")}
+              />
+              {/* Rolagem livre: o "rola um d6 aí" do mestre não sai de nada
+                  cadastrado na ficha, e sem este atalho a mesa ia pro rolador
+                  do Google no meio da sessão. */}
+              <DockButton
+                label="Rolar dado avulso"
+                Icon={Dice6}
+                bg="rgb(var(--accentGold))"
+                delay={reduce ? 0 : 0.12}
+                onClick={() => openDrawer("dice")}
               />
             </>
           )}
@@ -178,6 +189,10 @@ export function FloatingRollDock({
           history={compactHistory}
           pushRoll={pushRoll}
         />
+      </SelectionDrawer>
+
+      <SelectionDrawer open={drawer === "dice"} onClose={() => setDrawer(null)} title="Dados">
+        <DiceRollPanel pushRoll={pushRoll} />
       </SelectionDrawer>
 
       <SelectionDrawer open={drawer === "skills"} onClose={() => setDrawer(null)} title="Perícias">

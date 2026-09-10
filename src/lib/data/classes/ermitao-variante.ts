@@ -4,11 +4,12 @@
 //
 // PV é dado explicitamente no texto (idêntico ao Druida básico); PM,
 // isCaster/isDivineCaster e pmAttribute herdados do Druida (src/lib/
-// data/classes/druida.ts). A escolha de 3 escolas de magia (spellAccess)
-// do Druida básico não foi replicada em grantsByLevel nesta fatia — ver
-// "known gaps" no relatório da tarefa; isCaster continua true porque a
-// classe É conjuradora no livro, mesmo que o grant ainda não esteja aqui.
+// data/classes/druida.ts). A escolha de 3 escolas de magia ("Magias. Como o
+// druida básico") está em grantsByLevel abaixo e, espelhada, em
+// CLASS_ABILITIES — que é a fonte que o motor lê hoje.
 
+import type { Grant } from "../../../types/grants";
+import { ALL_SCHOOLS } from "../../constants/spells";
 import type { ClassDef } from "./types";
 
 export const ERMITAO_VARIANTE: ClassDef = {
@@ -40,7 +41,21 @@ export const ERMITAO_VARIANTE: ClassDef = {
   proficiencyIds: [],
 
   grantsByLevel: {
-    1: [{ type: "ability", abilityId: "empatia-selvagem-ermitao" }],
+    1: [
+      { type: "ability", abilityId: "empatia-selvagem-ermitao" },
+      // "Magias. Como o druida básico." — 3 escolas, arcanas E divinas
+      // (espelha druida.ts; o livro não muda esse número na variante).
+      {
+        type: "choice",
+        choiceId: "ermitao-escolas",
+        pick: 3,
+        options: ALL_SCHOOLS.map((school): Grant => ({
+          type: "spellAccess",
+          traditions: ["arcana", "divina"],
+          schools: [school],
+        })),
+      },
+    ],
   },
 
   isCaster: true,

@@ -697,3 +697,90 @@ describe("markPersisted", () => {
     expect(S().isPersisted).toBe(false);
   });
 });
+
+// ─── Extras concedidos pelo mestre ──────────────────────────────
+describe("extras (magias/poderes fora dos limites)", () => {
+  it("alterna magia e poder extra sem tocar no orçamento de knownSpells", () => {
+    useCharacterStore.setState({ knownSpells: ["luz"] });
+    S().toggleExtraSpell("bola-fogo");
+    S().toggleExtraPower("esquiva");
+
+    expect(S().extraSpells).toEqual(["bola-fogo"]);
+    expect(S().extraPowers).toEqual(["esquiva"]);
+    expect(S().knownSpells).toEqual(["luz"]);
+
+    S().toggleExtraSpell("bola-fogo");
+    expect(S().extraSpells).toEqual([]);
+  });
+
+  it("entram no blob persistido — senão sumiriam no reload", () => {
+    useCharacterStore.setState({ extraSpells: ["bola-fogo"], extraPowers: ["esquiva"] });
+    const blob = snapshotCreationState();
+    expect(blob.extraSpells).toEqual(["bola-fogo"]);
+    expect(blob.extraPowers).toEqual(["esquiva"]);
+  });
+
+  it("clearCharacter/clearExtras zeram a fatia", () => {
+    useCharacterStore.setState({ extraSpells: ["bola-fogo"], extraPowers: ["esquiva"] });
+    S().clearExtras();
+    expect(S().extraSpells).toEqual([]);
+    expect(S().extraPowers).toEqual([]);
+  });
+});
+
+// ─── Mochila editável (migração da ficha de papel) ──────────────
+describe("addInventoryItem / removeInventoryItem", () => {
+  it("adiciona e remove pela instância, sem tocar nas outras cópias", () => {
+    useCharacterStore.setState({ creationInventory: [] });
+    S().addInventoryItem(fakeItem("corda-1", "Corda"));
+    S().addInventoryItem(fakeItem("corda-2", "Corda"));
+    expect(S().creationInventory.map((i) => i.instanceId)).toEqual(["corda-1", "corda-2"]);
+
+    S().removeInventoryItem("corda-1");
+    expect(S().creationInventory.map((i) => i.instanceId)).toEqual(["corda-2"]);
+  });
+
+  it("ignora instanceId repetido — dois cliques rápidos não duplicam a mesma instância", () => {
+    useCharacterStore.setState({ creationInventory: [] });
+    S().addInventoryItem(fakeItem("corda-1", "Corda"));
+    S().addInventoryItem(fakeItem("corda-1", "Corda"));
+    expect(S().creationInventory).toHaveLength(1);
+  });
+
+  // Regressão: havia uma trava por `granted` aqui, na leitura de que o campo
+  // marcava "efeito de escolha, volta sozinho". Não marca — toCreationItem o
+  // carimba em tudo que resolve pelo catálogo (kit inicial, origem, símbolo
+  // sagrado da devoção), ou seja, a mochila inteira de uma ficha real. A trava
+  // escondia o botão de remover em toda ficha de verdade.
+  it("item marcado como CONCEDIDO também sai (é o kit e a origem do personagem)", () => {
+    const concedido = { ...fakeItem("origem-adaga", "Adaga"), granted: true } as CreationItem;
+    useCharacterStore.setState({ creationInventory: [concedido] });
+    S().removeInventoryItem("origem-adaga");
+    expect(S().creationInventory).toHaveLength(0);
+  });
+
+  it("remover item EQUIPADO tira ele do slot — senão o boneco exibia um item que não existe mais", () => {
+    const espada = fakeItem("espada-1", "Espada");
+    useCharacterStore.setState({
+      creationInventory: [espada],
+      equippedItems: { mainHand: espada } as never,
+      mainHandGrip: "2H",
+    });
+    S().removeInventoryItem("espada-1");
+    expect(S().equippedItems.mainHand).toBeUndefined();
+    // Mão principal vazia volta pra 1H, como no unequipItem.
+    expect(S().mainHandGrip).toBe("1H");
+  });
+
+  it("remover montaria devolve a carga dela à mochila em vez de deixá-la órfã", () => {
+    const carroca = fakeItem("carroca-1", "Carroça");
+    const barril = fakeItem("barril-1", "Barril");
+    useCharacterStore.setState({
+      creationInventory: [carroca],
+      vehicleStorage: { "carroca-1": [barril] } as never,
+    });
+    S().removeInventoryItem("carroca-1");
+    expect(S().creationInventory.map((i) => i.instanceId)).toEqual(["barril-1"]);
+    expect(S().vehicleStorage["carroca-1"]).toBeUndefined();
+  });
+});
