@@ -1,0 +1,53 @@
+# ============================================================
+# CI — o portão que faltava
+# ============================================================
+# `npm run check` (tsc + suíte unitária) roda OFFLINE: sem banco, sem
+# .env, sem Supabase de pé. É por isso que ele pode bloquear o merge.
+#
+# Os testes de integração (`npm run test:int`) ficam de fora de propósito:
+# precisam de um Supabase de verdade e de .env.test, e um job que falha por
+# falta de ambiente não é sinal de nada — a mesma razão que já mantém a flag
+# VITEST_INTEGRATION em vitest.config.ts.
+
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  check:
+    name: tsc + testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  lint:
+    name: eslint
+    runs-on: ubuntu-latest
+    # NÃO bloqueia ainda: a primeira execução do lint neste repositório
+    # encontrou 36 erros (19 react-hooks/set-state-in-effect, 4
+    # react-hooks/purity, 6 react/no-unescaped-entities, 4
+    # no-html-link-for-pages, 3 no-explicit-any) — dívida real, espalhada por
+    # 15 arquivos, que não cabia na mesma leva que ligou a ferramenta.
+    #
+    # O job existe para o número ficar VISÍVEL a cada PR em vez de esperar
+    # alguém rodar na mão. Tirar o continue-on-error é o passo que fecha o
+    # item (ver docs/auditoria-tecnica.md, 4.9) — e é o que impede a dívida
+    # de crescer em silêncio.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint

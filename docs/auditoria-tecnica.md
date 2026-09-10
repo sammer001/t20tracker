@@ -825,16 +825,65 @@ Ordenado por **retorno sobre esforço**. Cada fase termina com `npm run check` v
 
 | # | Ação | Arquivos | Esforço |
 |---|------|----------|---------|
-| 0.1 | Corrigir as **3 asserções mortas** (`r.defenseBonus`) para ler o modelo de `modifiers` atual | `engine/wiredPowers.test.ts` | 1h |
-| 0.2 | Ligar **`"strict": true`** e corrigir os 13 erros medidos | `tsconfig.json` + 6 arquivos | 4h |
-| 0.3 | Trocar `stats.maxMana` por `derived.maxPm` na faixa de vitais | `CharacterSheetView.tsx:337` | 30min |
-| 0.4 | Fazer `confirm()` **aguardar** `persistResolvedChoices` e reverter/avisar no erro | `PendingChoicesDrawer.tsx:224` | 2h |
-| 0.5 | **Deletar** `useInventoryActions` + `persistEquipChange` (endpoint inexistente, zero chamadores) | `hooks/useCharacterStats.ts` | 30min |
-| 0.6 | Gate de ambiente nas 10 rotas `/dev/*` | `app/dev/**` | 1h |
-| 0.7 | Adicionar `.eslintrc.json` (o `eslint-config-next` está instalado, **sem config**) e colocar `npm run check` + `lint` em CI | raiz | 2h |
+| 0.1 | ✅ Corrigir as **3 asserções mortas** (`r.defenseBonus`) para ler o modelo de `modifiers` atual | `engine/wiredPowers.test.ts` | feito |
+| 0.2 | ✅ Ligar **`"strict": true`** e corrigir os erros | `tsconfig.json` + 6 arquivos | feito |
+| 0.3 | ✅ Trocar `stats.maxMana` por `derived.maxPm` na faixa de vitais | `CharacterSheetView.tsx` | feito |
+| 0.4 | ✅ Fazer `confirm()` **aguardar** `persistResolvedChoices` e reverter/avisar no erro | `PendingChoicesDrawer.tsx` | feito |
+| 0.5 | ✅ **Deletar** `useInventoryActions` + `persistEquipChange` (endpoint inexistente, zero chamadores) | `hooks/useCharacterStats.ts` | feito |
+| 0.6 | ✅ Gate de ambiente nas rotas `/dev/*` | `app/dev/layout.tsx` | feito |
+| 0.7 | ✅ Pôr o ESLint para funcionar e adicionar CI | `eslint.config.mjs`, `.github/` | feito |
 | 0.8 | ✅ **Feito nesta auditoria:** reescrever o `README.md` — em especial remover a seção de RLS, que instrui a criar a política permissiva que `prod-hardening.sql` teve de derrubar | `README.md` | — |
 
 **Critério de saída:** `npm run check` verde; CI bloqueando merge; nenhum número de PM vindo do motor legado.
+
+### Resultado medido da Fase 0
+
+| | Antes | Depois |
+|---|---|---|
+| `npm run check` | ❌ 3 testes + 3 erros de tipo | ✅ **1498/1498, tsc limpo** |
+| `tsconfig.strict` | `false` | **`true`**, zero erros |
+| `npm run lint` | ❌ script quebrado, nunca analisou uma linha | ✅ roda (54 achados registrados) |
+| Rotas `/dev/*` em produção | 10 servidas | **404**, verificado em build real |
+| CI | inexistente | `check` bloqueia · `lint` reporta |
+
+**Correção de premissa no item 0.7.** A auditoria supôs que faltava só um
+arquivo de configuração. Errado: a *toolchain* estava quebrada em dois pontos
+independentes, e nenhum deles aparece sem tentar executar.
+
+1. **`npm run lint` era `next lint`, comando removido no Next 16.** O script
+   falhava com `Invalid project directory provided, no such directory: ./lint` —
+   isto é, nunca analisou uma linha deste repositório.
+2. **`eslint@8` e `eslint-config-next@16` são incompatíveis.** O config do Next
+   16 já é *flat config* e exige ESLint 9; sob o ESLint 8 a carga estoura em
+   `Converting circular structure to JSON`, antes de qualquer regra rodar. Um
+   `.eslintrc.json` não resolveria — foi a primeira coisa que tentei.
+
+O conserto foi ESLint 9 + `eslint.config.mjs` importando `eslint-config-next`
+direto (sem `FlatCompat`, que também falha: o config não é legado), e o script
+`lint` apontando para `eslint .`.
+
+**A primeira execução do lint achou 54 problemas — 36 erros.** É dívida real e
+não cabia na mesma leva que ligou a ferramenta:
+
+| Regra | Nº | Natureza |
+|---|---|---|
+| `react-hooks/set-state-in-effect` | 19 | `setState` dentro de `useEffect`, em 15 arquivos |
+| `@typescript-eslint/no-unused-vars` | 13 | avisos, limpeza trivial |
+| `react/no-unescaped-entities` | 6 | aspas e apóstrofos crus no JSX |
+| `@next/next/no-html-link-for-pages` | 4 | `<a href>` onde devia ser `<Link>` |
+| `react-hooks/purity` | 4 | **os 4 `Math.random()` do `FloatingRollDock`** |
+| `@typescript-eslint/no-explicit-any` | 3 | |
+| outros | 5 | |
+
+Os 4 de `react-hooks/purity` são exatamente os quatro `d20 = 1 + Math.floor(Math.random() * 20)`
+das linhas 341, 509, 727 e 854 do `FloatingRollDock` — a mesma duplicação que
+**S.5** já apontava por outro caminho. Duas ferramentas independentes chegando
+ao mesmo lugar é sinal de que o lugar importa.
+
+Por isso o job de lint na CI entra com `continue-on-error: true`: o número fica
+visível a cada PR sem tornar a CI um vermelho que ninguém lê — a mesma disciplina
+que `vitest.config.ts` já aplica aos testes de integração. Fechar isso é o item
+**4.9**.
 
 ## ⚙️ Fase 1 — Inverter as dependências (3–5 dias · alto impacto, médio esforço)
 
@@ -892,6 +941,7 @@ Ordenado por **retorno sobre esforço**. Cada fase termina com `npm run check` v
 | 4.5 | Rodar `check:content`, `check:trained-skills` e `check:poderes` em CI |
 | 4.6 | Corrigir `types/grants.ts:16` (tipos não devem importar de `engine`) |
 | 4.7 | Avaliar mover `sincronizarVitais` de `carregarFichaVisivel` para uma rota explícita ou *job*, restaurando CQS |
+| 4.9 | Zerar os 36 erros de lint e remover o `continue-on-error` do job, tornando-o bloqueante. Começar pelos baratos (6 `no-unescaped-entities`, 4 `no-html-link-for-pages`, 13 avisos de variável não usada); os 19 `set-state-in-effect` e os 4 `purity` são refatoração de verdade e casam com **3.3** e **S.5** |
 | 4.8 | **Causa raiz de A.8:** pôr a documentação de topo sob verificação — teste que falha se o `README.md` citar caminho inexistente, e item de checklist de PR para mudanças de rota, setup ou autorização |
 
 ---
@@ -900,8 +950,9 @@ Ordenado por **retorno sobre esforço**. Cada fase termina com `npm run check` v
 
 | Indicador | Hoje | Meta pós-roadmap |
 |-----------|------|------------------|
-| `npm run check` | ❌ 3 testes + 3 erros de tipo | ✅ verde, em CI |
-| `tsconfig.strict` | `false` | `true` |
+| `npm run check` | ~~❌ 3 testes + 3 erros de tipo~~ → ✅ **1498/1498** | ✅ verde, em CI |
+| `tsconfig.strict` | ~~`false`~~ → **`true`** | `true` |
+| `npm run lint` | ~~script quebrado~~ → ✅ roda, 36 erros registrados | 0 erros, bloqueante |
 | Motores de cálculo | 2 (um com regra errada) | 1 |
 | Ciclos entre camadas | 1 (`engine ↔ store`) | 0, verificado por teste |
 | Maior arquivo de lógica | 1.362 linhas | < 400 |
