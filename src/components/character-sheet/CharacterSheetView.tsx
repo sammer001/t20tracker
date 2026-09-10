@@ -35,7 +35,7 @@ import type { AttributeKey, Attributes } from "../../types/index";
 
 // ─── Tipos e utilitários locais ───────────────────────────
 
-type SheetTab = "overview" | "magic" | "skills";
+type SheetTab = "overview" | "skills" | "grimoire" | "powers" | "inventory";
 
 function devotionDisplayName(godId: string | undefined): string | null {
   if (!godId) return null;
@@ -46,6 +46,24 @@ function devotionDisplayName(godId: string | undefined): string | null {
 
 function formatModifier(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
+}
+
+// A SiteNav do layout é `sticky top-0 z-50`. Uma segunda faixa sticky em
+// top-0 pararia ATRÁS dela (fundo translúcido, z menor), então medimos a
+// altura real da nav em vez de chutar um valor — ela muda entre desktop,
+// celular e com o menu mobile aberto.
+function useStickyTopOffset(): number {
+  const [top, setTop] = useState(0);
+  useEffect(() => {
+    const nav = document.querySelector("nav");
+    if (!nav) return;
+    const medir = () => setTop(nav.getBoundingClientRect().height);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, []);
+  return top;
 }
 
 const ATTR_ABBR: Record<AttrKey, string> = {
@@ -225,6 +243,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
   }, [engineMaxPm, readOnly, syncMaxPm]);
 
   const [sheetTab, setSheetTab] = useState<SheetTab>("overview");
+  const stickyTop = useStickyTopOffset();
   const [rollHistory, setRollHistory] = useState<RollEntry[]>([]);
 
   // Hooks nunca depois de um early return (Rules of Hooks) — character/derived
@@ -284,7 +303,11 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
               {deityName && <HeaderBadge tone="deity">{deityName}</HeaderBadge>}
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
+            {/* Escolhas pendentes moram AQUI, não num segundo flutuante: o
+                dock de rolagem já ocupa um canto, e dois botões flutuantes
+                disputando as bordas era a maior fonte de poluição da tela. */}
+            {!readOnly && <PendingChoicesDrawer variant="header" />}
             {!readOnly && <SaveCharacterButton />}
             <LevelBadge
               level={character.level}
@@ -296,9 +319,29 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-6">
-        <SheetTabs active={sheetTab} onChange={setSheetTab} />
+      {/* Faixa de vitais + abas GRUDADAS no topo.
+          PV/PM/Defesa são o que se consulta o tempo todo em jogo, e viviam
+          dentro da aba "Visão geral": sumiam ao rolar a página e nem existiam
+          nas outras abas. `top` desconta a altura da SiteNav, que também é
+          sticky — sem isso a faixa pararia ATRÁS da barra translúcida. */}
+      <div
+        style={{ top: stickyTop }}
+        className="sticky z-30 border-b border-line bg-canvas/95 backdrop-blur"
+      >
+        <div className="max-w-7xl mx-auto px-4 pt-3">
+          <VitalsBar
+            currentHp={character.currentHp}
+            maxHp={engineMaxPv || stats.calculatedMaxHp}
+            maxPm={stats.maxMana}
+            derived={derived}
+          />
+          <div className="mt-2.5">
+            <SheetTabs active={sheetTab} onChange={setSheetTab} />
+          </div>
+        </div>
+      </div>
 
+      <main className="max-w-7xl mx-auto px-4 pb-8">
         {/* mode="wait" REMOVIDO de propósito: com prefers-reduced-motion, o
             AnimatePresence "wait" só monta a nova aba após o onAnimationComplete
             da SAÍDA da aba anterior — e sob reduced-motion esse evento não dispara
@@ -320,105 +363,44 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
             className="mt-6"
           >
             {sheetTab === "overview" && (
-              <div className="space-y-5">
-                <VitalsStrip
-                  currentHp={character.currentHp}
-                  maxHp={engineMaxPv || stats.calculatedMaxHp}
-                  maxPm={stats.maxMana}
-                  derived={derived}
-                />
-                <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
-                  <aside className="space-y-4">
-                    <div>
-                      <SectionTitle>Atributos</SectionTitle>
-                      <div className="grid grid-cols-2 gap-3">
-                        {(Object.keys(ATTRIBUTE_LABELS) as AttributeKey[]).map((attr) => (
-                          <AttributeCard
-                            key={attr}
-                            label={ATTRIBUTE_LABELS[attr]}
-                            base={derived?.baseAttributes[attr] ?? stats.modifiers[attr]}
-                            final={derived?.finalAttributes[attr] ?? stats.modifiers[attr]}
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <SectionTitle>Combate</SectionTitle>
-                      <CombatStats stats={stats} derived={derived} />
-                    </div>
-
-                    <div>
-                      <SectionTitle>Proficiências</SectionTitle>
-                      <ProficiencyList proficiencyIds={currentClass?.proficiencies ?? []} />
-                    </div>
-
-                    {levelFeatures.length > 0 && (
-                      <div>
-                        <SectionTitle>Marcos do Nível</SectionTitle>
-                        <div className="bg-surface border border-line rounded-lg p-3 space-y-1">
-                          {levelFeatures.map((feat) => (
-                            <p key={feat} className="text-xs text-ink flex items-start gap-2">
-                              <Sword className="mt-0.5 h-3 w-3 shrink-0 text-brand" strokeWidth={1.5} aria-hidden />
-                              {feat}
-                            </p>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </aside>
-
-                  <div>
-                    <SectionTitle>Equipamentos</SectionTitle>
-                    <EquipmentSheet />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {sheetTab === "magic" && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="space-y-5">
-                  <div>
-                    <SectionTitle>Traços Raciais</SectionTitle>
-                    <RaceTraitsBlock />
-                  </div>
-                  <div>
-                    <SectionTitle>Habilidades de Classe</SectionTitle>
-                    <ClassAbilitiesManager />
-                  </div>
-                  <div>
-                    <SectionTitle>Origem</SectionTitle>
-                    <OriginBlock />
-                  </div>
-                  <div>
-                    <SectionTitle>Poderes da Devoção</SectionTitle>
-                    <DevotionPowersBlock />
-                    <div className="mt-3">
-                      <ObligationBlock />
-                    </div>
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-6 gap-y-5">
+                <div className="lg:col-span-2">
+                  <SectionTitle>Atributos</SectionTitle>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    {(Object.keys(ATTRIBUTE_LABELS) as AttributeKey[]).map((attr) => (
+                      <AttributeCard
+                        key={attr}
+                        label={ATTRIBUTE_LABELS[attr]}
+                        base={derived?.baseAttributes[attr] ?? stats.modifiers[attr]}
+                        final={derived?.finalAttributes[attr] ?? stats.modifiers[attr]}
+                      />
+                    ))}
                   </div>
                 </div>
 
                 <div>
-                  <SectionTitle>Magias</SectionTitle>
-                  {/* Uma classe que não conjura (Paladino) ainda pode ter magia
-                      vinda de poder ou de devoção — nesse caso o bloco aparece
-                      do mesmo jeito, só sem orçamento de classe. */}
-                  {(sheetIsCaster || grantedSpells.length > 0) && currentClass ? (
-                    <SpellsBlock
-                      spellIds={sheetIsCaster ? knownSpells : []}
-                      grantedSpellIds={grantedSpells}
-                      derived={derived}
-                      primaryClass={currentClass}
-                      level={character.level}
-                    />
-                  ) : (
-                    <p className="text-[11px] font-sans text-inkSoft px-1">
-                      Esta classe não conjura magias.
-                    </p>
-                  )}
+                  <SectionTitle>Combate</SectionTitle>
+                  <CombatStats stats={stats} derived={derived} />
                 </div>
+
+                <div>
+                  <SectionTitle>Proficiências</SectionTitle>
+                  <ProficiencyList proficiencyIds={currentClass?.proficiencies ?? []} />
+                </div>
+
+                {levelFeatures.length > 0 && (
+                  <div className="lg:col-span-2">
+                    <SectionTitle>Marcos do Nível</SectionTitle>
+                    <div className="bg-surface border border-line rounded-lg p-3 space-y-1">
+                      {levelFeatures.map((feat) => (
+                        <p key={feat} className="text-xs text-ink flex items-start gap-2">
+                          <Sword className="mt-0.5 h-3 w-3 shrink-0 text-brand" strokeWidth={1.5} aria-hidden />
+                          {feat}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -438,13 +420,70 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
                 />
               </div>
             )}
+
+            {sheetTab === "grimoire" && (
+              <div>
+                <SectionTitle>Magias</SectionTitle>
+                {/* Uma classe que não conjura (Paladino) ainda pode ter magia
+                    vinda de poder ou de devoção — nesse caso o bloco aparece
+                    do mesmo jeito, só sem orçamento de classe. */}
+                {(sheetIsCaster || grantedSpells.length > 0) && currentClass ? (
+                  <SpellsBlock
+                    spellIds={sheetIsCaster ? knownSpells : []}
+                    grantedSpellIds={grantedSpells}
+                    derived={derived}
+                    primaryClass={currentClass}
+                    level={character.level}
+                  />
+                ) : (
+                  <p className="text-[11px] font-sans text-inkSoft px-1">
+                    Esta classe não conjura magias.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {sheetTab === "powers" && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="space-y-5">
+                  <div>
+                    <SectionTitle>Traços Raciais</SectionTitle>
+                    <RaceTraitsBlock />
+                  </div>
+                  <div>
+                    <SectionTitle>Origem</SectionTitle>
+                    <OriginBlock />
+                  </div>
+                </div>
+                <div className="space-y-5">
+                  <div>
+                    <SectionTitle>Habilidades de Classe</SectionTitle>
+                    <ClassAbilitiesManager />
+                  </div>
+                  <div>
+                    <SectionTitle>Poderes da Devoção</SectionTitle>
+                    <DevotionPowersBlock />
+                    <div className="mt-3">
+                      <ObligationBlock />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {sheetTab === "inventory" && (
+              <div>
+                <SectionTitle>Equipamentos</SectionTitle>
+                <EquipmentSheet />
+              </div>
+            )}
           </motion.div>
         </AnimatePresence>
       </main>
 
-      {/* Mestre consultando ficha alheia: sem escolhas pendentes e sem dock de
-          rolagem — ele não joga pelo jogador (ver sheetMode.tsx). */}
-      {!readOnly && <PendingChoicesDrawer />}
+      {/* Mestre consultando ficha alheia: sem dock de rolagem — ele não joga
+          pelo jogador (ver sheetMode.tsx). As escolhas pendentes saíram para
+          o cabeçalho. */}
       {!readOnly && (
         <FloatingRollDock
           skillModifiers={derived?.skillModifiers ?? {}}
@@ -655,10 +694,16 @@ function ObligationBlock() {
 
 // ─── Barra de abas ────────────────────────────────────────
 
+// Uma aba por SUBSTANTIVO do jogo. Antes eram três, e duas viravam gaveta de
+// bagunça: "Visão geral" juntava vitais + atributos + combate + proficiências
+// + marcos + o equipamento inteiro, e "Magias & Poderes" misturava o que o
+// personagem É (raça, classe, origem, devoção) com o que ele CONJURA.
 const SHEET_TABS: { id: SheetTab; label: string }[] = [
-  { id: "overview", label: "Visão geral" },
-  { id: "magic",    label: "Magias & Poderes" },
-  { id: "skills",   label: "Perícias" },
+  { id: "overview",  label: "Visão geral" },
+  { id: "skills",    label: "Perícias" },
+  { id: "grimoire",  label: "Grimório" },
+  { id: "powers",    label: "Poderes" },
+  { id: "inventory", label: "Inventário" },
 ];
 
 function SheetTabs({ active, onChange }: { active: SheetTab; onChange: (t: SheetTab) => void }) {
@@ -886,7 +931,11 @@ function CombatStats({
 // num inset escuro DENTRO da ficha clara — o ciano pulsa, o carmesim ganha
 // corpo, e vira o ponto focal mesmo no tema claro. Tudo deriva do estado:
 // maxPm vem do seletor (maxMana); currentPm é play-state (clamp via updatePm).
-function VitalsStrip({
+//
+// Layout EM LINHA (rótulo · barra · valor · ±) em vez do empilhado antigo.
+// A faixa agora é sticky: cada linha precisa caber em ~28px, senão o topo
+// grudado comeria um quinto da tela do celular.
+function VitalsBar({
   currentHp,
   maxHp,
   maxPm,
@@ -910,56 +959,112 @@ function VitalsStrip({
   const hpLow = hpPct <= 25;
 
   return (
-    <div className="rounded-xl border border-insetLine bg-inset p-4 shadow-inner shadow-black/40">
-      <div className="flex flex-wrap items-stretch gap-4">
-        <div className="flex-1 min-w-[200px]">
+    <div className="rounded-xl border border-insetLine bg-inset px-3 py-2.5 shadow-inner shadow-black/40">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1 space-y-2">
           {/* PV — carmesim (sangue), glow bem discreto p/ hierarquia */}
-          <VitalBar
+          <VitalRow
             label="Pontos de Vida"
+            short="PV"
             current={currentHp}
             max={maxHp}
             pct={hpPct}
             fillClass={`bg-gradient-to-r ${hpLow ? "from-alert2 to-pv" : "from-pv to-brand"} pv-glow`}
+            minusLabel="Dano"
+            plusLabel="Cura"
+            // maxHp aqui É o do motor (derived.maxPv) — o clamp da store usa
+            // exatamente o teto que a barra mostra.
+            onMinus={() => updateHp(currentHp - 1, maxHp)}
+            onPlus={() => updateHp(currentHp + 1, maxHp)}
+            disabled={readOnly}
           />
-          <div className="mt-2 flex gap-2">
-            {/* maxHp aqui É o do motor (derived.maxPv) — o clamp da store usa
-                exatamente o teto que a barra mostra. */}
-            <VitalButton onClick={() => updateHp(currentHp - 1, maxHp)} label="− Dano" disabled={readOnly} />
-            <VitalButton onClick={() => updateHp(currentHp + 1, maxHp)} label="+ Cura" disabled={readOnly} />
-          </div>
 
           {/* PM — ciano bioluminescente: gradiente + glow + pulso (motion-safe) */}
-          <div className="mt-4">
-            <VitalBar
-              label="Pontos de Mana"
-              current={currentPm}
-              max={maxPm}
-              pct={pmPct}
-              blocked={pmBlocked}
-              fillClass="bg-gradient-to-r from-pmDeep to-pm mana-glow motion-safe:animate-mana-pulse"
-            />
-            <div className="mt-2 flex gap-2">
-              <VitalButton
-                onClick={() => updatePm(currentPm - 1, maxPm)}
-                label="− Gastar"
-                disabled={readOnly || pmBlocked || maxPm === 0}
-              />
-              <VitalButton
-                onClick={() => updatePm(currentPm + 1, maxPm)}
-                label="+ Recuperar"
-                disabled={readOnly || pmBlocked || maxPm === 0}
-              />
-            </div>
-            {pmBlocked && (
-              <p className="mt-1.5 text-[10px] font-sans text-pm/70 leading-tight">
-                PM bloqueado — obrigação da divindade violada. Recupera no próximo dia.
-              </p>
-            )}
-          </div>
+          <VitalRow
+            label="Pontos de Mana"
+            short="PM"
+            current={currentPm}
+            max={maxPm}
+            pct={pmPct}
+            blocked={pmBlocked}
+            fillClass="bg-gradient-to-r from-pmDeep to-pm mana-glow motion-safe:animate-mana-pulse"
+            minusLabel="Gastar"
+            plusLabel="Recuperar"
+            onMinus={() => updatePm(currentPm - 1, maxPm)}
+            onPlus={() => updatePm(currentPm + 1, maxPm)}
+            disabled={readOnly || pmBlocked || maxPm === 0}
+          />
         </div>
 
         {/* Defesa — badge de aço (neutro), com composição no hover */}
         <DefenseInset derived={derived} />
+      </div>
+
+      {pmBlocked && (
+        <p className="mt-1.5 text-[10px] font-sans text-pm/70 leading-tight">
+          PM bloqueado — obrigação da divindade violada. Recupera no próximo dia.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Uma linha de vital: rótulo · barra · valor · − / +. O rótulo encurta para
+// "PV"/"PM" no celular e os botões perdem o texto, mantendo o aria-label —
+// é o que faz a linha caber em 28px numa tela de 390px.
+function VitalRow({
+  label,
+  short,
+  current,
+  max,
+  pct,
+  fillClass,
+  blocked,
+  minusLabel,
+  plusLabel,
+  onMinus,
+  onPlus,
+  disabled,
+}: {
+  label: string;
+  short: string;
+  current: number;
+  max: number;
+  pct: number;
+  fillClass: string;
+  blocked?: boolean;
+  minusLabel: string;
+  plusLabel: string;
+  onMinus: () => void;
+  onPlus: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2 sm:gap-3">
+      <span className="shrink-0 whitespace-nowrap text-[10px] uppercase tracking-widest text-insetSoft font-sans sm:w-[124px]">
+        <span className="sm:hidden">{short}</span>
+        <span className="hidden sm:inline">{label}</span>
+        {blocked && <Lock className="ml-1 inline h-2.5 w-2.5" strokeWidth={2} aria-hidden />}
+      </span>
+
+      {/* Trilho SEM overflow-hidden: o glow (box-shadow) precisa transbordar.
+          O fill é uma pílula arredondada sobre o trilho. */}
+      <div className="relative h-2.5 min-w-0 flex-1 rounded-full bg-insetLine/70">
+        <motion.div
+          className={`absolute left-0 top-0 h-full rounded-full ${fillClass}`}
+          initial={false}
+          animate={{ width: `${pct}%` }}
+          transition={{ duration: 0.4, ease: "easeOut" }}
+        />
+      </div>
+
+      <span className="shrink-0 text-sm font-serif text-insetInk tabular-nums">
+        {current} <span className="text-insetSoft">/ {max}</span>
+      </span>
+
+      <div className="flex shrink-0 gap-1.5">
+        <VitalButton onClick={onMinus} label={minusLabel} sign="−" disabled={disabled} />
+        <VitalButton onClick={onPlus} label={plusLabel} sign="+" disabled={disabled} />
       </div>
     </div>
   );
@@ -993,20 +1098,24 @@ function DefenseInset({ derived }: { derived: DerivedCharacter | null }) {
   ].filter((p) => p.value !== 0 || p.label === "Base");
 
   return (
+    // Encolheu junto com a faixa: a Defesa acompanha a ALTURA das duas linhas
+    // de vital em vez de ditar a altura do bloco, como fazia o badge de 36px.
     <div
-      className="relative flex flex-col items-center justify-center rounded-lg border border-insetLine bg-white/5 px-4 py-3 min-w-[104px] cursor-help"
+      className="relative flex shrink-0 flex-col items-center justify-center self-stretch rounded-lg border border-insetLine bg-white/5 px-2.5 sm:px-3.5 py-1.5 cursor-help"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div className="text-[10px] uppercase tracking-widest text-insetSoft font-sans flex items-center gap-1">
-        <Shield className="h-3 w-3" strokeWidth={1.5} aria-hidden /> Defesa
+      <div className="text-[9px] uppercase tracking-widest text-insetSoft font-sans flex items-center gap-1 leading-none">
+        <Shield className="h-3 w-3" strokeWidth={1.5} aria-hidden />
+        <span className="hidden sm:inline">Defesa</span>
+        <span className="sm:hidden">Def</span>
       </div>
       {/* Aço = insetInk (neutro claro), não carmesim/ciano. */}
-      <div className="text-4xl font-bold font-serif text-insetInk leading-none mt-1 tabular-nums">
+      <div className="text-2xl sm:text-3xl font-bold font-serif text-insetInk leading-none mt-0.5 tabular-nums">
         {value}
       </div>
       {derived.armorPenalty > 0 && (
-        <p className="text-[9px] font-sans text-alert1 text-center mt-1 leading-tight">
+        <p className="text-[9px] font-sans text-alert1 text-center mt-0.5 leading-tight">
           armadura −{derived.armorPenalty}
           {!derived.armorProficient && (
             <span className="block text-alert2">não-proficiente: também ataque/Reflexos</span>
@@ -1021,7 +1130,7 @@ function DefenseInset({ derived }: { derived: DerivedCharacter | null }) {
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: 8, filter: "blur(4px)" }}
             transition={{ duration: 0.25, ease: "easeOut" }}
-            className="absolute z-50 top-full left-1/2 -translate-x-1/2 mt-2 w-56 pointer-events-none
+            className="absolute z-50 top-full right-0 mt-2 w-56 pointer-events-none
                        rounded-lg border border-line bg-surface shadow-xl shadow-ink/10 p-3"
           >
             <span
@@ -1055,62 +1164,27 @@ function DefenseInset({ derived }: { derived: DerivedCharacter | null }) {
   );
 }
 
-function VitalBar({
-  label,
-  current,
-  max,
-  pct,
-  fillClass,
-  blocked,
-}: {
-  label: string;
-  current: number;
-  max: number;
-  pct: number;
-  fillClass: string;
-  blocked?: boolean;
-}) {
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-1.5">
-        <span className="text-[10px] uppercase tracking-widest text-insetSoft font-sans">
-          {label}
-          {blocked && <Lock className="ml-1 inline h-2.5 w-2.5" strokeWidth={2} aria-hidden />}
-        </span>
-        <span className="text-sm font-serif text-insetInk tabular-nums">
-          {current} <span className="text-insetSoft">/ {max}</span>
-        </span>
-      </div>
-      {/* Trilho SEM overflow-hidden: o glow (box-shadow) precisa transbordar.
-          O fill é uma pílula arredondada sobre o trilho. */}
-      <div className="relative h-2.5 rounded-full bg-insetLine/70">
-        <motion.div
-          className={`absolute left-0 top-0 h-full rounded-full ${fillClass}`}
-          initial={false}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.4, ease: "easeOut" }}
-        />
-      </div>
-    </div>
-  );
-}
-
 function VitalButton({
   onClick,
   label,
+  sign,
   disabled,
 }: {
   onClick: () => void;
+  /** "Dano", "Cura"… — vira aria-label e some visualmente no celular. */
   label: string;
+  sign: "−" | "+";
   disabled?: boolean;
 }) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      className="flex-1 rounded-md border border-insetLine bg-white/5 py-1 text-[11px] font-sans text-insetSoft transition-colors hover:bg-white/10 hover:text-insetInk disabled:opacity-40 disabled:cursor-not-allowed"
+      aria-label={`${sign === "−" ? "Diminuir" : "Aumentar"}: ${label}`}
+      className="inline-flex h-7 min-w-[28px] items-center justify-center gap-1 rounded-md border border-insetLine bg-white/5 px-1.5 sm:px-2 text-[11px] font-sans text-insetSoft transition-colors hover:bg-white/10 hover:text-insetInk disabled:opacity-40 disabled:cursor-not-allowed"
     >
-      {label}
+      <span aria-hidden>{sign}</span>
+      <span aria-hidden className="hidden sm:inline">{label}</span>
     </button>
   );
 }

@@ -77,7 +77,12 @@ export function filterVisibleOptions(
   );
 }
 
-export function PendingChoicesDrawer() {
+export function PendingChoicesDrawer({
+  // "fab"    → botão flutuante no canto (comportamento histórico).
+  // "header" → selo inline, para quem já tem um flutuante na tela e não quer
+  //            dois disputando as bordas. O drawer em si é o mesmo.
+  variant = "fab",
+}: { variant?: "fab" | "header" } = {}) {
   const derived = useDerivedCharacter();
   const resolveChoice = useCharacterStore((s) => s.resolveChoice);
   const characterId = useCharacterStore((s) => s.character?.id);
@@ -234,8 +239,15 @@ export function PendingChoicesDrawer() {
 
   return (
     <>
-      {/* FAB com ping indicator de urgência */}
-      <div className="fixed bottom-4 right-4 z-50">
+      {/* Gatilho com ping indicator de urgência. Flutuante ou inline — o
+          `relative` do wrapper é o que ancora o ping nos dois casos. */}
+      <div
+        className={
+          variant === "header"
+            ? "relative inline-flex shrink-0"
+            : "fixed bottom-4 right-4 z-50"
+        }
+      >
         <span className="absolute -top-1 -right-1 flex h-3 w-3 z-10">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-50" />
           <span className="relative inline-flex rounded-full h-3 w-3 bg-brand" />
@@ -243,10 +255,21 @@ export function PendingChoicesDrawer() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2 rounded-xl border border-brand bg-surface/95 backdrop-blur px-4 py-2.5 text-sm font-sans font-semibold text-brand shadow-lg transition-colors hover:bg-surface2"
+          aria-label={`${pending.length} escolha${pending.length !== 1 ? "s" : ""} pendente${pending.length !== 1 ? "s" : ""}`}
+          className={`flex items-center gap-2 rounded-xl border border-brand bg-surface/95 font-sans font-semibold text-brand transition-colors hover:bg-surface2 ${
+            variant === "header"
+              ? "px-3 py-2 text-[13px]"
+              : "backdrop-blur px-4 py-2.5 text-sm shadow-lg"
+          }`}
         >
           <span aria-hidden>◈</span>
-          {pending.length} escolha{pending.length !== 1 ? "s" : ""} pendente{pending.length !== 1 ? "s" : ""}
+          {/* No cabeçalho e no celular vira só o número: por extenso, o selo
+              somava ~185px e empurrava o badge de nível para uma terceira
+              linha do cabeçalho. O texto completo fica no aria-label. */}
+          <span className={variant === "header" ? "sm:hidden" : "hidden"}>{pending.length}</span>
+          <span className={variant === "header" ? "hidden sm:inline" : ""}>
+            {pending.length} escolha{pending.length !== 1 ? "s" : ""} pendente{pending.length !== 1 ? "s" : ""}
+          </span>
         </button>
       </div>
 
