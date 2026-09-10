@@ -1,141 +1,192 @@
-# Tormenta20 App — Estrutura do Projeto
+# Tormenta20 App
+
+Aplicação web para criar, jogar e mestrar fichas de **Tormenta20**: criação guiada de personagem, ficha viva com rolagem, e mesas multijogador com iniciativa, loja, espólios e presença em tempo real.
+
+**Stack:** Next.js 16 (App Router) · React 18 · TypeScript · Zustand + Immer · Prisma · Supabase (Postgres, Auth, Realtime) · Tailwind · Vitest
+
+---
+
+## Como o sistema é organizado
+
+O centro do projeto é um **motor de derivação** (`src/lib/engine/`): uma função pura que recebe o estado da ficha e devolve todos os números derivados — atributos finais, PV, PM, Defesa, perícias, deslocamento, CDs. Nada na UI calcula regra de jogo por conta própria.
+
+Tudo que um personagem "ganha" — de raça, classe, origem, devoção, poder ou item — é expresso como um **Grant**, um dado uniforme que o motor resolve. Adicionar conteúdo novo é escrever grants no catálogo, não código no motor.
 
 ```
-tormenta20/
-├── prisma/
-│   ├── schema.prisma          # Schema completo do banco
-│   └── seed.ts                # Dados iniciais (raças, classes, itens)
+src/
+├── app/                        # Rotas (App Router)
+│   ├── personagens/            #   lista · /criar (wizard) · /[id] (ficha)
+│   ├── mesas/                  #   lista · sala · iniciativa · loja · loot · notas · configurações
+│   ├── regras/                 #   consulta pública de raças e classes
+│   ├── forja/                  #   conteúdo homebrew
+│   ├── admin/ · login/ · conta/ · auth/
+│   ├── dev/                    #   playgrounds de UI (ver "Rotas de desenvolvimento")
+│   └── api/
+│       ├── characters/         #   GET lista · POST cria
+│       ├── characters/[id]/    #   PATCH atualiza · DELETE remove
+│       └── mesas/[id]/iniciativa/  # POST rolagem de iniciativa
 │
-├── src/
-│   ├── app/                   # Next.js App Router
-│   │   ├── layout.tsx
-│   │   ├── page.tsx            # Dashboard / lista de personagens
-│   │   ├── characters/
-│   │   │   ├── new/
-│   │   │   │   └── page.tsx    # Wizard de criação passo-a-passo
-│   │   │   └── [id]/
-│   │   │       └── page.tsx    # Ficha do personagem
-│   │   ├── admin/
-│   │   │   └── page.tsx        # Painel admin (protegido)
-│   │   └── api/
-│   │       ├── characters/
-│   │       │   ├── route.ts    # GET lista / POST cria
-│   │       │   ├── [id]/
-│   │       │   │   └── route.ts # GET / PUT / DELETE personagem
-│   │       │   └── inventory/
-│   │       │       └── [itemId]/route.ts # PATCH equipa/desequipa
-│   │       ├── races/
-│   │       │   └── route.ts    # CRUD raças
-│   │       ├── classes/
-│   │       │   └── route.ts    # CRUD classes
-│   │       └── items/
-│   │           └── route.ts    # CRUD itens
+├── lib/
+│   ├── engine/                 # MOTOR: pipeline puro de derivação (~4.100 linhas)
+│   │   ├── character.ts        #   deriveCharacter() — o pipeline em 5 fases
+│   │   ├── grants.ts           #   resolvedor recursivo de Grant[]
+│   │   ├── handlers/           #   um handler por variante de Grant (registry tipado)
+│   │   ├── modifiers.ts        #   stacking tipado, valores adiados, breakdown
+│   │   ├── conditions.ts       #   bônus condicionais e situacionais
+│   │   └── …                   #   devoção, cura, morte, movimento, armas
 │   │
-│   ├── components/
-│   │   ├── character-sheet/
-│   │   │   ├── CharacterSheet.tsx  # Componente principal (drag-and-drop)
-│   │   │   ├── AttributeCard.tsx
-│   │   │   ├── EquipmentSlot.tsx
-│   │   │   ├── InventoryList.tsx
-│   │   │   └── HpTracker.tsx
-│   │   ├── admin/
-│   │   │   └── AdminPanel.tsx      # CRUD sem código
-│   │   └── ui/
-│   │       ├── Button.tsx
-│   │       ├── Input.tsx
-│   │       └── Modal.tsx
-│   │
-│   ├── hooks/
-│   │   └── useCharacterStats.ts    # Hook reativo principal
-│   │
-│   ├── lib/
-│   │   ├── supabase/
-│   │   │   ├── client.ts           # Supabase browser client
-│   │   │   ├── server.ts           # Supabase server client
-│   │   │   └── prisma.ts           # Singleton do Prisma
-│   │   └── utils/
-│   │       └── character-calculator.ts  # Motor de cálculo (puro)
-│   │
-│   ├── store/
-│   │   └── character-store.ts      # Zustand store
-│   │
-│   └── types/
-│       └── index.ts                # Todos os tipos TypeScript
+│   ├── data/ · constants/      # CATÁLOGO em código (~22.000 linhas)
+│   │                           #   magias, poderes, habilidades de classe, origens,
+│   │                           #   itens, panteão, perícias, proficiências
+│   ├── character/              # Adaptadores: banco ↔ store ↔ motor
+│   ├── mesa/                   # Camada de dados do multijogador (Supabase RPC + tabelas)
+│   ├── supabase/               # Clients (browser · server · middleware)
+│   └── dice.ts                 # Rolagem de dados
 │
-├── package.json
-└── .env.local                      # Variáveis de ambiente
+├── store/character-store.ts    # Estado da ficha viva (Zustand + Immer)
+├── components/                 # character-sheet/ · mesa/ · inventory/ · site/ · ui/
+├── hooks/                      # useCharacterStats · useMesaAoVivo · useMesaPresence
+└── types/                      # Grant, Power, Devotion, tipos de domínio
 ```
 
-## Setup Rápido
+### Onde o conteúdo mora
 
-### 1. Clone e instale
+O modelo de dados é dividido de propósito, e vale saber de que lado procurar:
+
+| No **Postgres** (via Prisma) | Em **código** (`lib/data`, `lib/constants`) |
+|---|---|
+| Raças, Classes, Itens, Deuses | Magias, poderes, habilidades de classe, origens |
+| Personagens e seu inventário | Panteão, perícias, proficiências, itens de criação |
+| Mesas, membros, espólios, lojas | |
+
+O catálogo em código é versionado, tipado e coberto por testes; o banco guarda o que é do usuário e o que o painel admin edita. As duas metades se encontram por *slug* (`classSlug(cls.name)`).
+
+---
+
+## Setup
+
+### 1. Dependências
+
 ```bash
-git clone <repo>
-cd tormenta20
-npm install
+npm install          # roda `prisma generate` no postinstall
 ```
 
 ### 2. Variáveis de ambiente
+
+Crie `.env.local` na raiz:
+
 ```env
-# .env.local
+# Postgres (Supabase → Project Settings → Database)
 DATABASE_URL="postgresql://postgres:[SENHA]@db.[PROJECT].supabase.co:5432/postgres?pgbouncer=true"
 DIRECT_URL="postgresql://postgres:[SENHA]@db.[PROJECT].supabase.co:5432/postgres"
+
+# Supabase (Project Settings → API)
 NEXT_PUBLIC_SUPABASE_URL="https://[PROJECT].supabase.co"
 NEXT_PUBLIC_SUPABASE_ANON_KEY="[ANON_KEY]"
 ```
 
 ### 3. Banco de dados
+
+**A ordem importa.** As migrations do Supabase rodam num banco vazio, *antes* de o Prisma criar as tabelas dele — várias funções são `plpgsql` justamente para que o corpo não seja validado enquanto `public.characters` ainda não existe.
+
 ```bash
-npm run db:generate   # Gera o Prisma Client
-npm run db:push       # Cria as tabelas no Supabase
-npm run db:seed       # Popula com dados iniciais
+supabase db reset     # 1. migrations do Supabase: mesas, RLS, funções, triggers
+npm run db:push       # 2. Prisma cria races/classes/items/gods/characters
+npm run db:seed       # 3. popula o catálogo do banco
 ```
+
+> **RLS não se configura à mão.** As 52 políticas do multijogador estão versionadas em `supabase/migrations/`. Para as tabelas que o Prisma cria, o *hardening* de produção está em `supabase/prod-hardening.sql` — ele é aplicado separadamente, porque `alter table public.races …` falharia durante o `db reset` (a tabela ainda não existe nesse momento). Não crie políticas pelo SQL Editor do Dashboard: isso gera divergência entre o banco e o repositório.
 
 ### 4. Desenvolvimento
+
 ```bash
-npm run dev   # http://localhost:3000
+npm run dev           # http://localhost:3000
 ```
 
-## Fluxo de Reatividade
+---
+
+## Comandos
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` · `build` · `start` | Ciclo Next.js |
+| `npm run check` | **`tsc --noEmit` + suíte completa.** É o portão antes de abrir PR. |
+| `npm test` · `test:watch` · `test:coverage` | Testes unitários (rodam offline) |
+| `npm run test:int` | Testes de integração — exigem `.env.test` e `npm run db:test:setup` |
+| `npm run lint` | ESLint |
+| `npm run db:push` · `db:migrate` · `db:seed` · `db:studio` · `db:generate` | Prisma |
+| `npm run db:test:setup` | Prepara o banco de testes de integração |
+| `npm run check:content` · `check:trained-skills` · `check:poderes` | Verificam lacunas no catálogo |
+
+### Testes
+
+A suíte padrão é **só a unitária**, e roda offline em qualquer máquina. Os testes de integração falam com um Supabase de verdade e ficam atrás da flag `VITEST_INTEGRATION=1` — sem isso eles quebrariam na importação em qualquer ambiente sem banco, e um vermelho que não é sinal de nada treina o time a ignorar a suíte.
+
+Entre os testes unitários há *property-based testing* (`fast-check`), incluindo a lei que sustenta o motor: **resolver cada fonte de grants separadamente e fundir dá o mesmo resultado que resolver tudo junto** (`engine/grants.homomorphism.test.ts`).
+
+---
+
+## Como a ficha reage
+
+Toda mudança na ficha segue o mesmo caminho. O estado do usuário vive na store; **todo número derivado vem do motor**, sempre recalculado, nunca guardado.
 
 ```
-Usuário equipa item (drag-and-drop)
+Usuário arrasta um item para um slot        (EquipmentSheet, @dnd-kit)
     ↓
-useInventoryActions.equipItem()
+useCharacterStore.equipItem(item, slot)     Zustand + Immer
     ↓
-useCharacterStore.updateInventory()   ← Zustand (immer)
+useDerivedCharacter()                       re-render → useMemo
     ↓
-CharacterSheet re-render              ← React detecta mudança no store
+deriveCharacter(fatias)                     função PURA, sem side effects
+    │   BASE        resolve os grants de todas as fontes
+    │   ATRIBUTOS   fecha os modificadores finais
+    │   CONDICIONAL avalia condições e funde as duas fontes
+    │   DERIVADA    valores adiados viram números
+    │   EXIBIÇÃO    PV, PM, Defesa, perícias, deslocamento
     ↓
-useCharacterStats() → useMemo()       ← Recalcula apenas quando necessário
-    ↓
-computeCharacterStats()               ← Função pura, sem side effects
-    ↓
-UI atualizada instantaneamente        ← Zero latência percebida
-    ↓ (background)
-fetch PATCH /api/characters/inventory/[id]  ← Persiste no banco
+UI atualizada no mesmo tick                 zero latência percebida
+    ↓ (ficha já salva)
+PATCH /api/characters/[id]                  persiste o estado de criação
 ```
 
-## Row Level Security (Supabase)
+Durante a **criação**, nada vai ao banco até o botão Salvar. Depois que a ficha existe (`isPersisted`), cada mexida é gravada na hora — senão ela viveria só na store e sumiria no próximo carregamento.
 
-Adicione no Supabase Dashboard → SQL Editor:
+`characters.max_hp` e `max_pm` são **espelhos** do motor, não fonte de verdade: existem para a sala desenhar as barras de todo mundo sem rodar o motor de cada jogador. Toda ficha que passa pelo servidor reconcilia esse espelho (`lib/character/espelharVitais.ts`).
 
-```sql
--- Personagens: apenas o dono pode ver/editar
-ALTER TABLE characters ENABLE ROW LEVEL SECURITY;
+---
 
-CREATE POLICY "Users can CRUD their own characters"
-ON characters FOR ALL
-USING (auth.uid() = user_id);
+## Autorização
 
--- Admin: acesso total a raças/classes/itens
-CREATE POLICY "Admin can manage races"
-ON races FOR ALL
-USING (
-  EXISTS (
-    SELECT 1 FROM auth.users
-    WHERE auth.uid() = id
-    AND raw_user_meta_data->>'role' = 'admin'
-  )
-);
-```
+Três camadas, com papéis distintos:
+
+1. **RLS no Postgres** — protege o que o cliente acessa direto via PostgREST (mesas, membros, notas, espólios, lojas). Versionada em `supabase/migrations/`.
+2. **Gate de servidor** — o Prisma conecta com um papel `BYPASSRLS`, então as políticas **não** alcançam as queries dele. Toda leitura de catálogo precisa filtrar por `entitledBooks()` (`lib/entitlements.ts`), e cada rota confere o dono antes de escrever.
+3. **`can_view_character()`** — função `SECURITY DEFINER` que autoriza o mestre a abrir, em somente leitura, a ficha de um jogador ativo na mesa dele. É só uma *checagem*: a ficha continua sendo lida no servidor via Prisma, sem abrir superfície nova de leitura no PostgREST.
+
+Por decisão de projeto, **não há política de RLS em `characters`, `character_classes` e `character_inventory`** — a autorização desses recursos é feita no servidor, nas rotas de API.
+
+---
+
+## Rotas de desenvolvimento
+
+`/dev/*` contém playgrounds de UI (a sala com roster falso, a ficha com dados fixos) que permitem olhar layout sem dois navegadores logados e um Supabase de pé.
+
+> ⚠️ Hoje essas rotas **não têm gate de ambiente** e são servidas em produção. Ver `docs/auditoria-tecnica.md`.
+
+---
+
+## Documentação
+
+- **`docs/auditoria-tecnica.md`** — auditoria de arquitetura, clean code e débito técnico, com roadmap priorizado. **Comece por aqui** se for mexer no motor ou na store.
+- `docs/superpowers/specs/` e `plans/` — decisões de design por subsistema.
+- `docs/*-gaps-engine.md` — lacunas conhecidas entre o livro e o que o motor implementa.
+- `docs/mesa-*.md` — os subsistemas de mesa.
+
+### Débito técnico conhecido
+
+Dois pontos que valem saber antes de escrever a primeira linha:
+
+- **Existem dois motores de cálculo.** Além de `lib/engine/`, sobrevive um caminho legado (`hooks/useCharacterStats.ts` + `lib/utils/character-calculator.ts`) cujas fórmulas são de D&D 5e, não de T20. Alguns números da ficha ainda vêm dele. **Não escreva código novo contra esse caminho.**
+- **`tsconfig.json` está com `"strict": false`**, e `npm run check` está vermelho na `master`.
+
+Os dois estão diagnosticados, medidos e priorizados na auditoria.

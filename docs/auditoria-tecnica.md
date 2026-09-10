@@ -29,6 +29,7 @@ O que está errado, e por que importa:
 | 8 | **~49× de boilerplate idêntico** na camada de acesso a dados | 🟡 Médio | `lib/mesa/api.ts` |
 | 9 | **Código morto chamando endpoint inexistente**, documentado no README como fluxo principal | 🟡 Médio | `useInventoryActions` → `/api/characters/inventory/[itemId]` |
 | 10 | **Rotas `/dev/*` sem gate** (1.445 linhas) servidas em produção | 🟡 Médio | `src/app/dev/` |
+| 11 | **README nunca atualizado** desde o commit raiz — descreve uma prova de conceito, e sua seção de RLS instrui uma configuração insegura | 🟠 Alto | `README.md` (ver A.8) |
 
 **A tese central da auditoria:** o débito técnico deste sistema não está distribuído — está **concentrado na fronteira entre o motor novo e o que ele deveria ter substituído**. A maior parte do valor está em ~10 correções cirúrgicas, não numa reescrita.
 
@@ -161,6 +162,103 @@ Toda visualização de ficha dispara o motor completo e, potencialmente, um `UPD
 `Race`, `Class`, `Item` e `God` vivem no Postgres via Prisma. Magias, poderes, origens, habilidades de classe, itens de criação e o panteão vivem como **22.106 linhas de TypeScript** em `lib/data/` e `lib/constants/`. As duas metades se encontram por *string matching* (`classSlug(cls.name)`, `ORIGIN_BY_ID[id]`, `getClassDef(primaryClass.name)`).
 
 Isso não é errado por si — catálogo versionado em código tem vantagens reais (tipagem, testes, revisão em PR). Mas a fronteira **não está declarada em lugar nenhum**, e o acoplamento por nome significa que renomear uma classe no banco quebra a resolução de grants silenciosamente, em tempo de execução.
+
+## A.8 — README descreve um sistema que não existe mais (🟠 Alto)
+
+**Medida objetiva.** O `README.md` foi tocado **uma única vez em toda a história do repositório: no commit raiz** (`3f6028a`, 2026-08-21). Desde então:
+
+| | |
+|---|---|
+| Commits desde a última edição do README | **125** de 126 |
+| Arquivos alterados nesse intervalo | **240** |
+| Linhas alteradas | **+33.833 / −2.121** |
+
+Não é um documento que envelheceu. É um documento que **nunca foi atualizado**.
+
+### Estrutura declarada × estrutura real
+
+Das 16 rotas e arquivos que o README enumera como a estrutura do projeto, **11 não existem**:
+
+| Declarado no README | Situação |
+|---|---|
+| `app/characters/new/` · `app/characters/[id]/` | ❌ — as rotas hoje são `app/personagens/criar` e `app/personagens/[id]` |
+| `api/characters/inventory/[itemId]/` | ❌ — **rota inexistente** (é a que o código morto do achado 9 chama) |
+| `api/races/` · `api/classes/` · `api/items/` | ❌ — nunca existiram como rotas |
+| `AttributeCard.tsx` · `EquipmentSlot.tsx` · `InventoryList.tsx` · `HpTracker.tsx` | ❌ |
+| `ui/Button.tsx` · `ui/Input.tsx` · `ui/Modal.tsx` | ❌ |
+| `lib/supabase/prisma.ts` | ❌ — hoje é `lib/prisma.ts` |
+
+E o inverso é pior: subsistemas inteiros construídos depois **não aparecem em lugar nenhum** do README.
+
+| Subsistema ausente do README | Arquivos | Linhas |
+|---|---|---|
+| `lib/engine/` — **o motor de grants, o centro do projeto** | 24 | 4.114 |
+| `app/mesas/` + `lib/mesa/` + `components/mesa/` — **todo o multijogador** | 39 | 6.772 |
+| `lib/constants/` — metade do catálogo | 16 | 9.068 |
+| `app/regras/`, `app/forja/`, `app/login/`, `app/conta/`, `components/site/` | 12 | 682 |
+
+O README apresenta `lib/utils/character-calculator.ts` como *"Motor de cálculo (puro)"* — ou seja, aponta o leitor novo exatamente para o **motor legado com regra de D&D 5e** do achado A.1, e não menciona o motor real.
+
+### O "Fluxo de Reatividade" documenta código morto
+
+O diagrama central do README descreve este caminho:
+
+```
+useInventoryActions.equipItem()  →  useCharacterStore.updateInventory()  →  computeCharacterStats()
+```
+
+As três etapas estão erradas. `useInventoryActions` **não tem nenhum chamador** e faz `PATCH` numa rota que não existe; o fluxo real é `EquipmentSheet` (drag-and-drop com `@dnd-kit`) → `store.equipItem()` → `useDerivedCharacter()` → `deriveCharacter()`.
+
+### O setup omite um passo obrigatório e a ordem correta
+
+O README manda rodar `db:generate → db:push → db:seed`. Falta a **primeira** etapa: `supabase db reset`, que aplica as 21 migrations. E a ordem não é livre — as próprias migrations documentam por quê:
+
+> *"created later by Prisma, **after these Supabase migrations run**"* — `harden_mesa_members.sql:21`
+
+Quem seguir o README literalmente sobe um banco sem nenhuma tabela de mesa, sem funções e sem RLS.
+
+### 🔒 A seção de RLS instrui uma configuração insegura
+
+Esta parte deixou de ser débito de documentação e passou a ser risco. O README instrui:
+
+```sql
+-- README.md, seção "Row Level Security (Supabase)"
+-- "Adicione no Supabase Dashboard → SQL Editor:"
+CREATE POLICY "Users can CRUD their own characters"
+ON characters FOR ALL
+USING (auth.uid() = user_id);
+```
+
+Quatro problemas, em ordem crescente de gravidade:
+
+1. **Manda configurar pelo Dashboard.** O projeto tem **21 migrations versionadas com 52 políticas**. Aplicar DDL pelo SQL Editor cria divergência entre o banco e o repositório, exatamente o que o versionamento existe para impedir.
+2. **O SQL não funciona.** `user_id` é `text` (Prisma `String @map("user_id")`) e `auth.uid()` é `uuid`. A comparação não passa no Postgres. A versão real, em `prod-hardening.sql`, faz o cast explícito: `user_id = auth.uid()::text`.
+3. **Falta `WITH CHECK`.** Numa política `FOR ALL`, sem `WITH CHECK` a cláusula `USING` governa apenas a leitura — inserir ou atualizar uma linha atribuída a **outro** usuário continua permitido. A versão real tem as duas cláusulas.
+4. **A política que o README manda criar é a que a produção teve de remover.** Em `supabase/prod-hardening.sql`:
+
+```sql
+-- 2) Fix pre-existing permissive characters policy (USING true -> owner-only).
+drop policy if exists "Users can CRUD their own characters" on public.characters;
+create policy "characters_rw_own" on public.characters for all
+  using (user_id = auth.uid()::text)
+  with check (user_id = auth.uid()::text);
+```
+
+O nome é **idêntico** ao do README. Existiu em produção uma política com esse nome e `USING true` — permissiva, isto é, qualquer usuário autenticado lendo qualquer ficha — e foi preciso um script de *hardening* dedicado para derrubá-la. O README continua instruindo o próximo desenvolvedor a criar uma política com esse mesmo nome, na mesma tabela.
+
+Além disso, a política de admin que o README sugere depende de `raw_user_meta_data->>'role' = 'admin'`, um mecanismo que **não existe** no projeto: a autorização de conteúdo é feita por `entitledBooks()` contra a tabela `user_entitlements`.
+
+Por fim, a instrução contraria uma decisão de projeto explícita. `can_view_character.sql:9` registra:
+
+> *"**No RLS policy is added on characters/character_classes/character_inventory**, so this opens no new PostgREST read surface."*
+
+A autorização dessas tabelas é deliberadamente server-side. Seguir o README abre uma superfície de leitura no PostgREST que o desenho evita de propósito.
+
+### Impacto
+
+Um README é a primeira coisa que um desenvolvedor novo lê e a última que alguém revisa. Este envia o leitor para o motor errado, descreve um fluxo de dados que não existe, omite um passo obrigatório do setup e recomenda uma prática de segurança que a produção já teve de reverter. É o documento de maior alcance do repositório e o menos correto.
+
+**Ação tomada nesta auditoria:** o `README.md` foi reescrito contra o estado verificado do código, no mesmo *branch*. O item permanece registrado aqui porque a causa — documentação de topo fora de qualquer verificação automatizada — não foi resolvida pela reescrita (ver 4.8).
 
 ---
 
@@ -732,6 +830,7 @@ Ordenado por **retorno sobre esforço**. Cada fase termina com `npm run check` v
 | 0.5 | **Deletar** `useInventoryActions` + `persistEquipChange` (endpoint inexistente, zero chamadores) | `hooks/useCharacterStats.ts` | 30min |
 | 0.6 | Gate de ambiente nas 10 rotas `/dev/*` | `app/dev/**` | 1h |
 | 0.7 | Adicionar `.eslintrc.json` (o `eslint-config-next` está instalado, **sem config**) e colocar `npm run check` + `lint` em CI | raiz | 2h |
+| 0.8 | ✅ **Feito nesta auditoria:** reescrever o `README.md` — em especial remover a seção de RLS, que instrui a criar a política permissiva que `prod-hardening.sql` teve de derrubar | `README.md` | — |
 
 **Critério de saída:** `npm run check` verde; CI bloqueando merge; nenhum número de PM vindo do motor legado.
 
@@ -761,7 +860,7 @@ Ordenado por **retorno sobre esforço**. Cada fase termina com `npm run check` v
 | 2.3 | Migrar os fallbacks restantes (`calculatedMaxHp`, `modifiers`, `speed`) para o motor, com guarda de carregamento |
 | 2.4 | **Deletar** `hooks/useCharacterStats.ts` e `lib/utils/character-calculator.ts` (preservando `getModifier`, que o motor usa) |
 | 2.5 | Revisar `T20_LEVEL_TABLE`: remover `proficiencyBonus` e os nomes de recursos de D&D |
-| 2.6 | Reescrever a seção "Fluxo de Reatividade" do `README.md`, que descreve um caminho que não existe mais |
+| 2.6 | Reconferir o `README.md` (reescrito na Fase 0) depois que o motor legado sair — a seção "Débito técnico conhecido" deixa de valer |
 
 **Critério de saída:** `grep -r "useCharacterStats" src/` retorna vazio; todo número na ficha vem de `deriveCharacter`.
 
@@ -791,6 +890,7 @@ Ordenado por **retorno sobre esforço**. Cada fase termina com `npm run check` v
 | 4.5 | Rodar `check:content`, `check:trained-skills` e `check:poderes` em CI |
 | 4.6 | Corrigir `types/grants.ts:16` (tipos não devem importar de `engine`) |
 | 4.7 | Avaliar mover `sincronizarVitais` de `carregarFichaVisivel` para uma rota explícita ou *job*, restaurando CQS |
+| 4.8 | **Causa raiz de A.8:** pôr a documentação de topo sob verificação — teste que falha se o `README.md` citar caminho inexistente, e item de checklist de PR para mudanças de rota, setup ou autorização |
 
 ---
 
@@ -808,6 +908,8 @@ Ordenado por **retorno sobre esforço**. Cada fase termina com `npm run check` v
 | Preâmbulo repetido em `mesa/api.ts` | 49× | 1× |
 | Rotas de API sem `try/catch` | 100% | 0% |
 | Linhas de regra de D&D 5e em produção | ~250 | 0 |
+| Caminhos citados no README que não existem | 11 de 16 | 0, verificado por teste |
+| Commits desde a última atualização do README | 125 | — |
 
 ---
 
