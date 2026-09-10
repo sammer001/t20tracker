@@ -5,7 +5,7 @@
 // cálculos nativos de Tormenta20 (t20Base, t20Final, PV, PM, Defesa).
 // ============================================================
 
-import { useMemo, useCallback } from "react";
+import { useMemo } from "react";
 import { useCharacterStore } from "../store/character-store";
 import { computeCharacterStats, getModifier } from "../lib/utils/character-calculator";
 import { maxPM } from "../lib/engine/grants";
@@ -13,7 +13,6 @@ import type {
   T20CharacterStats,
   Attributes,
   AttributeKey,
-  EquipmentSlot,
 } from "../types";
 
 const ATTR_KEYS: AttributeKey[] = ["str", "dex", "con", "int", "wis", "cha"];
@@ -82,67 +81,4 @@ export function useCharacterStats(): T20CharacterStats | null {
       defense,
     };
   }, [character, flexibleRacialBonuses, equippedItems]);
-}
-
-// ─── Hook para ações de inventário ───────────────────────────
-export function useInventoryActions() {
-  const { character, updateInventory } = useCharacterStore((state) => ({
-    character: state.character,
-    updateInventory: state.updateInventory,
-  }));
-
-  const equipItem = useCallback(
-    async (inventoryItemId: string, slot: EquipmentSlot) => {
-      if (!character) return;
-      const updatedInventory = character.inventory.map((inv) => {
-        if (inv.isEquipped && inv.equippedSlot === slot)
-          return { ...inv, isEquipped: false, equippedSlot: undefined };
-        if (inv.id === inventoryItemId)
-          return { ...inv, isEquipped: true, equippedSlot: slot };
-        return inv;
-      });
-      updateInventory(updatedInventory);
-      await persistEquipChange(inventoryItemId, slot, true);
-    },
-    [character, updateInventory]
-  );
-
-  const unequipItem = useCallback(
-    async (inventoryItemId: string) => {
-      if (!character) return;
-      const updatedInventory = character.inventory.map((inv) =>
-        inv.id === inventoryItemId
-          ? { ...inv, isEquipped: false, equippedSlot: undefined }
-          : inv
-      );
-      updateInventory(updatedInventory);
-      await persistEquipChange(inventoryItemId, null, false);
-    },
-    [character, updateInventory]
-  );
-
-  const moveItem = useCallback(
-    async (inventoryItemId: string, targetSlot: EquipmentSlot | "inventory") => {
-      if (targetSlot === "inventory") {
-        await unequipItem(inventoryItemId);
-      } else {
-        await equipItem(inventoryItemId, targetSlot);
-      }
-    },
-    [equipItem, unequipItem]
-  );
-
-  return { equipItem, unequipItem, moveItem };
-}
-
-async function persistEquipChange(
-  inventoryItemId: string,
-  slot: EquipmentSlot | null,
-  isEquipped: boolean
-) {
-  await fetch(`/api/characters/inventory/${inventoryItemId}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ isEquipped, equippedSlot: slot }),
-  });
 }

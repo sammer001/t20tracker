@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { Character, InventoryItem, AttributeKey, God } from "../types/index";
+import type { Character, AttributeKey, God } from "../types/index";
 import { toCreationItem } from "../lib/constants/items";
 import type { CreationItem, EquipSlot, WeaponGrip } from "../lib/constants/items";
 import { ORIGIN_BY_ID } from "../lib/constants/origins";
@@ -86,7 +86,6 @@ interface CharacterState {
   markPersisted: (id: string) => void;
   updateLevel: (level: number) => void;
   updateBaseAttribute: (attr: AttributeKey, value: number) => void;
-  updateInventory: (inventory: InventoryItem[]) => void;
   // PV atual (play-state): clamp -max..max. `max` vem do MOTOR (derived.maxPv)
   // pela ficha — mesma disciplina de updatePm. Sem ele, cai no maxHp já
   // sincronizado por syncMaxPv.
@@ -433,13 +432,6 @@ export const useCharacterStore = create<CharacterState>()(
         if (attr === "int" && next < prev && state.intTrainedSkills.length > 0) {
           state.intTrainedSkills = [];
         }
-      }),
-
-    updateInventory: (inventory) =>
-      set((state) => {
-        if (!state.character) return;
-        state.character.inventory = inventory;
-        state.isDirty = true;
       }),
 
     // O teto é o do MOTOR (deriveCharacter → maxPv): PV base da classe +
