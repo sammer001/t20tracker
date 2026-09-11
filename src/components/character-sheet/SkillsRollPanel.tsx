@@ -14,6 +14,7 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Dices } from "lucide-react";
 import { useSheetReadOnly } from "./sheetMode";
+import { rollD20 } from "../../lib/dice";
 import {
   SKILLS,
   RESISTANCE_SKILLS,
@@ -67,11 +68,6 @@ const HIGHLIGHT: string[] = [...RESISTANCE_SKILLS, INITIATIVE_SKILL];
 
 function fmtMod(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
-}
-
-// RNG simples — um d20 honesto basta.
-function rollD20(): number {
-  return 1 + Math.floor(Math.random() * 20);
 }
 
 export function SkillsRollPanel({

@@ -58,3 +58,18 @@ export function rollDice(
   const notation = diceNotation(n, sides, mod);
   return { ...rollFormula(notation), notation };
 }
+
+// ─── d20 ──────────────────────────────────────────────────────
+// O teste de d20 é a rolagem mais comum do sistema: perícia, ataque, manobra,
+// conjuração. A expressão vivia escrita à mão em cinco lugares — uma vez em
+// SkillsRollPanel (já extraída num helper local) e quatro INLINE dentro do
+// FloatingRollDock. Cinco cópias do mesmo RNG é como eles divergem, que é o
+// mesmo argumento que `rollDice` já fazia logo acima.
+//
+// Vive no escopo do módulo, e não dentro do componente, de propósito: uma
+// chamada a Math.random() no corpo de um componente é impureza em tempo de
+// render aos olhos do React Compiler — e era exatamente o que
+// `react-hooks/purity` acusava nas quatro cópias do dock.
+export function rollD20(): number {
+  return 1 + Math.floor(Math.random() * 20);
+}

@@ -885,6 +885,60 @@ visível a cada PR sem tornar a CI um vermelho que ninguém lê — a mesma disc
 que `vitest.config.ts` já aplica aos testes de integração. Fechar isso é o item
 **4.9**.
 
+#### Triagem dos 36 (feita — não repetir)
+
+Os 36 foram examinados um a um. **Nenhum é bug demonstrável**, o que confirma a
+prioridade baixa; mas a contagem bruta engana, e o alvo real é menor do que 36:
+
+| Categoria | Nº | Veredito |
+|---|---|---|
+| Padrão legítimo que a regra não distingue | ~10 | **Falso positivo** |
+| Smell real, sem bug observável | ~9 | Dívida de design |
+| Duplicação já apontada em **S.5** | 4 | ✅ **corrigido** |
+| Cosmético | 6 | Ruído |
+| Dívida de tipo contida (`any` no AdminPanel) | 3 | Baixo risco |
+| Otimização perdida, defensável | 4 | Quase não-problema |
+
+**Falsos positivos.** `ThemeToggle:13` e `DetailPopover:77` são o padrão
+`mounted` de hidratação SSR — não se pode ler `document` durante o render, então
+o efeito É a forma correta. `DetailPopover:83` mede o painel antes da pintura
+para ele não vazar da janela. Os seis das páginas de mesa
+(`notas`, `loja`, `loot`, `iniciativa`, `MesaSalaProvider`, `char-sheet-new`)
+são *fetch on mount*. A regra não tem como distinguir isso de estado derivado.
+
+**Smells reais.** Dois merecem decisão explícita:
+
+- `configuracoes/page.tsx:54,57` — sincroniza props→state por efeito. O
+  comentário no código argumenta que não pisa no que o mestre digita *"porque a
+  tela só recarrega depois de salvar"*: é uma invariante de FLUXO sustentando
+  uma invariante de ESTADO. Verdade hoje, frágil amanhã.
+- `StartingEquipment.tsx:58,61,64` — três efeitos definindo o valor default de
+  um `<select>`. Deviam ser computados no render (`simple || simpleWeapons[0]`);
+  do jeito atual custam um passe de render extra e podem piscar select vazio.
+
+Os 19 `set-state-in-effect`, no conjunto, apontam para uma questão de
+arquitetura — como esta aplicação carrega dados — que é o item **3.3**
+(extrair view-models). Corrigi-los um a um antes disso é tratar sintoma.
+
+**Ruído.** Os 6 `react/no-unescaped-entities` são aspas `"` em texto JSX
+(`Clique em "+ Novo"`), que renderizam perfeitamente. Os 4
+`@next/next/no-html-link-for-pages` são navegação DEPOIS de salvar ficha ou
+trocar senha, onde o reload completo é discutivelmente desejável porque
+revalida a sessão.
+
+**O que foi corrigido (4 de 4).** Os `react-hooks/purity` eram os quatro
+`1 + Math.floor(Math.random() * 20)` inline no `FloatingRollDock`. Não eram bug
+— as funções só rodam em `onClick` —, mas a triagem revelou por que o
+`SkillsRollPanel` NÃO era acusado: ele já tinha o helper `rollD20()` extraído
+para escopo de módulo. Cinco cópias do mesmo RNG em dois arquivos, com a casa
+canônica (`lib/dice.ts`) já existindo e o comentário dela dizendo *"dois RNGs
+para a mesma coisa é como eles divergem"*. `rollD20()` foi para `lib/dice.ts`,
+com teste que verifica que 1 e 20 saem de verdade — um off-by-one numa das
+pontas passaria num teste de faixa e quebraria crítico e falha crítica.
+
+Duas ferramentas independentes (a auditoria em **S.5** e o linter) chegaram ao
+mesmo lugar. Restam **32 erros**.
+
 ## ⚙️ Fase 1 — Inverter as dependências (3–5 dias · alto impacto, médio esforço)
 
 > **Objetivo:** o motor volta a ser um núcleo puro, e a montagem do seu contexto passa a existir num lugar só.
@@ -941,7 +995,7 @@ que `vitest.config.ts` já aplica aos testes de integração. Fechar isso é o i
 | 4.5 | Rodar `check:content`, `check:trained-skills` e `check:poderes` em CI |
 | 4.6 | Corrigir `types/grants.ts:16` (tipos não devem importar de `engine`) |
 | 4.7 | Avaliar mover `sincronizarVitais` de `carregarFichaVisivel` para uma rota explícita ou *job*, restaurando CQS |
-| 4.9 | Zerar os 36 erros de lint e remover o `continue-on-error` do job, tornando-o bloqueante. Começar pelos baratos (6 `no-unescaped-entities`, 4 `no-html-link-for-pages`, 13 avisos de variável não usada); os 19 `set-state-in-effect` e os 4 `purity` são refatoração de verdade e casam com **3.3** e **S.5** |
+| 4.9 | Zerar os **32** erros de lint restantes e remover o `continue-on-error`, tornando o job bloqueante. A triagem acima já separou o que é o quê: comece pelos 6 `no-unescaped-entities` e 3 `any`; decida explicitamente sobre os ~10 falsos positivos (`eslint-disable` comentado vs. afrouxar a regra); e deixe os 19 `set-state-in-effect` para depois de **3.3**, que é a causa |
 | 4.8 | **Causa raiz de A.8:** pôr a documentação de topo sob verificação — teste que falha se o `README.md` citar caminho inexistente, e item de checklist de PR para mudanças de rota, setup ou autorização |
 
 ---
@@ -952,7 +1006,8 @@ que `vitest.config.ts` já aplica aos testes de integração. Fechar isso é o i
 |-----------|------|------------------|
 | `npm run check` | ~~❌ 3 testes + 3 erros de tipo~~ → ✅ **1498/1498** | ✅ verde, em CI |
 | `tsconfig.strict` | ~~`false`~~ → **`true`** | `true` |
-| `npm run lint` | ~~script quebrado~~ → ✅ roda, 36 erros registrados | 0 erros, bloqueante |
+| `npm run lint` | ~~script quebrado~~ → ✅ roda, **32** erros triados | 0 erros, bloqueante |
+| Cópias da rolagem de d20 | ~~5, em 2 arquivos~~ → **1**, em `lib/dice.ts` | 1 |
 | Motores de cálculo | 2 (um com regra errada) | 1 |
 | Ciclos entre camadas | 1 (`engine ↔ store`) | 0, verificado por teste |
 | Maior arquivo de lógica | 1.362 linhas | < 400 |
