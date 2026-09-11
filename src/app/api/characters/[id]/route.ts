@@ -2,13 +2,13 @@
 // API Route: /api/characters/[id] — atualiza/deleta um personagem do usuário
 // ============================================================
 
-import { NextRequest, NextResponse } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { entitledBooks } from "@/lib/entitlements";
 import { CHARACTER_INCLUDE } from "@/lib/character/include";
+import { rotaAutenticada } from "@/lib/api/rota";
 
 // Todo campo opcional — PATCH aceita atualizar qualquer subconjunto. raceId/
 // classId ficam de fora de propósito: trocar raça/classe depois de criado
@@ -38,22 +38,13 @@ const UpdateCharacterSchema = z.object({
 });
 
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const supabase = await createSupabaseServerClient();
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export const PATCH = rotaAutenticada({ schema: UpdateCharacterSchema }, async ({ user, body, params }) => {
+  const { id } = params;
 
   const existing = await prisma.character.findFirst({ where: { id, userId: user.id } });
   if (!existing) return NextResponse.json({ error: "Personagem não encontrado" }, { status: 404 });
 
-  const body = await request.json();
-  const parsed = UpdateCharacterSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
-  const { godId, resolvedChoices, creationState, ...rest } = parsed.data;
+  const { godId, resolvedChoices, creationState, ...rest } = body;
 
   // Mesmo gate do POST: Prisma tem BYPASSRLS, então um deus de livro não
   // licenciado só fica de fora se checarmos aqui.
@@ -77,14 +68,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   });
 
   return NextResponse.json(character);
-}
+});
 
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const supabase = await createSupabaseServerClient();
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export const DELETE = rotaAutenticada({}, async ({ user, params }) => {
+  const { id } = params;
 
   // deleteMany (não delete) escopa a exclusão ao dono na mesma query — sem
   // isso, um findFirst+delete separado deixaria uma janela onde o dono real
@@ -94,4 +81,4 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   if (count === 0) return NextResponse.json({ error: "Personagem não encontrado" }, { status: 404 });
 
   return NextResponse.json({ ok: true });
-}
+});
