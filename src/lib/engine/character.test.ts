@@ -159,13 +159,15 @@ describe("carga / sobrecarga", () => {
 
 // ─── PM ─────────────────────────────────────────────────────────
 describe("PM máximo", () => {
-  it("Σ(pmPorNível×nível) + mod do atributo de PM (uma vez)", () => {
+  it("Σ nível × (PM por nível + atributo-chave) — o atributo entra a CADA nível", () => {
     const d = deriveCharacter(input({
       baseScores: { str: 10, dex: 10, con: 10, int: 16, wis: 10, cha: 10 }, // mod INT +3
       pmAttr: "int",
-      pmClasses: [{ pmPerLevel: 4, level: 3 }], // 12
+      pmClasses: [{ pmPerLevel: 4, level: 3 }],
     }));
-    expect(d.maxPm).toBe(15); // 12 + 3
+    // 3 × (4 + 3) = 21. Este teste esperava 15 (12 + 3), do tempo em que o
+    // atributo-chave era somado uma vez só no total — ver maxPM em grants.ts.
+    expect(d.maxPm).toBe(21);
   });
 });
 

@@ -177,31 +177,65 @@ export function skillBonus(args: {
   );
 }
 
-// PV máximo: Σ (pvBase + pvPerLevel × (nível − 1)) por classe + mod(CON).
-// pvBase é o valor do 1º nível (antes do CON); pvPerLevel é o ganho por nível seguinte.
+// PV máximo: Constituição entra A CADA NÍVEL, não uma vez no total.
+//
+//   1º nível da classe .... PV inicial + Constituição
+//   níveis seguintes ...... PV por nível + Constituição, com piso de 1 por nível
+//
+// Isto ANTES somava `conMod` uma única vez no fim. A diferença é invisível no
+// 1º nível (por isso passou despercebida, e por isso os testes antigos não a
+// pegavam) e cresce com o nível: um Arcanista de 5º com Con +2 valia 18 e vale
+// 26; no 10º, 28 virou 46.
+//
+// Fonte: livro base, capítulo de Classes — "Subindo de Nível: PV aumentam
+// conforme classe + Constituição (mínimo 1 PV)", e a ficha de cada classe
+// ("Inicial: 8 PV + Constituição / Por nível: +2 PV + Constituição").
+//
+// O piso de 1 por nível é da mesma frase: com Constituição muito negativa cada
+// nível ainda rende 1 PV, em vez de o total ser aparado só no fim.
+//
+// ponytail: em multiclasse o livro diz que o 1º nível numa classe NOVA rende o
+// PV de nível seguinte, não o inicial. Aqui cada classe ainda contribui o seu
+// pvBase — comportamento preservado de antes, e sem efeito hoje porque
+// multiclasse não existe na UI (ver updateLevel na store).
 export function maxPV(
   classes: { pvBase: number; pvPerLevel: number; level: number }[],
   conMod: number
 ): number {
-  const fromClasses = classes.reduce(
-    (sum, c) => sum + c.pvBase + c.pvPerLevel * Math.max(0, c.level - 1),
+  const total = classes.reduce(
+    (sum, c) =>
+      sum +
+      Math.max(1, c.pvBase + conMod) +
+      Math.max(0, c.level - 1) * Math.max(1, c.pvPerLevel + conMod),
     0
   );
-  return Math.max(0, fromClasses + conMod);
+  return Math.max(0, total);
 }
 
-// PM máximo: Σ (pmPorNível_da_classe × nívelNaClasse) + mod(pmAttribute).
-// Regra estrita: o modificador do atributo é somado UMA ÚNICA VEZ no total,
-// nunca por classe nem por nível.
+// PM máximo: Σ por classe de nível × (PM por nível + atributo-chave).
+//
+// O atributo-chave entra A CADA NÍVEL, como a Constituição no PV. O comentário
+// que morava aqui dizia o contrário — "Regra estrita: somado UMA ÚNICA VEZ,
+// nunca por classe nem por nível" — e não havia documento de design nenhum
+// sustentando isso: a função entrou no commit raiz do repositório, a mesma leva
+// da camada de prova-de-conceito que esta auditoria vem desfazendo.
+//
+// Fonte: livro base, capítulo de Classes — "Subindo de Nível: PM aumentam
+// conforme classe + atributo-chave", e a ficha de cada classe ("PM por nível:
+// 6 PM + atributo-chave"). Multiclasse soma os PM de todas as classes, e cada
+// nível é um nível — daí o atributo entrar por nível de CADA classe.
+//
+// Sem piso por nível aqui: o "mínimo 1" do livro é regra de PV. O que o livro
+// diz de PM é que não se fica NEGATIVO, e disso cuida o Math.max final.
 export function maxPM(
   classes: { pmPerLevel: number; level: number }[],
   pmAttrMod: number
 ): number {
-  const fromClasses = classes.reduce(
-    (sum, c) => sum + c.pmPerLevel * c.level,
+  const total = classes.reduce(
+    (sum, c) => sum + c.level * (c.pmPerLevel + pmAttrMod),
     0
   );
-  return Math.max(0, fromClasses + pmAttrMod);
+  return Math.max(0, total);
 }
 
 // Nível total do personagem (soma das classes) — útil para proficiência/perícia.

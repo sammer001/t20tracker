@@ -10,6 +10,7 @@
 
 import { describe, it, expect } from "vitest";
 import {
+  maxPV,
   scalePerLevel,
   tierOf,
   evalScaled,
@@ -178,16 +179,48 @@ describe("trainingBonus / skillBonus", () => {
   });
 });
 
+// Estes três testes fixavam a regra ANTIGA — "o modificador do atributo é
+// somado UMA ÚNICA VEZ no total". Os valores esperados mudaram porque a regra
+// mudou, não porque o cálculo quebrou: o livro diz que o atributo-chave entra
+// a cada nível ("Subindo de Nível: PM aumentam conforme classe +
+// atributo-chave"). Ver o comentário de maxPM em grants.ts.
 describe("maxPM", () => {
-  it("soma pmPorNível×nível por classe e adiciona o mod UMA vez", () => {
-    // Arcanista 6 PM/nível, nível 3 → 18; + mod INT (+4) = 22
-    expect(maxPM([{ pmPerLevel: 6, level: 3 }], 4)).toBe(22);
+  it("o atributo-chave entra a cada nível, não uma vez no total", () => {
+    // Arcanista 6 PM/nível, nível 3, mod INT +4 → 3 × (6+4) = 30.
+    // Valia 22 (18 + 4) sob a regra antiga.
+    expect(maxPM([{ pmPerLevel: 6, level: 3 }], 4)).toBe(30);
   });
-  it("multiclasse soma cada classe, mod somado só no total", () => {
-    expect(maxPM([{ pmPerLevel: 6, level: 2 }, { pmPerLevel: 3, level: 2 }], 2)).toBe(20);
+  it("multiclasse: cada nível de cada classe leva o atributo junto", () => {
+    // 2×(6+2) + 2×(3+2) = 16 + 10 = 26. Valia 20 sob a regra antiga.
+    expect(maxPM([{ pmPerLevel: 6, level: 2 }, { pmPerLevel: 3, level: 2 }], 2)).toBe(26);
   });
   it("nunca retorna negativo (mod muito baixo)", () => {
+    // Aqui o resultado não muda: 1 × (0 − 3) = −3, aparado em 0. O livro só
+    // proíbe PM negativo; não há piso por nível como no PV.
     expect(maxPM([{ pmPerLevel: 0, level: 1 }], -3)).toBe(0);
+  });
+});
+
+// maxPV não tinha NENHUM teste direto — em 1504 casos, a fórmula de PV só era
+// exercitada por asserções DIFERENCIAIS ("este poder soma +4 PV"), que medem o
+// delta de um grant e passam igual com a base errada. Foi esse ponto cego que
+// deixou a Constituição sendo somada uma vez só sem ninguém notar.
+describe("maxPV", () => {
+  it("a Constituição entra a cada nível", () => {
+    // Arcanista nível 5, Con +2: (8+2) + 4×(2+2) = 26. Valia 18 na regra antiga.
+    expect(maxPV([{ pvBase: 8, pvPerLevel: 2, level: 5 }], 2)).toBe(26);
+  });
+  it("no 1º nível é PV inicial + Constituição (onde as duas regras concordam)", () => {
+    expect(maxPV([{ pvBase: 8, pvPerLevel: 2, level: 1 }], 0)).toBe(8);
+    expect(maxPV([{ pvBase: 8, pvPerLevel: 2, level: 1 }], 3)).toBe(11);
+  });
+  it("Constituição negativa não tira PV: cada nível rende no mínimo 1", () => {
+    // pvPerLevel 2 com Con −5 daria −3 por nível; o livro põe piso de 1 PV.
+    expect(maxPV([{ pvBase: 8, pvPerLevel: 2, level: 3 }], -5)).toBe(3 + 1 + 1);
+  });
+  it("Bárbaro de 10º com Con +4 — a diferença cresce com o nível", () => {
+    // (24+4) + 9×(6+4) = 118. Valia 82 na regra antiga.
+    expect(maxPV([{ pvBase: 24, pvPerLevel: 6, level: 10 }], 4)).toBe(118);
   });
 });
 
