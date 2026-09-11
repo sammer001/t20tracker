@@ -1,27 +1,27 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Shield, Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import { type DerivedCharacter } from "../../lib/engine/character";
-import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
-import { pickByLevel, scaledDisplayValue, trainingBonus } from "../../lib/engine/grants";
+import { useSheetViewModel } from "./useSheetViewModel";
+import { ATTR_ABBR, formatModifier, powerDescription } from "./sheetFormat";
+import { getDivindade } from "../../lib/data/divindades";
+import { trainingBonus } from "../../lib/engine/grants";
 import { ATTRIBUTE_LABELS } from "../../types/index";
 import {
   SPELLS, SCHOOL_COLORS, getSpellBudget, spellSummary,
   type SpellDef,
 } from "../../lib/constants/spells";
 import { SpellDetailPopover, SpellDetailHint } from "./SpellDetailPopover";
-import { SkillsRollPanel, type RollEntry } from "./SkillsRollPanel";
+import { SkillsRollPanel } from "./SkillsRollPanel";
 import { FloatingRollDock } from "./FloatingRollDock";
 import { GRANTED_POWERS } from "../../lib/data/grantedPowers";
 import { ORIGIN_BY_ID } from "../../lib/constants/origins";
 import { getRaceGrants } from "../../lib/constants/raceGrants";
 import { getAbilityDef } from "../../lib/data/abilities";
 import { originBenefits } from "../../lib/ui/originSummary";
-import { getDivindade } from "../../lib/data/divindades";
-import { BEM_DEVOTION_ID, PANTEAO_DEVOTION_ID } from "../../types/devotion";
 import { SaveCharacterButton } from "./SaveCharacterButton";
 import { EditTrainedSkillsButton } from "./EditTrainedSkillsPanel";
 import { EditAttributesButton } from "./EditAttributesPanel";
@@ -32,23 +32,13 @@ import { PendingChoicesDrawer } from "./PendingChoicesDrawer";
 import { ExtrasBlock } from "./ExtrasPanel";
 import { SheetModeProvider, useSheetReadOnly } from "./sheetMode";
 import type { Grant, AttrKey } from "../../types/grants";
-import { ALL_SKILLS } from "../../types/grants";
-import type { AttributeKey, Attributes } from "../../types/index";
+import type { AttributeKey } from "../../types/index";
 
 // ─── Tipos e utilitários locais ───────────────────────────
 
 type SheetTab = "overview" | "skills" | "grimoire" | "powers" | "inventory";
 
-function devotionDisplayName(godId: string | undefined): string | null {
-  if (!godId) return null;
-  if (godId === BEM_DEVOTION_ID) return "O Bem";
-  if (godId === PANTEAO_DEVOTION_ID) return "Panteão";
-  return getDivindade(godId)?.nome ?? null;
-}
 
-function formatModifier(n: number): string {
-  return n >= 0 ? `+${n}` : `${n}`;
-}
 
 // A SiteNav do layout é `sticky top-0 z-50`. Uma segunda faixa sticky em
 // top-0 pararia ATRÁS dela (fundo translúcido, z menor), então medimos a
@@ -68,140 +58,18 @@ function useStickyTopOffset(): number {
   return top;
 }
 
-const ATTR_ABBR: Record<AttrKey, string> = {
-  str: "FOR", dex: "DES", con: "CON", int: "INT", wis: "SAB", cha: "CAR",
-};
 
-// Bônus de ataque/dano: fonte fixa (flat) ou modificador de atributo (attr).
-function bonusSourceLabel(source: { flat: number } | { attr: AttrKey }, mods: Attributes): string {
-  const n = "flat" in source ? source.flat : mods[source.attr];
-  return formatModifier(n);
-}
 
-function describeGrant(
-  g: Grant, level: number, mods: Attributes, categoryCounts: Record<string, number>
-): string {
-  switch (g.type) {
-    case "defense":     return `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} Defesa`;
-    case "resistance":  return g.damageType === "geral"
-      ? `RD ${scaledDisplayValue(g.value, level, categoryCounts, mods)}`
-      : `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} resist. a ${g.damageType}`;
-    case "attribute":   return `${formatModifier(g.value)} ${ATTR_ABBR[g.attr]}`;
-    case "skill":       return `treinado em ${g.skill}`;
-    case "pv":          return `+${g.value !== undefined ? scaledDisplayValue(g.value, level, categoryCounts, mods) : g.base ?? 0} PV`;
-    case "pm":          return `+${g.value !== undefined ? scaledDisplayValue(g.value, level, categoryCounts, mods) : g.base ?? 0} PM`;
-    case "proficiency": return `proficiência: ${g.proficiencyId}`;
-    case "attackBonus": return `${bonusSourceLabel(g.source, mods)} ataque`;
-    case "damageBonus": return `${bonusSourceLabel(g.source, mods)} dano`;
-    case "skillBonus":  return g.skill === ALL_SKILLS
-      ? `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} em ${g.onlyUntrained ? "perícias não treinadas" : "testes de perícia"}`
-      : `+${scaledDisplayValue(g.value, level, categoryCounts, mods)} ${g.skill}`;
-    case "maneuverBonus": return `+${g.value} para ${g.maneuver}`;
-    case "damageDice": {
-      const faixa = pickByLevel(g.byLevel, level);
-      return faixa ? `+${faixa.dice} dano` : "";
-    }
-    case "critModifier": return g.rangeBonus
-      ? `+${g.rangeBonus} margem de ameaça`
-      : `+${g.multiplierBonus ?? 0} no multiplicador de crítico`;
-    default:            return g.type;
-  }
-}
 
-function describeGrants(
-  grants: Grant[], level: number, mods: Attributes, categoryCounts: Record<string, number>
-): string {
-  return grants.map((g) => describeGrant(g, level, mods, categoryCounts)).join(" · ");
-}
 
-// Soma um valor representativo do bônus situacional (para descartar linhas
-// vazias). Cobre os grants que a ficha sabe descrever numericamente.
-function situationalValue(
-  grants: Grant[], level: number, mods: Attributes, categoryCounts: Record<string, number>
-): number {
-  let total = 0;
-  for (const g of grants) {
-    if (g.type === "attribute") total += g.value;
-    else if (g.type === "defense" || g.type === "resistance")
-      total += scaledDisplayValue(g.value, level, categoryCounts, mods);
-    else if (g.type === "attackBonus" || g.type === "damageBonus")
-      total += "flat" in g.source ? g.source.flat : mods[g.source.attr];
-    // Sem estes dois, um situacional composto SÓ de bônus de perícia/manobra
-    // (o subterrâneo do Anão, o "vs. armadilhas" do Ladino) somava 0 e era
-    // descartado pelo filtro da ficha — o jogador nunca via a linha.
-    else if (g.type === "skillBonus") total += scaledDisplayValue(g.value, level, categoryCounts, mods);
-    else if (g.type === "maneuverBonus") total += g.value;
-    else if (g.type === "critModifier") total += (g.rangeBonus ?? 0) + (g.multiplierBonus ?? 0);
-  }
-  return total;
-}
 
-const SITUATIONAL_LABEL: Record<string, string> = {
-  subterraneo: "no subterrâneo",
-  "sob-luz-do-sol": "sob luz do sol",
-  "terreno-dificil": "em terreno difícil",
-  flanqueando: "flanqueando",
-  "alvo-indefeso": "vs. alvo indefeso",
-  "alvo-vulneravel": "vs. alvo caído/desprevenido/flanqueado/indefeso",
-  "proprio-vulneravel": "quando caído/desprevenido/flanqueado",
-  "vs-magia": "vs. magia",
-  "vs-encantamento": "vs. encantamentos",
-  "vs-efeitos-mentais": "vs. efeitos mentais",
-  "vs-armadilhas": "vs. armadilhas",
-  "vs-agarrar-e-movimento": "vs. agarrar e efeitos de movimento",
-  "teste-estendido": "em testes estendidos",
-  "pilotando-veiculo": "pilotando um veículo",
-  "escapando-ou-fugindo": "para escapar ou fugir",
-  "alvo-muito-menor": "vs. alvo duas categorias menor",
-  "alvo-leigo-em-magia": "vs. quem não é treinado em Conhecimento/Misticismo",
-  "alvo-devoto-da-mesma-divindade": "com devotos da sua divindade",
-  "sem-aliados-por-perto": "sem aliados em alcance curto",
-  "com-torcida": "com a torcida a seu favor",
-  "apos-mover-6m": "depois de se mover 6m+",
-  "cercado-por-inimigos": "cercado por 2+ inimigos",
-  ferido: "com metade ou menos dos PV",
-  "alvo-muito-maior": "vs. alvo Grande ou maior",
-  "empunhando-duas-maos": "com arma de duas mãos",
-  "alvo-ferido-por-voce": "vs. alvo que você feriu",
-  fintando: "ao fintar",
-  "alvo-sangrando": "vs. alvo sangrando",
-  "empunhando-arma-mundana": "com arma mundana",
-  "empunhando-duas-armas": "empunhando duas armas",
-  "primeira-rodada": "na 1ª rodada do combate",
-  "entrando-em-lugar-proibido": "para entrar em lugar proibido",
-  "alvo-ferido": "vs. alvo com metade ou menos dos PV",
-  saltando: "para saltar",
-  "em-cidade": "em uma cidade",
-  "ocultando-itens": "para ocultar itens no corpo",
-  "aliado-com-o-mesmo-poder": "com um aliado que tenha o mesmo poder",
-  "alvo-da-tormenta": "com criaturas da Tormenta e devotos de Aharadak",
-  "lutando-em-desvantagem": "lutando em desvantagem",
-};
-const TYPE_LABEL: Record<string, string> = {
-  "morto-vivo": "mortos-vivos",
-  espirito: "espíritos",
-  construto: "constructos",
-  aberracao: "aberrações",
-  demonio: "demônios",
-};
 
-function humanizeCondition(when: string): string {
-  if (when.startsWith("vs-tipo:")) {
-    const t = when.slice("vs-tipo:".length);
-    return `vs. ${TYPE_LABEL[t] ?? t.replace(/-/g, " ")}`;
-  }
-  return SITUATIONAL_LABEL[when] ?? when.replace(/-/g, " ");
-}
 
 // ─── Dados de poderes concedidos ─────────────────────────
 
 const GRANTED_POWER_BY_ID: Record<string, (typeof GRANTED_POWERS)[number]> =
   Object.fromEntries(GRANTED_POWERS.map((p) => [p.id, p]));
 
-function powerDescription(d: string): string | null {
-  const t = d.trim();
-  return t.startsWith("//") || t.length === 0 ? null : t;
-}
 
 // ─── Componente principal ─────────────────────────────────
 
@@ -217,78 +85,30 @@ export function CharacterSheetView({ readOnly = false }: { readOnly?: boolean })
 }
 
 function SheetBody({ readOnly }: { readOnly: boolean }) {
-  const character = useCharacterStore((s) => s.character);
-  const devotion = useCharacterStore((s) => s.devotion);
-  const knownSpells = useCharacterStore((s) => s.knownSpells);
-  const updateLevel = useCharacterStore((s) => s.updateLevel);
-  const syncMaxPv = useCharacterStore((s) => s.syncMaxPv);
-  const syncMaxPm = useCharacterStore((s) => s.syncMaxPm);
-  const derived = useDerivedCharacter();
-  const reduceMotion = useReducedMotion();
+  // O que MOSTRAR vem do view-model (lê a store, roda os efeitos de espelho,
+  // monta as estruturas derivadas). O que fica aqui é COMO DISPOR.
+  const {
+    character,
+    derived,
+    updateLevel,
+    situationalOptions,
+    spellsParaRolar,
+    knownSpells,
+    grantedSpells,
+    sheetIsCaster,
+    currentClass,
+    deityName,
+    rollHistory,
+    pushRoll,
+  } = useSheetViewModel(readOnly);
 
-  // O PV máximo é do MOTOR; `character.maxHp` é só o espelho persistido dele
-  // (listagem de personagens, save, clamp de dano/cura). Sem este espelho, a
-  // barra mostrava o valor certo (derived.maxPv) enquanto o clamp usava um
-  // maxHp defasado — curar parava antes do topo. A dep é o NÚMERO, então o
-  // efeito não re-dispara a cada nova referência de `character`.
-  const engineMaxPv = derived?.maxPv ?? 0;
-  useEffect(() => {
-    if (!readOnly && engineMaxPv > 0) syncMaxPv(engineMaxPv);
-  }, [engineMaxPv, readOnly, syncMaxPv]);
-
-  // Mesmo contrato pro PM: a coluna max_pm é espelho do motor, e é dela que a
-  // sala tira o teto da barra sem rodar o motor de cada jogador.
-  const engineMaxPm = derived?.maxPm ?? 0;
-  useEffect(() => {
-    if (!readOnly && engineMaxPm >= 0) syncMaxPm(engineMaxPm);
-  }, [engineMaxPm, readOnly, syncMaxPm]);
-
+  // Presentação pura, e por isso não saiu: aba ativa, deslocamento do topo
+  // grudado e preferência de movimento reduzido não são dados da ficha.
   const [sheetTab, setSheetTab] = useState<SheetTab>("overview");
   const stickyTop = useStickyTopOffset();
-  const [rollHistory, setRollHistory] = useState<RollEntry[]>([]);
-
-  // Hooks nunca depois de um early return (Rules of Hooks) — character/derived
-  // podem estar null por um render (ficha hidratada do banco monta antes do
-  // useEffect de hydrateFromDb rodar), então o guard fica DENTRO do useMemo,
-  // não antes dele.
-  const situationalOptions = useMemo(() => {
-    if (!character || !derived) return [];
-    return (derived.situationalBonuses ?? [])
-      .map((sb) => ({
-        when: humanizeCondition(sb.when),
-        label: describeGrants(sb.grants, character.level, derived.modifiers, derived.categoryCounts),
-        value: situationalValue(sb.grants, character.level, derived.modifiers, derived.categoryCounts),
-      }))
-      // Uma linha situacional pode ser puramente de DADOS ("+1d10 dano" do
-      // Matador de Monstros): valor 0 e mesmo assim informação útil. Filtrar
-      // por valor a escondia por completo.
-      .filter((o) => o.value !== 0 || o.label !== "");
-  }, [character, derived]);
+  const reduceMotion = useReducedMotion();
 
   if (!character || !derived) return null;
-
-  // O teto que a barra mostra vem do MOTOR, que conta os grants (o poder que
-  // soma Sabedoria no total de PM, os dons de devoção). `stats.maxMana` é o
-  // caminho legado — classe + atributo-chave e nada mais —, e vinha exibindo
-  // um número MENOR que o da própria ficha. Ele só resta como fallback do
-  // primeiro render, antes de `derived` existir; sai de vez junto com o motor
-  // legado (ver docs/auditoria-tecnica.md, fase 2).
-  // O teste é por null, e não `||`: 0 é um teto de PM legítimo.
-  const maxPmParaBarra = derived.maxPm;
-
-  const currentClass = character.classes[0]?.class;
-  const sheetIsCaster = currentClass?.isCaster ?? false;
-  // Magias vindas de grant (Orar, Truque Mágico, dons de devoção). Ficavam
-  // coletadas no motor e não eram exibidas em lugar nenhum.
-  const grantedSpells = derived?.resolved.grantedSpells ?? [];
-  // Tudo que o personagem pode lançar — o dock rola as duas origens juntas.
-  const spellsParaRolar = [
-    ...new Set([...(sheetIsCaster ? knownSpells : []), ...grantedSpells]),
-  ];
-  const deityName = devotionDisplayName(devotion?.godId);
-
-  const pushRoll = (entry: RollEntry) =>
-    setRollHistory((history) => [entry, ...history].slice(0, 5));
 
   return (
     <div className="min-h-screen bg-canvas text-ink font-serif">
@@ -337,7 +157,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
           <VitalsBar
             currentHp={character.currentHp}
             maxHp={derived.maxPv}
-            maxPm={maxPmParaBarra}
+            maxPm={derived.maxPm}
             derived={derived}
           />
           <div className="mt-2.5">
