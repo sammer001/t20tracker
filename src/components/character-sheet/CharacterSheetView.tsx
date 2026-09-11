@@ -4,10 +4,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Sword, Shield, Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
-import { useCharacterStats } from "../../hooks/useCharacterStats";
 import { type DerivedCharacter } from "../../lib/engine/character";
 import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
-import { pickByLevel, scaledDisplayValue } from "../../lib/engine/grants";
+import { pickByLevel, scaledDisplayValue, trainingBonus } from "../../lib/engine/grants";
 import { ATTRIBUTE_LABELS, T20_LEVEL_TABLE } from "../../types/index";
 import {
   SPELLS, SCHOOL_COLORS, getSpellBudget, spellSummary,
@@ -224,7 +223,6 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
   const updateLevel = useCharacterStore((s) => s.updateLevel);
   const syncMaxPv = useCharacterStore((s) => s.syncMaxPv);
   const syncMaxPm = useCharacterStore((s) => s.syncMaxPm);
-  const stats = useCharacterStats();
   const derived = useDerivedCharacter();
   const reduceMotion = useReducedMotion();
 
@@ -267,7 +265,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
       .filter((o) => o.value !== 0 || o.label !== "");
   }, [character, derived]);
 
-  if (!character || !stats) return null;
+  if (!character || !derived) return null;
 
   // O teto que a barra mostra vem do MOTOR, que conta os grants (o poder que
   // soma Sabedoria no total de PM, os dons de devoção). `stats.maxMana` é o
@@ -276,7 +274,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
   // primeiro render, antes de `derived` existir; sai de vez junto com o motor
   // legado (ver docs/auditoria-tecnica.md, fase 2).
   // O teste é por null, e não `||`: 0 é um teto de PM legítimo.
-  const maxPmParaBarra = derived ? derived.maxPm : stats.maxMana;
+  const maxPmParaBarra = derived.maxPm;
 
   const levelData = T20_LEVEL_TABLE[character.level];
   const currentClass = character.classes[0]?.class;
@@ -342,7 +340,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
         <div className="max-w-7xl mx-auto px-4 pt-3">
           <VitalsBar
             currentHp={character.currentHp}
-            maxHp={engineMaxPv || stats.calculatedMaxHp}
+            maxHp={derived.maxPv}
             maxPm={maxPmParaBarra}
             derived={derived}
           />
@@ -391,8 +389,8 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
                       <AttributeCard
                         key={attr}
                         label={ATTRIBUTE_LABELS[attr]}
-                        base={derived?.baseAttributes[attr] ?? stats.modifiers[attr]}
-                        final={derived?.finalAttributes[attr] ?? stats.modifiers[attr]}
+                        base={derived.baseAttributes[attr]}
+                        final={derived.finalAttributes[attr]}
                       />
                     ))}
                   </div>
@@ -400,7 +398,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
 
                 <div>
                   <SectionTitle>Combate</SectionTitle>
-                  <CombatStats stats={stats} derived={derived} />
+                  <CombatStats derived={derived} />
                 </div>
 
                 <div>
@@ -793,10 +791,16 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-// Sem "Proficiência +X": T20 não tem bônus de proficiência. O número vinha de
-// T20_LEVEL_TABLE.proficiencyBonus, cuja progressão (2/2/2/2/3/3/3/3/4/4…) é a
-// do D&D 5e — o livro de T20 não menciona o conceito em lugar nenhum, nem na
-// descrição das classes nem na tabela de progressão de personagem.
+// O badge mostrava "Proficiência +X", da progressão 2/2/2/2/3/3/3/3/4/4… do
+// D&D 5e. T20 não tem bônus de proficiência — mas TEM um bônus que progride
+// por nível, e é este: o BÔNUS DE TREINAMENTO de perícia.
+//
+//   Bônus de Perícia = metade do nível + atributo-chave + treinamento
+//   Treinamento: +2 (níveis 1–6) · +4 (7–14) · +6 (15+)
+//
+// Fonte: livro base, Capítulo 2 — Perícias, "Bônus de Perícia". O valor sai de
+// `trainingBonus`, a mesma função que o motor usa para calcular as perícias da
+// ficha: um número só, não uma segunda contagem para exibição.
 function LevelBadge({
   level,
   onLevelDown,
@@ -820,6 +824,12 @@ function LevelBadge({
       <div className="text-center px-1">
         <div className="text-3xl font-bold text-brand leading-none">{level}</div>
         <div className="text-xs text-inkSoft">Nível</div>
+        <div
+          className="text-xs text-ink mt-1"
+          title="Bônus somado aos testes das perícias em que você é treinado (+2 nos níveis 1–6, +4 do 7º ao 14º, +6 do 15º em diante)."
+        >
+          Treinamento +{trainingBonus(level, true)}
+        </div>
       </div>
       <button
         type="button"
@@ -907,18 +917,14 @@ const MOVEMENT_LABEL: Record<string, string> = {
   climb: "escalada",
 };
 
-function CombatStats({
-  stats,
-  derived,
-}: {
-  stats: ReturnType<typeof useCharacterStats>;
-  derived: DerivedCharacter | null;
-}) {
-  if (!stats) return null;
+function CombatStats({ derived }: { derived: DerivedCharacter | null }) {
   // O deslocamento vem do motor de grants (raça + poderes + origem − armadura
   // pesada/sobrecarga). `stats.speed` é o legado fixo em 9m — só sobra como
   // fallback enquanto o derivado não existe.
-  const walk = derived ? derived.displacement.walk : stats.speed;
+  // `stats.speed` era o legado fixo em 9m. O motor entrega o real (raça +
+  // poderes + origem − armadura pesada/sobrecarga), e o padrão de 9m do livro
+  // já vive nele como base por tamanho.
+  const walk = derived?.displacement.walk ?? 9;
   const luta = derived?.skillModifiers["Luta"] ?? 0;
   const pontaria = derived?.skillModifiers["Pontaria"] ?? 0;
   const d = derived?.displacement;

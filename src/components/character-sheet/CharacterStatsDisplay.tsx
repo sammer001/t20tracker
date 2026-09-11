@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import { useCharacterStats } from "../../hooks/useCharacterStats";
+import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { useCharacterStore } from "../../store/character-store";
 import type { AttributeKey } from "../../types";
 
@@ -24,7 +24,11 @@ function bonus(n: number): string {
 
 // ─── Componente principal ─────────────────────────────────────
 export function CharacterStatsDisplay() {
-  const stats = useCharacterStats();
+  // Vinha do motor legado (useCharacterStats), que calculava PV por média de
+  // dado de vida e Defesa sem grants — regra de D&D 5e. Este passo do wizard
+  // roda DEPOIS de raça e classe (ver CharacterWizard), então a ficha já foi
+  // materializada e o motor de verdade está disponível aqui.
+  const derived = useDerivedCharacter();
   const character = useCharacterStore((s) => s.character);
   const flexibleRacialBonuses = useCharacterStore((s) => s.flexibleRacialBonuses);
   const toggleFlexibleBonus = useCharacterStore((s) => s.toggleFlexibleBonus);
@@ -32,7 +36,7 @@ export function CharacterStatsDisplay() {
   const violateObligation = useCharacterStore((s) => s.violateObligation);
   const recoverObligation = useCharacterStore((s) => s.recoverObligation);
 
-  if (!stats || !character) return null;
+  if (!derived || !character) return null;
 
   const pmBlocked = !!devotion?.pmBlocked;
 
@@ -108,9 +112,12 @@ export function CharacterStatsDisplay() {
         </h3>
         <div className="grid grid-cols-3 gap-2">
           {ATTRS.map(({ key, abbr }) => {
-            const base  = stats.t20Base[key];
-            const rb    = stats.raceBonus[key];
-            const final = stats.t20Final[key];
+            // O motor separa base (só a pontuação rolada) de final (com raça e
+            // todo grant de atributo); o bônus exibido é a diferença entre os
+            // dois, em vez de uma terceira contagem própria como era antes.
+            const base  = derived.baseAttributes[key];
+            const final = derived.finalAttributes[key];
+            const rb    = final - base;
 
             return (
               <div
@@ -154,14 +161,14 @@ export function CharacterStatsDisplay() {
         <div className="grid grid-cols-3 gap-3">
           <StatCard
             label="PV"
-            value={stats.maxHp}
-            sub={`${stats.maxHp - stats.t20Final.con} + ${stats.t20Final.con} CON`}
+            value={derived.maxPv}
+            sub={`classe + ${bonus(derived.modifiers.con)} CON por nível`}
             color="text-ok"
             borderColor="border-line"
           />
           <StatCard
             label="PM"
-            value={pmBlocked ? 0 : stats.maxMana}
+            value={pmBlocked ? 0 : derived.maxPm}
             sub={pmBlocked ? "obrigação violada" : "pontos de mana"}
             color="text-pmInk"
             borderColor="border-line"
@@ -174,8 +181,8 @@ export function CharacterStatsDisplay() {
           />
           <StatCard
             label="Defesa"
-            value={stats.defense}
-            sub={`10 + ${stats.t20Final.dex} DES`}
+            value={derived.defense}
+            sub={`10 + ${bonus(derived.modifiers.dex)} DES`}
             color="text-brand"
             borderColor="border-line"
           />

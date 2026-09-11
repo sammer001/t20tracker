@@ -26,7 +26,7 @@ import { ALL_SKILLS } from "../../types/grants";
 import type { Power } from "../../types/powers";
 import { ALL_POWERS, POWER_BY_ID } from "../data/powers";
 import type { DevotionState } from "../../types/devotion";
-import { getModifier } from "../utils/character-calculator";
+import { fromStoreValue as getModifier } from "../character/attributeEntry";
 import { SKILLS, SKILL_BY_NAME, RESISTANCE_SKILLS, skillTakesArmorPenalty } from "../constants/skills";
 import type { SkillDef } from "../constants/skills";
 import type { SpellDef } from "../constants/spells";
