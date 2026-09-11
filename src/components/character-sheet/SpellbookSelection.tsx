@@ -14,7 +14,7 @@ import type { SpellDef, SpellSchool } from "../../lib/constants/spells";
 import { maxCircle } from "../../lib/engine/grants";
 import { SpellDetailPopover, SpellDetailHint } from "./SpellDetailPopover";
 import { WizardBackButton } from "./WizardBackButton";
-import { useDerivedCharacter } from "../../lib/engine/character";
+import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { canLearnSpell, shouldFallbackToFullList } from "../../lib/engine/spellAccess";
 import {
   matchesTradition,

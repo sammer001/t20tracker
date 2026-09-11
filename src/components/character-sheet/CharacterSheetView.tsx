@@ -5,7 +5,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Sword, Shield, Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import { useCharacterStats } from "../../hooks/useCharacterStats";
-import { useDerivedCharacter, type DerivedCharacter } from "../../lib/engine/character";
+import { type DerivedCharacter } from "../../lib/engine/character";
+import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { pickByLevel, scaledDisplayValue } from "../../lib/engine/grants";
 import { ATTRIBUTE_LABELS, T20_LEVEL_TABLE } from "../../types/index";
 import {

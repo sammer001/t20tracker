@@ -3,7 +3,10 @@
 // ============================================================
 // Puro e testável: nenhum JSX aqui.
 
-import type { RaceOption } from "../../components/character-sheet/CharacterSheet";
+// O tipo nasce em lib/character/buildCharacter; CharacterSheet apenas o
+// re-exportava. Importar dali fazia lib/ depender de components/ — inversão
+// de camada por um atalho de import, sem nada em troca.
+import type { RaceOption } from "../character/buildCharacter";
 import { CLASS_DEFS, type ClassDef } from "../data/classes";
 
 const ATTR_LABEL: Record<string, string> = {

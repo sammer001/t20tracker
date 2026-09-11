@@ -16,7 +16,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Lock, Pencil, Trash2, Undo2 } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useCharacterStore } from "../../store/character-store";
-import { useDerivedCharacter } from "../../lib/engine/character";
+import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import {
   CATEGORY_LABEL,
   EQUIP_SLOT_LABEL,

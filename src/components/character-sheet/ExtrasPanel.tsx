@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useCharacterStore } from "../../store/character-store";
-import { useDerivedCharacter } from "../../lib/engine/character";
+import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { usePersistCreation } from "./usePersistCreation";
 import { SPELLS, spellSummary } from "../../lib/constants/spells";
 import { ALL_POWERS, POWER_BY_ID } from "../../lib/data/powers";

@@ -13,6 +13,7 @@
 import { derivarDeFatias } from "@/lib/engine/character";
 import type { DerivedCharacter } from "@/lib/engine/character";
 import { parseCreationStateBlob, resolveCreationState } from "@/lib/character/creationState";
+import { montarFatias } from "@/lib/character/fatiasDaFicha";
 import type { Character } from "@/types/index";
 import type { Grant } from "@/types/grants";
 
@@ -23,26 +24,20 @@ export function derivarFichaSalva(
 ): DerivedCharacter | null {
   const resolvido = resolveCreationState(parseCreationStateBlob(creationState));
 
-  return derivarDeFatias({
-    character,
-    origin: resolvido.origin,
-    creationInventory: resolvido.creationInventory,
-    equippedItems: resolvido.equippedItems,
-    resolvedChoices,
-    devotion: resolvido.devotion,
-    // Toggles são estado de sessão da ficha aberta (o jogador liga Fúria, mira
-    // etc.), não algo gravado. Fora do navegador a ficha vale "parada": bônus
-    // condicional que depende de toggle não entra na iniciativa.
-    activeToggles: [],
-    tibares: resolvido.tibares,
-    // Extras concedidos pelo mestre valem fora do navegador também: um poder
-    // extra que mexe em Iniciativa tem que entrar na rolagem do servidor.
-    extraPowers: resolvido.extraPowers,
-    extraSpells: resolvido.extraSpells,
-    allTrained: [
-      ...(character.classes[0]?.class.fixedSkills ?? []),
-      ...resolvido.classTrainedSkills,
-      ...resolvido.intTrainedSkills,
-    ],
-  });
+  return derivarDeFatias(
+    montarFatias({
+      character,
+      resolvedChoices,
+      // Toggles são estado de sessão da ficha aberta (o jogador liga Fúria,
+      // mira etc.), não algo gravado. Fora do navegador a ficha vale "parada":
+      // bônus condicional que depende de toggle não entra na iniciativa. É a
+      // ÚNICA diferença entre derivar aqui e derivar no render — e por isso
+      // `activeToggles` é parâmetro do montador, não campo da fonte.
+      activeToggles: [],
+      // Os extras concedidos pelo mestre, esses valem fora do navegador
+      // também: um poder extra que mexe em Iniciativa tem que entrar na
+      // rolagem do servidor. Vêm da fonte, como todo o resto.
+      fonte: resolvido,
+    })
+  );
 }

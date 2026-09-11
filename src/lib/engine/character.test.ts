@@ -13,8 +13,10 @@ import { T, breakdown, closeDeferred, totalFor } from "./modifiers";
 
 // Carisma +4 — para fechar os adiados nos testes.
 const MODS_CHA4 = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 4 };
-import { deriveCharacter, derivePoC, arcanePathGrants, collectGrants, collectGrantSources, type DeriveInput, type ArmorPiece } from "./character";
-import type { Grant } from "../../types/grants";
+import { deriveCharacter, arcanePathGrants, proficiencyGrants, originGrants, collectGrants, collectGrantSources, type DeriveInput, type ArmorPiece, type DerivedCharacter } from "./character";
+import { ANAO_GRANTS } from "../constants/raceGrants";
+import { ORIGIN_BY_ID } from "../constants/origins";
+import type { Grant, ResolvedChoices } from "../../types/grants";
 import { resolveGrants } from "./grants";
 import { ALL_POWERS } from "../data/powers";
 import type { CreationItemDef } from "../constants/items";
@@ -338,7 +340,57 @@ describe("atributo-chave de conjuração", () => {
   });
 });
 
-// ─── Integração de ponta a ponta (PoC do projeto) ───────────────
+// ─── Fixture: um personagem completo pelo contrato unificado ────
+// Anão (raça) + Acólito (origem) + Caminho do Mago, montado só com grants —
+// nenhuma lógica bespoke por fonte. Isto morava em `engine/character.ts`, como
+// `derivePoC` exportado: código de demonstração no módulo de produção, sem
+// nenhum chamador fora daqui. O teste que ele serve é valioso (é a única
+// cobertura ponta a ponta do pipeline), então vive agora onde é usado.
+function derivePoC(): DerivedCharacter {
+  const grants: Grant[] = [
+    ...ANAO_GRANTS,                              // Raça
+    ...proficiencyGrants(["simple-weapons"]),    // Classe (parcial)
+    ...originGrants(ORIGIN_BY_ID["acolito"]),    // Origem (emite o nó 'choice')
+    {
+      type: "choice",                            // Caminho do Arcanista
+      choiceId: "arcanista-caminho",
+      pick: 1,
+      options: [
+        { type: "ability", abilityId: "arcanista-caminho:bruxo" },
+        { type: "ability", abilityId: "arcanista-caminho:mago" },
+        { type: "ability", abilityId: "arcanista-caminho:feiticeiro" },
+      ],
+    },
+  ];
+
+  const resolvedChoices: ResolvedChoices = {
+    // Origem: 2 benefícios escolhidos (perícia + poder).
+    "origin:acolito": [
+      { type: "skill", skill: "Religião" },
+      { type: "ability", abilityId: "acolito-devoto" },
+    ],
+    // Mago: a escolha resolve para os grants reais (Grimório + magia extra).
+    "arcanista-caminho": arcanePathGrants("mago"),
+  };
+
+  return deriveCharacter({
+    baseScores: { str: 10, dex: 12, con: 14, int: 16, wis: 12, cha: 8 },
+    level: 3,
+    pmClasses: [{ pmPerLevel: 4, level: 3 }],
+    pmAttr: "int",
+    grants,
+    resolvedChoices,
+    trainedSkills: new Set(),
+    inventory: [],
+    tibares: 0,
+    hasMochila: true,
+    equippedArmor: null,
+    equippedShield: null,
+    size: "Médio",
+  });
+}
+
+// ─── Integração de ponta a ponta ────────────────────────────────
 describe("derivePoC (Anão + Acólito + Caminho do Mago)", () => {
   it("deriva sem erro e produz stats coerentes", () => {
     const d = derivePoC();

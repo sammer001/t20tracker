@@ -945,14 +945,47 @@ mesmo lugar. Restam **32 erros**.
 
 | # | Ação | Padrão |
 |---|------|--------|
-| 1.1 | Mover `useDerivedCharacter()` para `hooks/useDerivedCharacter.ts` | Ports & Adapters |
-| 1.2 | Deletar `derivePoC()` (ou converter em *fixture*) | — |
-| 1.3 | Criar `montarFatias(state)` e reescrever as **3** funções de derivação para usá-la | DRY / Factory |
-| 1.4 | Corrigir `catalogCards.ts:6` (importar tipo de `lib/`, não de `components/`) | — |
-| 1.5 | Adicionar `tests/arquitetura.test.ts` proibindo `engine/**` de importar React/store/components | Fitness Function |
-| 1.6 | Extrair `CHARACTER_INCLUDE` para `lib/character/include.ts` (hoje duplicado em 2 rotas) | DRY |
+| 1.1 | ✅ Mover `useDerivedCharacter()` para `hooks/useDerivedCharacter.ts` | Ports & Adapters |
+| 1.2 | ✅ `derivePoC()` convertido em *fixture* de `character.test.ts` | — |
+| 1.3 | ✅ Criar `montarFatias()` e reescrever as **3** funções de derivação para usá-la | DRY / Factory |
+| 1.4 | ✅ Corrigir `catalogCards.ts:6` (importar tipo de `lib/`, não de `components/`) | — |
+| 1.5 | ✅ `engine/arquitetura.test.ts` proibindo `engine/**` de importar React/store/components/app | Fitness Function |
+| 1.6 | ✅ Extrair `CHARACTER_INCLUDE` para `lib/character/include.ts` | DRY |
 
 **Critério de saída:** `grep -r "from \"react\"" src/lib/` retorna vazio; o teste de arquitetura passa; `derivarDeFatias` tem um único montador.
+
+### Resultado medido da Fase 1
+
+| | Antes | Depois |
+|---|---|---|
+| `src/lib/**` importando React | 1 (`engine/character.ts`) | **0** |
+| Ciclo `engine ↔ store` | existe | **fechado**, travado por teste |
+| Montadores de `FatiasDaFicha` | 3 listas de campos à mão | **1** (`montarFatias`) |
+| `lib/` importando `components/` | 1 | **0** |
+| `CHARACTER_INCLUDE` | 2 cópias literais | **1** |
+| Suíte | 1499 | **1504** (+5 de arquitetura) |
+
+**O teste de arquitetura foi escrito ANTES da correção e falhou**, nomeando
+`engine/character.ts` nas duas regras violadas — que é o que prova que ele
+detecta, e não apenas decora.
+
+**A peça que tornou 1.3 barato já existia.** `CreationStateSource` é satisfeito
+tanto pelo estado vivo da store (`selectCreationSource`) quanto pela ficha salva
+(`resolveCreationState`): os dois lados já falavam a mesma língua, e ninguém
+tinha escrito a função que aproveita isso. O argumento também já estava no
+repositório — `snapshotCreationState` diz, em `character-store.ts`, que fica em
+cima de `selectCreationSource` *"de propósito: duas listas de campos
+concorrentes acabariam divergindo"*. A persistência adotara o contrato único; a
+derivação, não.
+
+**Uma armadilha encontrada no caminho.** A primeira versão do hook assinava as
+fatias uma a uma e lia o estado com `getState()` dentro do `useMemo`. Funciona,
+é mais curto — e o `exhaustive-deps` acusou, com razão: as dependências ficam
+invisíveis para a análise do React, e o memo passa a depender de uma
+coincidência entre a lista escrita à mão e o que a função realmente lê. Era a
+mesma divergência de duas listas que a fase veio eliminar, reintroduzida dentro
+do hook. A versão final usa `useCharacterStore(selectCreationSource, shallow)`,
+sem lista nenhuma.
 
 ## 🧱 Fase 2 — Estrangular o motor legado (1–2 semanas · alto impacto, alto esforço)
 

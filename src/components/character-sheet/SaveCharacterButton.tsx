@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useCharacterStore } from "../../store/character-store";
-import { useDerivedCharacter } from "../../lib/engine/character";
+import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { buildCreateCharacterPayload } from "./buildCreateCharacterPayload";
 import { useMesaDoWizard } from "./ContextoDeMesa";
 import { escolherMeuPersonagem } from "@/lib/mesa/api";

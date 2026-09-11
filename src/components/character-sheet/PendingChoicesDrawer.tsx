@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
-import { useDerivedCharacter } from "../../lib/engine/character";
+import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { CREATION_ITEMS } from "../../lib/constants/items";
 import { ALL_POWERS, POWER_BY_ID } from "../../lib/data/powers";
 import { SKILL_BY_NAME } from "../../lib/constants/skills";

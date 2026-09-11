@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { entitledBooks } from "@/lib/entitlements";
+import { CHARACTER_INCLUDE } from "@/lib/character/include";
 
 // Todo campo opcional — PATCH aceita atualizar qualquer subconjunto. raceId/
 // classId ficam de fora de propósito: trocar raça/classe depois de criado
@@ -36,12 +37,6 @@ const UpdateCharacterSchema = z.object({
   creationState:   z.record(z.unknown()).optional(),
 });
 
-const CHARACTER_INCLUDE = {
-  race: true,
-  god: true,
-  classes: { include: { class: true } },
-  inventory: { include: { item: true } },
-} as const;
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
