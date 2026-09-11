@@ -8,33 +8,46 @@
 // não-regressivo: entradas antigas sem o campo não viram "incompletas").
 export type ContentCompleteness = "complete" | "partial" | "placeholder";
 
-// ─── Tabela de Progressão de Nível (T20 oficial) ───────────
-// Fonte: Tormenta20 Livro Básico, pág. 32
+// ─── Tabela de Progressão de Nível ─────────────────────────
+// ATENÇÃO: esta tabela NÃO é do Tormenta20, apesar do nome e do comentário
+// "Fonte: Livro Básico, pág. 32" que viviam aqui.
+//
+// Ela carregava um `proficiencyBonus` com a progressão 2/2/2/2/3/3/3/3/4/4…,
+// que é a do D&D 5e — T20 não tem bônus de proficiência. O que T20 tem, e que
+// progride por nível, é o BÔNUS DE TREINAMENTO de perícia: +2 (níveis 1–6),
+// +4 (7–14), +6 (15+). Esse já é implementado corretamente em
+// `trainingBonus`, no motor (lib/engine/grants.ts).
+//
+// O campo `proficiencyBonus` foi removido. `featuresUnlocked` ainda lista
+// nomes de recursos que também são de D&D ("Especialização", "Melhoria de
+// Atributo", "Ataque Extra", "Maestria") — em T20 o que se ganha por nível
+// vem da tabela de progressão de CADA CLASSE, que o app já tem em
+// lib/data/classes. Remover esse bloco muda o que a ficha exibe, então ficou
+// registrado na auditoria em vez de sair junto.
 export const T20_LEVEL_TABLE: Record<number, LevelProgression> = {
-  1:  { proficiencyBonus: 2, featuresUnlocked: ["Habilidade de Classe 1"] },
-  2:  { proficiencyBonus: 2, featuresUnlocked: ["Habilidade de Classe 2"] },
-  3:  { proficiencyBonus: 2, featuresUnlocked: ["Especialização"] },
-  4:  { proficiencyBonus: 2, featuresUnlocked: ["Melhoria de Atributo"] },
-  5:  { proficiencyBonus: 3, featuresUnlocked: ["Ataque Extra"] },
-  6:  { proficiencyBonus: 3, featuresUnlocked: ["Habilidade de Classe 3"] },
-  7:  { proficiencyBonus: 3, featuresUnlocked: ["Habilidade de Classe 4"] },
-  8:  { proficiencyBonus: 3, featuresUnlocked: ["Melhoria de Atributo"] },
-  9:  { proficiencyBonus: 4, featuresUnlocked: ["Habilidade de Classe 5"] },
-  10: { proficiencyBonus: 4, featuresUnlocked: ["Maestria"] },
-  11: { proficiencyBonus: 4, featuresUnlocked: ["Habilidade de Classe 6"] },
-  12: { proficiencyBonus: 4, featuresUnlocked: ["Melhoria de Atributo"] },
-  13: { proficiencyBonus: 5, featuresUnlocked: ["Habilidade de Classe 7"] },
-  14: { proficiencyBonus: 5, featuresUnlocked: ["Habilidade de Classe 8"] },
-  15: { proficiencyBonus: 5, featuresUnlocked: ["Melhoria de Atributo"] },
-  16: { proficiencyBonus: 5, featuresUnlocked: ["Habilidade de Classe 9"] },
-  17: { proficiencyBonus: 6, featuresUnlocked: ["Habilidade de Classe 10"] },
-  18: { proficiencyBonus: 6, featuresUnlocked: ["Melhoria de Atributo"] },
-  19: { proficiencyBonus: 6, featuresUnlocked: ["Habilidade de Classe 11"] },
-  20: { proficiencyBonus: 6, featuresUnlocked: ["Habilidade de Classe 12", "Poder Supremo"] },
+  1:  { featuresUnlocked: ["Habilidade de Classe 1"] },
+  2:  { featuresUnlocked: ["Habilidade de Classe 2"] },
+  3:  { featuresUnlocked: ["Especialização"] },
+  4:  { featuresUnlocked: ["Melhoria de Atributo"] },
+  5:  { featuresUnlocked: ["Ataque Extra"] },
+  6:  { featuresUnlocked: ["Habilidade de Classe 3"] },
+  7:  { featuresUnlocked: ["Habilidade de Classe 4"] },
+  8:  { featuresUnlocked: ["Melhoria de Atributo"] },
+  9:  { featuresUnlocked: ["Habilidade de Classe 5"] },
+  10: { featuresUnlocked: ["Maestria"] },
+  11: { featuresUnlocked: ["Habilidade de Classe 6"] },
+  12: { featuresUnlocked: ["Melhoria de Atributo"] },
+  13: { featuresUnlocked: ["Habilidade de Classe 7"] },
+  14: { featuresUnlocked: ["Habilidade de Classe 8"] },
+  15: { featuresUnlocked: ["Melhoria de Atributo"] },
+  16: { featuresUnlocked: ["Habilidade de Classe 9"] },
+  17: { featuresUnlocked: ["Habilidade de Classe 10"] },
+  18: { featuresUnlocked: ["Melhoria de Atributo"] },
+  19: { featuresUnlocked: ["Habilidade de Classe 11"] },
+  20: { featuresUnlocked: ["Habilidade de Classe 12", "Poder Supremo"] },
 };
 
 export interface LevelProgression {
-  proficiencyBonus: number;
   featuresUnlocked: string[];
 }
 
@@ -244,43 +257,8 @@ export interface Character {
   isPublic: boolean;
 }
 
-// ─── Stats calculados (output do hook useCharacterStats) ──
-export interface CharacterStats {
-  // Atributos finais após todos os bônus
-  attributes: Attributes;
-  // Modificadores (floor((attr - 10) / 2))
-  modifiers: Attributes;
-  // Bônus de proficiência baseado no nível total
-  proficiencyBonus: number;
-  // Classe de armadura
-  armorClass: number;
-  // Bônus de iniciativa (mod de Dex)
-  initiative: number;
-  // Velocidade base (modificada por raça/itens)
-  speed: number;
-  // HP máximo calculado (HD + mod Con * nível)
-  calculatedMaxHp: number;
-  // Bônus de ataque (proficiência + mod de atributo)
-  attackBonus: number;
-  // Detalhamento da origem de cada bônus (para UI)
-  bonusBreakdown: BonusBreakdown;
-}
-
-export interface BonusBreakdown {
-  fromRace: Partial<Attributes>;
-  fromItems: Partial<Attributes>;
-  fromLevel: { proficiencyBonus: number };
-}
-
-// ─── Stats T20 (output do hook useCharacterStats) ────────────
-// Estende CharacterStats com cálculos nativos de Tormenta20.
-// Em T20, o atributo é o próprio modificador (-1 a 4+),
-// portanto t20Base/t20Final são diretamente os valores exibidos.
-export interface T20CharacterStats extends CharacterStats {
-  t20Base: Attributes;   // modificadores base (sem raça)
-  t20Final: Attributes;  // modificadores finais (base + raça)
-  raceBonus: Attributes; // parcela da raça para breakdown visual
-  maxHp: number;         // PV: initialHp + t20Final.con
-  maxMana: number;       // PM: classe.initialMana
-  defense: number;       // Defesa: 10 + t20Final.dex
-}
+// Os tipos CharacterStats, BonusBreakdown e T20CharacterStats viviam aqui: a
+// saída do hook useCharacterStats, o motor legado. Foram removidos junto com
+// ele — descreviam conceitos de D&D 5e (proficiencyBonus, armorClass,
+// attackBonus) e um PV calculado por média de dado de vida. O que a ficha
+// consome hoje é DerivedCharacter, de lib/engine/character.

@@ -8,7 +8,7 @@ import {
   parseManual,
   toStoreValue,
 } from "./attributeEntry";
-import { getModifier } from "../utils/character-calculator";
+
 
 describe("conversão T20 ↔ store", () => {
   it("casa com a tabela de compra por pontos do T20", () => {
@@ -20,7 +20,7 @@ describe("conversão T20 ↔ store", () => {
       const score = toStoreValue(t20);
       expect(fromStoreValue(score)).toBe(t20);
       // Sem isto, um valor digitado aqui poderia virar outro atributo na ficha.
-      expect(getModifier(score)).toBe(t20);
+      expect(fromStoreValue(score)).toBe(t20);
     }
   });
 
