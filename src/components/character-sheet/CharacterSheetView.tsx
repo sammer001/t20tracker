@@ -323,7 +323,6 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
             {!readOnly && <SaveCharacterButton />}
             <LevelBadge
               level={character.level}
-              profBonus={stats.proficiencyBonus}
               onLevelDown={!readOnly && character.level > 1 ? () => updateLevel(character.level - 1) : undefined}
               onLevelUp={!readOnly && character.level < 20 ? () => updateLevel(character.level + 1) : undefined}
             />
@@ -794,14 +793,16 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Sem "Proficiência +X": T20 não tem bônus de proficiência. O número vinha de
+// T20_LEVEL_TABLE.proficiencyBonus, cuja progressão (2/2/2/2/3/3/3/3/4/4…) é a
+// do D&D 5e — o livro de T20 não menciona o conceito em lugar nenhum, nem na
+// descrição das classes nem na tabela de progressão de personagem.
 function LevelBadge({
   level,
-  profBonus,
   onLevelDown,
   onLevelUp,
 }: {
   level: number;
-  profBonus: number;
   onLevelDown?: () => void;
   onLevelUp?: () => void;
 }) {
@@ -819,7 +820,6 @@ function LevelBadge({
       <div className="text-center px-1">
         <div className="text-3xl font-bold text-brand leading-none">{level}</div>
         <div className="text-xs text-inkSoft">Nível</div>
-        <div className="text-xs text-ink mt-1">Proficiência +{profBonus}</div>
       </div>
       <button
         type="button"
@@ -919,6 +919,8 @@ function CombatStats({
   // pesada/sobrecarga). `stats.speed` é o legado fixo em 9m — só sobra como
   // fallback enquanto o derivado não existe.
   const walk = derived ? derived.displacement.walk : stats.speed;
+  const luta = derived?.skillModifiers["Luta"] ?? 0;
+  const pontaria = derived?.skillModifiers["Pontaria"] ?? 0;
   const d = derived?.displacement;
   const parts: string[] = [];
   if (d) {
@@ -930,10 +932,17 @@ function CombatStats({
   }
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {[
           { label: "Deslocamento", value: fmtMeters(walk) },
-          { label: "Ataque", value: (stats.attackBonus >= 0 ? "+" : "") + stats.attackBonus },
+          // Em T20 não existe "bônus de ataque": ataca-se com um TESTE de
+          // perícia — Luta (corpo a corpo) ou Pontaria (à distância). O card
+          // aqui mostrava `stats.attackBonus`, do motor legado, que é
+          // `bônus de proficiência + atributo principal` — conceito de D&D 5e
+          // que o livro de T20 não tem em lugar nenhum. Agora mostra os dois
+          // modificadores que a pessoa de fato rola.
+          { label: "Luta", value: formatModifier(luta) },
+          { label: "Pontaria", value: formatModifier(pontaria) },
         ].map((stat) => (
           <div
             key={stat.label}
