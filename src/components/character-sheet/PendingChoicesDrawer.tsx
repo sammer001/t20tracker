@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
-import { useDerivedCharacter } from "../../lib/engine/character";
+import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { CREATION_ITEMS } from "../../lib/constants/items";
 import { ALL_POWERS, POWER_BY_ID } from "../../lib/data/powers";
 import { SKILL_BY_NAME } from "../../lib/constants/skills";
@@ -18,7 +18,7 @@ import {
   type ValidatorContext,
 } from "../../lib/utils/prerequisites";
 import { matchesQuery } from "../../lib/ui/choiceSearch";
-import { persistResolvedChoices } from "../../lib/character/persistChoices";
+import { persistResolvedChoices, MENSAGEM_DE_FALHA } from "../../lib/character/persistChoices";
 import { SelectionDrawer } from "../ui/SelectionDrawer";
 import { OptionCard } from "../ui/OptionCard";
 import type { Grant } from "../../types/grants";
@@ -85,6 +85,7 @@ export function PendingChoicesDrawer({
 }: { variant?: "fab" | "header" } = {}) {
   const derived = useDerivedCharacter();
   const resolveChoice = useCharacterStore((s) => s.resolveChoice);
+  const clearResolvedChoice = useCharacterStore((s) => s.clearResolvedChoice);
   const characterId = useCharacterStore((s) => s.character?.id);
   const isPersisted = useCharacterStore((s) => s.isPersisted);
   const level = useCharacterStore((s) => s.character?.level);
@@ -97,6 +98,8 @@ export function PendingChoicesDrawer({
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [activeGroup, setActiveGroup] = useState<OptionGroup | null>(null); // null = Todos
+  const [salvando, setSalvando] = useState(false);
+  const [erroAoSalvar, setErroAoSalvar] = useState<string | null>(null);
 
   const pending = useMemo(
     () => (derived?.pendingChoices ?? []).filter(shouldPickerHandle),
@@ -194,6 +197,7 @@ export function PendingChoicesDrawer({
     setQuery("");
     setActiveGroup(null);
     setSelectedIds([]);
+    setErroAoSalvar(null);
     setOpen(false);
   }
 
@@ -212,23 +216,41 @@ export function PendingChoicesDrawer({
     });
   }
 
-  function confirm() {
+  async function confirm() {
+    const choiceId = current!.choiceId;
     const grants: Grant[] = selectedIds
       .map((id) => allVms.find((v) => v.id === id)?.grant)
       .filter((g): g is Grant => !!g);
-    resolveChoice(current!.choiceId, grants);
+    resolveChoice(choiceId, grants);
+
     // Ficha já salva: grava a escolha AGORA. Sem isto, o poder escolhido no
     // level-up vivia só na store e sumia no próximo carregamento (e a escolha
     // voltava a aparecer como pendente).
+    //
+    // E é preciso ESPERAR. Isto era um `void`, com o resultado descartado: o
+    // drawer fechava anunciando sucesso, o PATCH falhava em silêncio e o poder
+    // sumia no próximo carregamento — exatamente o bug que o parágrafo acima
+    // diz ter consertado. Falhou, desfaz na store e mantém o drawer aberto com
+    // a seleção intacta, para a pessoa tentar de novo sem refazer a escolha.
     if (isPersisted && characterId) {
-      void persistResolvedChoices(
+      setSalvando(true);
+      setErroAoSalvar(null);
+      const r = await persistResolvedChoices(
         characterId,
         useCharacterStore.getState().resolvedChoices
       );
+      setSalvando(false);
+      if (!r.ok) {
+        clearResolvedChoice(choiceId);
+        setErroAoSalvar(MENSAGEM_DE_FALHA[r.motivo]);
+        return;
+      }
     }
+
     setSelectedIds([]);
     setQuery("");
     setActiveGroup(null);
+    setErroAoSalvar(null);
     setOpen(false);
   }
 

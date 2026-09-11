@@ -10,6 +10,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { entitledBooks } from "@/lib/entitlements";
 import { characterFromDbRow, type DbCharacterRow } from "@/lib/character/fromDb";
+import { CHARACTER_INCLUDE } from "@/lib/character/include";
 import { vitaisDoMotor } from "@/lib/character/espelharVitais";
 
 // Schema de validação para criação de personagem
@@ -42,13 +43,6 @@ const CreateCharacterSchema = z.object({
   currentHp: z.number().int().optional(),
 });
 
-// Inclui todas as relações necessárias para a ficha
-const CHARACTER_INCLUDE = {
-  race: true,
-  god: true,
-  classes: { include: { class: true } },
-  inventory: { include: { item: true } },
-} as const;
 
 export async function GET(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
@@ -77,9 +71,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  // `name` and `raceId` are pulled out explicitly: with strictNullChecks off,
-  // Zod infers every output field as optional, but Prisma requires these scalars
-  // to be present. Listing them as required keys satisfies CharacterUncheckedCreateInput.
+  // `name` e `raceId` saem nomeados porque `createData` precisa deles como
+  // chaves próprias (o resto vai no spread de `data`).
+  //
+  // Este destructuring já foi um workaround: com `strictNullChecks` desligado o
+  // Zod inferia TODO campo de saída como opcional, e sem listá-los à mão o
+  // CharacterUncheckedCreateInput não fechava. Com `strict: true` a inferência
+  // é a correta e a obrigatoriedade vem do schema — ficou só a clareza.
   const { classId, name, raceId, godId, maxHp: clientMaxHp, currentHp: clientCurrentHp, ...data } = parsed.data;
 
   // Prisma conecta com role BYPASSRLS, então as policies de entitlement não

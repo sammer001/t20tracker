@@ -67,7 +67,7 @@ export function EditAttributesButton() {
     // acabou de mudar, não o do render anterior.
     const derived = derivarDoEstadoAtual();
     const maxHp = derived?.maxPv;
-    const ok = await persistBaseAttributes(character.id, {
+    const { ok } = await persistBaseAttributes(character.id, {
       baseStr: atual.str, baseDex: atual.dex, baseCon: atual.con,
       baseInt: atual.int, baseWis: atual.wis, baseCha: atual.cha,
       // Baixar Constituição pode deixar o PV atual acima do novo teto — o

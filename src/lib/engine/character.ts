@@ -11,7 +11,6 @@
 //
 // Regra global: "o mesmo atributo não acumula na mesma característica".
 
-import { useMemo } from "react";
 import {
   T,
   breakdown,
@@ -35,7 +34,7 @@ import type { ArmorCategory, CreationItem, CreationItemDef, EquipSlot } from "..
 import { CREATION_ITEMS } from "../constants/items";
 import { type Size, SIZE_MODIFIER, sizeOfRace } from "../constants/sizes";
 import { ORIGIN_BY_ID } from "../constants/origins";
-import { resolveRaceGrants, ANAO_GRANTS } from "../constants/raceGrants";
+import { resolveRaceGrants } from "../constants/raceGrants";
 import type { OriginDef } from "../constants/origins";
 import type { ArcanePath } from "../constants/classAbilities";
 import { getClassAbilities, CLASS_SPELL_TRADITIONS, classSlug } from "../constants/classAbilities";
@@ -67,7 +66,6 @@ import {
   DIVINE_KEY_ATTR,
 } from "./devotion";
 import { DIVINDADE_BY_ID } from "../data/divindades";
-import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
 import { tibaresSpaces } from "../character/tibares";
 
 // ============================================================
@@ -1028,87 +1026,5 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
     powerCatalog: ALL_POWERS,
     deityWeapons: deityWeapons(devotion?.godId, DIVINDADE_BY_ID, CREATION_ITEMS),
     activeToggles,
-  });
-}
-
-// ─── Seletor/hook do Zustand: derivação completa ──────────────
-export function useDerivedCharacter(): DerivedCharacter | null {
-  const character = useCharacterStore((s) => s.character);
-  const origin = useCharacterStore((s) => s.origin);
-  const creationInventory = useCharacterStore((s) => s.creationInventory);
-  const equippedItems = useCharacterStore((s) => s.equippedItems);
-  const resolvedChoices = useCharacterStore((s) => s.resolvedChoices);
-  const devotion = useCharacterStore((s) => s.devotion);
-  const activeToggles = useCharacterStore((s) => s.activeToggles);
-  const tibares = useCharacterStore((s) => s.tibares);
-  const extraPowers = useCharacterStore((s) => s.extraPowers);
-  const extraSpells = useCharacterStore((s) => s.extraSpells);
-  const allTrained = useAllTrainedSkills();
-
-  return useMemo(
-    () =>
-      derivarDeFatias({
-        character,
-        origin,
-        creationInventory,
-        equippedItems,
-        resolvedChoices,
-        devotion,
-        activeToggles,
-        tibares,
-        allTrained,
-        extraPowers,
-        extraSpells,
-      }),
-    [character, origin, creationInventory, equippedItems, resolvedChoices, devotion, activeToggles, tibares, allTrained, extraPowers, extraSpells]
-  );
-}
-
-// ============================================================
-// PROVA DE CONCEITO — um motor cobre Raça + Origem + Caminho
-// ============================================================
-// Anão (raça) + Acólito (origem) + Caminho do Mago — tudo via o
-// contrato unificado, sem nenhuma lógica bespoke por fonte.
-export function derivePoC(): DerivedCharacter {
-  const grants: Grant[] = [
-    ...ANAO_GRANTS,                              // Raça
-    ...proficiencyGrants(["simple-weapons"]),    // Classe (parcial)
-    ...originGrants(ORIGIN_BY_ID["acolito"]),    // Origem (emite o nó 'choice')
-    {
-      type: "choice",                            // Caminho do Arcanista
-      choiceId: "arcanista-caminho",
-      pick: 1,
-      options: [
-        { type: "ability", abilityId: "arcanista-caminho:bruxo" },
-        { type: "ability", abilityId: "arcanista-caminho:mago" },
-        { type: "ability", abilityId: "arcanista-caminho:feiticeiro" },
-      ],
-    },
-  ];
-
-  const resolvedChoices: ResolvedChoices = {
-    // Origem: 2 benefícios escolhidos (perícia + poder).
-    "origin:acolito": [
-      { type: "skill", skill: "Religião" },
-      { type: "ability", abilityId: "acolito-devoto" },
-    ],
-    // Mago: a escolha resolve para os grants reais (Grimório + magia extra).
-    "arcanista-caminho": arcanePathGrants("mago"),
-  };
-
-  return deriveCharacter({
-    baseScores: { str: 10, dex: 12, con: 14, int: 16, wis: 12, cha: 8 },
-    level: 3,
-    pmClasses: [{ pmPerLevel: 4, level: 3 }],
-    pmAttr: "int",
-    grants,
-    resolvedChoices,
-    trainedSkills: new Set(),
-    inventory: [],
-    tibares: 0,
-    hasMochila: true,
-    equippedArmor: null,
-    equippedShield: null,
-    size: "Médio",
   });
 }

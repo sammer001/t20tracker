@@ -39,7 +39,7 @@ export function EditTrainedSkillsButton() {
     if (!character) return;
     setSaving(true);
     setError(null);
-    const ok = await persistCreationState(character.id, snapshotCreationState());
+    const { ok } = await persistCreationState(character.id, snapshotCreationState());
     setSaving(false);
     if (!ok) {
       setError("Não foi possível salvar as perícias.");

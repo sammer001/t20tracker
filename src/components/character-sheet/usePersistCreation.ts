@@ -22,7 +22,7 @@ export function usePersistCreation(): { persist: () => Promise<void>; state: Per
   const persist = useCallback(async () => {
     if (!isPersisted || !characterId) return;
     setState("saving");
-    const ok = await persistCreationState(characterId, snapshotCreationState());
+    const { ok } = await persistCreationState(characterId, snapshotCreationState());
     setState(ok ? "saved" : "error");
   }, [characterId, isPersisted]);
 

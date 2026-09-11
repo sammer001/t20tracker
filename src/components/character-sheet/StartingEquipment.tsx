@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useCharacterStore } from "../../store/character-store";
-import { useDerivedCharacter } from "../../lib/engine/character";
+import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { CREATION_ITEMS } from "../../lib/constants/items";
 import { effectiveWeaponRange } from "../../lib/engine/itemChoice";
 import {

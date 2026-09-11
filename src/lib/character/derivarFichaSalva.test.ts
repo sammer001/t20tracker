@@ -51,16 +51,26 @@ const creationState = {
   classAbilitiesChoices: {},
 };
 
+// `derivarFichaSalva` devolve null quando a ficha não dá pra derivar (sem
+// classe, por exemplo). Nestes testes isso é falha de setup, não um caso a
+// exercitar — então falha aqui, dizendo o que houve, em vez de estourar um
+// TypeError três linhas adiante.
+function derivarOuFalhar(...args: Parameters<typeof derivarFichaSalva>) {
+  const derivado = derivarFichaSalva(...args);
+  if (!derivado) throw new Error("derivarFichaSalva devolveu null: a ficha de teste não deriva");
+  return derivado;
+}
+
 describe("derivarFichaSalva — vitais da ficha salva", () => {
   it("PV é o da classe mais a CON DEPOIS do bônus racial (8, não 7)", () => {
-    const derivado = derivarFichaSalva(characterFromDbRow(fichaDaNerthana()), {}, creationState);
+    const derivado = derivarOuFalhar(characterFromDbRow(fichaDaNerthana()), {}, creationState);
     // 8 (Arcanista) + 0 (CON 13 → +1, Elfo −1) = 8.
     // A fórmula que gravou 7 fazia 6 (d6) + 1 (CON base, sem a raça).
     expect(derivado.maxPv).toBe(8);
   });
 
   it("PM é o PM por nível da classe mais o atributo-chave final (10, não 0)", () => {
-    const derivado = derivarFichaSalva(characterFromDbRow(fichaDaNerthana()), {}, creationState);
+    const derivado = derivarOuFalhar(characterFromDbRow(fichaDaNerthana()), {}, creationState);
     // 6 (Arcanista, nível 1) + 4 (INT 15 → +2, Elfo +2) = 10.
     // O 0 do banco era o default da coluna, que nasceu sem backfill.
     expect(derivado.maxPm).toBe(10);
@@ -70,7 +80,7 @@ describe("derivarFichaSalva — vitais da ficha salva", () => {
     const comEspelhoErrado = fichaDaNerthana();
     comEspelhoErrado.maxHp = 999;
     (comEspelhoErrado as { maxPm: number }).maxPm = 999;
-    const derivado = derivarFichaSalva(characterFromDbRow(comEspelhoErrado), {}, creationState);
+    const derivado = derivarOuFalhar(characterFromDbRow(comEspelhoErrado), {}, creationState);
     expect([derivado.maxPv, derivado.maxPm]).toEqual([8, 10]);
   });
 });

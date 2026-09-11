@@ -186,18 +186,25 @@ describe("valores de cada poder ligado", () => {
 
   it("Investida Imprudente (Bárbaro): -5 Defesa, +1d12 dano", () => {
     const r = resolver("barbaro-investida-imprudente", true);
-    expect(r.defenseBonus).toBe(-5);
+    expect(totalFor(r.modifiers, T.defense)).toBe(-5);
     expect(damageDiceFor(espada, r.damageDiceBonuses)).toEqual(["1d12"]);
   });
 
   it("Golpe Imprudente (Lutador): -5 Defesa", () => {
     const r = resolver("lutador-golpe-imprudente", true);
-    expect(r.defenseBonus).toBe(-5);
+    expect(totalFor(r.modifiers, T.defense)).toBe(-5);
   });
 
+  // O +5 é CONDICIONAL: mora em `conditionals`, e só vira número na fase
+  // condicional do pipeline, se `empunhando-escudo` for verdade. Verificar só
+  // que o total plano é 0 seria uma asserção vazia — passaria igual se o
+  // condicional tivesse sumido na resolução. Por isso as duas metades.
   it("Bloqueio Divino (Paladino): +5 Defesa só empunhando escudo", () => {
     const r = resolver("paladino-bloqueio-divino", true);
-    expect(r.defenseBonus).toBe(0);
+    expect(totalFor(r.modifiers, T.defense)).toBe(0);
+    expect(r.conditionals).toEqual([
+      { when: "empunhando-escudo", grants: [{ type: "defense", value: 5 }] },
+    ]);
   });
 
   it("Investida Sagrada (Paladino): +1d8 dano", () => {

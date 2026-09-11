@@ -5,7 +5,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Sword, Shield, Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import { useCharacterStats } from "../../hooks/useCharacterStats";
-import { useDerivedCharacter, type DerivedCharacter } from "../../lib/engine/character";
+import { type DerivedCharacter } from "../../lib/engine/character";
+import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { pickByLevel, scaledDisplayValue } from "../../lib/engine/grants";
 import { ATTRIBUTE_LABELS, T20_LEVEL_TABLE } from "../../types/index";
 import {
@@ -268,6 +269,15 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
 
   if (!character || !stats) return null;
 
+  // O teto que a barra mostra vem do MOTOR, que conta os grants (o poder que
+  // soma Sabedoria no total de PM, os dons de devoção). `stats.maxMana` é o
+  // caminho legado — classe + atributo-chave e nada mais —, e vinha exibindo
+  // um número MENOR que o da própria ficha. Ele só resta como fallback do
+  // primeiro render, antes de `derived` existir; sai de vez junto com o motor
+  // legado (ver docs/auditoria-tecnica.md, fase 2).
+  // O teste é por null, e não `||`: 0 é um teto de PM legítimo.
+  const maxPmParaBarra = derived ? derived.maxPm : stats.maxMana;
+
   const levelData = T20_LEVEL_TABLE[character.level];
   const currentClass = character.classes[0]?.class;
   const sheetIsCaster = currentClass?.isCaster ?? false;
@@ -334,7 +344,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
           <VitalsBar
             currentHp={character.currentHp}
             maxHp={engineMaxPv || stats.calculatedMaxHp}
-            maxPm={stats.maxMana}
+            maxPm={maxPmParaBarra}
             derived={derived}
           />
           <div className="mt-2.5">

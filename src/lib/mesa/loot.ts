@@ -123,7 +123,13 @@ export function resumoDoBau(bau: BauDeEspolios, itens: ItemDoBau[]): string {
 // preveem é o TETO por pessoa, pra tela desligar o botão antes do clique. Quem
 // decide de verdade é pegar_item_do_loot().
 
-export function ehBauDeEscolha(bau: Pick<BauDeEspolios, "limite_por_jogador">): boolean {
+// Type guard, não booleano: "é baú de escolha" É "tem limite por jogador", e
+// dizer isso no tipo faz `limite_por_jogador` estreitar para `number` dentro do
+// if. Como boolean cru, cada chamador precisava repetir o `!== null` (ou
+// atravessar com um `!`) para conseguir passar o valor adiante.
+export function ehBauDeEscolha<T extends Pick<BauDeEspolios, "limite_por_jogador">>(
+  bau: T
+): bau is T & { limite_por_jogador: number } {
   return bau.limite_por_jogador !== null;
 }
 

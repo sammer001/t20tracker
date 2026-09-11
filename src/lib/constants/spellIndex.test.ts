@@ -21,10 +21,10 @@ function collectSpellIds(grants: Grant[], out: string[] = []): string[] {
 
 describe("todo grant `spell` referencia um spellId existente no catálogo", () => {
   const sources: Record<string, Grant[]> = {
-    ...Object.fromEntries(Object.values(ABILITY_DEFS).map((a) => [`ability:${a.id}`, a.grants])),
+    ...Object.fromEntries(Object.values(ABILITY_DEFS).map((a) => [`ability:${a.id}`, a.grants ?? []])),
     ...Object.fromEntries(ALL_POWERS.map((p) => [`power:${p.id}`, p.grants])),
     ...Object.fromEntries(GRANTED_POWERS.map((p) => [`grantedPower:${p.id}`, p.grants])),
-    ...Object.fromEntries(ORIGINS.map((o) => [`origin:${o.id}`, o.grants])),
+    ...Object.fromEntries(ORIGINS.map((o) => [`origin:${o.id}`, o.grants ?? []])),
     ...Object.fromEntries(Object.entries(RACE_GRANTS).map(([race, grants]) => [`race:${race}`, grants])),
   };
 

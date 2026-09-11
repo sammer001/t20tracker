@@ -8,21 +8,17 @@
 // store, na hora.
 
 import { derivarDeFatias, type DerivedCharacter } from "../engine/character";
-import { useCharacterStore, selectAllTrainedSkills } from "../../store/character-store";
+import { montarFatias } from "./fatiasDaFicha";
+import { useCharacterStore, selectCreationSource } from "../../store/character-store";
 
 export function derivarDoEstadoAtual(): DerivedCharacter | null {
   const s = useCharacterStore.getState();
-  return derivarDeFatias({
-    character: s.character,
-    origin: s.origin,
-    creationInventory: s.creationInventory,
-    equippedItems: s.equippedItems,
-    resolvedChoices: s.resolvedChoices,
-    devotion: s.devotion,
-    activeToggles: s.activeToggles,
-    tibares: s.tibares,
-    allTrained: selectAllTrainedSkills(s),
-    extraPowers: s.extraPowers,
-    extraSpells: s.extraSpells,
-  });
+  return derivarDeFatias(
+    montarFatias({
+      character: s.character,
+      resolvedChoices: s.resolvedChoices,
+      activeToggles: s.activeToggles,
+      fonte: selectCreationSource(s),
+    })
+  );
 }

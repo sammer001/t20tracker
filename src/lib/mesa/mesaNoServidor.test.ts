@@ -61,11 +61,11 @@ describe("carregarMesaDaCriacao", () => {
       livros_permitidos: ["Livro Básico", "Heróis de Arton"],
     };
     const mesa = await carregarMesaDaCriacao(ID);
-    expect(mesa.livrosPermitidos).toEqual(["Livro Básico", "Heróis de Arton"]);
+    expect(mesa?.livrosPermitidos).toEqual(["Livro Básico", "Heróis de Arton"]);
   });
 
   it("lista vazia no banco não vira campanha sem conteúdo", async () => {
     settingsRow = { ausente_apos_minutos: 5, need_greed_timeout_seconds: 30, livros_permitidos: [] };
-    expect((await carregarMesaDaCriacao(ID)).livrosPermitidos).toBeNull();
+    expect((await carregarMesaDaCriacao(ID))?.livrosPermitidos).toBeNull();
   });
 });
