@@ -2,12 +2,12 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Sword, Shield, Lock } from "lucide-react";
+import { Shield, Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import { type DerivedCharacter } from "../../lib/engine/character";
 import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { pickByLevel, scaledDisplayValue, trainingBonus } from "../../lib/engine/grants";
-import { ATTRIBUTE_LABELS, T20_LEVEL_TABLE } from "../../types/index";
+import { ATTRIBUTE_LABELS } from "../../types/index";
 import {
   SPELLS, SCHOOL_COLORS, getSpellBudget, spellSummary,
   type SpellDef,
@@ -276,7 +276,6 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
   // O teste é por null, e não `||`: 0 é um teto de PM legítimo.
   const maxPmParaBarra = derived.maxPm;
 
-  const levelData = T20_LEVEL_TABLE[character.level];
   const currentClass = character.classes[0]?.class;
   const sheetIsCaster = currentClass?.isCaster ?? false;
   // Magias vindas de grant (Orar, Truque Mágico, dons de devoção). Ficavam
@@ -287,9 +286,6 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
     ...new Set([...(sheetIsCaster ? knownSpells : []), ...grantedSpells]),
   ];
   const deityName = devotionDisplayName(devotion?.godId);
-  const levelFeatures = (levelData?.featuresUnlocked ?? []).filter(
-    (f) => !/^Habilidade de Classe/i.test(f)
-  );
 
   const pushRoll = (entry: RollEntry) =>
     setRollHistory((history) => [entry, ...history].slice(0, 5));
@@ -406,19 +402,6 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
                   <ProficiencyList proficiencyIds={currentClass?.proficiencies ?? []} />
                 </div>
 
-                {levelFeatures.length > 0 && (
-                  <div className="lg:col-span-2">
-                    <SectionTitle>Marcos do Nível</SectionTitle>
-                    <div className="bg-surface border border-line rounded-lg p-3 space-y-1">
-                      {levelFeatures.map((feat) => (
-                        <p key={feat} className="text-xs text-ink flex items-start gap-2">
-                          <Sword className="mt-0.5 h-3 w-3 shrink-0 text-brand" strokeWidth={1.5} aria-hidden />
-                          {feat}
-                        </p>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             )}
 

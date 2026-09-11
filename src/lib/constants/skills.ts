@@ -127,15 +127,37 @@ export function skillHasMore(s: SkillDesc): boolean {
 
 // ─── Agrupamentos especiais (T20) ─────────────────────────────
 // Fortitude, Reflexos e Vontade são perícias, mas a ficha as destaca como
-// "Resistências"; Iniciativa também é perícia, exibida à parte. As perícias
-// baseadas em FOR/DES sofrem a penalidade de armadura (ver pipeline).
+// "Resistências"; Iniciativa também é perícia, exibida à parte.
 export const RESISTANCE_SKILLS = ["Fortitude", "Reflexos", "Vontade"] as const;
 export const INITIATIVE_SKILL = "Iniciativa";
 
-// Perícias afetadas pela penalidade de armadura (baseadas em FOR ou DES,
-// exceto as que não envolvem mobilidade — aqui usamos o atributo-chave).
+// ─── Penalidade de armadura ───────────────────────────────────
+// O livro nomeia as perícias afetadas, uma a uma:
+//
+//   "As perícias que sofrem penalidade de armadura são: Acrobacia,
+//    Atletismo (apenas para nadar), Furtividade, Ladinagem."
+//   — Capítulo 2: Perícias, "Penalidade de Armadura"
+//
+// Isto era `skill.attr === "str" || skill.attr === "dex"`, um atalho que
+// penalizava TODA perícia de Força ou Destreza. Das dez nessa situação, só
+// quatro deviam sofrer: Cavalgar, Iniciativa, Luta, Pilotagem e Pontaria eram
+// reduzidas sem que o livro mandasse. Na prática, vestir armadura piorava o
+// ataque e a iniciativa do personagem.
+//
+// ATLETISMO fica de FORA da lista automática, e a escolha é deliberada. O
+// livro só o penaliza "apenas para nadar", e o motor não tem granularidade de
+// USO dentro de uma perícia — só o total. Entre errar na natação (um uso) e
+// errar em escalar, saltar e erguer peso (o resto), deixar de penalizar erra
+// menos. Quando existir modificador por uso, Atletismo entra aqui com essa
+// condição.
+const PERICIAS_COM_PENALIDADE_DE_ARMADURA: readonly string[] = [
+  "Acrobacia",
+  "Furtividade",
+  "Ladinagem",
+];
+
 export function skillTakesArmorPenalty(skill: SkillDef): boolean {
-  return skill.attr === "str" || skill.attr === "dex";
+  return PERICIAS_COM_PENALIDADE_DE_ARMADURA.includes(skill.name);
 }
 
 export const ATTR_ABBR: Record<AttributeKey, string> = {

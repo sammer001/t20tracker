@@ -8,48 +8,17 @@
 // não-regressivo: entradas antigas sem o campo não viram "incompletas").
 export type ContentCompleteness = "complete" | "partial" | "placeholder";
 
-// ─── Tabela de Progressão de Nível ─────────────────────────
-// ATENÇÃO: esta tabela NÃO é do Tormenta20, apesar do nome e do comentário
-// "Fonte: Livro Básico, pág. 32" que viviam aqui.
+// A T20_LEVEL_TABLE morava aqui, com 20 linhas e o comentário "Fonte:
+// Tormenta20 Livro Básico, pág. 32". Não era do T20: carregava o
+// `proficiencyBonus` do D&D 5e (2/2/2/2/3/3/3/3/4/4…) e um `featuresUnlocked`
+// com nomes de recursos que também são de D&D — "Especialização", "Melhoria
+// de Atributo", "Ataque Extra", "Maestria" —, exibidos na ficha sob "Marcos
+// do Nível".
 //
-// Ela carregava um `proficiencyBonus` com a progressão 2/2/2/2/3/3/3/3/4/4…,
-// que é a do D&D 5e — T20 não tem bônus de proficiência. O que T20 tem, e que
-// progride por nível, é o BÔNUS DE TREINAMENTO de perícia: +2 (níveis 1–6),
-// +4 (7–14), +6 (15+). Esse já é implementado corretamente em
-// `trainingBonus`, no motor (lib/engine/grants.ts).
-//
-// O campo `proficiencyBonus` foi removido. `featuresUnlocked` ainda lista
-// nomes de recursos que também são de D&D ("Especialização", "Melhoria de
-// Atributo", "Ataque Extra", "Maestria") — em T20 o que se ganha por nível
-// vem da tabela de progressão de CADA CLASSE, que o app já tem em
-// lib/data/classes. Remover esse bloco muda o que a ficha exibe, então ficou
-// registrado na auditoria em vez de sair junto.
-export const T20_LEVEL_TABLE: Record<number, LevelProgression> = {
-  1:  { featuresUnlocked: ["Habilidade de Classe 1"] },
-  2:  { featuresUnlocked: ["Habilidade de Classe 2"] },
-  3:  { featuresUnlocked: ["Especialização"] },
-  4:  { featuresUnlocked: ["Melhoria de Atributo"] },
-  5:  { featuresUnlocked: ["Ataque Extra"] },
-  6:  { featuresUnlocked: ["Habilidade de Classe 3"] },
-  7:  { featuresUnlocked: ["Habilidade de Classe 4"] },
-  8:  { featuresUnlocked: ["Melhoria de Atributo"] },
-  9:  { featuresUnlocked: ["Habilidade de Classe 5"] },
-  10: { featuresUnlocked: ["Maestria"] },
-  11: { featuresUnlocked: ["Habilidade de Classe 6"] },
-  12: { featuresUnlocked: ["Melhoria de Atributo"] },
-  13: { featuresUnlocked: ["Habilidade de Classe 7"] },
-  14: { featuresUnlocked: ["Habilidade de Classe 8"] },
-  15: { featuresUnlocked: ["Melhoria de Atributo"] },
-  16: { featuresUnlocked: ["Habilidade de Classe 9"] },
-  17: { featuresUnlocked: ["Habilidade de Classe 10"] },
-  18: { featuresUnlocked: ["Melhoria de Atributo"] },
-  19: { featuresUnlocked: ["Habilidade de Classe 11"] },
-  20: { featuresUnlocked: ["Habilidade de Classe 12", "Poder Supremo"] },
-};
-
-export interface LevelProgression {
-  featuresUnlocked: string[];
-}
+// Em T20 o que se ganha por nível vem da tabela de progressão de CADA CLASSE,
+// que o app já tem em lib/data/classes e exibe via getClassAbilities. O único
+// número que progride por nível de personagem é o bônus de treinamento de
+// perícia, implementado em `trainingBonus` (lib/engine/grants.ts).
 
 // ─── Slots de equipamento ─────────────────────────────────
 export type EquipmentSlot =

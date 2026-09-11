@@ -135,3 +135,40 @@ describe("caracterização: perícias seguem meio nível + atributo + treino", (
   it("não treinada: 3 (meio nível) + 1 (Des) + 0 = 4", () =>
     expect(d.skillModifiers["Pontaria"]).toBe(4));
 });
+
+describe("caracterização: penalidade de armadura atinge só as perícias do livro", () => {
+  // "As perícias que sofrem penalidade de armadura são: Acrobacia, Atletismo
+  // (apenas para nadar), Furtividade, Ladinagem." — Capítulo 2: Perícias.
+  //
+  // Guerreiro 8º nível, For +1, Des +1, de brunea (penalidade 2) e escudo
+  // leve (1) — penalidade combinada de 3. Meio nível = 4.
+  const d = deriveCharacter(ficha({
+    baseScores: pontuacoes({ str: 1, dex: 1, con: 2 }),
+    level: 8,
+    pvClasses: [{ pvBase: 20, pvPerLevel: 5, level: 8 }],
+    pmClasses: [{ pmPerLevel: 3, level: 8 }],
+    pmAttr: "str",
+    equippedArmor: { defenseBonus: 5, armorPenalty: 2, armorCategory: "pesada" },
+    equippedShield: { defenseBonus: 1, armorPenalty: 1, armorCategory: "escudo" },
+  }));
+
+  it("Furtividade SOFRE: 4 + 1 (Des) − 3 = 2", () =>
+    expect(d.skillModifiers["Furtividade"]).toBe(2));
+  it("Acrobacia SOFRE: 4 + 1 (Des) − 3 = 2", () =>
+    expect(d.skillModifiers["Acrobacia"]).toBe(2));
+
+  // Estas cinco eram penalizadas indevidamente: o código usava "é perícia de
+  // Força ou Destreza?" no lugar da lista do livro. Um guerreiro de armadura
+  // tinha ataque e iniciativa reduzidos sem que a regra mandasse.
+  it("Luta NÃO sofre: 4 + 1 (For) = 5", () =>
+    expect(d.skillModifiers["Luta"]).toBe(5));
+  it("Pontaria NÃO sofre: 4 + 1 (Des) = 5", () =>
+    expect(d.skillModifiers["Pontaria"]).toBe(5));
+  it("Iniciativa NÃO sofre: 4 + 1 (Des) = 5", () =>
+    expect(d.skillModifiers["Iniciativa"]).toBe(5));
+  it("Cavalgar NÃO sofre: 4 + 1 (Des) = 5", () =>
+    expect(d.skillModifiers["Cavalgar"]).toBe(5));
+  it("Atletismo NÃO sofre — o livro só o penaliza para nadar, e o motor não " +
+     "tem granularidade de uso (ver skills.ts)", () =>
+    expect(d.skillModifiers["Atletismo"]).toBe(5));
+});
