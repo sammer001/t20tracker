@@ -50,8 +50,6 @@ const ALLOWLISTED_TODOS = new Set([
   "src/lib/constants/origins.ts::// TODO: \"Uma arma exótica\" ainda é uma string abstrata — vira um grant de",
   "src/lib/constants/origins.ts::// TODO: a arma (marcial/exótica) é abstrata — depende de catálogo de armas. — parte marcial é expressável; 'exótica' precisa de categoria/tag nova.",
   "src/lib/constants/origins.ts::// TODO: \"ferramenta pesada\" é abstrato (mesmas estatísticas de maça/lança à escolha) — depende de catálogo de armas.",
-  // Fixture de teste, não conteúdo do jogo.
-  'src/lib/ui/pickerOptions.test.ts::powers: [{ id: "sortudo", name: "Sortudo", description: "// TODO: preencher", category: "destiny", prerequisites: [], grants: [] }],',
 ]);
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -78,9 +76,15 @@ for (const file of files) {
   const lines = readFileSync(file, "utf8").split("\n");
   for (const line of lines) {
     // Só comentários `//` contam como pendência rastreável — ignora "TODO"
-    // como valor de string (ex.: sentinela de placeholder em catalogCards.ts).
-    const commentIdx = line.indexOf("//");
-    if (commentIdx === -1 || !line.slice(commentIdx).includes("TODO")) continue;
+    // como valor de string (o marcador que lib/ui/descricao.ts reconhece, as
+    // fixtures que o testam). Os literais saem ANTES de procurar o `//`: sem
+    // isso, `t.startsWith("//")` parecia um comentário.
+    //
+    // E é a PALAVRA TODO, não a substring: em português "TODOS os" e "TODA a"
+    // em caixa alta são ênfase, e o detector antigo tratava como pendência.
+    const semLiterais = line.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
+    const commentIdx = semLiterais.indexOf("//");
+    if (commentIdx === -1 || !/\bTODO\b/.test(semLiterais.slice(commentIdx))) continue;
     const key1 = `${relPath}::${line.trim()}`;
     const key2 = line.trim();
     if (ALLOWLISTED_TODOS.has(key1) || ALLOWLISTED_TODOS.has(key2)) continue;

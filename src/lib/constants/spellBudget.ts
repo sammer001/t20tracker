@@ -6,7 +6,7 @@
 // spells.ts, junto das 271 KB do catálogo de magias (arcanas + divinas).
 //
 // O store da ficha importava `getSpellBudget` de lá — e o store é o hub que
-// TODO componente de ficha importa. O resultado: uma carteira de tibares
+// QUALQUER componente de ficha importa. O resultado: uma carteira de tibares
 // baixava o catálogo de magias inteiro. Saber QUANTAS magias uma classe começa
 // sabendo não exige saber QUAIS magias existem.
 //

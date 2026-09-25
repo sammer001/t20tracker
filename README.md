@@ -121,7 +121,8 @@ npm run dev           # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm run db:push` · `db:migrate` · `db:seed` · `db:studio` · `db:generate` | Prisma |
 | `npm run db:test:setup` | Prepara o banco de testes de integração |
-| `npm run check:content` · `check:trained-skills` · `check:poderes` | Verificam lacunas no catálogo |
+| `npm run check:content` · `check:poderes` | Verificam lacunas no catálogo (offline; rodam no CI) |
+| `npm run check:trained-skills` | Consulta o banco atrás de fichas salvas antes do fix de perícias treinadas (precisa de `DATABASE_URL`) |
 
 ### Testes
 

@@ -52,6 +52,12 @@ async function main() {
   );
 }
 
+// Falha (banco fora, credencial errada) sai com código 1. Com
+// `.catch(console.error)` o script imprimia o erro e saía com 0 — quem o
+// encadeasse num job leria "nenhum personagem afetado".
 main()
-  .catch(console.error)
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
   .finally(() => prisma.$disconnect());
