@@ -27,28 +27,16 @@
 //     o jogador aplicar na hora. Só chaves podem ser situacionais: um predicado
 //     é, por construção, algo que o motor sabe avaliar.
 
-import type { AttrKey } from "../../types/grants";
+import type { AttrKey, Predicate } from "../../types/grants";
+import type { Size } from "../../types/index";
 import type { ArmorCategory } from "../constants/items";
-import type { Size } from "../constants/sizes";
 
 // ─── O predicado ────────────────────────────────────────────────
 //
-// Serializável de ponta a ponta: nada aqui é função, então um predicado sobrevive
-// a JSON.stringify e pode vir de um arquivo de homebrew, de um banco ou da API.
-export type Predicate =
-  // Combinadores. `all: []` é verdadeiro e `any: []` é falso — as identidades
-  // do E e do OU —, para que um filtro vazio não invente um caso especial.
-  | { all: Predicate[] }
-  | { any: Predicate[] }
-  | { not: Predicate }
-  // Equipamento. Vocabulário fechado porque é o que o pipeline conhece:
-  // "escudo" · "armadura" (qualquer) · "armadura-leve" · "armadura-pesada".
-  | { equipped: string }
-  | { attrAtLeast: { attr: AttrKey; value: number } }
-  | { levelAtLeast: number }
-  | { hasAbility: string }
-  | { hasProficiency: string }
-  | { sizeIs: Size };
+// O TIPO mora em types/grants.ts, junto do grant `conditional` que o carrega:
+// é parte do contrato de dados, e o contrato não depende do motor. Aqui fica
+// o que o motor faz com ele. Re-exportado para quem já importava daqui.
+export type { Predicate };
 
 // Visão mínima do personagem que as condições intrínsecas inspecionam.
 // (Focada de propósito — mantém o avaliador puro e testável, sem acoplar ao
