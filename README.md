@@ -192,7 +192,7 @@ Só existem em desenvolvimento: `src/app/dev/layout.tsx` responde 404 quando `NO
 
 O que a auditoria mediu e ainda não foi resolvido (estado atual e histórico em `docs/auditoria-tecnica.md`):
 
-- **Componentes de tela grandes.** `EquipmentSheet.tsx` (~1.000 linhas), `FloatingRollDock.tsx` (~990) e `AttributeGenerator.tsx` (~830), em `components/character-sheet/`, são os próximos candidatos a partir — do jeito que a ficha foi partida em `sheet/`.
+- **Componentes de tela grandes.** `components/character-sheet/EquipmentSheet.tsx` (~1.000 linhas), `components/character-sheet/FloatingRollDock.tsx` (~990) e `components/character-sheet/AttributeGenerator.tsx` (~830) são os próximos candidatos a partir — do jeito que a ficha foi partida em `components/character-sheet/sheet/`.
 - **O painel admin (`/admin`) não funciona:** chama rotas `/api/races`, `/api/classes` e `/api/items` que não existem.
 
 Resolvidos e que não devem voltar (o CI bloqueia): o motor legado de regra D&D 5e foi removido (todo número vem de `lib/engine/`), `tsconfig.json` está com `"strict": true`, e `npm run check`, `npm run lint` e os checks de catálogo são verdes e bloqueantes.
