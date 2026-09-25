@@ -45,11 +45,62 @@ export function vitaisDoMotor(
   return { maxHp: derivado.maxPv, maxPm: derivado.maxPm };
 }
 
+// ─── Consulta e comando, separados ──────────────────────────────
+//
+// Reconciliar acontece na LEITURA da ficha (loadForView), e isso é decisão,
+// não descuido: o espelho envelhece sem que ninguém edite a ficha — basta um
+// deploy mudar uma regra no código (a fórmula de PV mudou na fase 2 da
+// auditoria) — e a única passagem garantida de toda ficha pelo servidor é
+// alguém abri-la. Mover para o save deixaria fichas paradas mentindo na sala.
+//
+// O que a auditoria (A.5) apontou como risco era o resto, e está tratado:
+//   • a decisão é PURA (planejarReconciliacao), testável sem banco;
+//   • a escrita é compare-and-set: só grava se a linha ainda está como foi
+//     lida. Sem isso havia update perdido — o mestre aplica dano via
+//     definir_vitais() entre a leitura e a escrita, e a reconciliação
+//     regravava o PV antigo por cima;
+//   • a falha é registrada (registrarFalha em loadForView), não engolida.
+
+/** Os vitais como foram LIDOS — a condição do compare-and-set. */
+export type VitaisLidos = { maxHp: number; maxPm: number; currentHp: number; currentPm: number | null };
+
+export type PlanoDeReconciliacao = {
+  /** O que a ficha deve mostrar — teto do motor, atual já na faixa. */
+  aplicados: VitaisAplicados;
+  /** null = espelho já concorda com o motor, nada a gravar. */
+  gravar: { lidos: VitaisLidos; novos: VitaisAplicados } | null;
+};
+
+/** Decisão pura: o que o espelho deveria ser, e se precisa de escrita. */
+export function planejarReconciliacao(character: Character, motor: Vitais): PlanoDeReconciliacao {
+  const lidos: VitaisLidos = {
+    maxHp: character.maxHp,
+    maxPm: character.maxPm ?? 0, // coluna not null default 0
+    currentHp: character.currentHp,
+    currentPm: character.currentPm ?? null,
+  };
+  if (lidos.maxHp === motor.maxHp && lidos.maxPm === motor.maxPm) {
+    return { aplicados: { ...motor, currentHp: lidos.currentHp, currentPm: lidos.currentPm }, gravar: null };
+  }
+  // O teto mudou, então o atual pode ter ficado fora da faixa. PV usa o mesmo
+  // clamp da regra de morte (o piso é negativo, ver lib/engine/morte.ts); PM
+  // nulo é "nunca gastou" e continua nulo — não vira zero.
+  const novos: VitaisAplicados = {
+    ...motor,
+    currentHp: clampPv(lidos.currentHp, motor.maxHp),
+    currentPm: lidos.currentPm === null ? null : Math.max(0, Math.min(lidos.currentPm, motor.maxPm)),
+  };
+  return { aplicados: novos, gravar: { lidos, novos } };
+}
+
 /**
  * Reconcilia o espelho com o motor. Devolve os vitais que passaram a valer
  * (ou null se não deu pra derivar).
  *
- * Escreve só quando discorda: ler uma ficha não deve gerar UPDATE à toa.
+ * Escreve só quando discorda, e só se ninguém mexeu na linha desde a leitura.
+ * Se mexeu, não grava — a próxima abertura reconcilia sobre o valor novo — e
+ * devolve o plano mesmo assim: a ficha aberta mostra o teto do motor, que é o
+ * que ela mostraria de qualquer forma.
  */
 export async function sincronizarVitais(
   character: Character,
@@ -59,26 +110,13 @@ export async function sincronizarVitais(
   const motor = vitaisDoMotor(character, resolvedChoices, creationState);
   if (!motor) return null;
 
-  const atual: VitaisAplicados = {
-    ...motor,
-    currentHp: character.currentHp,
-    currentPm: character.currentPm ?? null,
-  };
-  if (character.maxHp === motor.maxHp && character.maxPm === motor.maxPm) return atual;
-
-  // O teto mudou, então o atual pode ter ficado fora da faixa. PV usa o mesmo
-  // clamp da regra de morte (o piso é negativo, ver lib/engine/morte.ts); PM
-  // nulo é "nunca gastou" e continua nulo — não vira zero.
-  const currentHp = clampPv(character.currentHp, motor.maxHp);
-  const currentPm =
-    character.currentPm === null || character.currentPm === undefined
-      ? null
-      : Math.max(0, Math.min(character.currentPm, motor.maxPm));
-
-  await prisma.character.update({
-    where: { id: character.id },
-    data: { maxHp: motor.maxHp, maxPm: motor.maxPm, currentHp, currentPm },
-  });
-
-  return { ...motor, currentHp, currentPm };
+  const plano = planejarReconciliacao(character, motor);
+  if (plano.gravar) {
+    const { lidos, novos } = plano.gravar;
+    await prisma.character.updateMany({
+      where: { id: character.id, ...lidos },
+      data: novos,
+    });
+  }
+  return plano.aplicados;
 }
