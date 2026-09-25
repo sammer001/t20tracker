@@ -62,6 +62,9 @@ export async function carregarFichaVisivel(
   //
   // Falha aqui não derruba a ficha: ver a ficha é mais importante que manter
   // o espelho em dia, e a próxima abertura tenta de novo.
+  //
+  // Por que na LEITURA, e como isso não pisa em escrita concorrente: ver
+  // "Consulta e comando, separados" em espelharVitais.ts.
   try {
     const vitais = await sincronizarVitais(ficha, escolhas, creationState);
     if (vitais) {
