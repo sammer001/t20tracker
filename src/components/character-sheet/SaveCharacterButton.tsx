@@ -6,6 +6,7 @@ import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { buildCreateCharacterPayload } from "./buildCreateCharacterPayload";
 import { useMesaDoWizard } from "./ContextoDeMesa";
 import { escolherMeuPersonagem } from "@/lib/mesa/api";
+import { registrarFalha } from "@/lib/log";
 
 // Persiste o personagem inteiro (raça/classe/atributos + origem, devoção,
 // sub-escolhas de classe, magias conhecidas e inventário/equipamento de
@@ -91,7 +92,8 @@ export function SaveCharacterButton() {
     try {
       await escolherMeuPersonagem(mesa.id, characterId);
       setVinculo("ok");
-    } catch {
+    } catch (e) {
+      registrarFalha("ficha: vincular na mesa", e);
       // A ficha JÁ está salva — este erro não desfaz nada, só deixa a pessoa
       // fora da mesa. Por isso vira um botão de tentar de novo, e não um
       // "não foi possível salvar".
@@ -156,7 +158,8 @@ export function SaveCharacterButton() {
       setStatus("saved");
       setMsg(mode === "overwrite" ? "Ficha atualizada!" : "Personagem salvo!");
       await vincularNaMesa(saved.id);
-    } catch {
+    } catch (e) {
+      registrarFalha("ficha: salvar", e);
       setStatus("error");
       setMsg("Erro de rede ao salvar.");
     }

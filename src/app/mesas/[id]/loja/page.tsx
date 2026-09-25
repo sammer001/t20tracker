@@ -35,6 +35,7 @@ import {
 } from "@/lib/mesa/loja";
 import { comLimiteDeTempo } from "@/lib/utils/comLimiteDeTempo";
 import { TABELAS_DA_LOJA, useMesaAoVivo } from "@/hooks/useMesaAoVivo";
+import { registrarFalha } from "@/lib/log";
 
 const campo =
   "rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
@@ -84,7 +85,10 @@ export default function LojasDaMesaPage({ params }: { params: Promise<{ id: stri
         setItens(linhas);
         setMochila(m);
       })
-      .catch(() => setErroAoCarregar(true))
+      .catch((e) => {
+        registrarFalha("mesa/loja: carregar", e);
+        setErroAoCarregar(true);
+      })
       .finally(() => setCarregando(false));
   }, [id, pronta, meuPersonagem]);
 

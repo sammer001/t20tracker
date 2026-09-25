@@ -28,6 +28,7 @@ import {
   tibaresSpaces,
   type TibaresRoll,
 } from "../../lib/character/tibares";
+import { registrarFalha } from "../../lib/log";
 
 // Passos dos botões: ±1 para trocados, ±10 para compras do dia a dia.
 const STEPS = [10, 1] as const;
@@ -197,7 +198,8 @@ function usePersistTibares(tibares: number): SaveStatus {
         if (!res.ok) return setStatus("error");
         savedRef.current = creationState.tibares;
         setStatus("saved");
-      } catch {
+      } catch (e) {
+        registrarFalha("ficha: salvar tibares", e);
         if (!cancelado) setStatus("error");
       }
     }, 700);

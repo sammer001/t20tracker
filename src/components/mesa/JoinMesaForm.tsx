@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { joinMesa } from "@/lib/mesa/api";
 import { JoinMesaSchema } from "@/lib/mesa/schemas";
+import { registrarFalha } from "@/lib/log";
 
 type Character = { id: string; name: string; level: number };
 
@@ -21,7 +22,10 @@ export function JoinMesaForm() {
         setCharacters(data);
         if (data[0]) setCharacterId(data[0].id);
       })
-      .catch(() => setCharacters([]));
+      .catch((e) => {
+        registrarFalha("mesa/entrar: personagens", e);
+        setCharacters([]);
+      });
   }, []);
 
   async function onSubmit(e: React.FormEvent) {

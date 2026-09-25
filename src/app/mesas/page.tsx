@@ -7,6 +7,7 @@ import { createMesa } from "@/lib/mesa/api";
 import { joinMesa } from "@/lib/mesa/api";
 import { CreateMesaSchema, JoinMesaSchema } from "@/lib/mesa/schemas";
 import { useRouter } from "next/navigation";
+import { registrarFalha } from "@/lib/log";
 
 type Mesa = { id: string; name: string; invite_code: string; status: string };
 type Character = { id: string; name: string; level: number };
@@ -110,7 +111,10 @@ export default function MesasPage() {
   useEffect(() => {
     listMyMesas()
       .then((d) => setMesas(d as Mesa[]))
-      .catch(() => setMesas([]))
+      .catch((e) => {
+        registrarFalha("mesas: lista", e);
+        setMesas([]);
+      })
       .finally(() => setLoadingMesas(false));
   }, []);
 
@@ -121,7 +125,10 @@ export default function MesasPage() {
         setCharacters(data);
         if (data[0]) setCharacterId(data[0].id);
       })
-      .catch(() => setCharacters([]));
+      .catch((e) => {
+        registrarFalha("mesas: personagens", e);
+        setCharacters([]);
+      });
   }, []);
 
   async function handleCreate(e: React.FormEvent) {

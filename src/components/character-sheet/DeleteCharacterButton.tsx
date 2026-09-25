@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
+import { registrarFalha } from "../../lib/log";
 
 export function DeleteCharacterButton({
   characterId,
@@ -40,7 +41,8 @@ export function DeleteCharacterButton({
       }
       if (redirectTo) router.push(redirectTo);
       else router.refresh();
-    } catch {
+    } catch (e) {
+      registrarFalha("ficha: deletar", e);
       alert("Erro de rede ao deletar.");
       setDeleting(false);
     }

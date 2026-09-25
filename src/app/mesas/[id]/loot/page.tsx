@@ -47,6 +47,7 @@ import {
 } from "@/lib/mesa/needGreed";
 import { TABELAS_DO_LOOT, useMesaAoVivo } from "@/hooks/useMesaAoVivo";
 import { ordenarJogadoresPorIniciativa, type EntradaDeIniciativa } from "@/lib/mesa/iniciativa";
+import { registrarFalha } from "@/lib/log";
 
 const campo =
   "rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
@@ -95,7 +96,10 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
         setIniciativa(ordem);
         setVotos(v);
       })
-      .catch(() => setErroAoCarregar(true))
+      .catch((e) => {
+        registrarFalha("mesa/loot: carregar", e);
+        setErroAoCarregar(true);
+      })
       .finally(() => setCarregando(false));
   }, [id, pronta]);
 

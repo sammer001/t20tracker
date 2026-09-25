@@ -7,6 +7,7 @@
 
 import React, { useState } from "react";
 import type { Race, Class, Item } from "../../types";
+import { registrarFalha } from "../../lib/log";
 
 type EntityType = "races" | "classes" | "items";
 
@@ -135,7 +136,8 @@ export function AdminPanel() {
       setIsFormOpen(false);
       setFeedback({ type: "success", msg: "Salvo com sucesso!" });
       setTimeout(() => setFeedback(null), 3000);
-    } catch {
+    } catch (e) {
+      registrarFalha("admin: salvar", e);
       setFeedback({ type: "error", msg: "Erro ao salvar. Tente novamente." });
     } finally {
       setIsSaving(false);

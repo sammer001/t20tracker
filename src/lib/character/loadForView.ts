@@ -13,6 +13,7 @@ import { characterFromDbRow, type DbCharacterRow } from "@/lib/character/fromDb"
 import { sincronizarVitais } from "@/lib/character/espelharVitais";
 import type { Character } from "@/types/index";
 import type { Grant } from "@/types/grants";
+import { registrarFalha } from "@/lib/log";
 
 export type FichaParaVisualizacao = {
   id: string;
@@ -69,7 +70,8 @@ export async function carregarFichaVisivel(
       ficha.currentHp = vitais.currentHp;
       ficha.currentPm = vitais.currentPm;
     }
-  } catch {
+  } catch (e) {
+    registrarFalha("ficha: reconciliar vitais", e, { characterId });
     // segue com o que veio do banco
   }
 
