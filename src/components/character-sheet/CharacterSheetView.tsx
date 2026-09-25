@@ -6,7 +6,8 @@ import { Shield, Lock } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
 import { type DerivedCharacter } from "../../lib/engine/character";
 import { useSheetViewModel } from "./useSheetViewModel";
-import { ATTR_ABBR, formatModifier, powerDescription } from "./sheetFormat";
+import { ATTR_ABBR, formatModifier } from "./sheetFormat";
+import { descricaoUtil } from "../../lib/ui/descricao";
 import { getDivindade } from "../../lib/data/divindades";
 import { trainingBonus } from "../../lib/engine/grants";
 import { ATTRIBUTE_LABELS } from "../../types/index";
@@ -342,9 +343,7 @@ function RaceTraitsBlock() {
     .filter((g): g is Extract<Grant, { type: "ability" }> => g.type === "ability")
     .map((g) => {
       const def = getAbilityDef(g.abilityId);
-      const desc = def?.description?.trim();
-      const usable = desc && !desc.startsWith("//") && !desc.startsWith("TODO") ? desc : undefined;
-      return { id: g.abilityId, name: def?.name ?? g.abilityId, description: usable };
+      return { id: g.abilityId, name: def?.name ?? g.abilityId, description: descricaoUtil(def?.description) };
     });
 
   if (traits.length === 0) {
@@ -446,7 +445,7 @@ function DevotionPowersBlock() {
         </p>
       ) : (
         powers.map((p) => {
-          const desc = powerDescription(p.description);
+          const desc = descricaoUtil(p.description);
           return (
             <div key={p.id} className="bg-surface border border-line rounded-lg px-3 py-2">
               <p className="text-[12px] font-serif font-semibold text-ink">{p.nome}</p>

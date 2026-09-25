@@ -17,6 +17,7 @@ import {
   hasHolySymbol,
 } from "../../lib/engine/devotion";
 import { GRANTED_POWER_BY_ID } from "../../lib/data/grantedPowers";
+import { descricaoUtil } from "../../lib/ui/descricao";
 import { BEM_DEVOTION_ID, PANTEAO_DEVOTION_ID } from "../../types/devotion";
 import type { ChosenEnergy, Divindade } from "../../types/devotion";
 import { SelectionStepLayout } from "./SelectionStepLayout";
@@ -107,9 +108,9 @@ export function DevotionSelection({ onConfirm, onBack }: DevotionSelectionProps)
     return {
       id: pid,
       title: power.nome,
-      description: power.description?.trim().startsWith("//")
-        ? "Efeito aplicado via Grants — descrição do livro pendente."
-        : power.description || undefined,
+      description: power.description
+        ? descricaoUtil(power.description) ?? "Efeito aplicado via Grants — descrição do livro pendente."
+        : undefined,
       // Etiqueta do suplemento: a leva de Deuses de Arton dobra a lista de
       // poderes de vários deuses, e o jogador precisa saber de qual livro cada
       // um veio. Ausente = Livro Básico (mesma convenção de supplementSource).
@@ -316,7 +317,7 @@ function PlaceholderBlock({
   text: string;
   accent?: boolean;
 }) {
-  const isTodo = text.trim().startsWith("//");
+  const isTodo = descricaoUtil(text) === undefined;
   return (
     <div>
       <p className={`text-[10px] uppercase tracking-widest font-sans font-semibold mb-1 ${accent ? "text-brand" : "text-inkSoft"}`}>
