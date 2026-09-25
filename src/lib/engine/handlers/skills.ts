@@ -19,7 +19,7 @@ export const skill: Handler<"skill"> = (g, env) => {
 };
 
 export const skillChoice: Handler<"skillChoice"> = (g, env) => {
-  const { apply, visiting, actx, resolvedChoices } = env;
+  const { apply, visiting, actx } = env;
   // Açúcar: desugar para 'choice' e reaproveitar TODA a maquinaria
   // (pendência, colisão de perícia já treinada, resolvedChoices).
   const options: Grant[] = g.options.map((skill) => ({ type: "skill", skill }));

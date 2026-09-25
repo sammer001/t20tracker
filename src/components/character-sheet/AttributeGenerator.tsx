@@ -354,7 +354,7 @@ export function AttributeGenerator({
           )}
           {mode === "roll" && pool.length === 0 && (
             <p className="text-center text-xs font-sans text-inkSoft">
-              Clique em "Rolar Atributos" para gerar os valores
+              Clique em “Rolar Atributos” para gerar os valores
             </p>
           )}
         </div>

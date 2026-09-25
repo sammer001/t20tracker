@@ -28,6 +28,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useMontado } from "../../hooks/useMontado";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 /** Folga mínima entre o painel e a borda da janela. */
@@ -73,16 +74,14 @@ export function DetailPopover({
   // Deslocamento horizontal do popover ancorado (desktop) para caber na tela.
   const [shiftX, setShiftX] = useState(0);
   // O portal precisa de `document`, que não existe no render do servidor.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useMontado();
 
   // Mede DEPOIS de montar o painel e antes da pintura, senão o primeiro frame
   // aparece vazando para fora da janela.
   useLayoutEffect(() => {
-    if (!open || !canHover) {
-      setShiftX(0);
-      return;
-    }
+    // Fechado ou sem hover, o render ignora shiftX (ver o `style` do painel)
+    // — não precisa zerar o estado aqui.
+    if (!open || !canHover) return;
     const el = panelRef.current;
     if (!el) return;
     // Mede com deslocamento zerado para não acumular correções a cada abertura.
@@ -171,7 +170,7 @@ export function DetailPopover({
             id={panelId}
             role="group"
             aria-label={ariaLabel}
-            style={{ marginLeft: shiftX }}
+            style={{ marginLeft: open && canHover ? shiftX : 0 }}
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(4px)" }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(4px)" }}

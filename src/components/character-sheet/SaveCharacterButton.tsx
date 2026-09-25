@@ -238,6 +238,11 @@ export function SaveCharacterButton() {
                   Voltar pra {mesa.nome}
                 </a>
               ) : (
+                // Recarga completa de propósito, como os dois links acima
+                // (que o lint não acusa só por serem rotas dinâmicas): sai do
+                // assistente com a store da criação zerada, sem rascunho
+                // antigo vazando para a próxima ficha.
+                // eslint-disable-next-line @next/next/no-html-link-for-pages
                 <a href="/mesas" className="underline">
                   Ir às mesas
                 </a>

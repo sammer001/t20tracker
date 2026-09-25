@@ -194,7 +194,7 @@ describe("loot: dividir tibares", () => {
   });
 
   it("divide igual e o resto vai pro primeiro que entrou na campanha", async () => {
-    const { mestre, mesaId, jogador, charId } = await mesaComJogador();
+    const { mestre, mesaId, charId } = await mesaComJogador();
     // Segundo jogador, que entra DEPOIS.
     const outro = await userClient("outro@test.dev");
     const charOutro = await seedCharacter(outro.userId);

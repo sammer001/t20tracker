@@ -6,7 +6,7 @@
 // O d100 não é rolado aqui: vem do servidor junto do voto (ver
 // votar_na_disputa). Esta tela só mostra o que saiu.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   EXPLICACAO_ESCOLHA,
   ROTULO_ESCOLHA,
@@ -74,12 +74,15 @@ export function DisputaPanel({
   // Prazo estourado: o primeiro cliente que percebe fecha a votação. A função
   // reconfere a condição no banco e é idempotente, então a corrida entre vários
   // navegadores fazendo isso ao mesmo tempo é inofensiva.
-  const [pediuEncerrar, setPediuEncerrar] = useState(false);
+  //
+  // A trava é ref, não estado: só serve para não pedir duas vezes, e nada na
+  // tela depende dela — como estado, custava um render à toa.
+  const pediuEncerrar = useRef(false);
   useEffect(() => {
-    if (!aberta || restam === null || restam > 0 || pediuEncerrar) return;
-    setPediuEncerrar(true);
+    if (!aberta || restam === null || restam > 0 || pediuEncerrar.current) return;
+    pediuEncerrar.current = true;
     onEncerrar();
-  }, [aberta, restam, pediuEncerrar, onEncerrar]);
+  }, [aberta, restam, onEncerrar]);
 
   return (
     <div className="rounded-lg border border-brand/30 bg-brand/5 p-3">

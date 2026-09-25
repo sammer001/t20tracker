@@ -15,7 +15,6 @@
 import type { Grant, Scaled } from "../../types/grants";
 import { WEAPON_FAMILIES, weaponFamilyLabel } from "../constants/weaponFamilies";
 import type { Aprimoramento } from "../constants/spells";
-import { skillBonus } from "../engine/grants";
 
 export interface AbilityDef {
   id: string;

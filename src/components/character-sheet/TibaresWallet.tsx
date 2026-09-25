@@ -16,7 +16,7 @@
 //   o carregamento — equipar/desequipar, por exemplo, que hoje não tem
 //   autosave próprio.
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useCharacterStore, selectCreationSource } from "../../store/character-store";
 import { useSheetReadOnly } from "./sheetMode";
@@ -171,13 +171,17 @@ function StepButton({
 function usePersistTibares(tibares: number): SaveStatus {
   const isPersisted = useCharacterStore((s) => s.isPersisted);
   const characterId = useCharacterStore((s) => s.character?.id ?? null);
-  const [status, setStatus] = useState<SaveStatus>("idle");
+  // O status pertence a UM personagem: trocar de ficha volta a "idle" sem
+  // precisar de efeito — o status gravado para outra ficha simplesmente não
+  // vale para esta.
+  const [salvo, setSalvo] = useState<{ de: string | null; status: SaveStatus }>({ de: characterId, status: "idle" });
+  const status: SaveStatus = salvo.de === characterId ? salvo.status : "idle";
+  const setStatus = useCallback((s: SaveStatus) => setSalvo({ de: characterId, status: s }), [characterId]);
   const savedRef = useRef(tibares);
 
   // Trocar de personagem (ou hidratar outro) rebaseia o "último salvo".
   useEffect(() => {
     savedRef.current = useCharacterStore.getState().tibares;
-    setStatus("idle");
   }, [characterId]);
 
   useEffect(() => {
@@ -208,7 +212,7 @@ function usePersistTibares(tibares: number): SaveStatus {
       cancelado = true;
       clearTimeout(timer);
     };
-  }, [tibares, isPersisted, characterId]);
+  }, [tibares, isPersisted, characterId, setStatus]);
 
   return status;
 }
@@ -222,7 +226,12 @@ export function StartingTibaresRoll() {
   // Rola sozinho na primeira vez que o passo abre (personagem novo, bolsa
   // vazia): o jogador vê o resultado em vez de um zero que ele pode esquecer
   // de rolar. Voltar ao passo depois preserva o valor já rolado.
+  //
+  // Efeito de propósito: rolar MUDA a store (é um evento "o passo abriu"), e
+  // isso não pode ir para o render nem para um inicializador de useState —
+  // o StrictMode os executa duas vezes e rolaria duas vezes.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (useCharacterStore.getState().tibares === 0) setRoll(rollTibares());
   }, [rollTibares]);
 

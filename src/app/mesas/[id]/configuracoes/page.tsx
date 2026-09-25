@@ -4,7 +4,7 @@
 // Fica sob o layout de /mesas/[id], então mexer aqui não derruba a presença de
 // quem está na sessão.
 
-import { use, useEffect, useState } from "react";
+import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
@@ -32,7 +32,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
   const router = useRouter();
   const pronta = mesaId === id;
 
-  const [nome, setNome] = useState("");
+  const [nome, setNome] = useState(mesa.nome ?? "");
   const [ausenteMin, setAusenteMin] = useState(String(config.ausenteAposMinutos));
   const [comTimer, setComTimer] = useState(config.needGreedTimeoutSeconds !== null);
   const [timerSeg, setTimerSeg] = useState(String(config.needGreedTimeoutSeconds ?? 30));
@@ -47,19 +47,31 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
   const [salvo, setSalvo] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
-  // Espelha o que veio do banco quando (e se) chegar — sem pisar no que o
-  // mestre já estiver digitando não é problema aqui: a tela só recarrega
-  // depois de salvar.
-  useEffect(() => {
+  // O formulário espelha o banco sempre que o que VEIO do banco muda: na
+  // primeira carga (a sala começa com CONFIG_PADRAO e troca quando a leitura
+  // chega) e depois de salvar (recarregar()). A regra, explícita: mudança na
+  // ORIGEM reescreve o formulário; digitação não mexe na origem. Se um dia a
+  // origem passar a mudar sozinha (realtime), isto pisaria no que o mestre
+  // digita — e é aqui que se decide o que fazer.
+  //
+  // Ajuste durante o render, não em efeito: o efeito pintava um frame com o
+  // formulário velho antes de reescrever.
+  const origem = JSON.stringify([
+    mesa.nome,
+    config.ausenteAposMinutos,
+    config.needGreedTimeoutSeconds,
+    config.livrosPermitidos,
+  ]);
+  const [origemVista, setOrigemVista] = useState(origem);
+  if (origem !== origemVista) {
+    setOrigemVista(origem);
     setNome(mesa.nome ?? "");
-  }, [mesa.nome]);
-  useEffect(() => {
     setAusenteMin(String(config.ausenteAposMinutos));
     setComTimer(config.needGreedTimeoutSeconds !== null);
     setTimerSeg(String(config.needGreedTimeoutSeconds ?? 30));
     setRestringeLivros(config.livrosPermitidos !== null);
     if (config.livrosPermitidos !== null) setLivros(config.livrosPermitidos);
-  }, [config.ausenteAposMinutos, config.needGreedTimeoutSeconds, config.livrosPermitidos]);
+  }
 
   if (!pronta || !isMestre) return <SoMestre mesaId={id} pronta={pronta} />;
 

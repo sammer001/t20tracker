@@ -103,7 +103,12 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
       .finally(() => setCarregando(false));
   }, [id, pronta]);
 
+  // Busca ao montar (e de novo quando `carregar` muda — outra mesa). O lint
+  // acusa porque carregar() liga o "carregando" de forma síncrona; é fetch em
+  // efeito, que a regra não distingue de estado derivado (triagem da
+  // auditoria, item 4.9).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     carregar();
   }, [carregar]);
 
