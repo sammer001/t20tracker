@@ -6,6 +6,7 @@ import { ChoiceList, type ChoiceListItem } from "../ui/ChoiceList";
 import { BonusBadges } from "./BonusBadges";
 import { getRaceGrants } from "../../lib/constants/raceGrants";
 import { getAbilityDef } from "../../lib/data/abilities";
+import { descricaoUtil } from "../../lib/ui/descricao";
 import type { RaceOption } from "../../lib/character/buildCharacter";
 import type { Grant } from "../../types/grants";
 
@@ -22,9 +23,7 @@ function raceTraits(raceName: string): RaceTrait[] {
     .filter((g): g is Extract<Grant, { type: "ability" }> => g.type === "ability")
     .map((g) => {
       const def = getAbilityDef(g.abilityId);
-      const desc = def?.description?.trim();
-      const usable = desc && !desc.startsWith("//") && !desc.startsWith("TODO") ? desc : undefined;
-      return { id: g.abilityId, name: def?.name ?? g.abilityId, description: usable };
+      return { id: g.abilityId, name: def?.name ?? g.abilityId, description: descricaoUtil(def?.description) };
     });
 }
 

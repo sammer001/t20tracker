@@ -2,6 +2,7 @@
 import type { EntityQuery, Grant, PendingChoice } from "../../types/grants";
 import { resolveEntityQuery, type QueryCatalogs } from "../engine/queryResolver";
 import { ATTR_ABBR, skillSummary } from "../constants/skills";
+import { descricaoUtil } from "./descricao";
 import type { PowerCategory } from "../../types/powers";
 
 // Grupo = filtro (badge) da UI. É 1:1 com PowerCategory: a badge que o
@@ -109,10 +110,6 @@ function optionKey(g: Grant, index: number): string {
   }
 }
 
-// Descrições placeholder do catálogo (começam com "//") não vão pra UI.
-function cleanDesc(d: string | undefined): string | undefined {
-  return d && !d.trimStart().startsWith("//") ? d : undefined;
-}
 
 function grantView(
   g: Grant,
@@ -133,7 +130,7 @@ function grantView(
       // filtra por "Combate" e vê cards escritos "Poder", que parece filtro
       // quebrado. Poder fora do catálogo (sem grupo) fica no genérico.
       const label = group ? OPTION_GROUP_LABEL[group] : "Poder";
-      return { id: g.abilityId, title: p?.name ?? g.abilityId, description: cleanDesc(p?.description), typeTag: { label, tone: "power" }, group };
+      return { id: g.abilityId, title: p?.name ?? g.abilityId, description: descricaoUtil(p?.description), typeTag: { label, tone: "power" }, group };
     }
     case "spell": {
       const def = catalogs.spells?.find((sp) => sp.id === g.spellId);
@@ -149,14 +146,14 @@ function grantView(
       return {
         id: g.spellId ?? "spell",
         title: def?.name ?? g.spellId ?? "Magia",
-        description: cleanDesc(description),
+        description: descricaoUtil(description),
         typeTag: { label, tone: "spell" },
       };
     }
     case "skill": {
       const def = catalogs.skills?.[g.skill];
       const label = def ? `Perícia · ${ATTR_ABBR[def.attr]}` : "Perícia";
-      return { id: g.skill, title: g.skill, description: cleanDesc(def && skillSummary(def)), typeTag: { label, tone: "skill" }, group: "pericia" };
+      return { id: g.skill, title: g.skill, description: descricaoUtil(def && skillSummary(def)), typeTag: { label, tone: "skill" }, group: "pericia" };
     }
     // Escolha ANINHADA como uma opção do bloco (ex.: origem "Guarda":
     // "duas perícias/poderes nomeados OU um poder de combate à escolha" —

@@ -154,7 +154,3 @@ export function humanizeCondition(when: string): string {
   return SITUATIONAL_LABEL[when] ?? when.replace(/-/g, " ");
 }
 
-export function powerDescription(d: string): string | null {
-  const t = d.trim();
-  return t.startsWith("//") || t.length === 0 ? null : t;
-}

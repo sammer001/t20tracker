@@ -10,6 +10,7 @@ import type { Grant } from "../../types/grants";
 import { POWER_BY_ID } from "../data/powers";
 import { CREATION_ITEMS } from "../constants/items";
 import { SPELLS_BY_ID } from "../constants/spells";
+import { descricaoUtil } from "./descricao";
 
 export interface OriginBenefitVM {
   title: string;
@@ -20,11 +21,6 @@ export interface OriginBenefitVM {
   subChoices?: OriginBenefitVM[];
 }
 
-// Descrições placeholder do catálogo (começam com "//") não vão pra UI.
-function cleanDesc(d: string | undefined): string | undefined {
-  const t = d?.trim();
-  return t && !t.startsWith("//") ? t : undefined;
-}
 
 // Um grant escolhido → linha exibível. null = tipo sem representação visual
 // própria aqui (bônus numéricos já aparecem nos totais da ficha).
@@ -35,7 +31,7 @@ export function originGrantLabel(g: Grant): OriginBenefitVM | null {
       return { title: g.skill, tag: "perícia" };
     case "ability": {
       const p = POWER_BY_ID[g.abilityId];
-      return { title: p?.name ?? g.abilityId, tag: "poder", desc: cleanDesc(p?.description) };
+      return { title: p?.name ?? g.abilityId, tag: "poder", desc: descricaoUtil(p?.description) };
     }
     case "item": {
       const def = CREATION_ITEMS[g.itemId];
