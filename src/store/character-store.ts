@@ -8,8 +8,6 @@ import { immer } from "zustand/middleware/immer";
 import type { Character, AttributeKey, God } from "../types/index";
 import { toCreationItem } from "../lib/constants/items";
 import type { CreationItem, EquipSlot, WeaponGrip } from "../lib/constants/items";
-import { ORIGIN_BY_ID } from "../lib/constants/origins";
-import { getSpellBudget } from "../lib/constants/spellBudget";
 import { ARCANE_FOCI } from "../lib/constants/classAbilities";
 import type {
   AbilityChoiceData,
@@ -18,10 +16,6 @@ import type {
 } from "../lib/constants/classAbilities";
 import type { Grant } from "../types/grants";
 import type { DevotionState, ChosenEnergy } from "../types/devotion";
-import { BEM_DEVOTION_ID, PANTEAO_DEVOTION_ID } from "../types/devotion";
-import { getDivindade } from "../lib/data/divindades";
-import { GRANTED_POWER_BY_ID } from "../lib/data/grantedPowers";
-import { makeDevotionContext, resolveGrantedPowerCount, hasHolySymbol } from "../lib/engine/devotion";
 import { maxPM } from "../lib/engine/grants";
 import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
 import {
@@ -30,10 +24,17 @@ import {
   type CreationStateBlob,
   type CreationStateSource,
 } from "../lib/character/creationState";
-import { normalizeTibares, rollStartingTibares, type TibaresRoll } from "../lib/character/tibares";
+import { criarFatiaDeTibares, type FatiaDeTibares } from "./slices/tibares";
+import { criarFatiaDePericias, type FatiaDePericias } from "./slices/pericias";
+import { criarFatiaDeMagias, type FatiaDeMagias } from "./slices/magias";
+import { criarFatiaDeDevocao, type FatiaDeDevocao } from "./slices/devocao";
+import { criarFatiaDeInventario, type FatiaDeInventario } from "./slices/inventario";
+import { reinject } from "./slices/reinject";
+import { criarFatiaDeOrigem, type FatiaDeOrigem } from "./slices/origem";
+import { criarFatiaDeEscolhas, type FatiaDeEscolhas } from "./slices/escolhas";
 import { clampPv } from "../lib/engine/morte";
 
-interface CharacterState {
+export interface CharacterState extends FatiaDeTibares, FatiaDePericias, FatiaDeMagias, FatiaDeDevocao, FatiaDeInventario, FatiaDeOrigem, FatiaDeEscolhas {
   character: Character | null;
   isDirty: boolean;
   isSaving: boolean;
@@ -56,10 +57,6 @@ interface CharacterState {
   // Bônus raciais flexíveis (Humano escolhe 3 livres; Lefou 3 exceto CAR)
   flexibleRacialBonuses: AttributeKey[];
 
-  // Perícias escolhidas dentre as PERMITIDAS PELA CLASSE (não inclui fixedSkills)
-  classTrainedSkills: string[];
-  // Perícias bônus concedidas pelo MODIFICADOR DE INTELIGÊNCIA (qualquer perícia)
-  intTrainedSkills: string[];
 
   // Itens selecionados durante a criação (pool → inventário / mochila)
   creationInventory: CreationItem[];
@@ -107,12 +104,6 @@ interface CharacterState {
   toggleFlexibleBonus: (attr: AttributeKey) => void;
   clearFlexibleBonuses: () => void;
 
-  // Perícias — escolhas da classe e bônus de Inteligência (separadas)
-  toggleClassSkill: (skillName: string) => void;
-  toggleIntSkill: (skillName: string) => void;
-  clearTrainedSkills: () => void;
-  setTrainedSkills: (classSkills: string[], intSkills: string[]) => void;
-
   // Inventário de criação
   setCreationInventory: (items: CreationItem[]) => void;
   // ─── Mochila editável depois da criação ────────────────────
@@ -144,14 +135,6 @@ interface CharacterState {
     custom: { customName?: string; customDescription?: string }
   ) => void;
 
-  // Carteira: dinheiro do personagem em tibares (T$). Rolado no passo de
-  // equipamento (4d6) e ajustado na mochila depois — inteiro, nunca negativo.
-  tibares: number;
-  setTibares: (value: number) => void;
-  adjustTibares: (delta: number) => void;
-  // Rola T$ 4d6 (dinheiro inicial de 1º nível), grava e devolve os dados
-  // rolados para a UI mostrar a rolagem.
-  rollTibares: () => TibaresRoll;
 
   // Equipamentos da ficha (paper doll)
   mainHandGrip: WeaponGrip;
@@ -171,11 +154,7 @@ interface CharacterState {
   clearOrigin: () => void;
 
   // Magias conhecidas
-  knownSpells: string[];
-  toggleSpell: (spellId: string) => void;
-  clearSpells: () => void;
   // Bônus ao limite de magias (ex.: Mago do Caminho do Arcanista concede +1)
-  bonusSpellsLimit: number;
 
   // ─── Extras concedidos fora das regras (o mestre deu) ───────
   // Magia/poder que o personagem TEM mas que não sai de nenhum orçamento:
@@ -183,11 +162,6 @@ interface CharacterState {
   // aventura. Ficam separados de knownSpells/resolvedChoices de propósito —
   // misturá-los ali faria o orçamento da classe e as escolhas pendentes
   // contarem coisas que a regra não concedeu.
-  extraSpells: string[];
-  extraPowers: string[];
-  toggleExtraSpell: (spellId: string) => void;
-  toggleExtraPower: (powerId: string) => void;
-  clearExtras: () => void;
 
   // Sub-escolhas das Habilidades de Classe (chave = ability.id)
   // ex.: { "arcanista-caminho": { data: "mago", isFinalized: true } }
@@ -225,27 +199,22 @@ interface CharacterState {
   recoverObligation: () => void;
 }
 
-function grantKey(g: Grant): string {
-  if (g.type === "skill") return `skill:${(g as { type: "skill"; skill: string }).skill}`;
-  if (g.type === "ability") return `ability:${(g as { type: "ability"; abilityId: string }).abilityId}`;
-  if (g.type === "choice") return `choice:${g.choiceId}`;
-  return JSON.stringify(g);
-}
-
-// Id "cru" de uma opção, idêntico ao OptionVM.id do picker (perícia→nome,
-// poder→abilityId, item→itemId, escolha aninhada→choiceId) — usado p/ casar
-// o clique do usuário, ≠ do grantKey prefixado (que é só p/ dedup interno
-// de resolvedChoices).
-function optionId(g: Grant): string {
-  if (g.type === "skill") return g.skill;
-  if (g.type === "ability") return g.abilityId;
-  if (g.type === "item") return g.itemId;
-  if (g.type === "choice") return g.choiceId;
-  return g.type;
-}
 
 export const useCharacterStore = create<CharacterState>()(
-  immer((set, get) => ({
+  // As fatias recebem o mesmo (set, get, store) e cada uma devolve a parte que
+  // é dela. O que ainda não foi fatiado continua aqui embaixo, com o mesmo
+  // `set`/`get` de sempre — a migração é incremental de propósito.
+  immer((...a) => {
+    const [set, get] = a;
+    return {
+    ...criarFatiaDeTibares(...a),
+    ...criarFatiaDePericias(...a),
+    ...criarFatiaDeMagias(...a),
+    ...criarFatiaDeDevocao(...a),
+    ...criarFatiaDeInventario(...a),
+    ...criarFatiaDeOrigem(...a),
+    ...criarFatiaDeEscolhas(...a),
+
     character: null,
     isDirty: false,
     isSaving: false,
@@ -254,23 +223,7 @@ export const useCharacterStore = create<CharacterState>()(
     draftRaceId: null,
     draftClassId: null,
     flexibleRacialBonuses: [],
-    classTrainedSkills: [],
-    intTrainedSkills: [],
-    creationInventory: [],
-    tibares: 0,
     activeToggles: [],
-    equippedItems: {},
-    vehicleStorage: {},
-    origin: null,
-    knownSpells: [],
-    extraSpells: [],
-    extraPowers: [],
-    classAbilitiesChoices: {},
-    bonusSpellsLimit: 0,
-    resolvedChoices: {},
-    mainHandGrip: "1H",
-    devotion: null,
-    currentPm: null,
 
     setDraftName: (name) => set((s) => { s.draftName = name; }),
     setDraftRace: (raceId) => {
@@ -530,266 +483,6 @@ export const useCharacterStore = create<CharacterState>()(
       }),
 
     // ── Bloco 1: escolhas dentre as perícias da CLASSE ──────────
-    toggleClassSkill: (skillName) =>
-      set((state) => {
-        if (!state.character) return;
-        const primaryClass = state.character.classes[0]?.class;
-        if (!primaryClass) return;
-
-        // Perícias fixas já são treinadas — não entram nas escolhas
-        if (primaryClass.fixedSkills.includes(skillName)) return;
-        // Só perícias da lista da classe são elegíveis no Bloco 1
-        if (!primaryClass.classSkills.includes(skillName)) return;
-
-        const current = state.classTrainedSkills;
-
-        if (current.includes(skillName)) {
-          state.classTrainedSkills = current.filter((s) => s !== skillName);
-          return;
-        }
-
-        // Limite da Classe = escolhas base da classe (independe de INT)
-        const budget = Math.max(0, primaryClass.flexibleSkillChoices);
-        if (current.length >= budget) return;
-
-        // Integridade anti-duplicação: se a perícia já tinha sido paga com
-        // bônus de INT, promove-a para a classe (libera o slot de INT) para
-        // que ela nunca apareça duas vezes em allTrainedSkills.
-        state.intTrainedSkills = state.intTrainedSkills.filter((s) => s !== skillName);
-        state.classTrainedSkills = [...current, skillName];
-      }),
-
-    // ── Bloco 2: perícias bônus pelo MODIFICADOR DE INTELIGÊNCIA ─
-    toggleIntSkill: (skillName) =>
-      set((state) => {
-        if (!state.character) return;
-        const primaryClass = state.character.classes[0]?.class;
-        if (!primaryClass) return;
-
-        const current = state.intTrainedSkills;
-
-        if (current.includes(skillName)) {
-          state.intTrainedSkills = current.filter((s) => s !== skillName);
-          return;
-        }
-
-        // ─── REGRA DE OURO ───────────────────────────────────────
-        // Não se gasta um bônus de INT numa perícia que a classe já cobre:
-        // seja fixa, seja já escolhida como perícia de classe (Bloco 1).
-        if (primaryClass.fixedSkills.includes(skillName)) return;
-        if (state.classTrainedSkills.includes(skillName)) return;
-
-        // Limite = modificador de INT, idêntico ao t20Final.int da ficha:
-        // getModifier(baseInt) + bônus racial de INT (fixo + flexível).
-        const intMod = Math.floor((state.character.baseInt - 10) / 2);
-        const flexIntBonus = state.flexibleRacialBonuses.filter((a) => a === "int").length;
-        const raceIntBonus = (state.character.race as unknown as Record<string, number>).intBonus ?? 0;
-        const budget = Math.max(0, intMod + raceIntBonus + flexIntBonus);
-        if (current.length >= budget) return;
-
-        state.intTrainedSkills = [...current, skillName];
-      }),
-
-    clearTrainedSkills: () =>
-      set((state) => {
-        state.classTrainedSkills = [];
-        state.intTrainedSkills = [];
-      }),
-
-    // Atribuição direta, sem passar pelos orçamentos de toggleClassSkill/
-    // toggleIntSkill — uso: restaurar um snapshot exato (ex.: cancelar uma
-    // edição de perícias na ficha já salva, ver EditTrainedSkillsPanel).
-    setTrainedSkills: (classSkills, intSkills) =>
-      set((state) => {
-        state.classTrainedSkills = classSkills;
-        state.intTrainedSkills = intSkills;
-      }),
-
-    setCreationInventory: (items) =>
-      set((state) => {
-        state.creationInventory = items;
-      }),
-
-    setStartingKit: (itemNames) =>
-      set((state) => {
-        // Remove kit anterior (inventário + equipados) e injeta o novo.
-        reinject(
-          state,
-          "kit-",
-          itemNames.map((name, idx) => toCreationItem(name, `kit-${name}-${idx}`))
-        );
-        state.isDirty = true;
-      }),
-
-    clearCreationInventory: () =>
-      set((state) => {
-        state.creationInventory = [];
-      }),
-
-    setItemCustomization: (instanceId, custom) =>
-      set((state) => {
-        // A MESMA instância pode estar em três lugares ao mesmo tempo:
-        // creationInventory (sempre), equippedItems (se equipada) e
-        // vehicleStorage (se estiver no cargo de uma montaria/veículo).
-        // equipItem guarda o item por VALOR, então escrever só num deles
-        // deixava a ficha divergindo de si mesma — o nome novo aparecia na
-        // mochila e o antigo continuava no slot equipado.
-        const alvos: CreationItem[] = [];
-        for (const it of state.creationInventory) {
-          if (it.instanceId === instanceId) alvos.push(it);
-        }
-        for (const it of Object.values(state.equippedItems)) {
-          if (it && it.instanceId === instanceId) alvos.push(it);
-        }
-        for (const carga of Object.values(state.vehicleStorage)) {
-          for (const it of carga) {
-            if (it.instanceId === instanceId) alvos.push(it);
-          }
-        }
-
-        const nome = custom.customName?.trim();
-        const desc = custom.customDescription?.trim();
-        for (const item of alvos) {
-          if (nome) item.customName = nome;
-          else delete item.customName;
-          if (desc) item.customDescription = desc;
-          else delete item.customDescription;
-        }
-      }),
-
-    setTibares: (value) =>
-      set((state) => {
-        state.tibares = normalizeTibares(value);
-        state.isDirty = true;
-      }),
-
-    // Botões +/− da mochila. O piso em 0 vive em normalizeTibares: gastar mais
-    // do que se tem zera a bolsa em vez de deixar saldo negativo.
-    adjustTibares: (delta) =>
-      set((state) => {
-        state.tibares = normalizeTibares(state.tibares + delta);
-        state.isDirty = true;
-      }),
-
-    rollTibares: () => {
-      const roll = rollStartingTibares();
-      set((state) => {
-        state.tibares = roll.total;
-        state.isDirty = true;
-      });
-      return roll;
-    },
-
-    setMainHandGrip: (grip) =>
-      set((state) => {
-        // Apenas armas versáteis alternam a empunhadura. Armas de uma mão
-        // ficam travadas em 1H e armas de duas mãos em 2H.
-        const main = state.equippedItems.mainHand;
-        if (!main?.traits?.includes("versatil")) return;
-
-        state.mainHandGrip = grip;
-
-        // Passar para 2H libera a outra mão: desequipa a offHand (escudo
-        // incluso — não se empunha escudo com uma arma a duas mãos).
-        if (grip === "2H") {
-          delete state.equippedItems.offHand;
-        }
-      }),
-
-    equipItem: (item, slot) =>
-      set((state) => {
-        if (slot === "none") return;
-
-        // Trava de ocupação: mão secundária (escudo incluso, que mora nela)
-        // fica bloqueada enquanto a principal estiver empunhada a 2 mãos
-        // (arma pesada OU versátil em 2H).
-        if (slot === "offHand" && state.mainHandGrip === "2H") return;
-
-        // Se o slot já tinha um mount/vehicle com cargo, derrama-o na mochila
-        // antes de substituir (evita órfão em vehicleStorage).
-        const prev = state.equippedItems[slot];
-        if (prev && state.vehicleStorage[prev.instanceId]) {
-          state.creationInventory.push(...state.vehicleStorage[prev.instanceId]);
-          delete state.vehicleStorage[prev.instanceId];
-        }
-
-        state.equippedItems[slot] = item;
-
-        if (slot === "mainHand") {
-          if (item.traits?.includes("duas-maos")) {
-            // Duas mãos: força 2H e libera a offHand (escudo incluso, devolve à mochila).
-            state.mainHandGrip = "2H";
-            delete state.equippedItems.offHand;
-          } else {
-            // Versátil entra sempre em 1H; arma comum também é 1H.
-            state.mainHandGrip = "1H";
-          }
-        }
-      }),
-
-    addInventoryItem: (item) =>
-      set((state) => {
-        if (state.creationInventory.some((i) => i.instanceId === item.instanceId)) return;
-        state.creationInventory.push(item);
-      }),
-
-    removeInventoryItem: (instanceId) =>
-      set((state) => {
-        const item = state.creationInventory.find((i) => i.instanceId === instanceId);
-        if (!item) return;
-        state.creationInventory = state.creationInventory.filter(
-          (i) => i.instanceId !== instanceId
-        );
-        // O item pode estar EQUIPADO (a mochila mostra só os que não estão,
-        // mas nada impede o chamador de pedir a remoção de outro) e pode ser
-        // uma montaria/veículo com carga: sem devolver o cargo, aqueles itens
-        // ficariam órfãos em vehicleStorage, contando carga que não existe.
-        for (const [slot, equipado] of Object.entries(state.equippedItems) as [
-          EquipSlot,
-          CreationItem | undefined
-        ][]) {
-          if (equipado?.instanceId === instanceId) {
-            delete state.equippedItems[slot];
-            if (slot === "mainHand") state.mainHandGrip = "1H";
-          }
-        }
-        const carga = state.vehicleStorage[instanceId];
-        if (carga) {
-          state.creationInventory.push(...carga);
-          delete state.vehicleStorage[instanceId];
-        }
-      }),
-
-    moveToVehicle: (itemInstanceId, vehicleInstanceId) =>
-      set((state) => {
-        const idx = state.creationInventory.findIndex((i) => i.instanceId === itemInstanceId);
-        if (idx === -1) return;
-        const [item] = state.creationInventory.splice(idx, 1);
-        if (!state.vehicleStorage[vehicleInstanceId]) state.vehicleStorage[vehicleInstanceId] = [];
-        state.vehicleStorage[vehicleInstanceId].push(item);
-      }),
-
-    removeFromVehicle: (itemInstanceId, vehicleInstanceId) =>
-      set((state) => {
-        const list = state.vehicleStorage[vehicleInstanceId];
-        if (!list) return;
-        const idx = list.findIndex((i) => i.instanceId === itemInstanceId);
-        if (idx === -1) return;
-        const [item] = list.splice(idx, 1);
-        state.creationInventory.push(item);
-      }),
-
-    unequipItem: (slot) =>
-      set((state) => {
-        const removed = state.equippedItems[slot];
-        if (removed && state.vehicleStorage[removed.instanceId]) {
-          state.creationInventory.push(...state.vehicleStorage[removed.instanceId]);
-          delete state.vehicleStorage[removed.instanceId];
-        }
-        delete state.equippedItems[slot];
-        if (slot === "mainHand") state.mainHandGrip = "1H";
-      }),
-
     toggleAbility: (abilityId) =>
       set((state) => {
         const i = state.activeToggles.indexOf(abilityId);
@@ -797,286 +490,10 @@ export const useCharacterStore = create<CharacterState>()(
         else state.activeToggles.push(abilityId);
       }),
 
-    setOrigin: (id) =>
-      set((state) => {
-        // Troca de origem zera TUDO que veio da anterior: escolhas (benefícios,
-        // arma, item-inicial…), os itens dessas escolhas e os itens fixos.
-        if (state.origin) {
-          for (const key of Object.keys(state.resolvedChoices)) {
-            if (key.startsWith(`${state.origin}:`)) {
-              delete state.resolvedChoices[key];
-              reinject(state, `choice-${key}-`, []);
-            }
-          }
-        }
-        state.origin = id;
-
-        // grantedItems da origem → mochila. toCreationItem nunca descarta: o
-        // que não está no catálogo entra como item avulso (ver items.ts).
-        reinject(
-          state,
-          "origin-",
-          id
-            ? (ORIGIN_BY_ID[id]?.grantedItems ?? []).map((itemName, idx) =>
-                toCreationItem(itemName, `origin-${id}-${itemName}-${idx}`)
-              )
-            : []
-        );
-      }),
-
-    toggleOriginBenefit: (benefitId) =>
-      set((state) => {
-        if (!state.origin) return;
-        const originDef = ORIGIN_BY_ID[state.origin];
-        const choiceId = `${state.origin}:beneficios`;
-        // Fonte única: o grant vem das options do choice :beneficios (não mais
-        // de benefitOptions). benefitId === grantKey da opção (perícia→nome, poder→id).
-        const choice = originDef?.grants?.find(
-          (g) => g.type === "choice" && g.choiceId === choiceId
-        );
-        if (!choice || choice.type !== "choice") return;
-
-        // benefitId === OptionVM.id (cru) — casa por optionId, não pelo grantKey prefixado.
-        const grant = choice.options.find((o) => optionId(o) === benefitId);
-        if (!grant) return;
-
-        const current = state.resolvedChoices[choiceId] ?? [];
-        const key = grantKey(grant);
-        const isSelected = current.some((g) => grantKey(g) === key);
-
-        if (isSelected) {
-          state.resolvedChoices[choiceId] = current.filter((g) => grantKey(g) !== key);
-        } else {
-          if (current.length >= choice.pick) return;
-          state.resolvedChoices[choiceId] = [...current, grant];
-        }
-      }),
-
-    clearOrigin: () =>
-      set((state) => {
-        if (state.origin) {
-          delete state.resolvedChoices[`${state.origin}:beneficios`];
-        }
-        state.origin = null;
-      }),
-
-    toggleSpell: (spellId) =>
-      set((state) => {
-        if (!state.character) return;
-        const primaryClass = state.character.classes[0]?.class;
-        if (!primaryClass) return;
-        const budget = getSpellBudget(primaryClass.name) + state.bonusSpellsLimit;
-        const isKnown = state.knownSpells.includes(spellId);
-        if (isKnown) {
-          state.knownSpells = state.knownSpells.filter((id) => id !== spellId);
-        } else {
-          if (state.knownSpells.length >= budget) return;
-          state.knownSpells = [...state.knownSpells, spellId];
-        }
-      }),
-
-    clearSpells: () =>
-      set((state) => {
-        state.knownSpells = [];
-      }),
-
-    // Extras não têm orçamento nem pré-requisito: quem valida é o mestre que
-    // concedeu. A única regra aqui é não duplicar o que a ficha já tem por
-    // outra via (a magia já conhecida da classe, o poder já escolhido) —
-    // marcar de novo como extra só faria a mesma linha aparecer duas vezes.
-    toggleExtraSpell: (spellId) =>
-      set((state) => {
-        state.extraSpells = state.extraSpells.includes(spellId)
-          ? state.extraSpells.filter((id) => id !== spellId)
-          : [...state.extraSpells, spellId];
-      }),
-
-    toggleExtraPower: (powerId) =>
-      set((state) => {
-        state.extraPowers = state.extraPowers.includes(powerId)
-          ? state.extraPowers.filter((id) => id !== powerId)
-          : [...state.extraPowers, powerId];
-      }),
-
-    clearExtras: () =>
-      set((state) => {
-        state.extraSpells = [];
-        state.extraPowers = [];
-      }),
-
-    setClassAbilityChoice: (abilityId, choiceData) =>
-      set((state) => {
-        const existing = state.classAbilitiesChoices[abilityId];
-        state.classAbilitiesChoices[abilityId] = {
-          data: choiceData,
-          // Editar mantém o trancamento atual; na prática a UI só permite
-          // editar enquanto a escolha não foi finalizada.
-          isFinalized: existing?.isFinalized ?? false,
-        };
-      }),
-
-    finalizeAbilityChoice: (abilityId) =>
-      set((state) => {
-        const existing = state.classAbilitiesChoices[abilityId];
-        if (!existing || existing.isFinalized) return; // idempotente
-        existing.isFinalized = true;
-
-        // Efeitos colaterais permanentes do Caminho do Arcanista.
-        if (abilityId === "arcanista-caminho") {
-          const data = existing.data;
-          if (data && typeof data === "object" && !Array.isArray(data)) {
-            applyArcanePathEffects(state, data);
-          }
-        }
-      }),
-
-    revertClassAbilities: () =>
-      set((state) => {
-        // Fonte única → recompute: zera as sub-escolhas e TODOS os efeitos
-        // colaterais injetados, para "Voltar" não deixar lixo de estado.
-        state.classAbilitiesChoices = {};
-        state.bonusSpellsLimit = 0;
-        // Reverter habilidades invalida as regras de acesso que gatearam o
-        // grimório — as magias escolhidas sob as escolas antigas caem junto.
-        state.knownSpells = [];
-        delete state.resolvedChoices["arcanista-caminho"];
-        delete state.resolvedChoices["bardo-escolas"];
-        delete state.resolvedChoices["druida-escolas"];
-
-        // Remove os itens arcanos injetados (mesmo prefixo da injeção).
-        state.creationInventory = state.creationInventory.filter(
-          (i) => !i.instanceId.startsWith("arcana-")
-        );
-        // Desequipa qualquer item arcano que estivesse no paper-doll.
-        for (const [slot, item] of Object.entries(state.equippedItems) as [
-          EquipSlot,
-          CreationItem | undefined
-        ][]) {
-          if (item && item.instanceId.startsWith("arcana-")) {
-            delete state.equippedItems[slot];
-            if (slot === "mainHand") state.mainHandGrip = "1H";
-          }
-        }
-      }),
-
-    resolveChoice: (choiceId, grants) =>
-      set((state) => {
-        state.resolvedChoices[choiceId] = grants;
-        syncChoiceItems(state, choiceId, grants);
-      }),
-
-    clearResolvedChoice: (choiceId) =>
-      set((state) => {
-        delete state.resolvedChoices[choiceId];
-        syncChoiceItems(state, choiceId, []);
-      }),
-
-    // ─── Devoção ────────────────────────────────────────────────
-    setDevotion: (godId) =>
-      set((state) => {
-        // Trocar de deus reinicia a canalização e os poderes escolhidos.
-        state.devotion = { godId, chosenPowers: [] };
-        // Sem símbolo sagrado, os poderes concedidos ficam INATIVOS (ver
-        // engine/devotion.ts: devotionGrants não emite nada sem ele) — nada
-        // garantia esse item, então um devoto podia escolher um poder que
-        // nunca funcionaria. Deuses amplos (Bem/Panteão) não concedem poder
-        // nenhum, então não precisam do símbolo.
-        if (
-          godId !== BEM_DEVOTION_ID &&
-          godId !== PANTEAO_DEVOTION_ID &&
-          !hasHolySymbol(state.creationInventory)
-        ) {
-          state.creationInventory.push(
-            toCreationItem("Símbolo Sagrado", `devotion-${godId}-simbolo-sagrado`)
-          );
-        }
-      }),
-
-    clearDevotion: () =>
-      set((state) => {
-        state.devotion = null;
-      }),
-
-    setEnergyChoice: (energy) =>
-      set((state) => {
-        if (!state.devotion) return;
-        // A imutabilidade ("imutável após definida") é selada na UI via a
-        // animação de finalização (isFinalized), espelhando o Caminho do
-        // Arcanista — aqui o dado permanece corrigível até confirmar.
-        state.devotion.energyChoice = energy;
-      }),
-
-    chooseGrantedPower: (powerId) =>
-      set((state) => {
-        if (!state.devotion || !state.character) return;
-        const god = getDivindade(state.devotion.godId);
-        if (!god) return;
-        // Só poderes da própria divindade são elegíveis.
-        if (!god.poderesConcedidos.includes(powerId)) return;
-
-        const current = state.devotion.chosenPowers;
-        if (current.includes(powerId)) {
-          state.devotion.chosenPowers = current.filter((p) => p !== powerId);
-          return;
-        }
-        // Exclusão descrita em prosa no livro (ex.: Thyatis "Dom da
-        // Imortalidade" x "Dom da Ressurreição") — bidirecional, checa os
-        // dois lados. Mesmo guard da UI (DevotionSelection), replicado aqui
-        // como defesa em profundidade (igual ao limite de escolhas abaixo).
-        const incoming = GRANTED_POWER_BY_ID[powerId];
-        const excludedByChosen = current.some((chosenId) => {
-          const chosen = GRANTED_POWER_BY_ID[chosenId];
-          return incoming?.excludes?.includes(chosenId) || chosen?.excludes?.includes(powerId);
-        });
-        if (excludedByChosen) return;
-        // Limite configurável: devoto comum 1; conjurador divino RULESET.
-        const ctx = makeDevotionContext(
-          state.character.race?.name,
-          state.character.classes.map((c) => c.class.name)
-        );
-        const limit = resolveGrantedPowerCount(ctx, god);
-        if (current.length >= limit) return;
-        state.devotion.chosenPowers = [...current, powerId];
-      }),
-
-    violateObligation: () =>
-      set((state) => {
-        if (!state.devotion) return;
-        // Zera o PM atual e bloqueia (recupera a partir do próximo dia).
-        state.devotion.pmBlocked = true;
-        state.currentPm = 0;
-      }),
-
-    recoverObligation: () =>
-      set((state) => {
-        if (!state.devotion) return;
-        state.devotion.pmBlocked = false;
-      }),
-  }))
+  };
+  })
 );
 
-// ============================================================
-// INJEÇÃO DE ITENS DERIVADOS
-// ============================================================
-// Itens que a ficha NÃO ganhou por compra vivem no mesmo creationInventory,
-// marcados por um prefixo de instanceId ("origin-", "kit-", "choice-<id>-").
-// reinject reconstrói um prefixo inteiro: idempotente, e tira do paper-doll o
-// que sumiu do inventário (item equipado que deixou de ser concedido).
-function reinject(state: CharacterState, prefix: string, items: CreationItem[]) {
-  state.creationInventory = state.creationInventory.filter(
-    (i) => !i.instanceId.startsWith(prefix)
-  );
-  for (const [slot, it] of Object.entries(state.equippedItems) as [
-    EquipSlot,
-    CreationItem | undefined
-  ][]) {
-    if (it?.instanceId.startsWith(prefix)) {
-      delete state.equippedItems[slot];
-      if (slot === "mainHand") state.mainHandGrip = "1H";
-    }
-  }
-  state.creationInventory.push(...items);
-}
 
 // Escolher um item no picker (pendingChoices) precisa colocá-lo na mochila —
 // resolvedChoices sozinho só alimenta o motor de grants, não o inventário.
@@ -1105,7 +522,7 @@ export function syncChoiceItems(
 // Itens usam o prefixo "arcana-" (mesmo padrão dos itens de origem),
 // ficando visíveis na mochila do paper-doll e sobrevivendo aos passos
 // seguintes (Origem e Inventário preservam itens não-prefixados deles).
-function applyArcanePathEffects(state: CharacterState, data: ArcanePathChoiceData) {
+export function applyArcanePathEffects(state: CharacterState, data: ArcanePathChoiceData) {
   // Idempotência TOTAL: a função RECONSTRÓI os efeitos do caminho, nunca
   // acumula. Zera tanto os itens arcanos previamente injetados quanto o bônus
   // de magia — assim chamá-la duas vezes (ou trocar de caminho sem revert)
