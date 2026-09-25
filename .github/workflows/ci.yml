@@ -29,6 +29,24 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  conteudo:
+    # Lacunas do catálogo: nenhum TODO novo fora da allowlist em src/lib,
+    # nenhuma pendência mecânica marcada "complete", nenhum poder sem grant
+    # fora da lista aceita. Os dois scripts são offline (leem o código).
+    # check:trained-skills fica de fora: é consulta ao banco de produção
+    # para achar fichas afetadas por um bug antigo, não verificação de código.
+    name: catálogo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run check:content
+      - run: npm run check:poderes
+
   lint:
     name: eslint
     runs-on: ubuntu-latest

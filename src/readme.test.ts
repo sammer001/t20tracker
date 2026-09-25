@@ -87,8 +87,11 @@ describe("README.md", () => {
     // `npm run` do primeiro. Fora dela, cada `npm run X` vale sozinho.
     for (const linha of README.split("\n")) {
       if (!linha.includes("`npm run ")) continue;
-      const spans = [...linha.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
       const tabela = linha.trimStart().startsWith("|");
+      // Na tabela, só a coluna do comando: a descrição pode citar outras
+      // coisas entre crases (`DATABASE_URL`).
+      const trecho = tabela ? linha.split("|")[1] : linha;
+      const spans = [...trecho.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
       for (const [i, span] of spans.entries()) {
         const m = span.match(/^npm run ([\w:-]+)/);
         if (m) citados.push(m[1]);
