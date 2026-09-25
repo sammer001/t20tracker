@@ -2,17 +2,17 @@
 
 // Switch sol/lua. Lê o estado real do <html> só após montar (evita
 // mismatch de hidratação: o server não conhece o localStorage).
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useMontado } from "../../hooks/useMontado";
 import { THEME_KEY, nextTheme, resolveTheme, type Theme } from "../../lib/theme";
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    setTheme(resolveTheme(document.documentElement.dataset.theme ?? null));
-  }, []);
+  const mounted = useMontado();
+  // null = ainda não clicou: vale o que o script inline do layout pôs no
+  // <html>. Ler o DOM no render é seguro porque só acontece já montado.
+  const [escolhido, setTheme] = useState<Theme | null>(null);
+  const theme: Theme =
+    escolhido ?? (mounted ? resolveTheme(document.documentElement.dataset.theme ?? null) : "light");
 
   function toggle() {
     const next = nextTheme(theme);

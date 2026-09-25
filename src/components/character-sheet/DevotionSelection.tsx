@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sun, Moon, Sparkles, CheckCircle2, Info } from "lucide-react";
 import { useCharacterStore } from "../../store/character-store";
@@ -42,10 +42,14 @@ export function DevotionSelection({ onConfirm, onBack }: DevotionSelectionProps)
   // Selo local da canalização (imutável após confirmada) — espelha o
   // isFinalized do Caminho do Arcanista, com a mesma animação de fechamento.
   const [energySealed, setEnergySealed] = useState(false);
-  useEffect(() => {
-    // Trocar de deus reabre a escolha de energia.
+  // Trocar de deus reabre a escolha de energia. Ajuste durante o render (o
+  // padrão do React para "estado que reage a uma prop"), não em efeito: com
+  // efeito havia um render com o selo do deus ANTERIOR antes de reabrir.
+  const [deusVisto, setDeusVisto] = useState(devotion?.godId);
+  if (deusVisto !== devotion?.godId) {
+    setDeusVisto(devotion?.godId);
     setEnergySealed(false);
-  }, [devotion?.godId]);
+  }
 
   const ctx = useMemo(
     () =>

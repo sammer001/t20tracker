@@ -30,6 +30,10 @@ export default function TrocarSenhaPage() {
         {done ? (
           <p className="mt-4 font-sans text-sm text-inkSoft">
             Senha atualizada.{" "}
+            {/* Recarga completa de propósito: o layout (server) lê a sessão
+                para montar a nav, e numa navegação client-side ele não
+                re-renderiza — ficaria com a sessão de antes da troca. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/mesas" className="text-brand hover:underline">
               Ir para minhas mesas
             </a>

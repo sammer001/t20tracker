@@ -25,8 +25,6 @@ import type { SpellDef } from "../constants/spells";
 import type { SkillDef } from "../constants/skills";
 import {
   type Modifier,
-  isDeferred,
-  splitTarget,
 } from "./modifiers";
 import {
   byKey,

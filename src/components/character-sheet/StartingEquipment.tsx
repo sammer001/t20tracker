@@ -49,20 +49,16 @@ export function StartingEquipment({
     [canLight, canHeavy]
   );
 
-  const [simple, setSimple] = useState("");
-  const [martial, setMartial] = useState("");
-  const [armor, setArmor] = useState("");
-
-  // Defaults assim que as opções ficam disponíveis.
-  useEffect(() => {
-    if (!simple && simpleWeapons.length) setSimple(simpleWeapons[0]);
-  }, [simple, simpleWeapons]);
-  useEffect(() => {
-    if (canMartial && !martial && martialWeapons.length) setMartial(martialWeapons[0]);
-  }, [canMartial, martial, martialWeapons]);
-  useEffect(() => {
-    if (armorOptions.length && !armorOptions.includes(armor)) setArmor(armorOptions[0]);
-  }, [armorOptions, armor]);
+  // O que o jogador ESCOLHEU; vazio = ainda não mexeu. O valor efetivo cai
+  // na primeira opção disponível, calculado no render. Antes eram três
+  // efeitos que gravavam o default no estado: um render a mais e um frame
+  // com o <select> vazio sempre que as opções mudavam.
+  const [simpleEscolhida, setSimple] = useState("");
+  const [martialEscolhida, setMartial] = useState("");
+  const [armorEscolhida, setArmor] = useState("");
+  const simple = simpleEscolhida || simpleWeapons[0] || "";
+  const martial = martialEscolhida || martialWeapons[0] || "";
+  const armor = armorOptions.includes(armorEscolhida) ? armorEscolhida : armorOptions[0] ?? "";
 
   // Recompõe o kit no inventário a cada mudança (idempotente via instanceId kit-*).
   useEffect(() => {
