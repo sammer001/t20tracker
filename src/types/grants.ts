@@ -12,8 +12,7 @@
 //   item-injection no finalize→ { type: 'item' } (disparado por 'choice')
 //   sub-escolhas de classe    → { type: 'choice' } (recursivo)
 
-import type { AttributeKey } from "./index";
-import type { Predicate } from "../lib/engine/conditions";
+import type { AttributeKey, Size } from "./index";
 
 // Apelidos semânticos usados pelo contrato.
 export type AttrKey = AttributeKey;
@@ -123,6 +122,29 @@ export type BonusSource = { flat: number } | { attr: AttrKey };
 // nenhuma — que é o comportamento certo para Lena e Marah ("não há" arma
 // preferida). Nimb ("nenhuma e todas") vira escopo sem restrição de nome.
 export const DEITY_WEAPON = "@arma-preferida";
+
+// ─── Predicado (o "se" do grant `conditional`) ──────────────────
+//
+// O avaliador e o vocabulário de chaves (CONDITIONS) estão em
+// lib/engine/conditions.ts; aqui fica só a forma do dado.
+//
+// Serializável de ponta a ponta: nada aqui é função, então um predicado sobrevive
+// a JSON.stringify e pode vir de um arquivo de homebrew, de um banco ou da API.
+export type Predicate =
+  // Combinadores. `all: []` é verdadeiro e `any: []` é falso — as identidades
+  // do E e do OU —, para que um filtro vazio não invente um caso especial.
+  | { all: Predicate[] }
+  | { any: Predicate[] }
+  | { not: Predicate }
+  // Equipamento. Vocabulário fechado porque é o que o pipeline conhece:
+  // "escudo" · "armadura" (qualquer) · "armadura-leve" · "armadura-pesada".
+  | { equipped: string }
+  | { attrAtLeast: { attr: AttrKey; value: number } }
+  | { levelAtLeast: number }
+  | { hasAbility: string }
+  | { hasProficiency: string }
+  | { sizeIs: Size };
+
 
 // ─── União discriminada de Grant ──────────────────────────────
 export type Grant =

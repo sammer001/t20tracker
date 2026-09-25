@@ -6,8 +6,9 @@
 // T20 ele é determinado pela raça. Este mapa é a fonte única.
 
 import { classSlug } from "./classAbilities";
+import type { Size } from "../../types/index";
 
-export type Size = "Minúsculo" | "Pequeno" | "Médio" | "Grande";
+export type { Size };
 
 // Modificadores por tamanho.
 //   defenseAtk  → soma à Defesa e às rolagens de ataque (criatura menor = +).

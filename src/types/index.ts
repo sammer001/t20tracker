@@ -76,6 +76,12 @@ export type SizeCategory =
   | "Enorme"
   | "Colossal";
 
+// Os quatro tamanhos que uma raça jogável pode ter — o subconjunto de
+// SizeCategory que o motor conhece (SIZE_MODIFIER em constants/sizes.ts).
+// Mora aqui, e não em constants/, porque o contrato de grants (Predicate
+// `sizeIs`) precisa dele, e tipos não importam de lib/.
+export type Size = Extract<SizeCategory, "Minúsculo" | "Pequeno" | "Médio" | "Grande">;
+
 export const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
   str: "Força",
   dex: "Destreza",
