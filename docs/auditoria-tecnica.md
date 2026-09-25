@@ -1122,9 +1122,11 @@ pelo mestre entre a leitura e a escrita era desfeito.
   `/api/classes` e `/api/items`, e nenhuma dessas rotas existe; a lista também
   nunca é carregada. Tipar os `any` (4.9) não mudou comportamento porque não
   havia comportamento. Decidir entre implementar as rotas e remover o painel.
-- **`/mesas` e `JoinMesaForm` mostram lista vazia quando o carregamento
-  falha** ("você não tem mesas" é mentira nesse caso). `EscolhaDePersonagem`
-  já faz o certo (mensagem de erro); vale igualar.
+- ~~**`/mesas` e `JoinMesaForm` mostram lista vazia quando o carregamento
+  falha.**~~ ✅ Resolvido depois da fase: `/mesas` distingue falha de lista
+  vazia (mesas, com "Tentar de novo"; personagens da aba Entrar, inclusive
+  resposta HTTP de erro). `JoinMesaForm` e `CreateMesaForm` não eram usados
+  por ninguém e foram removidos.
 - **Os dois arquivos grandes da Fase 3** (`CharacterSheetView.tsx`, 1.189
   linhas de JSX; núcleo da store, 611) seguem como estavam.
 - **Verificar se `supabase/prod-hardening.sql` foi aplicado em produção**
