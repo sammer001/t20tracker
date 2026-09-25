@@ -9,6 +9,7 @@ import { z } from "zod";
 import { entitledBooks } from "@/lib/entitlements";
 import { CHARACTER_INCLUDE } from "@/lib/character/include";
 import { rotaAutenticada } from "@/lib/api/rota";
+import { camposDeAtributosBase, ValorDeAtributoBase } from "@/lib/character/atributosSchema";
 
 // Todo campo opcional — PATCH aceita atualizar qualquer subconjunto. raceId/
 // classId ficam de fora de propósito: trocar raça/classe depois de criado
@@ -21,12 +22,7 @@ import { rotaAutenticada } from "@/lib/api/rota";
 const UpdateCharacterSchema = z.object({
   name:     z.string().min(1).max(100).optional(),
   level:    z.number().int().min(1).max(20).optional(),
-  baseStr:  z.number().int().min(1).max(30).optional(),
-  baseDex:  z.number().int().min(1).max(30).optional(),
-  baseCon:  z.number().int().min(1).max(30).optional(),
-  baseInt:  z.number().int().min(1).max(30).optional(),
-  baseWis:  z.number().int().min(1).max(30).optional(),
-  baseCha:  z.number().int().min(1).max(30).optional(),
+  ...camposDeAtributosBase(ValorDeAtributoBase.optional()),
   currentHp: z.number().int().optional(),
   maxHp:     z.number().int().optional(),
   // PM: play-state + espelho do motor, mesma dupla do PV.
