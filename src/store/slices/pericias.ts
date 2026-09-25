@@ -18,7 +18,10 @@ export interface FatiaDePericias {
   classTrainedSkills: string[];
   intTrainedSkills: string[];
   toggleClassSkill: (skillName: string) => void;
-  toggleIntSkill: (skillName: string) => void;
+  // `budget` = modificador de INT final, que só o MOTOR sabe calcular (raça,
+  // bônus flexível, poderes, itens). Quem chama é a UI, que já o tem de
+  // derived.modifiers.int — mesma disciplina de updatePm(value, max).
+  toggleIntSkill: (skillName: string, budget: number) => void;
   clearTrainedSkills: () => void;
   setTrainedSkills: (classSkills: string[], intSkills: string[]) => void;
 }
@@ -57,7 +60,7 @@ export const criarFatiaDePericias: CriadorDeFatia<FatiaDePericias> = (set) => ({
     }),
 
   // ── Bloco 2: perícias bônus pelo MODIFICADOR DE INTELIGÊNCIA ─
-  toggleIntSkill: (skillName) =>
+  toggleIntSkill: (skillName, budget) =>
     set((state) => {
       if (!state.character) return;
       const primaryClass = state.character.classes[0]?.class;
@@ -76,13 +79,11 @@ export const criarFatiaDePericias: CriadorDeFatia<FatiaDePericias> = (set) => ({
       if (primaryClass.fixedSkills.includes(skillName)) return;
       if (state.classTrainedSkills.includes(skillName)) return;
 
-      // Limite = modificador de INT, idêntico ao t20Final.int da ficha:
-      // getModifier(baseInt) + bônus racial de INT (fixo + flexível).
-      const intMod = Math.floor((state.character.baseInt - 10) / 2);
-      const flexIntBonus = state.flexibleRacialBonuses.filter((a) => a === "int").length;
-      const raceIntBonus = (state.character.race as unknown as Record<string, number>).intBonus ?? 0;
-      const budget = Math.max(0, intMod + raceIntBonus + flexIntBonus);
-      if (current.length >= budget) return;
+      // Limite = modificador de INT final, vindo do motor pela UI. Já houve
+      // uma conta paralela aqui (baseInt + coluna intBonus da raça + bônus
+      // flexível) que ignorava grants: com um poder de +1 INT a tela
+      // oferecia a vaga e a store a recusava em silêncio.
+      if (current.length >= Math.max(0, budget)) return;
 
       state.intTrainedSkills = [...current, skillName];
     }),

@@ -48,9 +48,11 @@ function useEspelhoDeVitais(derived: DerivedCharacter | null, readOnly: boolean)
     if (!readOnly && engineMaxPv > 0) syncMaxPv(engineMaxPv);
   }, [engineMaxPv, readOnly, syncMaxPv]);
 
-  const engineMaxPm = derived?.maxPm ?? 0;
+  // null sem derivação — e não 0: syncMaxPm reclampa o PM atual, e um 0 de
+  // "ainda não derivou" zeraria o PM do jogador.
+  const engineMaxPm = derived ? derived.maxPm : null;
   useEffect(() => {
-    if (!readOnly && engineMaxPm >= 0) syncMaxPm(engineMaxPm);
+    if (!readOnly && engineMaxPm !== null) syncMaxPm(engineMaxPm);
   }, [engineMaxPm, readOnly, syncMaxPm]);
 }
 

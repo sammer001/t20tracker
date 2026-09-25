@@ -209,7 +209,7 @@ export function SkillSelection({ onConfirm, onBack }: SkillSelectionProps) {
                       : isMaxed    ? "locked"
                       : "available"
                     }
-                    onClick={() => toggleIntSkill(skill.name)}
+                    onClick={() => toggleIntSkill(skill.name, intBudget)}
                   />
                 );
               })}

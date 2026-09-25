@@ -10,11 +10,22 @@
 // 10 + 2×mod — ver attributeEntry.toStoreValue), não a regra de criação.
 
 import { z } from "zod";
+import type { AttributeKey, Character } from "../../types/index";
 
 export const VALOR_BASE_MIN = 1;
 export const VALOR_BASE_MAX = 30;
 
 export const ValorDeAtributoBase = z.number().int().min(VALOR_BASE_MIN).max(VALOR_BASE_MAX);
+
+/** Atributo → coluna. Tipado: `character[CAMPO_BASE[a]]` é `number`, sem cast. */
+export const CAMPO_BASE = {
+  str: "baseStr",
+  dex: "baseDex",
+  con: "baseCon",
+  int: "baseInt",
+  wis: "baseWis",
+  cha: "baseCha",
+} as const satisfies Record<AttributeKey, keyof Character>;
 
 /**
  * Os seis campos baseXxx com o mesmo validador — `valor` decide o que muda
