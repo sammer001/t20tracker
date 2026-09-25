@@ -192,7 +192,7 @@ Só existem em desenvolvimento: `src/app/dev/layout.tsx` responde 404 quando `NO
 
 O que a auditoria mediu e ainda não foi resolvido (estado atual e histórico em `docs/auditoria-tecnica.md`):
 
-- **Dois arquivos grandes demais.** `components/character-sheet/CharacterSheetView.tsx` (~1.200 linhas, quase tudo JSX) e o núcleo de `store/character-store.ts` (~620) — a lógica já saiu dos dois; falta partir a apresentação.
-- **Lint não bloqueia o CI.** O job roda com `continue-on-error` enquanto houver erros herdados; ver o item 4.9 do roadmap.
+- **Dois arquivos grandes demais.** `components/character-sheet/CharacterSheetView.tsx` (~1.200 linhas, quase tudo JSX) e o núcleo de `store/character-store.ts` (~610) — a lógica já saiu dos dois; falta partir a apresentação.
+- **O painel admin (`/admin`) não funciona:** chama rotas `/api/races`, `/api/classes` e `/api/items` que não existem.
 
-Resolvidos e que não devem voltar: o motor legado de regra D&D 5e foi removido (todo número vem de `lib/engine/`), `tsconfig.json` está com `"strict": true`, e `npm run check` é verde.
+Resolvidos e que não devem voltar (o CI bloqueia): o motor legado de regra D&D 5e foi removido (todo número vem de `lib/engine/`), `tsconfig.json` está com `"strict": true`, e `npm run check`, `npm run lint` e os checks de catálogo são verdes e bloqueantes.
