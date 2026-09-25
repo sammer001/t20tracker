@@ -1008,14 +1008,52 @@ sem lista nenhuma.
 
 | # | Ação | Padrão |
 |---|------|--------|
-| 3.1 | Fatiar a store em 8 *slices* (API pública inalterada) | Slice Pattern |
-| 3.2 | Quebrar `deriveCharacter()` nas 5 fases que ela já documenta | Pipeline |
-| 3.3 | Extrair `useSheetViewModel` de `SheetBody` | Container/Presentational |
-| 3.4 | Unificar os dois `switch` de `prerequisites.ts` num registry tipado | Strategy/Registry |
-| 3.5 | Introduzir `query()` em `lib/mesa/api.ts` (49 preâmbulos → 1) | Higher-Order Function |
-| 3.6 | Introduzir `rotaAutenticada()` nas rotas de API, com `request.json()` protegido e `try/catch` | Decorator |
+| 3.1 | ✅ Fatiar a store por domínio (API pública inalterada) | Slice Pattern |
+| 3.2 | ✅ Quebrar `deriveCharacter()` nas fases que ela já documenta | Pipeline |
+| 3.3 | ✅ Extrair `useSheetViewModel` de `SheetBody` | Container/Presentational |
+| 3.4 | ✅ Unificar os dois `switch` de `prerequisites.ts` num registry tipado | Strategy/Registry |
+| 3.5 | ✅ Combinadores em `lib/mesa/api.ts` (49 preâmbulos → 1) | Higher-Order Function |
+| 3.6 | ✅ `rotaAutenticada()` nas rotas, com `request.json()` protegido e `try/catch` | Decorator |
 
 **Critério de saída:** nenhum arquivo de lógica acima de ~400 linhas; nenhuma função acima de ~80.
+
+### Resultado medido da Fase 3
+
+| | Antes | Depois |
+|---|---|---|
+| `character-store.ts` | 1.206 linhas | **623** + 7 fatias por domínio |
+| `deriveCharacter()` | 316 linhas | **236**, com 5 fases nomeadas e testáveis |
+| `CharacterSheetView.tsx` | 1.370 linhas | **1.200** (+ view-model e formatadores próprios) |
+| `prerequisites.ts` | 2 `switch` paralelos | 1 registry com exaustividade por tipo |
+| `lib/mesa/api.ts` | 49 preâmbulos, 48 `if (error)` | 3 combinadores |
+| Rotas sem `try/catch` | 100% | **0%** |
+| Suíte | 1.507 | **1.538** |
+
+**O critério de saída não foi integralmente atingido**, e vale dizer: dois
+arquivos seguem acima de 400 linhas — `CharacterSheetView.tsx` (1.200, quase
+todo JSX de cinco abas) e `character-store.ts` (623, o núcleo de ciclo de vida
+que não faz sentido fatiar mais). São de LAYOUT e de COMPOSIÇÃO, não de lógica
+emaranhada, que era o alvo.
+
+**Três verificações que mudaram o resultado**, e que registro porque a lição
+não é sobre o código:
+
+- **3.5** — `api.ts` não tem teste e tem 15 consumidores. Extraí as 50 cadeias
+  de query ANTES da transformação, e comparei depois: idênticas. A primeira
+  tentativa de regex atravessou fronteiras de função e subiu os erros de 9 para
+  18; foi descartada.
+- **3.6** — os oito testes do envelope acharam um bug MEU: o bloco de erro lia
+  `request.nextUrl.pathname` direto, e com `nextUrl` ausente o próprio tratador
+  de erro lançava. Um handler de erro não pode ter caminho de falha.
+- **3.1** — a API pública foi verificada, não assumida: os 70 seletores que os
+  28 consumidores usam, extraídos antes e depois, comparados. Idênticos.
+
+**O que o corte da store revelou** merece registro para quem vier depois: as
+fatias NÃO são módulos independentes. O Zustand mantém um objeto de estado só,
+e ações de um domínio legitimamente escrevem em outro — trocar de origem
+devolve itens à mochila, a devoção empurra o símbolo sagrado. Isso é próprio do
+domínio, não acidente. Em vez de fingir isolamento, a costura ficou explícita:
+`reinject` e `chaveDeGrant` têm módulos próprios, nomeados como o que são.
 
 ## 🧹 Fase 4 — Higiene contínua (baixo impacto, baixo esforço · encaixar entre features)
 
