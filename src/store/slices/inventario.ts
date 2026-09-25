@@ -10,9 +10,9 @@
 //
 // Esta fatia é a que mais é TOCADA de fora: trocar de origem devolve itens,
 // escolher um item numa pendência o coloca aqui, a devoção empurra o símbolo
-// sagrado. Isso é próprio do domínio (tudo que se ganha vira item), e os
-// helpers que fazem isso — `reinject` e `syncChoiceItems` — vivem na store,
-// onde enxergam o estado inteiro.
+// sagrado. Isso é próprio do domínio (tudo que se ganha vira item). O caminho
+// comum é `reinject` (slices/reinject.ts); `syncChoiceItems`, que põe na
+// mochila o item escolhido numa pendência, mora na fatia de escolhas.
 
 import { toCreationItem } from "../../lib/constants/items";
 import type { CreationItem, EquipSlot, WeaponGrip } from "../../lib/constants/items";
@@ -28,14 +28,35 @@ export interface FatiaDeInventario {
   vehicleStorage: Record<string, CreationItem[]>;
   mainHandGrip: WeaponGrip;
   setCreationInventory: (items: CreationItem[]) => void;
+  // Kit inicial de nível 1 (Parte 2): substitui os itens kit-* no inventário
+  // (idempotente) a partir dos nomes escolhidos nos dropdowns do passo.
   setStartingKit: (itemNames: string[]) => void;
   clearCreationInventory: () => void;
+  // Reskin: nome/descrição próprios de UMA instância da mochila. Campo vazio
+  // (ou ausente) APAGA o custom — é assim que o "Restaurar original" funciona,
+  // sem precisar guardar o valor do catálogo em lugar nenhum.
   setItemCustomization: (
     instanceId: string,
     custom: { customName?: string; customDescription?: string }
   ) => void;
+  // ─── Mochila editável depois da criação ────────────────────
+  // Quem chega com a ficha pronta do papel precisa lançar o que já carrega, e
+  // quem joga precisa poder largar/vender/perder item — QUALQUER item.
+  //
+  // Aqui havia uma trava por `granted`, na leitura de que esse campo marcava
+  // "efeito de uma escolha, volta sozinho". Não marca: toCreationItem carimba
+  // granted em tudo que resolve pelo nome do catálogo — kit inicial, origem,
+  // símbolo sagrado da devoção —, ou seja, a mochila inteira de um personagem
+  // de verdade. Na prática a trava escondia o botão de remover em toda ficha
+  // real, e só o item adicionado à mão aparecia removível.
+  //
+  // Remover é seguro: a mochila da ficha É creationInventory (carga, símbolo
+  // sagrado e tudo o mais leem daí), e as fontes que injetam item só
+  // reinjetam quando MUDAM (trocar origem, refazer o kit no assistente) —
+  // não a cada derivação.
   addInventoryItem: (item: CreationItem) => void;
   removeInventoryItem: (instanceId: string) => void;
+  // Equipamentos da ficha (paper doll).
   setMainHandGrip: (grip: WeaponGrip) => void;
   equipItem: (item: CreationItem, slot: EquipSlot) => void;
   unequipItem: (slot: EquipSlot) => void;

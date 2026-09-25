@@ -23,9 +23,13 @@ export interface FatiaDeDevocao {
   currentPm: number | null;
   setDevotion: (godId: string) => void;
   clearDevotion: () => void;
+  // Canalização positiva/negativa — só quando a divindade é "escolha".
   setEnergyChoice: (energy: ChosenEnergy) => void;
+  // Alterna um poder concedido (respeita o limite de grantedPowerCount).
   chooseGrantedPower: (powerId: string) => void;
+  // Obrigação violada: zera o PM atual e bloqueia até o próximo dia.
   violateObligation: () => void;
+  // Recuperação (próximo dia): desbloqueia o PM.
   recoverObligation: () => void;
 }
 

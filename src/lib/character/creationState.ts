@@ -175,6 +175,13 @@ const EMPTY_STATE: CreationStateBlob = {
   intTrainedSkills: [],
 };
 
+// Estado de criação ZERADO — personagem novo, ou store limpa. Cópia nova a
+// cada chamada: a store (immer) congela o que recebe, e EMPTY_STATE é também
+// o retorno padrão de parseCreationStateBlob.
+export function criacaoVazia(): CreationStateBlob {
+  return structuredClone(EMPTY_STATE);
+}
+
 // Json do banco → blob tipado. Defensivo: campo ausente/malformado cai pro
 // default em vez de derrubar a página do personagem salvo.
 export function parseCreationStateBlob(raw: unknown): CreationStateBlob {

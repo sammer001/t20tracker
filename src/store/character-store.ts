@@ -1,24 +1,21 @@
 // ============================================================
 // CHARACTER STORE — Zustand
 // ============================================================
+// Um objeto de estado só, montado a partir de fatias por domínio (./slices).
+// Aqui ficam a composição, o NÚCLEO — o personagem em si e o ciclo de vida
+// dele (criar, carregar do banco, limpar) — e os seletores.
+//
+// As fatias não são isoladas (ver slices/tipos.ts): uma ação legitimamente
+// toca campos de outra. O que elas dão é um lugar certo para cada coisa.
 
 import { useMemo } from "react";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { Character, AttributeKey, God } from "../types/index";
-import { toCreationItem } from "../lib/constants/items";
-import type { CreationItem, EquipSlot, WeaponGrip } from "../lib/constants/items";
-import { ARCANE_FOCI } from "../lib/constants/classAbilities";
-import type {
-  AbilityChoiceData,
-  ClassAbilityChoice,
-  ArcanePathChoiceData,
-} from "../lib/constants/classAbilities";
+import type { AttributeKey, Character, God } from "../types/index";
 import type { Grant } from "../types/grants";
-import type { DevotionState, ChosenEnergy } from "../types/devotion";
 import { CAMPO_BASE, VALOR_BASE_MAX, VALOR_BASE_MIN } from "../lib/character/atributosSchema";
-import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
 import {
+  criacaoVazia,
   resolveCreationState,
   serializeCreationState,
   type CreationStateBlob,
@@ -29,12 +26,24 @@ import { criarFatiaDePericias, type FatiaDePericias } from "./slices/pericias";
 import { criarFatiaDeMagias, type FatiaDeMagias } from "./slices/magias";
 import { criarFatiaDeDevocao, type FatiaDeDevocao } from "./slices/devocao";
 import { criarFatiaDeInventario, type FatiaDeInventario } from "./slices/inventario";
-import { reinject } from "./slices/reinject";
 import { criarFatiaDeOrigem, type FatiaDeOrigem } from "./slices/origem";
 import { criarFatiaDeEscolhas, type FatiaDeEscolhas } from "./slices/escolhas";
-import { clampPv } from "../lib/engine/morte";
+import { criarFatiaDeRascunho, type FatiaDeRascunho } from "./slices/rascunho";
+import { criarFatiaDeVitais, type FatiaDeVitais } from "./slices/vitais";
 
-export interface CharacterState extends FatiaDeTibares, FatiaDePericias, FatiaDeMagias, FatiaDeDevocao, FatiaDeInventario, FatiaDeOrigem, FatiaDeEscolhas {
+// Cada campo é declarado UMA vez, na fatia dona dele. Esta interface já
+// repetiu 34 campos das fatias (idênticos, conferidos um a um) — duas
+// declarações do mesmo campo que podiam divergir em silêncio.
+export interface CharacterState
+  extends FatiaDeTibares,
+    FatiaDePericias,
+    FatiaDeMagias,
+    FatiaDeDevocao,
+    FatiaDeInventario,
+    FatiaDeOrigem,
+    FatiaDeEscolhas,
+    FatiaDeRascunho,
+    FatiaDeVitais {
   character: Character | null;
   isDirty: boolean;
   isSaving: boolean;
@@ -44,32 +53,6 @@ export interface CharacterState extends FatiaDeTibares, FatiaDePericias, FatiaDe
   // SaveCharacterButton, no fim do wizard.
   isPersisted: boolean;
 
-  // Rascunho de criação (antes de materializar o Character ao confirmar a Classe)
-  draftName: string;
-  draftRaceId: string | null;
-  draftClassId: string | null;
-  setDraftName: (name: string) => void;
-  setDraftRace: (raceId: string | null) => void;
-  setDraftClass: (classId: string | null) => void;
-  materializeCharacter: (race: RaceOption, cls: ClassOption) => void;
-  resetToDraft: () => void;
-
-  // Bônus raciais flexíveis (Humano escolhe 3 livres; Lefou 3 exceto CAR)
-  flexibleRacialBonuses: AttributeKey[];
-
-
-  // Itens selecionados durante a criação (pool → inventário / mochila)
-  creationInventory: CreationItem[];
-
-  // Itens equipados na ficha (slot → item)
-  equippedItems: Partial<Record<EquipSlot, CreationItem>>;
-
-  // Cargo por instância de mount/vehicle equipado: instanceId → itens carregados.
-  vehicleStorage: Record<string, CreationItem[]>;
-  moveToVehicle: (itemInstanceId: string, vehicleInstanceId: string) => void;
-  removeFromVehicle: (itemInstanceId: string, vehicleInstanceId: string) => void;
-
-  // Ações
   setCharacter: (character: Character) => void;
   // Repopula a store inteira a partir de um personagem salvo no banco —
   // setCharacter zera a fatia de criação (origem/devoção/inventário/etc.)
@@ -81,486 +64,163 @@ export interface CharacterState extends FatiaDeTibares, FatiaDePericias, FatiaDe
   // (é ela que o autosave de escolhas/tibares/reskin tem que PATCHear, não o
   // original).
   markPersisted: (id: string) => void;
+  clearCharacter: () => void;
   updateLevel: (level: number) => void;
   updateBaseAttribute: (attr: AttributeKey, value: number) => void;
-  // PV atual (play-state): clamp -max..max. `max` vem do MOTOR (derived.maxPv)
-  // pela ficha — mesma disciplina de updatePm. Sem ele, cai no maxHp já
-  // sincronizado por syncMaxPv.
-  updateHp: (currentHp: number, max?: number) => void;
-  // Espelha o PV máximo do motor no personagem (coluna maxHp, usada pela
-  // listagem e pelo save). Idempotente: só marca isDirty se algo mudou.
-  syncMaxPv: (maxPv: number) => void;
-  // Espelha o PM máximo do motor no personagem (coluna maxPm), pela mesma
-  // razão do syncMaxPv: a SALA precisa do teto de PM sem rodar o motor de
-  // cada jogador, e quem sabe calcular é a ficha.
-  syncMaxPm: (maxPm: number) => void;
-  // PM atual (play-state): clamp 0..max. `max` vem do seletor (maxMana) na
-  // ficha, mantendo o cálculo de PM numa fonte única (o hook), não duplicado.
-  updatePm: (value: number, max: number) => void;
   updateGod: (god: God | undefined) => void;
-  clearCharacter: () => void;
-
-  // Bônus raciais flexíveis
-  toggleFlexibleBonus: (attr: AttributeKey) => void;
-  clearFlexibleBonuses: () => void;
-
-  // Inventário de criação
-  setCreationInventory: (items: CreationItem[]) => void;
-  // ─── Mochila editável depois da criação ────────────────────
-  // Quem chega com a ficha pronta do papel precisa lançar o que já carrega, e
-  // quem joga precisa poder largar/vender/perder item — QUALQUER item.
-  //
-  // Aqui havia uma trava por `granted`, na leitura de que esse campo marcava
-  // "efeito de uma escolha, volta sozinho". Não marca: toCreationItem carimba
-  // granted em tudo que resolve pelo nome do catálogo — kit inicial, origem,
-  // símbolo sagrado da devoção —, ou seja, a mochila inteira de um personagem
-  // de verdade. Na prática a trava escondia o botão de remover em toda ficha
-  // real, e só o item adicionado à mão aparecia removível.
-  //
-  // Remover é seguro: a mochila da ficha É creationInventory (carga, símbolo
-  // sagrado e tudo o mais leem daí), e as fontes que injetam item só
-  // reinjetam quando MUDAM (trocar origem, refazer o kit no assistente) —
-  // não a cada derivação.
-  addInventoryItem: (item: CreationItem) => void;
-  removeInventoryItem: (instanceId: string) => void;
-  // Kit inicial de nível 1 (Parte 2): substitui os itens kit-* no inventário
-  // (idempotente) a partir dos nomes escolhidos nos dropdowns do passo.
-  setStartingKit: (itemNames: string[]) => void;
-  clearCreationInventory: () => void;
-  // Reskin: nome/descrição próprios de UMA instância da mochila. Campo vazio
-  // (ou ausente) APAGA o custom — é assim que o "Restaurar original" funciona,
-  // sem precisar guardar o valor do catálogo em lugar nenhum.
-  setItemCustomization: (
-    instanceId: string,
-    custom: { customName?: string; customDescription?: string }
-  ) => void;
-
-
-  // Equipamentos da ficha (paper doll)
-  mainHandGrip: WeaponGrip;
-  setMainHandGrip: (grip: WeaponGrip) => void;
-  equipItem: (item: CreationItem, slot: EquipSlot) => void;
-  unequipItem: (slot: EquipSlot) => void;
 
   // Habilidades ATIVAS ligadas (Golpe Divino, etc.). Efêmero: é estado de
   // jogo, não de ficha — não é persistido, some ao recarregar.
   activeToggles: string[];
   toggleAbility: (abilityId: string) => void;
-
-  // Origem do personagem
-  origin: string | null;
-  setOrigin: (id: string | null) => void;
-  toggleOriginBenefit: (benefitId: string) => void;
-  clearOrigin: () => void;
-
-  // Magias conhecidas
-  // Bônus ao limite de magias (ex.: Mago do Caminho do Arcanista concede +1)
-
-  // ─── Extras concedidos fora das regras (o mestre deu) ───────
-  // Magia/poder que o personagem TEM mas que não sai de nenhum orçamento:
-  // a magia de assinatura que o mestre liberou, o poder de recompensa de
-  // aventura. Ficam separados de knownSpells/resolvedChoices de propósito —
-  // misturá-los ali faria o orçamento da classe e as escolhas pendentes
-  // contarem coisas que a regra não concedeu.
-
-  // Sub-escolhas das Habilidades de Classe (chave = ability.id)
-  // ex.: { "arcanista-caminho": { data: "mago", isFinalized: true } }
-  classAbilitiesChoices: Record<string, ClassAbilityChoice>;
-  setClassAbilityChoice: (abilityId: string, choiceData: AbilityChoiceData) => void;
-  // Trancamento permanente da escolha (sela a sub-escolha, sem mais edição)
-  finalizeAbilityChoice: (abilityId: string) => void;
-  // Reversão da etapa de Habilidades de Classe (botão "Voltar"): desfaz as
-  // sub-escolhas E todos os efeitos injetados (Grimório/Foco, bônus de magia),
-  // sem deixar item órfão. Idempotente.
-  revertClassAbilities: () => void;
-
-  // ─── Resolução unificada de escolhas (Motor de Grants) ──────
-  // Generaliza isFinalized: choiceId → grants efetivamente escolhidos.
-  // Cobre num só lugar: distribuição racial, caminho do Arcanista,
-  // perícia do Ladino e benefícios de Origem.
-  resolvedChoices: Record<string, Grant[]>;
-  resolveChoice: (choiceId: string, grants: Grant[]) => void;
-  clearResolvedChoice: (choiceId: string) => void;
-
-  // ─── Devoção (eixo transversal — nova fonte de Grants) ──────
-  devotion: DevotionState | null;
-  // PM atual (play-state). null = não rastreado ainda; usado pela
-  // regra de obrigação violada (violateObligation zera para 0).
-  currentPm: number | null;
-  setDevotion: (godId: string) => void;
-  clearDevotion: () => void;
-  // Canalização positiva/negativa — só quando a divindade é "escolha".
-  setEnergyChoice: (energy: ChosenEnergy) => void;
-  // Alterna um poder concedido (respeita o limite de grantedPowerCount).
-  chooseGrantedPower: (powerId: string) => void;
-  // Obrigação violada: zera o PM atual e bloqueia até o próximo dia.
-  violateObligation: () => void;
-  // Recuperação (próximo dia): desbloqueia o PM.
-  recoverObligation: () => void;
 }
 
+// ─── O estado "de criação", num lugar só ─────────────────────
+// setCharacter, clearCharacter e hydrateFromDb escreviam a MESMA lista de
+// dezessete campos, duas vezes zerando e uma vez a partir do banco. Um campo
+// novo precisava ser lembrado nos três; esquecer no hydrate era perder dado
+// salvo, esquecer no reset era vazar a ficha anterior na próxima.
+//
+// Agora os três passam por aqui, e "zerar" é aplicar o creationState VAZIO —
+// a mesma forma que o banco guarda, então o que se persiste e o que se zera
+// não têm como sair de sincronia.
+function aplicarEstadoDeCriacao(
+  state: CharacterState,
+  blob: CreationStateBlob,
+  resolvedChoices: Record<string, Grant[]>,
+  currentPm: number | null
+) {
+  const resolved = resolveCreationState(blob);
+  state.flexibleRacialBonuses = [];
+  state.vehicleStorage = {};
+  state.classTrainedSkills = resolved.classTrainedSkills;
+  state.intTrainedSkills = resolved.intTrainedSkills;
+  state.creationInventory = resolved.creationInventory;
+  state.tibares = resolved.tibares;
+  state.equippedItems = resolved.equippedItems;
+  state.origin = resolved.origin;
+  state.knownSpells = resolved.knownSpells;
+  state.extraSpells = resolved.extraSpells;
+  state.extraPowers = resolved.extraPowers;
+  // Trocar de classe invalida todas as sub-escolhas de habilidades e qualquer
+  // efeito colateral derivado delas (ex.: bônus de magia do Mago).
+  state.classAbilitiesChoices = resolved.classAbilitiesChoices;
+  state.bonusSpellsLimit = resolved.bonusSpellsLimit;
+  state.mainHandGrip = resolved.mainHandGrip;
+  // resolved.devotion já carrega o godId (real ou "bem"/"panteao") — não
+  // depende de character.god, que fica null pras devoções sem deus específico
+  // (sem linha em `gods` pra apontar via FK).
+  state.devotion = resolved.devotion;
+  state.resolvedChoices = resolvedChoices;
+  // Play-state de PM (null = nunca gastou → ficha mostra cheio).
+  state.currentPm = currentPm;
+}
 
 export const useCharacterStore = create<CharacterState>()(
   // As fatias recebem o mesmo (set, get, store) e cada uma devolve a parte que
-  // é dela. O que ainda não foi fatiado continua aqui embaixo, com o mesmo
-  // `set`/`get` de sempre — a migração é incremental de propósito.
+  // é dela; o núcleo vem depois, com o mesmo `set`.
   immer((...a) => {
-    const [set, get] = a;
+    const [set] = a;
     return {
-    ...criarFatiaDeTibares(...a),
-    ...criarFatiaDePericias(...a),
-    ...criarFatiaDeMagias(...a),
-    ...criarFatiaDeDevocao(...a),
-    ...criarFatiaDeInventario(...a),
-    ...criarFatiaDeOrigem(...a),
-    ...criarFatiaDeEscolhas(...a),
+      ...criarFatiaDeTibares(...a),
+      ...criarFatiaDePericias(...a),
+      ...criarFatiaDeMagias(...a),
+      ...criarFatiaDeDevocao(...a),
+      ...criarFatiaDeInventario(...a),
+      ...criarFatiaDeOrigem(...a),
+      ...criarFatiaDeEscolhas(...a),
+      ...criarFatiaDeRascunho(...a),
+      ...criarFatiaDeVitais(...a),
 
-    character: null,
-    isDirty: false,
-    isSaving: false,
-    isPersisted: false,
-    draftName: "",
-    draftRaceId: null,
-    draftClassId: null,
-    flexibleRacialBonuses: [],
-    activeToggles: [],
+      character: null,
+      isDirty: false,
+      isSaving: false,
+      isPersisted: false,
+      activeToggles: [],
 
-    setDraftName: (name) => set((s) => { s.draftName = name; }),
-    setDraftRace: (raceId) => {
-      // Trocar de raça no rascunho invalida os bônus raciais flexíveis já
-      // escolhidos (ex.: atributos livres do Humano) — mesmo vazamento de
-      // setDraftClass, aqui entre restrictedAttrs/flexibleAttrCount de raças
-      // distintas. Reselecionar a MESMA raça preserva a escolha.
-      if (raceId !== get().draftRaceId) get().clearFlexibleBonuses();
-      set((s) => { s.draftRaceId = raceId; });
-    },
-    setDraftClass: (classId) => {
-      // Trocar de classe no rascunho invalida as sub-escolhas de habilidade
-      // da classe anterior (e efeitos colaterais delas) — mesmo mecanismo
-      // que "Voltar" (resetToDraft) já usa via revertClassAbilities.
-      // Reselecionar a MESMA classe não deve destruir trabalho do usuário.
-      if (classId !== get().draftClassId) get().revertClassAbilities();
-      set((s) => { s.draftClassId = classId; });
-    },
+      setCharacter: (character) =>
+        set((state) => {
+          state.character = character;
+          state.isPersisted = false;
+          state.isDirty = false;
+          aplicarEstadoDeCriacao(state, criacaoVazia(), {}, null);
+        }),
 
-    materializeCharacter: (race, cls) =>
-      set((s) => {
-        s.character = buildCharacter(s.draftName, race, cls);
-        s.isPersisted = false;
-      }),
+      markPersisted: (id) =>
+        set((state) => {
+          if (state.character) state.character.id = id;
+          state.isPersisted = true;
+        }),
 
-    resetToDraft: () => {
-      const g = get();
-      g.clearDevotion();
-      g.clearFlexibleBonuses();
-      g.clearTrainedSkills();
-      g.revertClassAbilities();
-      g.clearSpells();
-      g.clearExtras();
-      g.setOrigin(null);
-      g.clearCreationInventory();
-      set((s) => { s.character = null; s.isPersisted = false; });
-    },
+      hydrateFromDb: (character, resolvedChoices, creationState) =>
+        set((state) => {
+          state.character = character;
+          state.isDirty = false;
+          state.isPersisted = true;
+          aplicarEstadoDeCriacao(state, creationState, resolvedChoices, character.currentPm ?? null);
+        }),
 
-    setCharacter: (character) =>
-      set((state) => {
-        state.character = character;
-        state.isPersisted = false;
-        state.isDirty = false;
-        state.flexibleRacialBonuses = [];
-        state.classTrainedSkills = [];
-        state.intTrainedSkills = [];
-        state.creationInventory = [];
-        state.tibares = 0;
-        state.equippedItems = {};
-        state.vehicleStorage = {};
-        state.origin = null;
-        state.knownSpells = [];
-        state.extraSpells = [];
-        state.extraPowers = [];
-        // Trocar de classe invalida todas as sub-escolhas de habilidades
-        // e qualquer efeito colateral derivado delas (ex.: bônus do Mago).
-        state.classAbilitiesChoices = {};
-        state.bonusSpellsLimit = 0;
-        state.resolvedChoices = {};
-        state.mainHandGrip = "1H";
-        state.devotion = null;
-        state.currentPm = null;
-      }),
+      clearCharacter: () =>
+        set((state) => {
+          state.character = null;
+          state.isPersisted = false;
+          state.isDirty = false;
+          aplicarEstadoDeCriacao(state, criacaoVazia(), {}, null);
+        }),
 
-    markPersisted: (id) =>
-      set((state) => {
-        if (state.character) state.character.id = id;
-        state.isPersisted = true;
-      }),
+      updateLevel: (level) =>
+        set((state) => {
+          if (!state.character) return;
+          const clamped = Math.max(1, Math.min(20, level));
+          state.character.level = clamped;
+          // ponytail: multiclasse ainda não existe na UI — nível do personagem
+          // e nível da classe primária sobem juntos (classes[1+] não tocadas).
+          if (state.character.classes[0]) {
+            state.character.classes[0].classLevel = clamped;
+          }
+          // PV e PM máximos NÃO são recalculados aqui: quem manda é o motor. A
+          // ficha reflete o novo nível no mesmo tick e chama syncMaxPv/syncMaxPm
+          // (slices/vitais.ts), que ajustam os tetos e reclampam os atuais.
+          state.isDirty = true;
+        }),
 
-    hydrateFromDb: (character, resolvedChoices, creationState) =>
-      set((state) => {
-        const resolved = resolveCreationState(creationState);
-        state.character = character;
-        state.isDirty = false;
-        state.isPersisted = true;
-        state.flexibleRacialBonuses = [];
-        state.classTrainedSkills = resolved.classTrainedSkills;
-        state.intTrainedSkills = resolved.intTrainedSkills;
-        state.creationInventory = resolved.creationInventory;
-        state.tibares = resolved.tibares;
-        state.equippedItems = resolved.equippedItems;
-        state.vehicleStorage = {};
-        state.origin = resolved.origin;
-        state.knownSpells = resolved.knownSpells;
-        state.extraSpells = resolved.extraSpells;
-        state.extraPowers = resolved.extraPowers;
-        state.classAbilitiesChoices = resolved.classAbilitiesChoices;
-        state.bonusSpellsLimit = resolved.bonusSpellsLimit;
-        state.resolvedChoices = resolvedChoices;
-        state.mainHandGrip = resolved.mainHandGrip;
-        // resolved.devotion já carrega o godId (real ou "bem"/"panteao") —
-        // não depende de character.god, que fica null pras devoções sem
-        // deus específico (sem linha em `gods` pra apontar via FK).
-        state.devotion = resolved.devotion;
-        // Play-state de PM vem do banco (null = nunca gastou → ficha mostra cheio).
-        state.currentPm = character.currentPm ?? null;
-      }),
+      updateGod: (god) =>
+        set((state) => {
+          if (!state.character) return;
+          state.character.god = god;
+          state.isDirty = true;
+        }),
 
-    updateLevel: (level) =>
-      set((state) => {
-        if (!state.character) return;
-        const clamped = Math.max(1, Math.min(20, level));
-        state.character.level = clamped;
-        // ponytail: multiclasse ainda não existe na UI — nível do personagem
-        // e nível da classe primária sobem juntos (classes[1+] não tocadas).
-        if (state.character.classes[0]) {
-          state.character.classes[0].classLevel = clamped;
-        }
+      updateBaseAttribute: (attr, value) =>
+        set((state) => {
+          if (!state.character) return;
+          const campo = CAMPO_BASE[attr];
+          const prev = state.character[campo];
+          const next = Math.max(VALOR_BASE_MIN, Math.min(VALOR_BASE_MAX, value));
+          state.character[campo] = next;
+          state.isDirty = true;
 
-        // PV e PM máximos NÃO são recalculados aqui: quem manda é o motor. A
-        // ficha reflete o novo nível no mesmo tick e chama syncMaxPv/syncMaxPm,
-        // que ajustam os tetos e reclampam os atuais (inclusive ao DESCER).
-        //
-        // O PM já teve uma conta própria aqui — atributo-chave pela coluna
-        // baseXxx, bônus racial pela coluna xxxBonus da raça, sem grants — só
-        // para reclampar o PM atual. Divergia do motor sempre que um poder ou
-        // item dava PM, e precisava de dois `as unknown as` para ler a raça e
-        // o personagem como dicionários.
-        state.isDirty = true;
-      }),
+          // Se a INT diminuiu, apenas as perícias bônus de INT são reiniciadas.
+          // As perícias da classe independem de Inteligência e são preservadas.
+          if (attr === "int" && next < prev && state.intTrainedSkills.length > 0) {
+            state.intTrainedSkills = [];
+          }
+        }),
 
-    updateGod: (god) =>
-      set((state) => {
-        if (!state.character) return;
-        state.character.god = god;
-        state.isDirty = true;
-      }),
-
-    updateBaseAttribute: (attr, value) =>
-      set((state) => {
-        if (!state.character) return;
-        const campo = CAMPO_BASE[attr];
-        const prev = state.character[campo];
-        const next = Math.max(VALOR_BASE_MIN, Math.min(VALOR_BASE_MAX, value));
-        state.character[campo] = next;
-        state.isDirty = true;
-
-        // Se a INT diminuiu, apenas as perícias bônus de INT são reiniciadas.
-        // As perícias da classe independem de Inteligência e são preservadas.
-        if (attr === "int" && next < prev && state.intTrainedSkills.length > 0) {
-          state.intTrainedSkills = [];
-        }
-      }),
-
-    // O teto é o do MOTOR (deriveCharacter → maxPv): PV base da classe +
-    // pvPorNível × (nível−1) + Constituição final + PV de grants (raça,
-    // poderes). A conta ad-hoc que existia aqui (initialHp + mod de CON)
-    // ignorava o nível e os grants, então a barra mostrava 27 e a cura
-    // parava em 22 — teto de nível 1 num personagem de nível 2.
-    updateHp: (currentHp, max) =>
-      set((state) => {
-        if (!state.character) return;
-        const trueMax = max ?? state.character.maxHp;
-        if (max !== undefined) state.character.maxHp = max;
-        // Piso é o limiar de MORTE (−10 ou −metade dos PV, o mais negativo),
-        // não −máximo: −max dava o dobro da folga certa num personagem de 30 PV.
-        state.character.currentHp = clampPv(currentHp, trueMax);
-        state.isDirty = true;
-      }),
-
-    syncMaxPv: (maxPv) =>
-      set((state) => {
-        if (!state.character || maxPv <= 0) return;
-        const clampedHp = clampPv(state.character.currentHp, maxPv);
-        if (state.character.maxHp === maxPv && state.character.currentHp === clampedHp) return;
-        state.character.maxHp = maxPv;
-        state.character.currentHp = clampedHp;
-      }),
-
-    syncMaxPm: (maxPm) =>
-      set((state) => {
-        if (!state.character || maxPm < 0) return;
-        // Reclampa o PM atual como syncMaxPv faz com o PV: o teto pode cair
-        // por nível, atributo, item ou poder, e todos passam por aqui. null
-        // ("nunca gastou" → ficha mostra cheio) continua null.
-        const pm = state.currentPm === null ? null : Math.min(state.currentPm, maxPm);
-        if (state.character.maxPm === maxPm && state.currentPm === pm) return;
-        state.character.maxPm = maxPm;
-        state.currentPm = pm;
-        if (pm !== null) state.character.currentPm = pm;
-        // Sem marcar isDirty: espelhar o motor não é edição do jogador — é o
-        // mesmo contrato do syncMaxPv. Quem salva é a próxima escrita real.
-      }),
-
-    updatePm: (value, max) =>
-      set((state) => {
-        const ceiling = Math.max(0, max);
-        const clamped = Math.max(0, Math.min(value, ceiling));
-        state.currentPm = clamped;
-        // Espelha no personagem: é ele que o save serializa. Sem isto o PM
-        // marcava a ficha como suja e mesmo assim se perdia ao recarregar.
-        if (state.character) {
-          state.character.currentPm = clamped;
-          state.character.maxPm = ceiling;
-        }
-        state.isDirty = true;
-      }),
-
-    clearCharacter: () =>
-      set((state) => {
-        state.character = null;
-        state.isPersisted = false;
-        state.isDirty = false;
-        state.flexibleRacialBonuses = [];
-        state.classTrainedSkills = [];
-        state.intTrainedSkills = [];
-        state.creationInventory = [];
-        state.tibares = 0;
-        state.equippedItems = {};
-        state.vehicleStorage = {};
-        state.origin = null;
-        state.knownSpells = [];
-        state.extraSpells = [];
-        state.extraPowers = [];
-        // Trocar de classe invalida todas as sub-escolhas de habilidades
-        // e qualquer efeito colateral derivado delas (ex.: bônus do Mago).
-        state.classAbilitiesChoices = {};
-        state.bonusSpellsLimit = 0;
-        state.resolvedChoices = {};
-        state.mainHandGrip = "1H";
-        state.devotion = null;
-        state.currentPm = null;
-      }),
-
-    toggleFlexibleBonus: (attr) =>
-      set((state) => {
-        if (!state.character) return;
-        const race = state.character.race;
-        const current = state.flexibleRacialBonuses;
-        const alreadySelected = current.includes(attr);
-
-        if (alreadySelected) {
-          state.flexibleRacialBonuses = current.filter((a) => a !== attr);
-        } else {
-          if (race.restrictedAttrs.includes(attr)) return;
-          if (current.length >= race.flexibleAttrCount) return;
-          state.flexibleRacialBonuses = [...current, attr];
-        }
-      }),
-
-    clearFlexibleBonuses: () =>
-      set((state) => {
-        state.flexibleRacialBonuses = [];
-      }),
-
-    // ── Bloco 1: escolhas dentre as perícias da CLASSE ──────────
-    toggleAbility: (abilityId) =>
-      set((state) => {
-        const i = state.activeToggles.indexOf(abilityId);
-        if (i >= 0) state.activeToggles.splice(i, 1);
-        else state.activeToggles.push(abilityId);
-      }),
-
-  };
+      toggleAbility: (abilityId) =>
+        set((state) => {
+          const i = state.activeToggles.indexOf(abilityId);
+          if (i >= 0) state.activeToggles.splice(i, 1);
+          else state.activeToggles.push(abilityId);
+        }),
+    };
   })
 );
-
-
-// Escolher um item no picker (pendingChoices) precisa colocá-lo na mochila —
-// resolvedChoices sozinho só alimenta o motor de grants, não o inventário.
-export function syncChoiceItems(
-  state: CharacterState,
-  choiceId: string,
-  grants: Grant[]
-) {
-  reinject(
-    state,
-    `choice-${choiceId}-`,
-    grants.flatMap((g, idx) =>
-      g.type === "item"
-        ? Array.from({ length: g.qty ?? 1 }, (_, n) =>
-            toCreationItem(g.itemId, `choice-${choiceId}-${idx}-${n}`)
-          )
-        : []
-    )
-  );
-}
-
-// ============================================================
-// EFEITOS COLATERAIS — Caminho do Arcanista
-// ============================================================
-// Recebe o draft (immer) e injeta itens/bônus conforme o caminho.
-// Itens usam o prefixo "arcana-" (mesmo padrão dos itens de origem),
-// ficando visíveis na mochila do paper-doll e sobrevivendo aos passos
-// seguintes (Origem e Inventário preservam itens não-prefixados deles).
-export function applyArcanePathEffects(state: CharacterState, data: ArcanePathChoiceData) {
-  // Idempotência TOTAL: a função RECONSTRÓI os efeitos do caminho, nunca
-  // acumula. Zera tanto os itens arcanos previamente injetados quanto o bônus
-  // de magia — assim chamá-la duas vezes (ou trocar de caminho sem revert)
-  // produz o mesmo estado, sem depender do guard externo de finalize.
-  state.creationInventory = state.creationInventory.filter(
-    (i) => !i.instanceId.startsWith("arcana-")
-  );
-  state.bonusSpellsLimit = 0;
-
-  if (data.path === "mago") {
-    // Mago: inicia com um Grimório (equipável como foco de conjuração) e
-    // aprende uma magia extra de 1º Círculo.
-    state.creationInventory.push({
-      instanceId: "arcana-grimorio",
-      name: "Grimório",
-      category: "gear",
-      weight: 1,
-      price: "—",
-      equipSlot: "offHand",
-      traits: ["foco"],
-      description:
-        "Tomo encadernado em couro escuro, lavrado com filigranas de prata nas bordas. Foco de conjuração: o Mago precisa empunhá-lo para lançar suas magias.",
-    });
-    state.bonusSpellsLimit += 1;
-  } else if (data.path === "bruxo" && data.focus) {
-    // Bruxo: o Foco escolhido vira um item físico equipável. O slot depende
-    // do tipo (implemento de mão → mainHand; Orbe → accessory).
-    const focusDef = ARCANE_FOCI.find((f) => f.label === data.focus);
-    state.creationInventory.push({
-      instanceId: "arcana-foco",
-      name: `Foco: ${data.focus}`,
-      category: "gear",
-      weight: 0.5,
-      price: "—",
-      equipSlot: focusDef?.equipSlot ?? "offHand",
-      traits: ["foco"],
-      description: `Foco arcano (${data.focus}) — canaliza a magia do Bruxo através do pacto firmado com seu patrono.`,
-    });
-  }
-  // Feiticeiro: a Linhagem fica registrada em data.lineage (sem item físico).
-}
 
 // ============================================================
 // SELETORES DERIVADOS
 // ============================================================
 
-// União de TODAS as perícias treinadas do personagem:
-//   fixas da classe  +  escolhas de classe (Bloco 1)  +  bônus de INT (Bloco 2)
-// Fonte única da verdade para travas anti-duplicação (ex.: Origens).
-// Versão pura (recebe o state) — útil fora de componentes React.
 // Fatia da store que vira Character.creationState no banco. Existe para os
 // pontos de gravação (POST de criação, PATCH da ficha viva) montarem o MESMO
 // blob sem repetir a lista de campos — esquecer um aqui é perder dado salvo.
@@ -584,6 +244,10 @@ export function selectCreationSource(state: CharacterState): CreationStateSource
   };
 }
 
+// União de TODAS as perícias treinadas do personagem:
+//   fixas da classe  +  escolhas de classe (Bloco 1)  +  bônus de INT (Bloco 2)
+// Fonte única da verdade para travas anti-duplicação (ex.: Origens).
+// Versão pura (recebe o state) — útil fora de componentes React.
 export function selectAllTrainedSkills(state: CharacterState): string[] {
   const fixed = state.character?.classes[0]?.class.fixedSkills ?? [];
   return [...fixed, ...state.classTrainedSkills, ...state.intTrainedSkills];
