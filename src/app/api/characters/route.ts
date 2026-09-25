@@ -13,6 +13,7 @@ import { CHARACTER_INCLUDE } from "@/lib/character/include";
 import { vitaisDoMotor } from "@/lib/character/espelharVitais";
 import { rotaAutenticada } from "@/lib/api/rota";
 import { camposDeAtributosBase, ValorDeAtributoBase } from "@/lib/character/atributosSchema";
+import { registrarFalha } from "@/lib/log";
 
 // Schema de validação para criação de personagem
 const CreateCharacterSchema = z.object({
@@ -115,7 +116,8 @@ export const POST = rotaAutenticada({ schema: CreateCharacterSchema }, async ({ 
       data.resolvedChoices as Record<string, never>,
       data.creationState
     );
-  } catch {
+  } catch (e) {
+    registrarFalha("api/characters POST: motor", e, { raceId, classId });
     doMotor = null;
   }
 
