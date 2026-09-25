@@ -27,7 +27,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    <html lang="pt-BR">
+    // suppressHydrationWarning: o script inline abaixo põe data-theme="dark"
+    // no <html> ANTES da hidratação (é o que evita o flash de tema claro), e
+    // o React acusava o atributo divergente do HTML do servidor. Vale só para
+    // os atributos deste elemento, não para a árvore.
+    <html lang="pt-BR" suppressHydrationWarning>
       <body className="bg-canvas text-ink antialiased">
         <Script
           id="theme-bootstrap"
