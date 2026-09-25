@@ -16,7 +16,7 @@ import type {
 } from "../lib/constants/classAbilities";
 import type { Grant } from "../types/grants";
 import type { DevotionState, ChosenEnergy } from "../types/devotion";
-import { maxPM } from "../lib/engine/grants";
+import { CAMPO_BASE, VALOR_BASE_MAX, VALOR_BASE_MIN } from "../lib/character/atributosSchema";
 import { buildCharacter, type RaceOption, type ClassOption } from "../lib/character/buildCharacter";
 import {
   resolveCreationState,
@@ -334,30 +334,15 @@ export const useCharacterStore = create<CharacterState>()(
           state.character.classes[0].classLevel = clamped;
         }
 
-        // PV máximo NÃO é recalculado aqui: quem manda é o motor. A ficha
-        // reflete o novo nível no mesmo tick e chama syncMaxPv, que ajusta
-        // maxHp e reclampa currentHp (inclusive ao DESCER de nível).
-        const primaryClass = state.character.classes[0]?.class;
-
-        if (state.currentPm !== null && primaryClass) {
-          const attrMap: Record<AttributeKey, keyof Character> = {
-            str: "baseStr", dex: "baseDex", con: "baseCon",
-            int: "baseInt", wis: "baseWis", cha: "baseCha",
-          };
-          const pmAttr = primaryClass.primaryAttribute as AttributeKey;
-          const pmAttrScore = (state.character as unknown as Record<string, number>)[attrMap[pmAttr]];
-          const pmAttrBaseMod = Math.floor((pmAttrScore - 10) / 2);
-          const pmAttrRaceBonus =
-            ((state.character.race as unknown as Record<string, number>)[`${pmAttr}Bonus`] ?? 0) +
-            state.flexibleRacialBonuses.filter((a) => a === pmAttr).length;
-          const pmClasses = state.character.classes.map((c) => ({
-            pmPerLevel: c.class.manaPerLevel || c.class.initialMana,
-            level: c.classLevel,
-          }));
-          const maxMana = maxPM(pmClasses, pmAttrBaseMod + pmAttrRaceBonus);
-          state.currentPm = Math.max(0, Math.min(state.currentPm, maxMana));
-        }
-
+        // PV e PM máximos NÃO são recalculados aqui: quem manda é o motor. A
+        // ficha reflete o novo nível no mesmo tick e chama syncMaxPv/syncMaxPm,
+        // que ajustam os tetos e reclampam os atuais (inclusive ao DESCER).
+        //
+        // O PM já teve uma conta própria aqui — atributo-chave pela coluna
+        // baseXxx, bônus racial pela coluna xxxBonus da raça, sem grants — só
+        // para reclampar o PM atual. Divergia do motor sempre que um poder ou
+        // item dava PM, e precisava de dois `as unknown as` para ler a raça e
+        // o personagem como dicionários.
         state.isDirty = true;
       }),
 
@@ -371,13 +356,10 @@ export const useCharacterStore = create<CharacterState>()(
     updateBaseAttribute: (attr, value) =>
       set((state) => {
         if (!state.character) return;
-        const attrMap: Record<AttributeKey, keyof Character> = {
-          str: "baseStr", dex: "baseDex", con: "baseCon",
-          int: "baseInt", wis: "baseWis", cha: "baseCha",
-        };
-        const prev = (state.character as unknown as Record<string, number>)[attrMap[attr]];
-        const next = Math.max(1, Math.min(30, value));
-        (state.character as unknown as Record<string, number>)[attrMap[attr]] = next;
+        const campo = CAMPO_BASE[attr];
+        const prev = state.character[campo];
+        const next = Math.max(VALOR_BASE_MIN, Math.min(VALOR_BASE_MAX, value));
+        state.character[campo] = next;
         state.isDirty = true;
 
         // Se a INT diminuiu, apenas as perícias bônus de INT são reiniciadas.
@@ -415,8 +397,14 @@ export const useCharacterStore = create<CharacterState>()(
     syncMaxPm: (maxPm) =>
       set((state) => {
         if (!state.character || maxPm < 0) return;
-        if (state.character.maxPm === maxPm) return;
+        // Reclampa o PM atual como syncMaxPv faz com o PV: o teto pode cair
+        // por nível, atributo, item ou poder, e todos passam por aqui. null
+        // ("nunca gastou" → ficha mostra cheio) continua null.
+        const pm = state.currentPm === null ? null : Math.min(state.currentPm, maxPm);
+        if (state.character.maxPm === maxPm && state.currentPm === pm) return;
         state.character.maxPm = maxPm;
+        state.currentPm = pm;
+        if (pm !== null) state.character.currentPm = pm;
         // Sem marcar isDirty: espelhar o motor não é edição do jogador — é o
         // mesmo contrato do syncMaxPv. Quem salva é a próxima escrita real.
       }),

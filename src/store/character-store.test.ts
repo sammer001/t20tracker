@@ -265,12 +265,32 @@ describe("toggle de perícias — invariante anti-duplicação", () => {
     } as unknown as Character;
 
     S().setCharacter(character);
-    S().toggleIntSkill("Luta"); // paga "Luta" com bônus de INT
+    S().toggleIntSkill("Luta", 2); // paga "Luta" com bônus de INT
     expect(S().intTrainedSkills).toEqual(["Luta"]);
 
     S().toggleClassSkill("Luta"); // promove para perícia de classe
     expect(S().intTrainedSkills).toEqual([]); // slot de INT liberado
     expect(S().classTrainedSkills).toEqual(["Luta"]);
+  });
+
+  it("toggleIntSkill obedece ao orçamento que vem do motor, não a uma conta própria", () => {
+    // INT 10 na coluna e intBonus 0 na raça: a conta antiga da store dava
+    // orçamento 0 e recusava. O motor pode dizer 1 (ex.: um poder de +1 INT),
+    // e é ele quem manda.
+    const cls = { name: "Guerreiro", fixedSkills: [], classSkills: ["Luta"], flexibleSkillChoices: 0 };
+    const character = {
+      id: "c", name: "T",
+      baseStr: 10, baseDex: 10, baseCon: 10, baseInt: 10, baseWis: 10, baseCha: 10,
+      level: 1,
+      race: { name: "Humano", intBonus: 0, restrictedAttrs: [], flexibleAttrCount: 0 },
+      classes: [{ class: cls, classLevel: 1 }],
+      inventory: [],
+    } as unknown as Character;
+    S().setCharacter(character);
+    S().toggleIntSkill("Atletismo", 1);
+    expect(S().intTrainedSkills).toEqual(["Atletismo"]);
+    S().toggleIntSkill("Luta", 1); // orçamento esgotado
+    expect(S().intTrainedSkills).toEqual(["Atletismo"]);
   });
 });
 
@@ -674,6 +694,29 @@ describe("updateHp / syncMaxPv", () => {
     S().updateLevel(3);
     expect(S().character!.maxHp).toBe(27); // só muda quando syncMaxPv rodar
     expect(S().character!.level).toBe(3);
+  });
+
+  it("updateLevel também não recalcula o PM (não há mais fórmula paralela na store)", () => {
+    useCharacterStore.setState({ character: paladinoNv2(), currentPm: 9 });
+    S().updateLevel(1);
+    expect(S().currentPm).toBe(9); // reclampa só quando syncMaxPm trouxer o teto do motor
+  });
+
+  it("syncMaxPm reclampa o PM atual quando o teto do motor cai", () => {
+    useCharacterStore.setState({ character: { ...paladinoNv2(), maxPm: 10 } as Character, currentPm: 9 });
+    S().syncMaxPm(4);
+    expect(S().character!.maxPm).toBe(4);
+    expect(S().currentPm).toBe(4);
+    expect(S().character!.currentPm).toBe(4); // é o personagem que o save serializa
+  });
+
+  it("syncMaxPm não mexe no PM atual abaixo do teto, nem em null (\"cheio\")", () => {
+    useCharacterStore.setState({ character: { ...paladinoNv2(), maxPm: 10 } as Character, currentPm: 3 });
+    S().syncMaxPm(8);
+    expect(S().currentPm).toBe(3);
+    useCharacterStore.setState({ currentPm: null });
+    S().syncMaxPm(2);
+    expect(S().currentPm).toBeNull();
   });
 });
 
