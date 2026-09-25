@@ -12,6 +12,7 @@ import { characterFromDbRow, type DbCharacterRow } from "@/lib/character/fromDb"
 import { CHARACTER_INCLUDE } from "@/lib/character/include";
 import { vitaisDoMotor } from "@/lib/character/espelharVitais";
 import { rotaAutenticada } from "@/lib/api/rota";
+import { camposDeAtributosBase, ValorDeAtributoBase } from "@/lib/character/atributosSchema";
 
 // Schema de validação para criação de personagem
 const CreateCharacterSchema = z.object({
@@ -22,12 +23,7 @@ const CreateCharacterSchema = z.object({
   // "thyatis"), não um uuid gerado — ver prisma/seed.ts GODS.
   godId:    z.string().min(1).optional(),
   level:    z.number().int().min(1).max(20).default(1),
-  baseStr:  z.number().int().min(1).max(30).default(10),
-  baseDex:  z.number().int().min(1).max(30).default(10),
-  baseCon:  z.number().int().min(1).max(30).default(10),
-  baseInt:  z.number().int().min(1).max(30).default(10),
-  baseWis:  z.number().int().min(1).max(30).default(10),
-  baseCha:  z.number().int().min(1).max(30).default(10),
+  ...camposDeAtributosBase(ValorDeAtributoBase.default(10)),
   // Sub-escolhas + estado de criação (origem, devoção, magias, inventário —
   // ver lib/character/creationState.ts). Formato próprio da store, não vale
   // a pena espelhar em zod campo a campo; só garante que é objeto (não

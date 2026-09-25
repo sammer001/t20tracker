@@ -24,7 +24,7 @@ export const fromStoreValue = (score: number): number => Math.floor((score - 10)
 // Limites da entrada manual. Não são regra de criação (compra por pontos vai
 // de −1 a +4): quem digita já tem o número pronto, pode estar em qualquer
 // nível e pode ter recebido bônus fora do app. O teto é o da COLUNA do banco
-// (baseStr…baseCha aceitam 1..30 — ver api/characters/[id]/route.ts), que em
+// (baseStr…baseCha aceitam 1..30 — ver atributosSchema.ts), que em
 // T20 dá −4 a +10.
 export const MANUAL_MIN = -4;
 export const MANUAL_MAX = 10;
