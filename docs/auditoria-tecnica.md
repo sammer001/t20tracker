@@ -1118,10 +1118,13 @@ pelo mestre entre a leitura e a escrita era desfeito.
 
 **Em aberto**, registrado e não corrigido (fora do escopo da fase):
 
-- **O painel admin não funciona.** `AdminPanel` chama `/api/races`,
-  `/api/classes` e `/api/items`, e nenhuma dessas rotas existe; a lista também
-  nunca é carregada. Tipar os `any` (4.9) não mudou comportamento porque não
-  havia comportamento. Decidir entre implementar as rotas e remover o painel.
+- ~~**O painel admin não funciona.**~~ ✅ Removido depois da fase, por
+  decisão do dono do projeto. `AdminPanel` chamava `/api/races`,
+  `/api/classes` e `/api/items`, que nunca existiram, e a lista nunca era
+  carregada; além disso `/admin` não tinha proteção nenhuma (fora de
+  `PROTECTED_PREFIXES`, e o projeto não tem papel de administrador). O
+  catálogo segue mantido pelo seed e pelos arquivos em código; um admin
+  futuro volta desenhado do zero, com autorização desde o início.
 - ~~**`/mesas` e `JoinMesaForm` mostram lista vazia quando o carregamento
   falha.**~~ ✅ Resolvido depois da fase: `/mesas` distingue falha de lista
   vazia (mesas, com "Tentar de novo"; personagens da aba Entrar, inclusive
