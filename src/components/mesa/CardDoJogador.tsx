@@ -134,7 +134,7 @@ export function CardDoJogador({
                 : "Conduz a mesa"
               : linha.character_name
                 ? `${linha.class_name ?? "Sem classe"} nv ${linha.level ?? "?"} · ${linha.display_name}`
-                : "(sem personagem)"}
+                : "(sem herói)"}
           </p>
         </div>
         <PresenceIndicator
@@ -184,6 +184,7 @@ export function CardDoJogador({
             {podeVerFicha && hrefFicha && (
               <Link
                 href={hrefFicha}
+                prefetch
                 className="rounded-lg border border-line px-2.5 py-1 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand"
               >
                 Ver ficha

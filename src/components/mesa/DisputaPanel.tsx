@@ -124,7 +124,7 @@ export function DisputaPanel({
             <p className="mt-2 text-sm text-inkSoft">
               {isMestre
                 ? "Você conduz a mesa — a disputa é entre os jogadores."
-                : "Você está na mesa sem personagem, então não entra na disputa."}
+                : "Você está na mesa sem herói, então não entra na disputa."}
             </p>
           )}
 

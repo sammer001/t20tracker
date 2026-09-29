@@ -1118,10 +1118,13 @@ pelo mestre entre a leitura e a escrita era desfeito.
 
 **Em aberto**, registrado e não corrigido (fora do escopo da fase):
 
-- **O painel admin não funciona.** `AdminPanel` chama `/api/races`,
-  `/api/classes` e `/api/items`, e nenhuma dessas rotas existe; a lista também
-  nunca é carregada. Tipar os `any` (4.9) não mudou comportamento porque não
-  havia comportamento. Decidir entre implementar as rotas e remover o painel.
+- ~~**O painel admin não funciona.**~~ ✅ Removido depois da fase, por
+  decisão do dono do projeto. `AdminPanel` chamava `/api/races`,
+  `/api/classes` e `/api/items`, que nunca existiram, e a lista nunca era
+  carregada; além disso `/admin` não tinha proteção nenhuma (fora de
+  `PROTECTED_PREFIXES`, e o projeto não tem papel de administrador). O
+  catálogo segue mantido pelo seed e pelos arquivos em código; um admin
+  futuro volta desenhado do zero, com autorização desde o início.
 - ~~**`/mesas` e `JoinMesaForm` mostram lista vazia quando o carregamento
   falha.**~~ ✅ Resolvido depois da fase: `/mesas` distingue falha de lista
   vazia (mesas, com "Tentar de novo"; personagens da aba Entrar, inclusive
@@ -1133,9 +1136,13 @@ pelo mestre entre a leitura e a escrita era desfeito.
   idêntico antes e depois); `character-store.ts` 611 → **275** (os 34 campos
   redeclarados das fatias saíram, as três cópias do reset viraram uma, e duas
   fatias novas — `rascunho`, `vitais`; API de 80 chaves conferida idêntica).
-  **Próximos candidatos**, não tocados: `EquipmentSheet.tsx` (997),
-  `FloatingRollDock.tsx` (988), `AttributeGenerator.tsx` (828) e
-  `engine/character.ts` (1.167, mas quase tudo fases documentadas).
+  Na sequência, os três componentes de tela que restavam, pelo mesmo método
+  (corte por script com conservação de linhas conferida + texto renderizado
+  comparado antes/depois): `EquipmentSheet.tsx` 997 → **282**
+  (`equipamento/`), `FloatingRollDock.tsx` 988 → **193** (`rolagem/`; e uma
+  cópia de `formatModifier` removida), `AttributeGenerator.tsx` 828 →
+  **278** (`atributos/`). Fica `engine/character.ts` (1.167), que é o
+  pipeline do motor fase por fase — partir mais espalharia a ordem.
 - ~~**Verificar se `supabase/prod-hardening.sql` foi aplicado em produção.**~~
   ✅ Conferido em 2026-09-29, só com consultas de leitura no banco de
   produção (projeto `pwbjkwvujfcrwwnmuhwr`):
@@ -1166,6 +1173,51 @@ pelo mestre entre a leitura e a escrita era desfeito.
 
 ---
 
+## ⏱️ Tempo de carregamento (medido depois da fase 4)
+
+Medido em build de produção local (`next build` + `next start`), com Postgres
+real, o seed do catálogo, uma ficha de nível 8 criada pela própria API e um
+Supabase simulado com ~60 ms por chamada. Perfil de celular do Lighthouse
+(CPU 4×, 1,6 Mbps, 150 ms). O site em produção não é alcançável do ambiente
+de teste, então os números servem para COMPARAR, não como tempo absoluto.
+
+**A refatoração não mudou o carregamento** — atual e pré-auditoria empatam em
+todas as páginas (±5%, ruído), e o JavaScript baixado é o mesmo.
+
+**O gargalo** era a primeira visita à ficha e à criação no celular (4,4 s e
+5,3 s até o conteúdo), por ~580 KB de JavaScript: o motor roda no navegador e
+leva o catálogo inteiro (~234 KB comprimidos, ~47% texto descritivo). Na
+visita seguinte tudo vem do cache (~0,9 s) — o custo é da primeira visita por
+aparelho, a cada deploy.
+
+**O que foi feito** (pré-carregar, em vez de reestruturar o catálogo):
+
+| Caminho (celular, 1ª visita) | Antes | Depois |
+|---|---|---|
+| Lista → toque na ficha | 2,9 s | **1,1 s** |
+| Lista vazia → criar personagem | 3,4 s | **0,6 s** |
+
+- Os links para a ficha usam `prefetch`. Os DADOS pré-carregados podem ter
+  minutos de idade, o que numa mesa ao vivo é perigoso (dano do mestre
+  sumindo, e sobrescrito se o jogador mexesse no PV). Por isso o servidor
+  carimba `carregadoEm` e a ficha, ao abrir com dado velho, busca o atual e
+  reidrata (`lib/character/frescor.ts`). Conferido: com o PV alterado no banco
+  enquanto o jogador olhava a lista, a ficha abre com o antigo e troca para o
+  atual ~0,3 s depois; o banco mantém o valor do mestre.
+- O assistente de criação vem por `dynamic(..., { ssr: false })`, que o
+  `prefetch` não alcança. `precarregarAssistente()` baixa o mesmo pedaço de
+  JS quando criar é o próximo passo provável (lista vazia, jogador sem ficha
+  na mesa) — não na home, onde seria banda gasta à toa.
+- O bundler gera uma cópia do motor+catálogo POR ROTA (~270 KB comprimidos
+  cada). Pré-carregar ficha e criação juntas dividia a banda do celular e
+  nenhuma chegava a tempo, então a lista com personagens só pré-carrega as
+  fichas.
+
+**Não feito, registrado:** separar o texto descritivo do catálogo (~100 KB a
+menos, ~0,5–0,8 s na primeira visita inclusive abrindo direto). Exige mexer
+nos arquivos do catálogo e em ~25 pontos da interface; fica para quando os
+números de produção (Vercel Speed Insights) disserem que vale.
+
 ## Resumo dos indicadores
 
 | Indicador | Hoje | Meta pós-roadmap |
@@ -1176,7 +1228,7 @@ pelo mestre entre a leitura e a escrita era desfeito.
 | Cópias da rolagem de d20 | ~~5, em 2 arquivos~~ → **1**, em `lib/dice.ts` | 1 |
 | Motores de cálculo | ~~2 (um com regra errada)~~ → ✅ **1** | 1 |
 | Ciclos entre camadas | ~~1 (`engine ↔ store`)~~ → ✅ **0**, verificado por teste (motor e `types/`) | 0, verificado por teste |
-| Maior arquivo de lógica | ~~1.362~~ → `CharacterSheetView` **182** · store **275**; restam `engine/character.ts` 1.167 e três componentes de tela de 830–1.000 | < 400 — ❌ ainda não (ver "Em aberto" na Fase 4) |
+| Maior arquivo de lógica | ~~1.362~~ → nenhum componente acima de **~600**; resta `engine/character.ts` 1.167 (o pipeline, por decisão) | < 400 — ⚠️ exceto o pipeline do motor |
 | Maior função | `deriveCharacter`: ~~334~~ → **236**, em 5 fases nomeadas | < 80 — ❌ não atingido |
 | Montadores de `FatiasDaFicha` | ~~3~~ → ✅ **1** (`montarFatias`) | 1 |
 | Preâmbulo repetido em `mesa/api.ts` | ~~49×~~ → ✅ **3 combinadores** | 1× |

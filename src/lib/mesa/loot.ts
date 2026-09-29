@@ -76,7 +76,7 @@ export function dividirTibares(total: number, jogadores: JogadorDaDivisao[]): Qu
 
 /** Frase do aviso: "cada um leva 33 T$ — Ana leva 34, com o resto". */
 export function explicarDivisao(quinhoes: QuinhaoDaDivisao[]): string {
-  if (quinhoes.length === 0) return "Ninguém com personagem na mesa pra dividir.";
+  if (quinhoes.length === 0) return "Ninguém com herói na mesa pra dividir.";
   const base = quinhoes[quinhoes.length - 1].valor;
   const comResto = quinhoes.find((q) => q.levouResto);
   const frase = `Cada um leva T$ ${base}`;
@@ -172,11 +172,11 @@ export function jaEscolheu(
 const ERROS: Record<string, string> = {
   item_ja_pego: "Alguém pegou esse item primeiro.",
   bau_nao_liberado: "O mestre ainda não liberou este baú.",
-  sem_personagem: "Você está na mesa sem personagem — escolha um pra poder pegar itens.",
-  character_not_owned: "Esse personagem não é seu.",
+  sem_personagem: "Você está na mesa sem herói — escolha um pra poder pegar itens.",
+  character_not_owned: "Esse herói não é seu.",
   not_a_member: "Você não está nesta mesa.",
   not_the_mestre: "Só o mestre da mesa faz isso.",
-  sem_jogadores: "Nenhum jogador com personagem pra dividir.",
+  sem_jogadores: "Nenhum jogador com herói pra dividir.",
   sem_tibares: "Não há tibares no baú.",
   item_inexistente: "Esse item não está mais no baú.",
   ja_escolheu: "Você já escolheu seu item neste baú.",

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CardDoJogador } from "@/components/mesa/CardDoJogador";
 import { FerramentasDoMestre } from "@/components/mesa/FerramentasDoMestre";
 import Link from "next/link";
+import { PrecarregarAssistente } from "@/components/character-sheet/CharacterSheetLoader";
 import { Coins, Store, Swords } from "lucide-react";
 import { InviteCode } from "@/components/mesa/InviteCode";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
@@ -174,8 +175,9 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
       )}
       {pronta && semPersonagem && (
         <p className="mt-4 rounded-lg border border-dashed border-line p-3 text-sm text-inkSoft">
-          Você está acompanhando esta mesa sem personagem.{" "}
-          <Link href={`/personagens/criar?mesa=${id}`} className="text-brand hover:underline">
+          Você está acompanhando esta mesa sem herói.{" "}
+          <PrecarregarAssistente />
+          <Link href={`/personagens/criar?mesa=${id}`} prefetch className="text-brand hover:underline">
             Criar um para esta campanha
           </Link>{" "}
           — o catálogo já vem com os livros que o mestre liberou.

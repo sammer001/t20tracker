@@ -35,7 +35,7 @@ export function DeleteCharacterButton({
     try {
       const res = await fetch(`/api/characters/${characterId}`, { method: "DELETE" });
       if (!res.ok) {
-        alert("Não foi possível deletar o personagem.");
+        alert("Não foi possível deletar o herói.");
         setDeleting(false);
         return;
       }
@@ -57,7 +57,7 @@ export function DeleteCharacterButton({
         className="flex items-center gap-1.5 rounded-lg border border-alert2/40 px-3 py-2 font-sans text-sm font-semibold text-alert2 transition-colors hover:bg-alert2/10 disabled:opacity-50"
       >
         <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden />
-        {deleting ? "Deletando..." : "Deletar personagem"}
+        {deleting ? "Deletando..." : "Deletar herói"}
       </button>
     );
   }
@@ -68,7 +68,7 @@ export function DeleteCharacterButton({
       onClick={onDelete}
       disabled={deleting}
       aria-label={`Deletar ${characterName}`}
-      title="Deletar personagem"
+      title="Deletar herói"
       className="rounded-lg border border-line bg-surface p-1.5 text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2 disabled:opacity-50"
     >
       <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />

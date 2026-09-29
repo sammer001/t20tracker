@@ -93,7 +93,7 @@ export default function DevMesaLootPage() {
       <div>
         <h1 className="font-serif text-2xl font-bold text-ink">Baú de espólios</h1>
         <p className="mt-1 text-sm text-inkSoft">
-          T$ 100 entre três personagens: 33 pra cada e o resto pro primeiro da ordem de entrada.
+          T$ 100 entre três heróis: 33 pra cada e o resto pro primeiro da ordem de entrada.
         </p>
       </div>
 
@@ -255,7 +255,7 @@ export default function DevMesaLootPage() {
       </section>
 
       <section>
-        <h2 className="mb-2 font-semibold text-ink">Jogador sem personagem na mesa</h2>
+        <h2 className="mb-2 font-semibold text-ink">Jogador sem herói na mesa</h2>
         <BauCard
           bau={bau()}
           itens={ITENS}

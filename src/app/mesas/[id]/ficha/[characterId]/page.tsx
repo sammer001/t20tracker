@@ -53,6 +53,7 @@ export default async function FichaNaMesaPage({
         character={ficha.character}
         resolvedChoices={ficha.resolvedChoices}
         creationState={ficha.creationState}
+        carregadoEm={ficha.carregadoEm}
         readOnly={ficha.readOnly}
       />
     </main>

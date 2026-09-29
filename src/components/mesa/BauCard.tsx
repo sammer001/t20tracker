@@ -251,7 +251,7 @@ export function BauCard({
                       disabled={ocupado || !temPersonagem || gasteiMinhaVez}
                       title={
                         !temPersonagem
-                          ? "Entre na mesa com um personagem pra pegar itens."
+                          ? "Entre na mesa com um herói pra pegar itens."
                           : gasteiMinhaVez
                             ? "Você já escolheu seu item neste baú."
                             : undefined

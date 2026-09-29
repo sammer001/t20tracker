@@ -23,6 +23,8 @@ export type FichaParaVisualizacao = {
   creationState: unknown;
   /** true quando quem olha é o mestre, não o dono. */
   readOnly: boolean;
+  /** Hora (ms, relógio do servidor) em que estes dados saíram do banco — ver lib/character/frescor.ts. */
+  carregadoEm: number;
 };
 
 /** null = não existe OU quem pediu não pode ver (mesma resposta pros dois, de propósito). */
@@ -85,5 +87,6 @@ export async function carregarFichaVisivel(
     resolvedChoices: escolhas,
     creationState,
     readOnly,
+    carregadoEm: Date.now(),
   };
 }

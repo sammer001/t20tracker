@@ -268,7 +268,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
 
           <p className="text-xs text-inkSoft">
             {restringeLivros
-              ? "Quem criar personagem pela sala só vê raças e classes destes livros. Fichas que já existem não mudam."
+              ? "Quem criar herói pela sala só vê raças e classes destes livros. Fichas que já existem não mudam."
               : "Sem limite: cada jogador usa o que tem. Marcar acima fecha a campanha nos livros que você escolher."}
           </p>
         </section>
@@ -308,7 +308,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
         <h2 className="font-semibold text-ink">Transferir o cargo de mestre</h2>
         <p className="mt-1 text-sm text-inkSoft">
           Quem receber passa a conduzir a mesa: ferramentas do mestre, baús, iniciativa e
-          configurações. Você vira jogador comum e escolhe um personagem pra jogar (ou entra como
+          configurações. Você vira jogador comum e escolhe um herói pra jogar (ou entra como
           espectador). O conteúdo da campanha fica — só as suas notas de sessão continuam
           privadas suas.
         </p>
@@ -327,7 +327,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
                 <span className="min-w-0">
                   <span className="font-medium text-ink">{nomeNaMesa(candidato)}</span>
                   <span className="ml-1.5 text-sm text-inkSoft">
-                    {candidato.character_name ? candidato.display_name : "sem personagem"}
+                    {candidato.character_name ? candidato.display_name : "sem herói"}
                   </span>
                 </span>
                 <BotaoConfirmar

@@ -156,7 +156,7 @@ export function SaveCharacterButton() {
       // original.
       markPersisted(saved.id);
       setStatus("saved");
-      setMsg(mode === "overwrite" ? "Ficha atualizada!" : "Personagem salvo!");
+      setMsg(mode === "overwrite" ? "Ficha atualizada!" : "Herói salvo!");
       await vincularNaMesa(saved.id);
     } catch (e) {
       registrarFalha("ficha: salvar", e);
@@ -176,7 +176,7 @@ export function SaveCharacterButton() {
           disabled={saving || !character}
           className="rounded-lg bg-brand px-4 py-2 text-sm font-bold text-surface transition-all hover:bg-brandDark disabled:opacity-50"
         >
-          {saving ? "Salvando..." : "Salvar personagem"}
+          {saving ? "Salvando..." : "Salvar herói"}
         </button>
       )}
 
@@ -255,7 +255,7 @@ export function SaveCharacterButton() {
       {mesa && status === "saved" && vinculo !== "idle" && (
         <p className={`text-xs ${vinculo === "erro" ? "text-alert1" : "text-inkSoft"}`}>
           {vinculo === "vinculando" && `Entrando em ${mesa.nome}…`}
-          {vinculo === "ok" && `Agora você joga em ${mesa.nome} com este personagem.`}
+          {vinculo === "ok" && `Agora você joga em ${mesa.nome} com este herói.`}
           {vinculo === "erro" && (
             <>
               A ficha foi salva, mas não deu pra usá-la em {mesa.nome}.{" "}

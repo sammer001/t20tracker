@@ -98,7 +98,7 @@ describe("explicarDivisao", () => {
   });
 
   it("sem ninguém pra dividir, diz isso", () => {
-    expect(explicarDivisao([])).toBe("Ninguém com personagem na mesa pra dividir.");
+    expect(explicarDivisao([])).toBe("Ninguém com herói na mesa pra dividir.");
   });
 });
 
@@ -167,7 +167,7 @@ describe("validação do que o mestre digita", () => {
 describe("mensagemDeErroDoLoot", () => {
   it("traduz os erros dos RPCs pra frase de tela", () => {
     expect(mensagemDeErroDoLoot({ message: 'erro: item_ja_pego' })).toBe("Alguém pegou esse item primeiro.");
-    expect(mensagemDeErroDoLoot({ message: "sem_personagem" })).toContain("sem personagem");
+    expect(mensagemDeErroDoLoot({ message: "sem_personagem" })).toContain("sem herói");
     expect(mensagemDeErroDoLoot("bau_nao_liberado")).toBe("O mestre ainda não liberou este baú.");
   });
 

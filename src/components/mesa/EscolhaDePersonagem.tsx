@@ -11,6 +11,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { PrecarregarAssistente } from "@/components/character-sheet/CharacterSheetLoader";
 import { registrarFalha } from "@/lib/log";
 
 type Personagem = { id: string; name: string; level: number };
@@ -39,7 +40,7 @@ export function EscolhaDePersonagem({
         registrarFalha("mesa/escolha: personagens", e);
         // Não passa a lista pra vazia: "você não tem personagens" seria mentira
         // quando o que houve foi falha de carregamento.
-        setErro("Não deu pra carregar seus personagens. Recarregue a página pra tentar de novo.");
+        setErro("Não deu pra carregar seus heróis. Recarregue a página pra tentar de novo.");
       });
   }, []);
 
@@ -51,7 +52,7 @@ export function EscolhaDePersonagem({
             Você agora é jogador{nomeDaMesa ? ` em ${nomeDaMesa}` : ""}
           </h1>
           <p className="mt-1 text-sm text-inkSoft">
-            O cargo de mestre passou pra outra pessoa. Escolha com qual personagem você vai
+            O cargo de mestre passou pra outra pessoa. Escolha com qual herói você vai
             jogar — dá pra trocar depois.
           </p>
         </div>
@@ -63,7 +64,7 @@ export function EscolhaDePersonagem({
         )}
 
         {personagens === null ? (
-          !erro && <p className="text-sm text-inkSoft">Carregando seus personagens…</p>
+          !erro && <p className="text-sm text-inkSoft">Carregando seus heróis…</p>
         ) : personagens.length > 0 ? (
           <ul className="flex flex-col gap-1.5">
             {personagens.map((p) => (
@@ -80,9 +81,13 @@ export function EscolhaDePersonagem({
             ))}
           </ul>
         ) : (
-          <p className="rounded-lg border border-dashed border-line p-3 text-sm text-inkSoft">
-            Você ainda não tem personagens.
-          </p>
+          <>
+            {/* Sem personagem, criar é o próximo passo: o assistente já vai baixando. */}
+            <PrecarregarAssistente />
+            <p className="rounded-lg border border-dashed border-line p-3 text-sm text-inkSoft">
+              Você ainda não tem heróis.
+            </p>
+          </>
         )}
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
@@ -91,9 +96,10 @@ export function EscolhaDePersonagem({
               escolhido, sem passar por esta tela de novo. */}
           <Link
             href={`/personagens/criar?mesa=${mesaId}`}
+            prefetch
             className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >
-            Criar personagem para esta campanha
+            Criar herói para esta campanha
           </Link>
           <button
             onClick={onAssistir}
@@ -105,7 +111,7 @@ export function EscolhaDePersonagem({
         </div>
         <p className="text-xs text-inkSoft">
           Espectador acompanha a sala e o combate, mas não tem ficha, iniciativa nem direito a
-          espólios. Escolher um personagem depois desfaz isso.
+          espólios. Escolher um herói depois desfaz isso.
         </p>
       </div>
     </main>

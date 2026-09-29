@@ -215,8 +215,8 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
       <h1 className="mt-2 font-serif text-2xl font-bold text-ink">Espólios</h1>
       <p className="mb-6 mt-1 text-sm text-inkSoft">
         {isMestre
-          ? "Monte o baú, libere quando quiser e deixe o grupo se servir. O que for pego vai direto pra mochila do personagem."
-          : "O que o mestre liberar aparece aqui. Pegar um item o manda pra mochila do seu personagem."}
+          ? "Monte o baú, libere quando quiser e deixe o grupo se servir. O que for pego vai direto pra mochila do herói."
+          : "O que o mestre liberar aparece aqui. Pegar um item o manda pra mochila do seu herói."}
       </p>
 
       <CatalogoDeItensDatalist />

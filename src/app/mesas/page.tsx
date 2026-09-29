@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { PrecarregarAssistente } from "@/components/character-sheet/CharacterSheetLoader";
 import { listMyMesas } from "@/lib/mesa/api";
 import { createMesa } from "@/lib/mesa/api";
 import { joinMesa } from "@/lib/mesa/api";
@@ -170,7 +171,7 @@ export default function MesasPage() {
     e.preventDefault();
     setJoinError(null);
     const parsed = JoinMesaSchema.safeParse({ code: code.toUpperCase(), characterId });
-    if (!parsed.success) return setJoinError("Código (6 caracteres) e personagem são obrigatórios.");
+    if (!parsed.success) return setJoinError("Código (6 caracteres) e herói são obrigatórios.");
     setJoining(true);
     try {
       const m = await joinMesa(parsed.data.code, parsed.data.characterId);
@@ -180,7 +181,7 @@ export default function MesasPage() {
       setJoinError(
         msg.includes("invalid_code") ? "Código inválido." :
         msg.includes("mesa_archived") ? "Esta mesa está arquivada." :
-        msg.includes("character_not_owned") ? "Esse personagem não é seu." :
+        msg.includes("character_not_owned") ? "Esse herói não é seu." :
         msg
       );
       setJoining(false);
@@ -279,7 +280,7 @@ export default function MesasPage() {
                 <div>
                   <h2 className="text-base font-semibold text-ink">Entrar em Campanha</h2>
                   <p className="mt-1 text-sm text-inkSoft">
-                    Use o código de convite do mestre e escolha com qual personagem entrar.
+                    Use o código de convite do mestre e escolha com qual herói entrar.
                   </p>
                 </div>
 
@@ -298,7 +299,7 @@ export default function MesasPage() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium uppercase tracking-wide text-inkSoft">
-                    Personagem
+                    Herói
                   </label>
                   <select
                     value={characterId}
@@ -306,7 +307,7 @@ export default function MesasPage() {
                     className={fieldClass}
                   >
                     {characters.length === 0 && (
-                      <option value="">{erroPersonagens ? "—" : "Nenhum personagem criado"}</option>
+                      <option value="">{erroPersonagens ? "—" : "Nenhum herói criado"}</option>
                     )}
                     {characters.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -316,13 +317,16 @@ export default function MesasPage() {
                   </select>
                   {erroPersonagens ? (
                     <p role="alert" className="text-xs text-alert2">
-                      Não deu pra carregar seus personagens. Recarregue a página pra tentar de novo.
+                      Não deu pra carregar seus heróis. Recarregue a página pra tentar de novo.
                     </p>
                   ) : (
                     characters.length === 0 && (
-                      <Link href="/personagens/criar" className="text-xs text-brand hover:underline">
-                        Criar personagem →
-                      </Link>
+                      <>
+                        <PrecarregarAssistente />
+                        <Link href="/personagens/criar" prefetch className="text-xs text-brand hover:underline">
+                          Criar herói →
+                        </Link>
+                      </>
                     )
                   )}
                 </div>

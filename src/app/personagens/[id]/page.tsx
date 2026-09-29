@@ -50,6 +50,7 @@ export default async function PersonagemPage({ params }: { params: Promise<{ id:
         character={ficha.character}
         resolvedChoices={ficha.resolvedChoices}
         creationState={ficha.creationState}
+        carregadoEm={ficha.carregadoEm}
         readOnly={ficha.readOnly}
       />
     </main>

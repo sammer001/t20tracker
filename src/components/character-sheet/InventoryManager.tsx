@@ -105,7 +105,7 @@ export function InventoryManager({ onConfirm }: InventoryManagerProps) {
               onClick={onConfirm}
               className="w-full py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all hover:bg-brandDark active:scale-[0.99]"
             >
-              Finalizar Personagem →
+              Finalizar Herói →
             </button>
             <p className="text-center text-xs font-sans text-inkSoft">
               {creationInventory.length === 0

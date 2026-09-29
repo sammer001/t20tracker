@@ -13,7 +13,7 @@ import Link from "next/link";
 import { CircleCheck, Clock, Circle } from "lucide-react";
 
 const ROADMAP = [
-  { Icon: CircleCheck, label: "Lançado",  color: "text-ok",     items: ["Criação de personagem", "Mesas multiplayer", "Grimório por tradição e escola"] },
+  { Icon: CircleCheck, label: "Lançado",  color: "text-ok",     items: ["Criação de herói", "Mesas multiplayer", "Grimório por tradição e escola"] },
   { Icon: Clock,       label: "Agora",    color: "text-alert1", items: ["Catálogo das 14 classes", "Origens e devoções completas"] },
   { Icon: Circle,      label: "Em breve", color: "text-inkSoft", items: ["Combate e iniciativa", "Loot em tempo real", "Forja de homebrew", "Level up"] },
 ];
@@ -42,7 +42,7 @@ export default function NewHome() {
             href="/personagens/criar"
             className="rounded-full bg-brand px-6 py-3 font-sans text-sm font-bold text-surface shadow-[0_0_18px_rgba(213,33,34,.45)] transition-colors hover:bg-brandDark"
           >
-            Criar Personagem
+            Criar Herói
           </Link>
           <Link
             href="/regras"
@@ -55,10 +55,10 @@ export default function NewHome() {
 
       {/* CAPÍTULO 1 — Ficha que se deriva */}
       <FeatureChapter
-        eyebrow="Ficha de personagem"
+        eyebrow="Ficha de herói"
         title="Sua ficha se calcula sozinha"
         body="Atributos, perícias, defesa e carga — você escolhe raça, classe e origem, e o motor resolve o resto. Nada de somar modificador na mão."
-        cta={{ label: "Criar Personagem", href: "/personagens/criar" }}
+        cta={{ label: "Criar Herói", href: "/personagens/criar" }}
         visual={<VitalsPreview />}
       />
 
