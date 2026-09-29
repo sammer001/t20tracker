@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { PrecarregarAssistente } from "@/components/character-sheet/CharacterSheetLoader";
 import { listMyMesas } from "@/lib/mesa/api";
 import { createMesa } from "@/lib/mesa/api";
 import { joinMesa } from "@/lib/mesa/api";
@@ -320,9 +321,12 @@ export default function MesasPage() {
                     </p>
                   ) : (
                     characters.length === 0 && (
-                      <Link href="/personagens/criar" className="text-xs text-brand hover:underline">
-                        Criar personagem →
-                      </Link>
+                      <>
+                        <PrecarregarAssistente />
+                        <Link href="/personagens/criar" prefetch className="text-xs text-brand hover:underline">
+                          Criar personagem →
+                        </Link>
+                      </>
                     )
                   )}
                 </div>

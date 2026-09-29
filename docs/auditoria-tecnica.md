@@ -1173,6 +1173,51 @@ pelo mestre entre a leitura e a escrita era desfeito.
 
 ---
 
+## ⏱️ Tempo de carregamento (medido depois da fase 4)
+
+Medido em build de produção local (`next build` + `next start`), com Postgres
+real, o seed do catálogo, uma ficha de nível 8 criada pela própria API e um
+Supabase simulado com ~60 ms por chamada. Perfil de celular do Lighthouse
+(CPU 4×, 1,6 Mbps, 150 ms). O site em produção não é alcançável do ambiente
+de teste, então os números servem para COMPARAR, não como tempo absoluto.
+
+**A refatoração não mudou o carregamento** — atual e pré-auditoria empatam em
+todas as páginas (±5%, ruído), e o JavaScript baixado é o mesmo.
+
+**O gargalo** era a primeira visita à ficha e à criação no celular (4,4 s e
+5,3 s até o conteúdo), por ~580 KB de JavaScript: o motor roda no navegador e
+leva o catálogo inteiro (~234 KB comprimidos, ~47% texto descritivo). Na
+visita seguinte tudo vem do cache (~0,9 s) — o custo é da primeira visita por
+aparelho, a cada deploy.
+
+**O que foi feito** (pré-carregar, em vez de reestruturar o catálogo):
+
+| Caminho (celular, 1ª visita) | Antes | Depois |
+|---|---|---|
+| Lista → toque na ficha | 2,9 s | **1,1 s** |
+| Lista vazia → criar personagem | 3,4 s | **0,6 s** |
+
+- Os links para a ficha usam `prefetch`. Os DADOS pré-carregados podem ter
+  minutos de idade, o que numa mesa ao vivo é perigoso (dano do mestre
+  sumindo, e sobrescrito se o jogador mexesse no PV). Por isso o servidor
+  carimba `carregadoEm` e a ficha, ao abrir com dado velho, busca o atual e
+  reidrata (`lib/character/frescor.ts`). Conferido: com o PV alterado no banco
+  enquanto o jogador olhava a lista, a ficha abre com o antigo e troca para o
+  atual ~0,3 s depois; o banco mantém o valor do mestre.
+- O assistente de criação vem por `dynamic(..., { ssr: false })`, que o
+  `prefetch` não alcança. `precarregarAssistente()` baixa o mesmo pedaço de
+  JS quando criar é o próximo passo provável (lista vazia, jogador sem ficha
+  na mesa) — não na home, onde seria banda gasta à toa.
+- O bundler gera uma cópia do motor+catálogo POR ROTA (~270 KB comprimidos
+  cada). Pré-carregar ficha e criação juntas dividia a banda do celular e
+  nenhuma chegava a tempo, então a lista com personagens só pré-carrega as
+  fichas.
+
+**Não feito, registrado:** separar o texto descritivo do catálogo (~100 KB a
+menos, ~0,5–0,8 s na primeira visita inclusive abrindo direto). Exige mexer
+nos arquivos do catálogo e em ~25 pontos da interface; fica para quando os
+números de produção (Vercel Speed Insights) disserem que vale.
+
 ## Resumo dos indicadores
 
 | Indicador | Hoje | Meta pós-roadmap |

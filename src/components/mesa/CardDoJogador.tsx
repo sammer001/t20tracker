@@ -184,6 +184,7 @@ export function CardDoJogador({
             {podeVerFicha && hrefFicha && (
               <Link
                 href={hrefFicha}
+                prefetch
                 className="rounded-lg border border-line px-2.5 py-1 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand"
               >
                 Ver ficha

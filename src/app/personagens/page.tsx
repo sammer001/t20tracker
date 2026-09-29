@@ -11,6 +11,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { DeleteCharacterButton } from "@/components/character-sheet/DeleteCharacterButton";
+import { PrecarregarAssistente } from "@/components/character-sheet/CharacterSheetLoader";
 import { maxPM } from "@/lib/engine/grants";
 import { ORIGIN_BY_ID } from "@/lib/constants/origins";
 import type { AttributeKey } from "@/types";
@@ -81,6 +82,10 @@ export default async function PersonagensPage() {
           <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">Jogar Agora</p>
           <h1 className="font-serif text-3xl font-bold text-ink">Meus Personagens</h1>
         </div>
+        {/* Sem prefetch aqui, de propósito: com personagens na lista, os
+            links das fichas já pré-carregam, e o bundler gera uma cópia do
+            motor+catálogo POR ROTA (~270 KB) — pré-carregar as duas rotas
+            dividia a banda do celular e nenhuma chegava a tempo. */}
         <Link
           href="/personagens/criar"
           className="rounded-full bg-brand px-5 py-2.5 font-sans text-sm font-bold text-surface transition-colors hover:bg-brandDark"
@@ -94,8 +99,13 @@ export default async function PersonagensPage() {
           <Shield className="mx-auto h-10 w-10 text-inkSoft" strokeWidth={1.5} aria-hidden />
           <h2 className="mt-3 font-serif text-xl font-bold text-ink">Nenhum herói ainda</h2>
           <p className="mt-1 font-sans text-sm text-inkSoft">Forje o primeiro — Arton não vai se salvar sozinha.</p>
+          {/* Lista vazia: este é o único link, então pré-carregar não
+              disputa banda com nada — e é o caso do jogador que acabou de
+              chegar. */}
+          <PrecarregarAssistente />
           <Link
             href="/personagens/criar"
+            prefetch
             className="mt-5 inline-block rounded-full bg-brand px-5 py-2.5 font-sans text-sm font-bold text-surface hover:bg-brandDark"
           >
             Criar meu primeiro personagem
@@ -117,7 +127,10 @@ export default async function PersonagensPage() {
                   <DeleteCharacterButton characterId={c.id} characterName={c.name} />
                 </div>
 
-                <Link href={`/personagens/${c.id}`} className="block">
+                {/* prefetch: baixa a ficha enquanto o jogador olha a lista. Os dados que
+                    vêm junto podem envelhecer — a ficha confere e busca os
+                    atuais ao abrir (ver lib/character/frescor.ts). */}
+                <Link href={`/personagens/${c.id}`} prefetch className="block">
                   {/* Faixa de identidade + avatar sobreposto (placeholder — avatarUrl
                       já existe no modelo, pronto para upload real no futuro). */}
                   <div className="relative h-16 bg-brand/10">

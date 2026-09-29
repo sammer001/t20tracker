@@ -11,6 +11,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { PrecarregarAssistente } from "@/components/character-sheet/CharacterSheetLoader";
 import { registrarFalha } from "@/lib/log";
 
 type Personagem = { id: string; name: string; level: number };
@@ -80,9 +81,13 @@ export function EscolhaDePersonagem({
             ))}
           </ul>
         ) : (
-          <p className="rounded-lg border border-dashed border-line p-3 text-sm text-inkSoft">
-            Você ainda não tem personagens.
-          </p>
+          <>
+            {/* Sem personagem, criar é o próximo passo: o assistente já vai baixando. */}
+            <PrecarregarAssistente />
+            <p className="rounded-lg border border-dashed border-line p-3 text-sm text-inkSoft">
+              Você ainda não tem personagens.
+            </p>
+          </>
         )}
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
@@ -91,6 +96,7 @@ export function EscolhaDePersonagem({
               escolhido, sem passar por esta tela de novo. */}
           <Link
             href={`/personagens/criar?mesa=${mesaId}`}
+            prefetch
             className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >
             Criar personagem para esta campanha
