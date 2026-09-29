@@ -7,9 +7,9 @@
 // troca, sem regredir as travas (duas mãos, item não equipável).
 
 import { describe, it, expect } from "vitest";
-import { slotForClick } from "./EquipmentSheet";
-import { CREATION_ITEMS } from "../../lib/constants/items";
-import type { CreationItem, EquipSlot } from "../../lib/constants/items";
+import { slotForClick } from "./slots";
+import { CREATION_ITEMS } from "../../../lib/constants/items";
+import type { CreationItem, EquipSlot } from "../../../lib/constants/items";
 
 const item = (nome: string): CreationItem => {
   const def = CREATION_ITEMS[nome];
