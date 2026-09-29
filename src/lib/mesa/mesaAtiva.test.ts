@@ -75,7 +75,7 @@ describe("estaDentroDaSala", () => {
   it("outra mesa, a lista de mesas e o resto do site estão fora", () => {
     expect(estaDentroDaSala("/mesas/m2", "m1")).toBe(false);
     expect(estaDentroDaSala("/mesas", "m1")).toBe(false);
-    expect(estaDentroDaSala("/personagens/c1", "m1")).toBe(false);
+    expect(estaDentroDaSala("/herois/c1", "m1")).toBe(false);
   });
 
   it("não confunde um id que é prefixo de outro", () => {

@@ -2,7 +2,7 @@
 // CARREGAMENTO DE FICHA PARA VISUALIZAÇÃO (server-only)
 // ============================================================
 // Mesma porta de entrada pras duas rotas que mostram uma ficha salva:
-// /personagens/[id] e /mesas/[id]/ficha/[characterId]. O gate mora aqui pra
+// /herois/[id] e /mesas/[id]/ficha/[characterId]. O gate mora aqui pra
 // não existir em duas versões que possam divergir — dono vê e edita; não-dono
 // só entra se can_view_character() aprovar (mestre de uma mesa onde esse
 // personagem está ativo) e, aí, em somente leitura.

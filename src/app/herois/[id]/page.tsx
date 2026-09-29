@@ -19,7 +19,7 @@ export default async function PersonagemPage({ params }: { params: Promise<{ id:
 
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?next=/personagens/${id}`);
+  if (!user) redirect(`/login?next=/herois/${id}`);
 
   const ficha = await carregarFichaVisivel(id, user.id);
   if (!ficha) notFound();
@@ -42,7 +42,7 @@ export default async function PersonagemPage({ params }: { params: Promise<{ id:
             characterId={ficha.id}
             characterName={ficha.nome}
             variant="full"
-            redirectTo="/personagens"
+            redirectTo="/herois"
           />
         </div>
       )}

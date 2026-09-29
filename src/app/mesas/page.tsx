@@ -323,7 +323,7 @@ export default function MesasPage() {
                     characters.length === 0 && (
                       <>
                         <PrecarregarAssistente />
-                        <Link href="/personagens/criar" prefetch className="text-xs text-brand hover:underline">
+                        <Link href="/herois/criar" prefetch className="text-xs text-brand hover:underline">
                           Criar herói →
                         </Link>
                       </>

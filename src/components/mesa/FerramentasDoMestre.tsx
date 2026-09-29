@@ -65,7 +65,7 @@ const FERRAMENTAS: Ferramenta[] = [
     titulo: "Criar herói",
     descricao: "Um NPC seu, um alt de apoio — sem trocar de guia pra montar a ficha.",
     Icon: UserPlus,
-    href: (id) => `/personagens/criar?mesa=${id}`,
+    href: (id) => `/herois/criar?mesa=${id}`,
   },
 ];
 

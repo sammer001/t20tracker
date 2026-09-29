@@ -96,7 +96,7 @@ export function CardDoJogador({
     ? null
     : mesaId
       ? `/mesas/${mesaId}/ficha/${linha.character_id}`
-      : `/personagens/${linha.character_id}`;
+      : `/herois/${linha.character_id}`;
 
   const inicial = (linha.character_name ?? linha.display_name).trim().charAt(0).toUpperCase();
 

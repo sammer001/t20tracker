@@ -39,7 +39,7 @@ export default function NewHome() {
         </p>
         <div className="mt-10 flex flex-wrap gap-3">
           <Link
-            href="/personagens/criar"
+            href="/herois/criar"
             className="rounded-full bg-brand px-6 py-3 font-sans text-sm font-bold text-surface shadow-[0_0_18px_rgba(213,33,34,.45)] transition-colors hover:bg-brandDark"
           >
             Criar Herói
@@ -58,7 +58,7 @@ export default function NewHome() {
         eyebrow="Ficha de herói"
         title="Sua ficha se calcula sozinha"
         body="Atributos, perícias, defesa e carga — você escolhe raça, classe e origem, e o motor resolve o resto. Nada de somar modificador na mão."
-        cta={{ label: "Criar Herói", href: "/personagens/criar" }}
+        cta={{ label: "Criar Herói", href: "/herois/criar" }}
         visual={<VitalsPreview />}
       />
 

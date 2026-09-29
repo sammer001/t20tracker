@@ -4,7 +4,7 @@
 // Playground do wizard de criação (apenas DEV)
 // ============================================================
 // A criação de personagem era o único fluxo grande SEM playground: as telas
-// vivem atrás de /personagens/criar, que busca raças e classes no Postgres via
+// vivem atrás de /herois/criar, que busca raças e classes no Postgres via
 // Prisma. Sem banco de pé, nenhum desses passos abria — e foi exatamente por
 // isso que a migração do AttributeGenerator e do SkillSelection para o motor
 // (ver docs/auditoria-tecnica.md, fase 2) ficou sem verificação visual.

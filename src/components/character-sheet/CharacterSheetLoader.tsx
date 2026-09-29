@@ -24,7 +24,7 @@ export function CharacterSheetLoader({ races, classes }: Props) {
 
 // ─── Pré-carregar o assistente ───────────────────────────────
 // O assistente vem por `dynamic(..., { ssr: false })`, então o código dele
-// só começa a baixar quando /personagens/criar renderiza — o `prefetch` do
+// só começa a baixar quando /herois/criar renderiza — o `prefetch` do
 // link não o alcança (ele antecipa os dados e os componentes que a página
 // declara, não um import dinâmico). No celular, isso eram ~350 KB depois do
 // toque.

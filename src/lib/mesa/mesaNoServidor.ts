@@ -1,7 +1,7 @@
 // ─── A mesa vista do servidor ──────────────────────────────────
 // A criação de personagem é Server Component (o catálogo de raças/classes sai
 // do Prisma antes de chegar ao navegador), então quando o wizard abre no
-// contexto de uma campanha — /personagens/criar?mesa=<id> — é aqui que a mesa
+// contexto de uma campanha — /herois/criar?mesa=<id> — é aqui que a mesa
 // é carregada.
 //
 // Quem faz o gate é a RLS, não este arquivo: `mesas` e `mesa_settings` só

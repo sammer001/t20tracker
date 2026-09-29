@@ -1,7 +1,7 @@
 "use client";
 
 // Botão de deletar personagem — usado na lista "Meus Personagens" (ícone,
-// dentro de cada card) e na ficha /personagens/[id] (botão com rótulo).
+// dentro de cada card) e na ficha /herois/[id] (botão com rótulo).
 // Confirmação nativa (window.confirm): ação destrutiva rara, um modal
 // próprio pra isso seria complexidade sem ganho de usabilidade real.
 import { useState } from "react";

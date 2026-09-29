@@ -2,7 +2,7 @@
 
 // ─── O wizard aberto pela sala ─────────────────────────────────
 // Quando a criação de personagem vem de uma campanha
-// (/personagens/criar?mesa=<id>), duas coisas mudam: o catálogo já chega
+// (/herois/criar?mesa=<id>), duas coisas mudam: o catálogo já chega
 // filtrado pelos livros da mesa (isso acontece no servidor, na página) e o
 // botão de salvar, no fim, entra na mesa com o personagem recém-criado.
 //
