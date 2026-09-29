@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { unstable_rethrow } from "next/navigation";
 import "./globals.css";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SiteNav } from "@/components/site/SiteNav";
@@ -22,6 +23,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // mostra o username de cadastro em vez do email fake nesse caso.
     userEmail = (user?.user_metadata?.username as string | undefined) ?? user?.email ?? null;
   } catch (e) {
+    // Os sinais internos do Next (rota dinâmica, redirect, notFound) viajam
+    // como exceção e têm que passar. Sem isto o catch os engolia, e o build
+    // registrava um falso "erro" por rota ao tentar o prerender.
+    unstable_rethrow(e);
     registrarFalha("layout: usuário", e);
     userEmail = null; // Supabase indisponível → nav deslogada (degradação graciosa)
   }
