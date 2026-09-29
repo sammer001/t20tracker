@@ -192,6 +192,6 @@ Só existem em desenvolvimento: `src/app/dev/layout.tsx` responde 404 quando `NO
 
 O que a auditoria mediu e ainda não foi resolvido (estado atual e histórico em `docs/auditoria-tecnica.md`):
 
-- **O maior arquivo de lógica é `lib/engine/character.ts` (~1.170 linhas)** — é o pipeline do motor, fase por fase e bem comentado; partir mais só espalharia a ordem das fases. Os componentes grandes de `components/character-sheet/` já foram partidos em subpastas (`sheet/`, `equipamento/`, `rolagem/`, `atributos/`), um arquivo por parte da tela.
+- **O maior arquivo de lógica é `lib/engine/character.ts` (~1.170 linhas)** — é o pipeline do motor, fase por fase e bem comentado; partir mais só espalharia a ordem das fases. Os componentes grandes de `components/character-sheet/` já foram partidos em subpastas — `components/character-sheet/sheet/`, `components/character-sheet/equipamento/`, `components/character-sheet/rolagem/` e `components/character-sheet/atributos/` —, um arquivo por parte da tela.
 
 Resolvidos e que não devem voltar (o CI bloqueia): o motor legado de regra D&D 5e foi removido (todo número vem de `lib/engine/`), `tsconfig.json` está com `"strict": true`, e `npm run check`, `npm run lint` e os checks de catálogo são verdes e bloqueantes.
