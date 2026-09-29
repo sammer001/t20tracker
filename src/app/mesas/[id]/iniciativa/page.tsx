@@ -94,9 +94,9 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
   const ERROS: Record<string, string> = {
     combate_ja_comecou:
       "O combate já começou — peça pro mestre te encaixar na ordem.",
-    sem_personagem: "Você está na mesa sem personagem, então não tem iniciativa pra rolar.",
+    sem_personagem: "Você está na mesa sem herói, então não tem iniciativa pra rolar.",
     not_a_member: "Você não está nesta mesa.",
-    character_not_owned: "Esse personagem não é seu.",
+    character_not_owned: "Esse herói não é seu.",
   };
 
   async function acao<T>(fn: () => Promise<T>, depois?: (r: T) => void) {
@@ -184,7 +184,7 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
         r.character_id &&
         !entradas.some((e) => e.character_id === r.character_id)
     );
-    if (faltando.length === 0) return setErro("Todos os jogadores com personagem já estão na ordem.");
+    if (faltando.length === 0) return setErro("Todos os jogadores com herói já estão na ordem.");
     await acao(
       async () => {
         const novas: EntradaDeIniciativa[] = [];

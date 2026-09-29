@@ -38,7 +38,7 @@ export const PATCH = rotaAutenticada({ schema: UpdateCharacterSchema }, async ({
   const { id } = params;
 
   const existing = await prisma.character.findFirst({ where: { id, userId: user.id } });
-  if (!existing) return NextResponse.json({ error: "Personagem não encontrado" }, { status: 404 });
+  if (!existing) return NextResponse.json({ error: "Herói não encontrado" }, { status: 404 });
 
   const { godId, resolvedChoices, creationState, ...rest } = body;
 
@@ -74,7 +74,7 @@ export const DELETE = rotaAutenticada({}, async ({ user, params }) => {
   // seria checado, mas o delete em si não. CharacterClass/CharacterInventory
   // caem junto via onDelete: Cascade no schema.
   const { count } = await prisma.character.deleteMany({ where: { id, userId: user.id } });
-  if (count === 0) return NextResponse.json({ error: "Personagem não encontrado" }, { status: 404 });
+  if (count === 0) return NextResponse.json({ error: "Herói não encontrado" }, { status: 404 });
 
   return NextResponse.json({ ok: true });
 });

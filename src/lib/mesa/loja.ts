@@ -124,7 +124,7 @@ export function erroDaLoja(bruto: string): string {
     loja_fechada: "Esta loja está fechada no momento.",
     sem_estoque: "Acabou o estoque deste item.",
     sem_tibares: "Você não tem tibares suficientes.",
-    sem_personagem: "Escolha um personagem na sala antes de negociar.",
+    sem_personagem: "Escolha um herói na sala antes de negociar.",
     item_nao_esta_na_mochila: "Este item não está mais na sua mochila.",
     item_sem_preco: "Esta loja não compra este item.",
     not_a_member: "Você não está mais nesta mesa.",

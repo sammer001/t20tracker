@@ -89,11 +89,11 @@ export default async function CriarPersonagemPage({
         <div className="mx-auto max-w-5xl px-4 pt-3">
           <div className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-inkSoft">
             <p>
-              Criando personagem para{' '}
+              Criando herói para{' '}
               <Link href={`/mesas/${mesa.id}`} className="font-medium text-brand hover:underline">
                 {mesa.nome}
               </Link>
-              . Ao salvar, ele entra na campanha como o seu personagem.
+              . Ao salvar, ele entra na campanha como o seu herói.
             </p>
             {mesa.livrosPermitidos && (
               <p className="mt-1">

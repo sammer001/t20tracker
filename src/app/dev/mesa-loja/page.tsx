@@ -89,7 +89,7 @@ export default function DevLojaPage() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-serif text-lg font-bold text-ink">Jogador · sem personagem</h2>
+        <h2 className="font-serif text-lg font-bold text-ink">Jogador · sem herói</h2>
         <LojaCard
           loja={loja()}
           itens={[item()]}

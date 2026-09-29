@@ -147,11 +147,11 @@ export function EquipmentSheet() {
       <div className="space-y-3">
         <div className="bg-canvas border border-dashed border-line rounded-xl p-8 text-center">
           <p className="text-inkSoft text-sm font-sans italic">
-            Nenhum item selecionado na criação do personagem.
+            Nenhum item selecionado na criação do herói.
           </p>
           <p className="text-inkSoft text-xs font-sans mt-1">
             Complete a etapa de inventário inicial — ou lance aqui mesmo o que o
-            personagem já carrega.
+            herói já carrega.
           </p>
           <div className="mt-2 flex justify-center">
             <AddBackpackItemButton />

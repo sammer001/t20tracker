@@ -134,7 +134,7 @@ export function CardDoJogador({
                 : "Conduz a mesa"
               : linha.character_name
                 ? `${linha.class_name ?? "Sem classe"} nv ${linha.level ?? "?"} · ${linha.display_name}`
-                : "(sem personagem)"}
+                : "(sem herói)"}
           </p>
         </div>
         <PresenceIndicator

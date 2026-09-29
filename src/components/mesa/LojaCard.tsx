@@ -271,7 +271,7 @@ export function LojaCard({
 
       {!isMestre && !temPersonagem && (
         <p className="text-xs text-inkSoft">
-          Escolha um personagem na sala pra poder comprar.
+          Escolha um herói na sala pra poder comprar.
         </p>
       )}
 

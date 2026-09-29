@@ -15,7 +15,7 @@ export default function DevTransferenciaPage() {
     <div className="flex flex-col gap-6 py-8">
       <p className="mx-auto max-w-lg px-8 text-sm text-inkSoft">
         É o que o mestre antigo vê ao abrir a sala depois de passar o cargo: escolher um
-        personagem que já tem, criar um, ou entrar como espectador.
+        herói que já tem, criar um, ou entrar como espectador.
       </p>
       <EscolhaDePersonagem
         mesaId="00000000-0000-0000-0000-000000000000"

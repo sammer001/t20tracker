@@ -73,7 +73,7 @@ export function OriginBlock() {
   const chosen = originBenefits(originId, resolvedChoices);
 
   if (!origin) {
-    return <p className="text-[11px] font-sans text-inkSoft px-1">Personagem sem origem.</p>;
+    return <p className="text-[11px] font-sans text-inkSoft px-1">Herói sem origem.</p>;
   }
 
   return (
@@ -129,7 +129,7 @@ export function OriginBlock() {
 export function DevotionPowersBlock() {
   const devotion = useCharacterStore((s) => s.devotion);
   if (!devotion) {
-    return <p className="text-[11px] font-sans text-inkSoft px-1">Personagem sem devoção.</p>;
+    return <p className="text-[11px] font-sans text-inkSoft px-1">Herói sem devoção.</p>;
   }
   const powers = devotion.chosenPowers
     .map((id) => GRANTED_POWER_BY_ID[id])

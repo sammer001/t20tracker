@@ -41,7 +41,7 @@ export const ROTULO_ESCOLHA: Record<EscolhaNeedGreed, string> = {
 };
 
 export const EXPLICACAO_ESCOLHA: Record<EscolhaNeedGreed, string> = {
-  need: "Meu personagem usa isto de verdade — tem prioridade sobre quem só cobiça.",
+  need: "Meu herói usa isto de verdade — tem prioridade sobre quem só cobiça.",
   greed: "Quero, mas cedo pra quem precisa.",
   pass: "Não quero. Quem não votar até o fim conta como passe.",
 };
@@ -147,7 +147,7 @@ const ERROS: Record<string, string> = {
   ja_votou: "Você já votou nesta disputa.",
   escolha_invalida: "Escolha inválida.",
   item_em_disputa: "Esse item está em votação — espere o resultado.",
-  sem_personagem: "Você está na mesa sem personagem — não dá pra disputar itens.",
+  sem_personagem: "Você está na mesa sem herói — não dá pra disputar itens.",
   not_the_mestre: "Só o mestre da mesa faz isso.",
   disputa_inexistente: "Essa votação não existe mais.",
 };

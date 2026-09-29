@@ -175,7 +175,7 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
                     >
                       <p className="text-sm font-sans text-ink">{g.label}</p>
                       <p className="text-[10px] font-sans text-inkSoft mt-0.5">
-                        Escolha liberada depois, na ficha do personagem
+                        Escolha liberada depois, na ficha do herói
                       </p>
                     </div>
                   ))}

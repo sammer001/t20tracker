@@ -175,7 +175,7 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
       )}
       {pronta && semPersonagem && (
         <p className="mt-4 rounded-lg border border-dashed border-line p-3 text-sm text-inkSoft">
-          Você está acompanhando esta mesa sem personagem.{" "}
+          Você está acompanhando esta mesa sem herói.{" "}
           <PrecarregarAssistente />
           <Link href={`/personagens/criar?mesa=${id}`} prefetch className="text-brand hover:underline">
             Criar um para esta campanha

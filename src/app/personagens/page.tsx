@@ -80,7 +80,7 @@ export default async function PersonagensPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">Jogar Agora</p>
-          <h1 className="font-serif text-3xl font-bold text-ink">Meus Personagens</h1>
+          <h1 className="font-serif text-3xl font-bold text-ink">Meus Heróis</h1>
         </div>
         {/* Sem prefetch aqui, de propósito: com personagens na lista, os
             links das fichas já pré-carregam, e o bundler gera uma cópia do
@@ -90,7 +90,7 @@ export default async function PersonagensPage() {
           href="/personagens/criar"
           className="rounded-full bg-brand px-5 py-2.5 font-sans text-sm font-bold text-surface transition-colors hover:bg-brandDark"
         >
-          + Criar personagem
+          + Criar herói
         </Link>
       </div>
 
@@ -108,7 +108,7 @@ export default async function PersonagensPage() {
             prefetch
             className="mt-5 inline-block rounded-full bg-brand px-5 py-2.5 font-sans text-sm font-bold text-surface hover:bg-brandDark"
           >
-            Criar meu primeiro personagem
+            Criar meu primeiro herói
           </Link>
         </div>
       ) : (
