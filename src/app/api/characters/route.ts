@@ -3,8 +3,7 @@
 // Cria e lista personagens do usuário autenticado
 // ============================================================
 
-import { NextRequest, NextResponse } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -12,6 +11,9 @@ import { entitledBooks } from "@/lib/entitlements";
 import { characterFromDbRow, type DbCharacterRow } from "@/lib/character/fromDb";
 import { CHARACTER_INCLUDE } from "@/lib/character/include";
 import { vitaisDoMotor } from "@/lib/character/espelharVitais";
+import { rotaAutenticada } from "@/lib/api/rota";
+import { camposDeAtributosBase, ValorDeAtributoBase } from "@/lib/character/atributosSchema";
+import { registrarFalha } from "@/lib/log";
 
 // Schema de validação para criação de personagem
 const CreateCharacterSchema = z.object({
@@ -22,12 +24,7 @@ const CreateCharacterSchema = z.object({
   // "thyatis"), não um uuid gerado — ver prisma/seed.ts GODS.
   godId:    z.string().min(1).optional(),
   level:    z.number().int().min(1).max(20).default(1),
-  baseStr:  z.number().int().min(1).max(30).default(10),
-  baseDex:  z.number().int().min(1).max(30).default(10),
-  baseCon:  z.number().int().min(1).max(30).default(10),
-  baseInt:  z.number().int().min(1).max(30).default(10),
-  baseWis:  z.number().int().min(1).max(30).default(10),
-  baseCha:  z.number().int().min(1).max(30).default(10),
+  ...camposDeAtributosBase(ValorDeAtributoBase.default(10)),
   // Sub-escolhas + estado de criação (origem, devoção, magias, inventário —
   // ver lib/character/creationState.ts). Formato próprio da store, não vale
   // a pena espelhar em zod campo a campo; só garante que é objeto (não
@@ -44,33 +41,17 @@ const CreateCharacterSchema = z.object({
 });
 
 
-export async function GET(request: NextRequest) {
-  const supabase = await createSupabaseServerClient();
+export const GET = rotaAutenticada({}, async ({ user }) =>
+  NextResponse.json(
+    await prisma.character.findMany({
+      where: { userId: user.id },
+      include: CHARACTER_INCLUDE,
+      orderBy: { createdAt: "desc" },
+    })
+  )
+);
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const characters = await prisma.character.findMany({
-    where: { userId: user.id },
-    include: CHARACTER_INCLUDE,
-    orderBy: { createdAt: "desc" },
-  });
-
-  return NextResponse.json(characters);
-}
-
-export async function POST(request: NextRequest) {
-  const supabase = await createSupabaseServerClient();
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const body = await request.json();
-  const parsed = CreateCharacterSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
-
+export const POST = rotaAutenticada({ schema: CreateCharacterSchema }, async ({ user, body }) => {
   // `name` e `raceId` saem nomeados porque `createData` precisa deles como
   // chaves próprias (o resto vai no spread de `data`).
   //
@@ -78,7 +59,7 @@ export async function POST(request: NextRequest) {
   // Zod inferia TODO campo de saída como opcional, e sem listá-los à mão o
   // CharacterUncheckedCreateInput não fechava. Com `strict: true` a inferência
   // é a correta e a obrigatoriedade vem do schema — ficou só a clareza.
-  const { classId, name, raceId, godId, maxHp: clientMaxHp, currentHp: clientCurrentHp, ...data } = parsed.data;
+  const { classId, name, raceId, godId, maxHp: clientMaxHp, currentHp: clientCurrentHp, ...data } = body;
 
   // Prisma conecta com role BYPASSRLS, então as policies de entitlement não
   // alcançam esta escrita — sem este gate, POST direto cria personagem com
@@ -135,7 +116,8 @@ export async function POST(request: NextRequest) {
       data.resolvedChoices as Record<string, never>,
       data.creationState
     );
-  } catch {
+  } catch (e) {
+    registrarFalha("api/characters POST: motor", e, { raceId, classId });
     doMotor = null;
   }
 
@@ -168,4 +150,4 @@ export async function POST(request: NextRequest) {
   });
 
   return NextResponse.json(character, { status: 201 });
-}
+});

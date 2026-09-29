@@ -26,7 +26,7 @@ import { ALL_SKILLS } from "../../types/grants";
 import type { Power } from "../../types/powers";
 import { ALL_POWERS, POWER_BY_ID } from "../data/powers";
 import type { DevotionState } from "../../types/devotion";
-import { getModifier } from "../utils/character-calculator";
+import { fromStoreValue as getModifier } from "../character/attributeEntry";
 import { SKILLS, SKILL_BY_NAME, RESISTANCE_SKILLS, skillTakesArmorPenalty } from "../constants/skills";
 import type { SkillDef } from "../constants/skills";
 import type { SpellDef } from "../constants/spells";
@@ -496,6 +496,223 @@ function nomeDaFonte(source: string | undefined): string {
   return ABILITY_DEFS[source]?.name ?? POWER_BY_ID[source]?.name ?? source;
 }
 
+// ─── Fase CONDICIONAL ─────────────────────────────────────────
+// Avalia as condições AGORA, que atributos finais e equipamento existem.
+//
+// Um conditional intrínseco ("sem armadura pesada") vira bônus fixo se a
+// condição for verdadeira. Um situacional ("contra mortos-vivos", "no
+// subterrâneo") NÃO soma: vira linha informativa na ficha, porque depende de
+// algo que só a mesa sabe.
+//
+// No fim, as duas fontes viram UMA. Isto já foi ~30 linhas fundindo campo a
+// campo — deslocamento, resistências, perícias, itens, magias —, uma terceira
+// cópia da regra de fusão que já existia no resolvedor e no merge. E ela tinha
+// divergido: a Defesa colapsava os baldes tipados de CADA fonte antes de somar,
+// então dois bônus "esquiva" de fontes diferentes acumulavam (+2 e +3 davam +5
+// em vez de +3), enquanto a mesma situação em perícia acertava porque ali a
+// fusão vinha antes. `mergeResolved` é a regra num lugar só.
+export interface Condicionais {
+  /** Bônus que dependem da cena — exibidos, nunca somados. */
+  situationalBonuses: { when: string; grants: Grant[] }[];
+  /** Base + condicionais ativos, já fundidos. */
+  total: ResolvedGrants;
+}
+
+export function faseCondicional(args: {
+  level: number;
+  size: Size;
+  modifiers: Attributes;
+  equipamento: Pick<Equipamento, "armor" | "shield">;
+  resolved: ResolvedGrants;
+  resolveCtx: Parameters<typeof resolveGrants>[1];
+}): Condicionais {
+  const { level, size, modifiers, equipamento, resolved, resolveCtx } = args;
+  const condCtx: ConditionContext = {
+    level,
+    size,
+    modifiers,
+    equippedArmorCategory: equipamento.armor?.armorCategory ?? null,
+    hasShield: !!equipamento.shield,
+    proficiencies: resolved.proficiencies,
+    abilities: resolved.abilities,
+  };
+
+  const situationalBonuses: { when: string; grants: Grant[] }[] = [];
+  const ativos: Grant[] = [];
+  for (const c of resolved.conditionals) {
+    // Só chave pode ser situacional (o guarda estreita `when` para string), e é
+    // a chave que a ficha exibe: "no subterrâneo", "contra mortos-vivos".
+    if (isSituationalCondition(c.when)) situationalBonuses.push({ when: c.when, grants: c.grants });
+    else if (evalCondition(c.when, condCtx)) ativos.push(...c.grants);
+  }
+
+  // Os condicionais ativos passam pelo MESMO motor (nível/escolhas/abilities).
+  return { situationalBonuses, total: mergeResolved([resolved, resolveGrants(ativos, resolveCtx)]) };
+}
+
+// ─── Fase ATRIBUTOS ───────────────────────────────────────────
+// Fecha os modificadores finais: pontuação base do jogador, mais os grants de
+// atributo, menos a penalidade de Carisma da Tormenta. A partir daqui existe
+// "o Carisma do personagem", e tudo que depende de atributo pode ser calculado.
+//
+// Em T20 o atributo final É o modificador — por isso `modifiers` é uma cópia de
+// `finalAttributes`, e não uma segunda conta.
+export interface AtributosDaFicha {
+  baseAttributes: Attributes;
+  finalAttributes: Attributes;
+  modifiers: Attributes;
+}
+
+export function faseAtributos(
+  baseScores: DeriveInput["baseScores"],
+  modificadoresBase: Parameters<typeof totalFor>[0],
+  tormentaCharismaPenalty: number
+): AtributosDaFicha {
+  const baseAttributes = {} as Attributes;
+  const finalAttributes = {} as Attributes;
+  for (const a of ATTRS) {
+    baseAttributes[a] = getModifier(baseScores[a]);
+    finalAttributes[a] =
+      baseAttributes[a] +
+      totalFor(modificadoresBase, T.attribute(a)) -
+      (a === "cha" ? tormentaCharismaPenalty : 0);
+  }
+  return { baseAttributes, finalAttributes, modifiers: { ...finalAttributes } };
+}
+
+// ─── Fase CARGA ───────────────────────────────────────────────
+// Limite de espaços (ajustado por tamanho), o que está sendo carregado, e se
+// há sobrecarga.
+//
+// Fica ENTRE a fase de atributos e a condicional, e isso é deliberado: a carga
+// fecha os adiados usando só os modificadores BASE, porque um condicional
+// ativo não altera espaços de carga hoje. Se um dia alterar, esta fase muda de
+// lugar — e é por isso que ela é uma função, e não um trecho no meio de 300
+// linhas.
+//
+// Montaria, veículo e parceiro não pesam na mochila: o que eles carregam é
+// carregado por eles.
+const CARREGADO_POR_FORA = new Set(["companion", "mount", "vehicle"]);
+
+export interface Carga {
+  size: Size;
+  maxLoad: number;
+  maxLoadCeiling: number;
+  currentLoad: number;
+  overloaded: boolean;
+  /** Coexiste com a penalidade de armadura — as duas somam UMA vez. */
+  overloadPenalty: number;
+}
+
+export function faseCarga(
+  input: Pick<DeriveInput, "size" | "hasMochila" | "inventory" | "tibares" | "level">,
+  modifiers: Attributes,
+  modificadoresBase: Parameters<typeof closeDeferred>[0]
+): Carga {
+  const size: Size = input.size ?? "Médio";
+  const sizeData = SIZE_MODIFIER[size];
+
+  // Os espaços extras de poder (Mochileiro, Costas Largas, Inventário
+  // Organizado) entram ANTES do fator de tamanho, como o bônus da mochila.
+  const carryFromGrants = totalFor(
+    closeDeferred(modificadoresBase, modifiers, input.level),
+    T.carry
+  );
+  const maxLoadBase = 10 + 2 * modifiers.str + (input.hasMochila ? 2 : 0) + carryFromGrants;
+  const maxLoad = Math.floor(maxLoadBase * sizeData.loadFactor);
+
+  const spacesUsed = input.inventory
+    .filter((it) => !CARREGADO_POR_FORA.has(it.category ?? ""))
+    .reduce((sum, it) => sum + itemSpaces(it), 0);
+  const currentLoad = spacesUsed + tibaresSpaces(input.tibares);
+  const overloaded = currentLoad > maxLoad;
+
+  return {
+    size,
+    maxLoad,
+    maxLoadCeiling: 2 * maxLoad,
+    currentLoad,
+    overloaded,
+    // valor ainda não conferido contra o livro (ver docs/content-gaps.md)
+    overloadPenalty: overloaded ? 2 : 0,
+  };
+}
+
+// ─── Fase EQUIPAMENTO ─────────────────────────────────────────
+// Armadura e escudo: o que eles somam na Defesa, o que penalizam, e se o
+// personagem tem proficiência para usá-los. Depende só do equipado e das
+// proficiências resolvidas — nada de atributo final, nada de condicional.
+export interface Equipamento {
+  armor: ArmorPiece | null;
+  shield: ArmorPiece | null;
+  armorDefBonus: number;
+  armorPenalty: number;
+  armorProficient: boolean;
+  /** Não-proficiente: a penalidade também atinge ataque (e Reflexos). */
+  attackPenalty: number;
+}
+
+const PROF_DA_CATEGORIA: Record<ArmorCategory, string> = {
+  leve: "light-armor", pesada: "heavy-armor", escudo: "shields",
+};
+
+export function faseEquipamento(
+  input: Pick<DeriveInput, "equippedArmor" | "equippedShield">,
+  proficiencias: ReadonlySet<string>
+): Equipamento {
+  const armor = input.equippedArmor ?? null;
+  const shield = input.equippedShield ?? null;
+  const armorPenalty = (armor?.armorPenalty ?? 0) + (shield?.armorPenalty ?? 0);
+  const semProf = (p: ArmorPiece | null) =>
+    !!p?.armorCategory && !proficiencias.has(PROF_DA_CATEGORIA[p.armorCategory]);
+  const armorProficient = !semProf(armor) && !semProf(shield);
+  return {
+    armor,
+    shield,
+    armorDefBonus: (armor?.defenseBonus ?? 0) + (shield?.defenseBonus ?? 0),
+    armorPenalty,
+    armorProficient,
+    attackPenalty: armorProficient ? 0 : armorPenalty,
+  };
+}
+
+// ─── Fase DESLOCAMENTO ────────────────────────────────────────
+// Base (o maior dos grants de base, ou o padrão do tamanho) + bônus somados
+// (Atlético, Mensageiro, Fúria da Savana…) − redução por armadura pesada ou
+// sobrecarga. Antes de existir, a ficha exibia 9m fixo e todo grant de
+// movimento morria no resolvedor.
+//
+// Base e bônus saem dos GRUPOS do mesmo alvo: base é o grupo `max` (absoluto —
+// entre o 6m do Anão e o 12m do Elfo vale o maior), bônus é o resto.
+export function faseDeslocamento(args: {
+  size: Size;
+  mods: Parameters<typeof groupTotals>[0];
+  total: ResolvedGrants;
+  overloaded: boolean;
+  armorCategory: ArmorCategory | undefined;
+}): Displacement {
+  const { size, mods, total, overloaded, armorCategory } = args;
+  const walk = groupTotals(mods, T.movement("walk"));
+  const walkBase = walk.absolute > 0 ? walk.absolute : BASE_WALK_BY_SIZE[size];
+  const walkBonus = walk.additive + walk.typed;
+  const ignoresPenalty = total.movementIgnoresLoad.has("walk");
+  const penalty =
+    !ignoresPenalty && (overloaded || armorCategory === "pesada")
+      ? HEAVY_LOAD_SPEED_PENALTY
+      : 0;
+  return {
+    walk: Math.max(0, walkBase + walkBonus - penalty),
+    base: walkBase,
+    bonus: walkBonus,
+    penalty,
+    ignoresPenalty,
+    others: (["fly", "swim", "climb"] as const)
+      .map((mode) => ({ mode, t: groupTotals(mods, T.movement(mode)) }))
+      .filter(({ mode, t }) => t.total !== 0 || total.movementIgnoresLoad.has(mode))
+      .map(({ mode, t }) => ({ mode: mode as MovementMode, value: t.total })),
+  };
+}
+
 // ─── O pipeline (puro) ────────────────────────────────────────
 //
 // Existe uma ORDEM aqui, e ela não é arbitrária: cada fase só pode ler o que a
@@ -573,96 +790,34 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     tormentaAdjusted === 0 ? 0 : 1 + Math.floor((tormentaAdjusted - 1) / 2);
 
   // ── Fase ATRIBUTOS ───────────────────────────────────────────
-  const baseAttributes = {} as Attributes;
-  const finalAttributes = {} as Attributes;
-  for (const a of ATTRS) {
-    baseAttributes[a] = getModifier(input.baseScores[a]);
-    finalAttributes[a] =
-      baseAttributes[a] +
-      totalFor(resolved.modifiers, T.attribute(a)) -
-      (a === "cha" ? tormentaCharismaPenalty : 0);
-  }
-  // (3) Em T20 o atributo final É o modificador.
-  const modifiers: Attributes = { ...finalAttributes };
-
-  // ── Tamanho (derivado da raça; afeta carga e Defesa/ataque) ──
-  const size: Size = input.size ?? "Médio";
-  const sizeData = SIZE_MODIFIER[size];
-
-  // Carga: limite (ajustado por tamanho), teto e sobrecarga. Os espaços extras
-  // de poder (Mochileiro, Costas Largas, Inventário Organizado) entram ANTES do
-  // fator de tamanho, como o bônus da mochila.
-  // Fecha aqui os adiados da fase BASE: a carga é calculada antes dos
-  // condicionais (comportamento de sempre — um condicional ativo não altera
-  // espaços de carga hoje), então usa só os modificadores base.
-  const carryFromGrants = totalFor(
-    closeDeferred(resolved.modifiers, modifiers, input.level),
-    T.carry
+  const { baseAttributes, finalAttributes, modifiers } = faseAtributos(
+    input.baseScores,
+    resolved.modifiers,
+    tormentaCharismaPenalty
   );
-  const maxLoadBase = 10 + 2 * modifiers.str + (input.hasMochila ? 2 : 0) + carryFromGrants;
-  const maxLoad = Math.floor(maxLoadBase * sizeData.loadFactor);
-  const maxLoadCeiling = 2 * maxLoad;
-  const CARRIED_OUTSIDE = new Set(["companion", "mount", "vehicle"]);
-  const spacesUsed = input.inventory
-    .filter((it) => !CARRIED_OUTSIDE.has(it.category ?? ""))
-    .reduce((sum, it) => sum + itemSpaces(it), 0);
-  const currentLoad = spacesUsed + tibaresSpaces(input.tibares);
-  const overloaded = currentLoad > maxLoad;
-  // Penalidade de sobrecarga — coexiste com a de armadura (somadas UMA vez).
-  const overloadPenalty = overloaded ? 2 : 0; // valor ainda não conferido contra o livro (ver docs/content-gaps.md)
+
+  // ── Fase CARGA (e o tamanho, que ela determina) ───────────────
+  const { size, maxLoad, maxLoadCeiling, currentLoad, overloaded, overloadPenalty } =
+    faseCarga(input, modifiers, resolved.modifiers);
+  const sizeData = SIZE_MODIFIER[size];
 
   // Base de PM da classe + atributo-chave. Grants de PM (pmFromGrants) e escalas
   // por atributo são somados após resolver os condicionais (ver maxPm abaixo).
   const maxPmBase = maxPM(input.pmClasses, modifiers[input.pmAttr]);
 
-  // ── Armadura / escudo: Defesa, penalidade e proficiência ──
-  const armor = input.equippedArmor ?? null;
-  const shield = input.equippedShield ?? null;
-  const armorDefBonus = (armor?.defenseBonus ?? 0) + (shield?.defenseBonus ?? 0);
-  const armorPenalty = (armor?.armorPenalty ?? 0) + (shield?.armorPenalty ?? 0);
-  const PROF_OF: Record<ArmorCategory, string> = {
-    leve: "light-armor", pesada: "heavy-armor", escudo: "shields",
-  };
-  const lacksProf = (p: ArmorPiece | null) =>
-    !!p?.armorCategory && !resolved.proficiencies.has(PROF_OF[p.armorCategory]);
-  const armorProficient = !lacksProf(armor) && !lacksProf(shield);
-  // Não-proficiente: a penalidade também atinge ataque (e Reflexos, abaixo).
-  const attackPenalty = armorProficient ? 0 : armorPenalty;
+  // ── Fase EQUIPAMENTO ──────────────────────────────────────────
+  const { armor, shield, armorDefBonus, armorPenalty, armorProficient, attackPenalty } =
+    faseEquipamento(input, resolved.proficiencies);
 
   // ── Fase CONDICIONAL ─────────────────────────────────────────
-  // Parte B: avaliados AGORA, que atributos finais e equipamento existem.
-  // Intrínsecos verdadeiros → bônus fixo; situacionais (vs-tipo:*, ambiente) →
-  // expostos como bônus situacional, sem somar.
-  const condCtx: ConditionContext = {
+  const { situationalBonuses, total } = faseCondicional({
     level: input.level,
     size,
     modifiers,
-    equippedArmorCategory: armor?.armorCategory ?? null,
-    hasShield: !!shield,
-    proficiencies: resolved.proficiencies,
-    abilities: resolved.abilities,
-  };
-  const situationalBonuses: { when: string; grants: Grant[] }[] = [];
-  const activeConditionalGrants: Grant[] = [];
-  for (const c of resolved.conditionals) {
-    // Só chave pode ser situacional (o guarda estreita `when` para string), e é
-    // a chave que a ficha exibe: "no subterrâneo", "contra mortos-vivos".
-    if (isSituationalCondition(c.when)) situationalBonuses.push({ when: c.when, grants: c.grants });
-    else if (evalCondition(c.when, condCtx)) activeConditionalGrants.push(...c.grants);
-  }
-  // Resolve os grants condicionais ativos pelo MESMO motor (nível/escolhas/abilities).
-  const condResolved = resolveGrants(activeConditionalGrants, resolveCtx);
-
-  // ── Fim da fase condicional: as duas fontes viram UMA ────────
-  //
-  // Isto era ~30 linhas fundindo campo a campo aqui embaixo — deslocamento,
-  // resistências, perícias, itens, magias —, uma terceira cópia da regra de
-  // fusão que já existia no resolvedor e no merge. E ela tinha divergido: a
-  // Defesa colapsava os baldes tipados de CADA fonte antes de somar, então
-  // dois bônus "esquiva" de fontes diferentes acumulavam (+2 e +3 davam +5 em
-  // vez de +3), enquanto a mesma situação em perícia acertava porque ali a
-  // fusão vinha antes. Uma linha, e a regra volta a existir num lugar só.
-  const total = mergeResolved([resolved, condResolved]);
+    equipamento: { armor, shield },
+    resolved,
+    resolveCtx,
+  });
 
   // ── Fase DERIVADA: os adiados viram números ──────────────────
   // Os modificadores finais existem desde a fase de atributos; é aqui que
@@ -671,32 +826,14 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // trafegava numa lista paralela e era somado por fora, escapando da regra.
   const mods = closeDeferred(total.modifiers, modifiers, input.level);
 
-  // ── Deslocamento (metros) ──────────────────────────────────
-  // base (maior dos grants base, ou o padrão do tamanho) + bônus somados
-  // (Atlético, Mensageiro, Fúria da Savana…) − redução por armadura pesada ou
-  // sobrecarga. Antes disto, a ficha exibia 9m fixo e todo grant de movimento
-  // morria no resolvedor.
-  // Base e bônus saem dos GRUPOS do mesmo alvo: base é o grupo `max` (absoluto
-  // — entre o 6m do Anão e o 12m do Elfo vale o maior), bônus é o resto.
-  const walk = groupTotals(mods, T.movement("walk"));
-  const walkBase = walk.absolute > 0 ? walk.absolute : BASE_WALK_BY_SIZE[size];
-  const walkBonus = walk.additive + walk.typed;
-  const ignoresSpeedPenalty = total.movementIgnoresLoad.has("walk");
-  const speedPenalty =
-    !ignoresSpeedPenalty && (overloaded || armor?.armorCategory === "pesada")
-      ? HEAVY_LOAD_SPEED_PENALTY
-      : 0;
-  const displacement: Displacement = {
-    walk: Math.max(0, walkBase + walkBonus - speedPenalty),
-    base: walkBase,
-    bonus: walkBonus,
-    penalty: speedPenalty,
-    ignoresPenalty: ignoresSpeedPenalty,
-    others: (["fly", "swim", "climb"] as const)
-      .map((mode) => ({ mode, t: groupTotals(mods, T.movement(mode)) }))
-      .filter(({ mode, t }) => t.total !== 0 || total.movementIgnoresLoad.has(mode))
-      .map(({ mode, t }) => ({ mode: mode as MovementMode, value: t.total })),
-  };
+  // ── Fase DESLOCAMENTO ─────────────────────────────────────────
+  const displacement = faseDeslocamento({
+    size,
+    mods,
+    total,
+    overloaded,
+    armorCategory: armor?.armorCategory,
+  });
 
   // ── Fase EXIBIÇÃO ────────────────────────────────────────────
   // Trocas de atributo (Grant 'attributeSwap') — hoje só perícia e PV têm um

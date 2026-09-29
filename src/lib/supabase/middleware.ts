@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { registrarFalha } from "../log";
 
 const PROTECTED_PREFIXES = ["/mesas", "/conta"];
 
@@ -57,7 +58,8 @@ export async function updateSession(request: NextRequest) {
     if (!user && isProtected) return toLogin();
 
     return response;
-  } catch {
+  } catch (e) {
+    registrarFalha("middleware: sessão", e);
     // Supabase indisponível: público continua servindo, privado vai pro login.
     return isProtected ? toLogin() : response;
   }

@@ -29,20 +29,32 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  conteudo:
+    # Lacunas do catálogo: nenhum TODO novo fora da allowlist em src/lib,
+    # nenhuma pendência mecânica marcada "complete", nenhum poder sem grant
+    # fora da lista aceita. Os dois scripts são offline (leem o código).
+    # check:trained-skills fica de fora: é consulta ao banco de produção
+    # para achar fichas afetadas por um bug antigo, não verificação de código.
+    name: catálogo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run check:content
+      - run: npm run check:poderes
+
   lint:
     name: eslint
     runs-on: ubuntu-latest
-    # NÃO bloqueia ainda: a primeira execução do lint neste repositório
-    # encontrou 36 erros (19 react-hooks/set-state-in-effect, 4
-    # react-hooks/purity, 6 react/no-unescaped-entities, 4
-    # no-html-link-for-pages, 3 no-explicit-any) — dívida real, espalhada por
-    # 15 arquivos, que não cabia na mesma leva que ligou a ferramenta.
-    #
-    # O job existe para o número ficar VISÍVEL a cada PR em vez de esperar
-    # alguém rodar na mão. Tirar o continue-on-error é o passo que fecha o
-    # item (ver docs/auditoria-tecnica.md, 4.9) — e é o que impede a dívida
-    # de crescer em silêncio.
-    continue-on-error: true
+    # Bloqueante desde o item 4.9 da auditoria. Entrou com continue-on-error
+    # porque a primeira execução achou 36 erros herdados; eles foram zerados
+    # (corrigidos, ou desligados LINHA A LINHA com o motivo ao lado quando a
+    # regra não distingue o padrão — fetch ao montar, recarga completa
+    # intencional). Regra nenhuma foi afrouxada no config.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -8,6 +8,7 @@
 // de camada por um atalho de import, sem nada em troca.
 import type { RaceOption } from "../character/buildCharacter";
 import { CLASS_DEFS, type ClassDef } from "../data/classes";
+import { descricaoUtil } from "../ui/descricao";
 
 const ATTR_LABEL: Record<string, string> = {
   str: "FOR", dex: "DES", con: "CON", int: "INT", wis: "SAB", cha: "CAR",
@@ -44,10 +45,7 @@ export function raceCard(race: RaceOption): CatalogCard {
 }
 
 export function classCard(def: ClassDef): CatalogCard {
-  const description =
-    !def.description || def.description === "TODO"
-      ? "Descrição em breve — consulte o Livro Básico."
-      : def.description;
+  const description = descricaoUtil(def.description) ?? "Descrição em breve — consulte o Livro Básico.";
   return {
     name: def.name,
     description,

@@ -51,7 +51,7 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
 
   // ── Regras de acesso derivadas (tradição × escolas) ──
   const derived = useDerivedCharacter();
-  const accessRules = derived?.resolved.spellAccessRules ?? [];
+  const accessRules = useMemo(() => derived?.resolved.spellAccessRules ?? [], [derived]);
 
   // Guarda defensiva: classe tem escolha de escolas ainda não selada?
   const classAbilitiesChoices = useCharacterStore((s) => s.classAbilitiesChoices);

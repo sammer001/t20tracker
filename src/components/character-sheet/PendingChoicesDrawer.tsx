@@ -300,14 +300,24 @@ export function PendingChoicesDrawer({
         onClose={handleClose}
         title={title}
         footer={
-          <button
-            type="button"
-            onClick={confirm}
-            disabled={!complete}
-            className="w-full py-2.5 bg-brand text-surface font-bold rounded-xl font-serif text-sm tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark"
-          >
-            {complete ? "Confirmar" : `Faltam ${current.pick - selectedIds.length}`}
-          </button>
+          <>
+            {/* A escolha já foi desfeita na store quando isto aparece: sem a
+                mensagem, a pessoa via o drawer continuar aberto sem saber
+                por quê. */}
+            {erroAoSalvar && (
+              <p role="alert" className="mb-2 text-center text-xs font-sans text-alert2">
+                {erroAoSalvar}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={confirm}
+              disabled={!complete || salvando}
+              className="w-full py-2.5 bg-brand text-surface font-bold rounded-xl font-serif text-sm tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark"
+            >
+              {salvando ? "Salvando…" : complete ? "Confirmar" : `Faltam ${current.pick - selectedIds.length}`}
+            </button>
+          </>
         }
       >
         {/* Step dots — fila de choices pendentes */}

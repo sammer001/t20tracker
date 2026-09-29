@@ -11,6 +11,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { registrarFalha } from "@/lib/log";
 
 type Personagem = { id: string; name: string; level: number };
 
@@ -34,7 +35,8 @@ export function EscolhaDePersonagem({
     fetch("/api/characters")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("falha"))))
       .then((lista: Personagem[]) => setPersonagens(lista))
-      .catch(() => {
+      .catch((e) => {
+        registrarFalha("mesa/escolha: personagens", e);
         // Não passa a lista pra vazia: "você não tem personagens" seria mentira
         // quando o que houve foi falha de carregamento.
         setErro("Não deu pra carregar seus personagens. Recarregue a página pra tentar de novo.");

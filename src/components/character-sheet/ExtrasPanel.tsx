@@ -63,7 +63,7 @@ export function ExtrasBlock() {
 
   // Poderes que o personagem já tem por outra via (classe, raça, origem,
   // escolha de nível). Marcá-los de novo como extra só duplicaria a linha.
-  const ownedPowers = derived?.resolved.abilities ?? new Set<string>();
+  const ownedPowers = useMemo(() => derived?.resolved.abilities ?? new Set<string>(), [derived]);
 
   const spellVms = useMemo<OptionVM[]>(() => {
     const list = SPELLS.filter((sp) => matchesQuery(sp.name, query)).map((sp): OptionVM => {

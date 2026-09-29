@@ -54,3 +54,29 @@ describe("o motor de grants é um núcleo puro", () => {
     expect(infratores, `${porque} — importado por: ${infratores.join(", ")}`).toEqual([]);
   });
 });
+
+// ─── O contrato de dados não depende de quem o consome ─────────
+// `types/grants.ts` é o contrato que conteúdo, homebrew e API escrevem; o motor
+// é UM consumidor dele. Quando o contrato importava `Predicate` do motor, a
+// seta apontava ao contrário: mexer no avaliador podia mudar a forma do dado.
+// types/ só importa de types/.
+describe("types/ é folha: não importa de lib/, store/, components/ nem app/", () => {
+  const RAIZ_DOS_TIPOS = join(__dirname, "..", "..", "types");
+  const arquivos = readdirSync(RAIZ_DOS_TIPOS)
+    .filter((n) => n.endsWith(".ts") && !n.endsWith(".test.ts"))
+    .map((n) => join(RAIZ_DOS_TIPOS, n));
+
+  it("encontra os arquivos de tipos", () => {
+    expect(arquivos.length).toBeGreaterThan(2);
+  });
+
+  it("todo import de types/ é relativo a types/", () => {
+    const infratores: string[] = [];
+    for (const f of arquivos) {
+      for (const [, origem] of readFileSync(f, "utf8").matchAll(/from\s+["']([^"']+)["']/g)) {
+        if (!origem.startsWith("./")) infratores.push(`${f.replace(process.cwd() + "/", "")} → ${origem}`);
+      }
+    }
+    expect(infratores).toEqual([]);
+  });
+});

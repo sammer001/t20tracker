@@ -10,7 +10,7 @@
 // bônus, só pede pra rolar. As duas parcelas ficam gravadas separadas pra mesa
 // conferir a conta.
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { characterFromDbRow, type DbCharacterRow } from "@/lib/character/fromDb";
@@ -18,15 +18,22 @@ import { derivarFichaSalva } from "@/lib/character/derivarFichaSalva";
 import { INITIATIVE_SKILL } from "@/lib/constants/skills";
 import { rollFormula } from "@/lib/dice";
 import type { Grant } from "@/types/grants";
+import { rotaAutenticada } from "@/lib/api/rota";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { id: mesaId } = await params;
+// O 401 desta rota é `not_authenticated`, e não o `Unauthorized` das rotas de
+// personagem: a tela de iniciativa mapeia os códigos desta rota para mensagens
+// (ver mesas/[id]/iniciativa/page.tsx, const ERROS). Uniformizar seria mudança
+// de contrato.
+export const POST = rotaAutenticada(
+  { naoAutenticado: { error: "not_authenticated" } },
+  async ({ user, params }) => {
+  const mesaId = params.id;
 
+  // A rota não recebe corpo — o cliente só PEDE pra rolar; dado e bônus são do
+  // servidor. Por isso nenhum schema acima.
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "not_authenticated" }, { status: 401 });
 
   // Membro da mesa, com personagem: a RLS de mesa_members já limita a leitura
   // a quem é da mesa, então uma linha aqui é prova de participação.
@@ -115,4 +122,5 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     entrada: entrada[0],
     rolagem: { dado, bonus, total: valor, pericia: INITIATIVE_SKILL },
   });
-}
+  }
+);

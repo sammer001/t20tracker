@@ -18,15 +18,13 @@ import type {
   PendingChoice,
   BonusSource,
   Grant,
+  Predicate,
 } from "../../types/grants";
-import type { Predicate } from "./conditions";
 import type { Power } from "../../types/powers";
 import type { SpellDef } from "../constants/spells";
 import type { SkillDef } from "../constants/skills";
 import {
   type Modifier,
-  isDeferred,
-  splitTarget,
 } from "./modifiers";
 import {
   byKey,

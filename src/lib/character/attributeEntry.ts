@@ -11,14 +11,20 @@
 // Escala T20 (o modificador) → score da store/banco.
 export const toStoreValue = (t20: number): number => t20 * 2 + 10;
 
-// Score da store/banco → escala T20. Mesma fórmula de getModifier, repetida
-// aqui para o módulo não depender do motor (é a inversa de toStoreValue).
+// Score da store/banco → escala T20 (o modificador). Inversa de toStoreValue.
+//
+// Esta é a ÚNICA definição da fórmula no projeto. Ela já existiu em dois
+// lugares: aqui e como `getModifier` em lib/utils/character-calculator.ts —
+// duplicada de propósito, para este módulo não depender do motor. Com a
+// remoção daquele arquivo (que era o motor legado, de regra D&D 5e), a cópia
+// deixou de existir e o motor passou a importar daqui: `lib/character/` não
+// cria ciclo com `lib/engine/`, que é o que a duplicação evitava.
 export const fromStoreValue = (score: number): number => Math.floor((score - 10) / 2);
 
 // Limites da entrada manual. Não são regra de criação (compra por pontos vai
 // de −1 a +4): quem digita já tem o número pronto, pode estar em qualquer
 // nível e pode ter recebido bônus fora do app. O teto é o da COLUNA do banco
-// (baseStr…baseCha aceitam 1..30 — ver api/characters/[id]/route.ts), que em
+// (baseStr…baseCha aceitam 1..30 — ver atributosSchema.ts), que em
 // T20 dá −4 a +10.
 export const MANUAL_MIN = -4;
 export const MANUAL_MAX = 10;

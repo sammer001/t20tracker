@@ -6,9 +6,22 @@
 // ============================================================
 
 import React, { useState } from "react";
-import type { Race, Class, Item } from "../../types";
+import { registrarFalha } from "../../lib/log";
 
 type EntityType = "races" | "classes" | "items";
+
+// O que o painel lê de cada linha: id e nome para a tabela, o resto só para
+// preencher o formulário. Formulário só tem campos de texto e número.
+type Entidade = { id: string; name: string; supplementSource?: string | null; [campo: string]: unknown };
+type ValorDoCampo = string | number;
+
+function camposEditaveis(entity: Entidade): Record<string, ValorDoCampo> {
+  return Object.fromEntries(
+    Object.entries(entity).filter((par): par is [string, ValorDoCampo] =>
+      typeof par[1] === "string" || typeof par[1] === "number"
+    )
+  );
+}
 
 // Campos dos formulários por entidade
 const FORM_FIELDS: Record<EntityType, { key: string; label: string; type: string }[]> = {
@@ -83,11 +96,11 @@ const SELECT_OPTIONS: Record<string, { value: string; label: string }[]> = {
 
 export function AdminPanel() {
   const [activeTab, setActiveTab] = useState<EntityType>("races");
-  const [entities, setEntities] = useState<Record<EntityType, any[]>>({
+  const [entities, setEntities] = useState<Record<EntityType, Entidade[]>>({
     races: [], classes: [], items: [],
   });
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState<Record<string, any>>({});
+  const [formData, setFormData] = useState<Record<string, ValorDoCampo>>({});
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
@@ -102,9 +115,9 @@ export function AdminPanel() {
     setIsFormOpen(true);
   }
 
-  function openEdit(entity: any) {
+  function openEdit(entity: Entidade) {
     setEditingId(entity.id);
-    setFormData(entity);
+    setFormData(camposEditaveis(entity));
     setIsFormOpen(true);
   }
 
@@ -124,7 +137,7 @@ export function AdminPanel() {
 
       if (!res.ok) throw new Error("Erro ao salvar");
 
-      const saved = await res.json();
+      const saved = (await res.json()) as Entidade;
       setEntities((prev) => ({
         ...prev,
         [activeTab]: editingId
@@ -135,7 +148,8 @@ export function AdminPanel() {
       setIsFormOpen(false);
       setFeedback({ type: "success", msg: "Salvo com sucesso!" });
       setTimeout(() => setFeedback(null), 3000);
-    } catch {
+    } catch (e) {
+      registrarFalha("admin: salvar", e);
       setFeedback({ type: "error", msg: "Erro ao salvar. Tente novamente." });
     } finally {
       setIsSaving(false);
@@ -201,7 +215,7 @@ export function AdminPanel() {
           </div>
           {entities[activeTab].length === 0 ? (
             <div className="p-8 text-center text-inkSoft text-sm">
-              Nenhum item cadastrado. Clique em "+ Novo" para adicionar.
+              Nenhum item cadastrado. Clique em “+ Novo” para adicionar.
             </div>
           ) : (
             <table className="w-full text-sm">

@@ -47,50 +47,6 @@ function raceMatches(slug: string | undefined, alvo: string): boolean {
   return slug === alvo || slug.startsWith(`${alvo} `);
 }
 
-function checkPrerequisite(req: Prerequisite, ctx: ValidatorContext): boolean {
-  switch (req.type) {
-    case "attribute": {
-      const v = ctx.finalAttributes[req.attr] ?? 0;
-      return v >= req.min && (req.max === undefined || v <= req.max);
-    }
-    case "skill":
-      return ctx.trainedSkills.includes(req.skillId);
-    case "power":
-      return ctx.acquiredPowerIds.includes(req.powerId);
-    case "level":
-      return ctx.level >= req.min;
-    case "proficiency":
-      return ctx.proficiencies.includes(req.proficiencyId);
-    case "powerAnyOf":
-      return req.powerIds.some((id) => ctx.acquiredPowerIds.includes(id));
-    case "skillAnyOf":
-      return req.skillIds.some((id) => ctx.trainedSkills.includes(id));
-    case "spellcasting":
-      return ctx.hasSpellcasting === true;
-    case "devotion":
-      if (!ctx.deity) return false;
-      return !req.deities || req.deities.length === 0 || req.deities.includes(ctx.deity);
-    case "categoryCount":
-      return (
-        ctx.acquiredPowerIds.filter((id) => POWER_BY_ID[id]?.category === req.category).length >=
-        req.min
-      );
-    case "spellCircle":
-      return (ctx.maxCircle ?? 0) >= req.min;
-    case "race":
-      return req.races.some((r) => raceMatches(ctx.raceSlug, r));
-    case "spellKnown":
-      return ctx.knownSpells?.includes(req.spellId) ?? false;
-    default: {
-      // Exaustividade: se uma nova variante de Prerequisite for adicionada
-      // sem tratamento acima, o TypeScript acusa neste ponto (mesmo padrão
-      // de grants.ts). Falha fechada — poder some elegível vira inelegível.
-      const _exhaustive: never = req;
-      void _exhaustive;
-      return false;
-    }
-  }
-}
 
 /**
  * Retorna `true` se o personagem descrito por `ctx` satisfaz todos os
@@ -177,47 +133,124 @@ const CATEGORIA_LABEL: Record<string, string> = {
   group: "de grupo",
 };
 
+// ============================================================
+// REGISTRO DE PRÉ-REQUISITOS — avaliar e descrever, lado a lado
+// ============================================================
+// Isto eram DOIS `switch` sobre o mesmo discriminante, a ~130 linhas de
+// distância: um avaliava (`checkPrerequisite`), outro descrevia
+// (`describePrerequisite`). Adicionar uma variante de Prerequisite exigia
+// lembrar dos dois — shotgun surgery —, e o `never` no default só acusava
+// DEPOIS de alguém escrever o `case`: a variante esquecida por inteiro passava
+// batida em silêncio.
+//
+// O repositório já resolveu isso melhor, em engine/handlers/types.ts:
+//
+//   "O tipo mapeado é a exaustividade: uma variante nova de Grant sem entrada
+//    aqui não compila. É mais forte que o `never` do switch, que só reclamava
+//    depois de alguém escrever um `case` — a chave ausente era invisível."
+//
+// Mesma solução, mesmo problema. `RegistroDePrerequisitos` é um tipo mapeado
+// sobre `Prerequisite["type"]`: faltar uma entrada é erro de compilação, e as
+// duas metades de cada regra passam a viver a três linhas uma da outra.
+
+interface RegraDePrerequisito<T extends Prerequisite["type"]> {
+  /** O personagem descrito por `ctx` cumpre este pré-requisito? */
+  cumpre(req: Extract<Prerequisite, { type: T }>, ctx: ValidatorContext): boolean;
+  /** Texto para a ficha ("treinado em Luta"), sem o id cru. */
+  descreve(req: Extract<Prerequisite, { type: T }>): string;
+}
+
+type RegistroDePrerequisitos = {
+  [T in Prerequisite["type"]]: RegraDePrerequisito<T>;
+};
+
+const REGRAS: RegistroDePrerequisitos = {
+  attribute: {
+    cumpre: (r, ctx) => {
+      const v = ctx.finalAttributes[r.attr] ?? 0;
+      return v >= r.min && (r.max === undefined || v <= r.max);
+    },
+    descreve: (r) =>
+      r.max !== undefined
+        ? `${ATTRIBUTE_LABELS[r.attr]} ${r.max} ou menor`
+        : `${ATTRIBUTE_LABELS[r.attr]} ${r.min}+`,
+  },
+  skill: {
+    cumpre: (r, ctx) => ctx.trainedSkills.includes(r.skillId),
+    descreve: (r) => `treinado em ${r.skillId}`,
+  },
+  skillAnyOf: {
+    cumpre: (r, ctx) => r.skillIds.some((id) => ctx.trainedSkills.includes(id)),
+    descreve: (r) => `treinado em ${listar(r.skillIds, "ou")}`,
+  },
+  power: {
+    cumpre: (r, ctx) => ctx.acquiredPowerIds.includes(r.powerId),
+    descreve: (r) => `poder ${nomeDoPoder(r.powerId)}`,
+  },
+  powerAnyOf: {
+    cumpre: (r, ctx) => r.powerIds.some((id) => ctx.acquiredPowerIds.includes(id)),
+    descreve: (r) => `poder ${listar(r.powerIds.map(nomeDoPoder), "ou")}`,
+  },
+  level: {
+    cumpre: (r, ctx) => ctx.level >= r.min,
+    descreve: (r) => `${r.min}º nível`,
+  },
+  proficiency: {
+    cumpre: (r, ctx) => ctx.proficiencies.includes(r.proficiencyId),
+    descreve: (r) =>
+      `proficiência em ${PROFICIENCY_BY_ID[r.proficiencyId]?.name ?? r.proficiencyId}`,
+  },
+  spellcasting: {
+    cumpre: (_r, ctx) => ctx.hasSpellcasting === true,
+    descreve: () => "saber lançar magias",
+  },
+  devotion: {
+    cumpre: (r, ctx) => {
+      if (!ctx.deity) return false;
+      return !r.deities || r.deities.length === 0 || r.deities.includes(ctx.deity);
+    },
+    descreve: (r) => {
+      if (!r.deities || r.deities.length === 0) return "ser devoto de uma divindade";
+      return `devoto de ${listar(r.deities.map((id) => DIVINDADE_BY_ID[id]?.nome ?? id), "ou")}`;
+    },
+  },
+  categoryCount: {
+    cumpre: (r, ctx) =>
+      ctx.acquiredPowerIds.filter((id) => POWER_BY_ID[id]?.category === r.category).length >=
+      r.min,
+    descreve: (r) =>
+      `${r.min} outro${r.min > 1 ? "s" : ""} poder${r.min > 1 ? "es" : ""} ${
+        CATEGORIA_LABEL[r.category] ?? r.category
+      }`,
+  },
+  spellCircle: {
+    cumpre: (r, ctx) => (ctx.maxCircle ?? 0) >= r.min,
+    descreve: (r) => `lançar magias de ${ORDINAL[r.min] ?? `${r.min}º`} círculo`,
+  },
+  race: {
+    cumpre: (r, ctx) => r.races.some((x) => raceMatches(ctx.raceSlug, x)),
+    descreve: (r) => `raça ${listar(r.races.map(nomeDaRaca), "ou")}`,
+  },
+  spellKnown: {
+    cumpre: (r, ctx) => ctx.knownSpells?.includes(r.spellId) ?? false,
+    descreve: (r) => `magia ${SPELLS.find((sp) => sp.id === r.spellId)?.name ?? r.spellId}`,
+  },
+};
+
+// O `as never` estreita o argumento para a variante daquela chave. É seguro
+// porque a chave vem do PRÓPRIO req: REGRAS[req.type] é, por construção, a
+// regra que trata `req`. O TypeScript não consegue correlacionar as duas
+// coisas sozinho (é o limite conhecido de união discriminada + tipo mapeado).
+function regraDe(req: Prerequisite) {
+  return REGRAS[req.type] as RegraDePrerequisito<Prerequisite["type"]>;
+}
+
+function checkPrerequisite(req: Prerequisite, ctx: ValidatorContext): boolean {
+  return regraDe(req).cumpre(req as never, ctx);
+}
+
 export function describePrerequisite(req: Prerequisite): string {
-  switch (req.type) {
-    case "attribute":
-      return req.max !== undefined
-        ? `${ATTRIBUTE_LABELS[req.attr]} ${req.max} ou menor`
-        : `${ATTRIBUTE_LABELS[req.attr]} ${req.min}+`;
-    case "skill":
-      return `treinado em ${req.skillId}`;
-    case "skillAnyOf":
-      return `treinado em ${listar(req.skillIds, "ou")}`;
-    case "power":
-      return `poder ${nomeDoPoder(req.powerId)}`;
-    case "powerAnyOf":
-      return `poder ${listar(req.powerIds.map(nomeDoPoder), "ou")}`;
-    case "level":
-      return `${req.min}º nível`;
-    case "proficiency":
-      return `proficiência em ${PROFICIENCY_BY_ID[req.proficiencyId]?.name ?? req.proficiencyId}`;
-    case "spellcasting":
-      return "saber lançar magias";
-    case "devotion": {
-      if (!req.deities || req.deities.length === 0) return "ser devoto de uma divindade";
-      const nomes = req.deities.map((id) => DIVINDADE_BY_ID[id]?.nome ?? id);
-      return `devoto de ${listar(nomes, "ou")}`;
-    }
-    case "categoryCount":
-      return `${req.min} outro${req.min > 1 ? "s" : ""} poder${req.min > 1 ? "es" : ""} ${
-        CATEGORIA_LABEL[req.category] ?? req.category
-      }`;
-    case "spellCircle":
-      return `lançar magias de ${ORDINAL[req.min] ?? `${req.min}º`} círculo`;
-    case "race":
-      return `raça ${listar(req.races.map(nomeDaRaca), "ou")}`;
-    case "spellKnown":
-      return `magia ${SPELLS.find((sp) => sp.id === req.spellId)?.name ?? req.spellId}`;
-    default: {
-      const _exhaustive: never = req;
-      void _exhaustive;
-      return "";
-    }
-  }
+  return regraDe(req).descreve(req as never);
 }
 
 // Todos os pré-requisitos do poder, em texto. Lista vazia = poder sem

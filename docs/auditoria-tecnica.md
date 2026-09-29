@@ -993,14 +993,16 @@ sem lista nenhuma.
 
 | # | Ação |
 |---|------|
-| 2.1 | **Antes de tudo:** teste de caracterização com personagens de referência, valores conferidos **contra o livro** |
-| 2.2 | Decisão de produto sobre `attackBonus` / `proficiencyBonus`: remover os cards, ou definir a regra T20 e implementar como grant |
-| 2.3 | Migrar os fallbacks restantes (`calculatedMaxHp`, `modifiers`, `speed`) para o motor, com guarda de carregamento |
-| 2.4 | **Deletar** `hooks/useCharacterStats.ts` e `lib/utils/character-calculator.ts` (preservando `getModifier`, que o motor usa) |
-| 2.5 | Revisar `T20_LEVEL_TABLE`: remover `proficiencyBonus` e os nomes de recursos de D&D |
-| 2.6 | Reconferir o `README.md` (reescrito na Fase 0) depois que o motor legado sair — a seção "Débito técnico conhecido" deixa de valer |
+| 2.1 | ✅ **Antes de tudo:** teste de caracterização com personagens de referência, valores conferidos **contra o livro** |
+| 2.2 | ✅ Decisão de produto sobre `attackBonus` / `proficiencyBonus`: remover os cards, ou definir a regra T20 e implementar como grant |
+| 2.3 | ✅ Migrar os fallbacks restantes (`calculatedMaxHp`, `modifiers`, `speed`) para o motor, com guarda de carregamento |
+| 2.4 | ✅ **Deletar** `hooks/useCharacterStats.ts` e `lib/utils/character-calculator.ts` (preservando `getModifier`, que o motor usa) |
+| 2.5 | ✅ Revisar `T20_LEVEL_TABLE`: remover `proficiencyBonus` e os nomes de recursos de D&D |
+| 2.6 | ✅ Reconferir o `README.md` (reescrito na Fase 0) depois que o motor legado sair — a seção "Débito técnico conhecido" deixa de valer |
 
 **Critério de saída:** `grep -r "useCharacterStats" src/` retorna vazio; todo número na ficha vem de `deriveCharacter`.
+
+**Atingido.** Todo número da ficha vem do motor; o `grep` só encontra comentários históricos (que explicam o que foi removido e por quê). A PV/PM por nível foi conferida contra a transcrição do livro no Drive, e 21 casos calculados à mão estão em `engine/caracterizacao.test.ts`. O item 2.6 fechou junto com o 4.8: a seção de débito do README foi reescrita e o README passou a ser verificado por teste.
 
 ## 🪚 Fase 3 — Decompor (1–2 semanas · médio impacto, médio esforço)
 
@@ -1008,28 +1010,159 @@ sem lista nenhuma.
 
 | # | Ação | Padrão |
 |---|------|--------|
-| 3.1 | Fatiar a store em 8 *slices* (API pública inalterada) | Slice Pattern |
-| 3.2 | Quebrar `deriveCharacter()` nas 5 fases que ela já documenta | Pipeline |
-| 3.3 | Extrair `useSheetViewModel` de `SheetBody` | Container/Presentational |
-| 3.4 | Unificar os dois `switch` de `prerequisites.ts` num registry tipado | Strategy/Registry |
-| 3.5 | Introduzir `query()` em `lib/mesa/api.ts` (49 preâmbulos → 1) | Higher-Order Function |
-| 3.6 | Introduzir `rotaAutenticada()` nas rotas de API, com `request.json()` protegido e `try/catch` | Decorator |
+| 3.1 | ✅ Fatiar a store por domínio (API pública inalterada) | Slice Pattern |
+| 3.2 | ✅ Quebrar `deriveCharacter()` nas fases que ela já documenta | Pipeline |
+| 3.3 | ✅ Extrair `useSheetViewModel` de `SheetBody` | Container/Presentational |
+| 3.4 | ✅ Unificar os dois `switch` de `prerequisites.ts` num registry tipado | Strategy/Registry |
+| 3.5 | ✅ Combinadores em `lib/mesa/api.ts` (49 preâmbulos → 1) | Higher-Order Function |
+| 3.6 | ✅ `rotaAutenticada()` nas rotas, com `request.json()` protegido e `try/catch` | Decorator |
 
 **Critério de saída:** nenhum arquivo de lógica acima de ~400 linhas; nenhuma função acima de ~80.
+
+### Resultado medido da Fase 3
+
+| | Antes | Depois |
+|---|---|---|
+| `character-store.ts` | 1.206 linhas | **623** + 7 fatias por domínio |
+| `deriveCharacter()` | 316 linhas | **236**, com 5 fases nomeadas e testáveis |
+| `CharacterSheetView.tsx` | 1.370 linhas | **1.200** (+ view-model e formatadores próprios) |
+| `prerequisites.ts` | 2 `switch` paralelos | 1 registry com exaustividade por tipo |
+| `lib/mesa/api.ts` | 49 preâmbulos, 48 `if (error)` | 3 combinadores |
+| Rotas sem `try/catch` | 100% | **0%** |
+| Suíte | 1.507 | **1.538** |
+
+**O critério de saída não foi integralmente atingido**, e vale dizer: dois
+arquivos seguem acima de 400 linhas — `CharacterSheetView.tsx` (1.200, quase
+todo JSX de cinco abas) e `character-store.ts` (623, o núcleo de ciclo de vida
+que não faz sentido fatiar mais). São de LAYOUT e de COMPOSIÇÃO, não de lógica
+emaranhada, que era o alvo.
+
+**Três verificações que mudaram o resultado**, e que registro porque a lição
+não é sobre o código:
+
+- **3.5** — `api.ts` não tem teste e tem 15 consumidores. Extraí as 50 cadeias
+  de query ANTES da transformação, e comparei depois: idênticas. A primeira
+  tentativa de regex atravessou fronteiras de função e subiu os erros de 9 para
+  18; foi descartada.
+- **3.6** — os oito testes do envelope acharam um bug MEU: o bloco de erro lia
+  `request.nextUrl.pathname` direto, e com `nextUrl` ausente o próprio tratador
+  de erro lançava. Um handler de erro não pode ter caminho de falha.
+- **3.1** — a API pública foi verificada, não assumida: os 70 seletores que os
+  28 consumidores usam, extraídos antes e depois, comparados. Idênticos.
+
+**O que o corte da store revelou** merece registro para quem vier depois: as
+fatias NÃO são módulos independentes. O Zustand mantém um objeto de estado só,
+e ações de um domínio legitimamente escrevem em outro — trocar de origem
+devolve itens à mochila, a devoção empurra o símbolo sagrado. Isso é próprio do
+domínio, não acidente. Em vez de fingir isolamento, a costura ficou explícita:
+`reinject` e `chaveDeGrant` têm módulos próprios, nomeados como o que são.
 
 ## 🧹 Fase 4 — Higiene contínua (baixo impacto, baixo esforço · encaixar entre features)
 
 | # | Ação |
 |---|------|
-| 4.1 | `descricaoUtil()` única, substituindo as 5 ocorrências com 3 semânticas |
-| 4.2 | `AtributosBaseSchema` compartilhado entre `CreateCharacterSchema` e `UpdateCharacterSchema` |
-| 4.3 | Substituir os 16 `catch {}` silenciosos por log estruturado (mantendo o comportamento de não-derrubar) |
-| 4.4 | Eliminar os 5 `as unknown as` de `character-store.ts` (a maioria some sozinha com `strict: true` + acesso tipado) |
-| 4.5 | Rodar `check:content`, `check:trained-skills` e `check:poderes` em CI |
-| 4.6 | Corrigir `types/grants.ts:16` (tipos não devem importar de `engine`) |
-| 4.7 | Avaliar mover `sincronizarVitais` de `carregarFichaVisivel` para uma rota explícita ou *job*, restaurando CQS |
-| 4.9 | Zerar os **32** erros de lint restantes e remover o `continue-on-error`, tornando o job bloqueante. A triagem acima já separou o que é o quê: comece pelos 6 `no-unescaped-entities` e 3 `any`; decida explicitamente sobre os ~10 falsos positivos (`eslint-disable` comentado vs. afrouxar a regra); e deixe os 19 `set-state-in-effect` para depois de **3.3**, que é a causa |
-| 4.8 | **Causa raiz de A.8:** pôr a documentação de topo sob verificação — teste que falha se o `README.md` citar caminho inexistente, e item de checklist de PR para mudanças de rota, setup ou autorização |
+| 4.1 | ✅ `descricaoUtil()` única — eram **8** ocorrências com **4** semânticas, não 5 com 3 |
+| 4.2 | ✅ `camposDeAtributosBase()` compartilhado entre `CreateCharacterSchema` e `UpdateCharacterSchema` |
+| 4.3 | ✅ `registrarFalha()` nos catches que engoliam erro (4 no servidor, 16 no cliente); 8 seguem silenciosos, cada um com o motivo |
+| 4.4 | ✅ Zero `as unknown as` em `src/store` — cada cast escondia uma fórmula paralela ao motor, e elas saíram junto |
+| 4.5 | ✅ `check:content` e `check:poderes` bloqueantes no CI; `check:trained-skills` fica fora (é consulta ao banco de produção, não verificação de código) |
+| 4.6 | ✅ `types/` é folha — `Predicate` e `Size` moraram para lá; teste de arquitetura impede a volta |
+| 4.7 | ✅ Avaliado: a reconciliação **fica** na leitura, mas vira plano puro + escrita *compare-and-set* (havia *lost update* real) |
+| 4.9 | ✅ Lint com **0 erros e 0 avisos**, job bloqueante; nenhuma regra afrouxada |
+| 4.8 | ✅ `src/readme.test.ts`: caminhos, árvore de `src/` e scripts `npm run` citados no README precisam existir |
+
+### Resultado medido da Fase 4
+
+| | Antes | Depois |
+|---|---|---|
+| `npm run lint` | 32 erros, 16 avisos, não bloqueante | **0 / 0, bloqueante** |
+| Jobs de CI bloqueantes | 1 (tsc + testes) | **3** (tsc + testes · catálogo · eslint) |
+| `as unknown as` em `src/store` | 5 | **0** |
+| Fórmulas de regra fora do motor, na store | 2 (PM máximo, orçamento de INT) | **0** |
+| `catch` que descartava o erro | 28 | **8**, todos justificados no código |
+| README verificado por teste | não | **sim** (3 verificações, conferidas por mutação) |
+| Suíte | 1.538 | **1.573** |
+
+**Sobre o 4.7, a decisão.** A auditoria sugeria tirar `sincronizarVitais` da
+leitura. Avaliado, **fica**: o espelho `max_hp`/`max_pm` envelhece sem que
+ninguém edite a ficha (basta um deploy mudar uma regra, como a fórmula de PV
+mudou na Fase 2), e a única passagem garantida de toda ficha pelo servidor é
+alguém abri-la. Um *job* ou uma rota de salvar deixaria fichas paradas
+mentindo na sala. O que tornava a escrita na leitura perigosa foi corrigido:
+a decisão virou função pura e testada (`planejarReconciliacao`), a falha é
+registrada, e a escrita é *compare-and-set*. Esse último ponto não era só
+estilo: a reconciliação regravava o PV que tinha LIDO, então um dano aplicado
+pelo mestre entre a leitura e a escrita era desfeito.
+
+**Achados colaterais** (a higiene expôs bugs que nenhum item pedia):
+
+- **Prévia de atributo cortava o bônus de raça pela metade**
+  (`AttributeGenerator`). O bônus é da escala do T20, mas era somado ao score
+  e convertido depois: Anão com Con 0 aparecia +1 em vez de +2. A ficha sempre
+  mostrou o número certo; só a tela onde o jogador decide os pontos mentia.
+  Achado dirigindo o assistente no navegador durante o smoke do 4.9.
+- **`PendingChoicesDrawer` calculava a mensagem de falha ao salvar e nunca a
+  mostrava.** Descuido meu na Fase 0 (commit `78696db`), achado pelo aviso de
+  variável sem uso.
+- **Store recusava o que a tela oferecia:** o orçamento de perícias por INT
+  da store ignorava grants, então um poder de +1 INT abria a vaga na tela e o
+  clique não fazia nada (4.4).
+- **Um `expect(...).toBeDefined` sem parênteses** num teste de integração
+  não afirmava nada (4.9).
+- **`check:content` estava vermelho havia tempo** por falsos positivos do
+  detector ("TODOS os" em caixa alta; `"//"` dentro de string tomado como
+  comentário), e **`check:trained-skills` saía com código 0 quando o banco
+  não respondia** (4.5).
+- **Aviso de hidratação em toda página com o tema escuro**, porque o script
+  inline muda o `<html>` antes do React. Corrigido com `suppressHydrationWarning`.
+
+**Em aberto**, registrado e não corrigido (fora do escopo da fase):
+
+- **O painel admin não funciona.** `AdminPanel` chama `/api/races`,
+  `/api/classes` e `/api/items`, e nenhuma dessas rotas existe; a lista também
+  nunca é carregada. Tipar os `any` (4.9) não mudou comportamento porque não
+  havia comportamento. Decidir entre implementar as rotas e remover o painel.
+- ~~**`/mesas` e `JoinMesaForm` mostram lista vazia quando o carregamento
+  falha.**~~ ✅ Resolvido depois da fase: `/mesas` distingue falha de lista
+  vazia (mesas, com "Tentar de novo"; personagens da aba Entrar, inclusive
+  resposta HTTP de erro). `JoinMesaForm` e `CreateMesaForm` não eram usados
+  por ninguém e foram removidos.
+- ~~**Os dois arquivos grandes da Fase 3.**~~ ✅ Resolvido depois da fase:
+  `CharacterSheetView.tsx` 1.189 → **182** (uma parte da ficha por arquivo em
+  `character-sheet/sheet/`, texto renderizado das cinco abas conferido
+  idêntico antes e depois); `character-store.ts` 611 → **275** (os 34 campos
+  redeclarados das fatias saíram, as três cópias do reset viraram uma, e duas
+  fatias novas — `rascunho`, `vitais`; API de 80 chaves conferida idêntica).
+  **Próximos candidatos**, não tocados: `EquipmentSheet.tsx` (997),
+  `FloatingRollDock.tsx` (988), `AttributeGenerator.tsx` (828) e
+  `engine/character.ts` (1.167, mas quase tudo fases documentadas).
+- ~~**Verificar se `supabase/prod-hardening.sql` foi aplicado em produção.**~~
+  ✅ Conferido em 2026-09-29, só com consultas de leitura no banco de
+  produção (projeto `pwbjkwvujfcrwwnmuhwr`):
+  - RLS ligado nas 7 tabelas (`races`, `classes`, `items`, `gods`,
+    `character_classes`, `character_inventory`, `characters`);
+  - `characters` tem **só** `characters_rw_own` (`user_id = auth.uid()`); a
+    política permissiva antiga não existe mais;
+  - `races`/`classes` com as políticas de entitlement, `items`/`gods` com
+    `catalog_read`; as duas tabelas de junção sem política (fechadas ao
+    PostgREST, de propósito — o servidor acessa via Prisma);
+  - as 7 funções de mesa sem EXECUTE para `anon`, com EXECUTE para
+    `authenticated`; `handle_new_user` sem EXECUTE para ninguém;
+    `search_path` fixado;
+  - as três migrações registradas no histórico (`harden_*`, `revoke_anon_*`,
+    9 de junho de 2026).
+
+  O que o *security advisor* do Supabase ainda aponta, avaliado:
+  - *RLS sem política* nas duas tabelas de junção — intencional (acima);
+  - *23 funções SECURITY DEFINER executáveis por `authenticated`* — são as
+    RPCs do multijogador, que o app chama; o design depende de cada uma
+    checar permissão por dentro (coberto por `tests/integration/
+    mesas.security.test.ts`), não é brecha em si;
+  - *proteção contra senha vazada desligada* (Auth → checagem no
+    HaveIBeenPwned) — configuração do painel, vale ligar;
+  - fora do script, `gen_invite_code()` segue executável por `anon`. É
+    `SECURITY INVOKER` e só devolve um código aleatório: risco desprezível,
+    mas um `revoke` deixaria a superfície mais limpa.
 
 ---
 
@@ -1037,19 +1170,19 @@ sem lista nenhuma.
 
 | Indicador | Hoje | Meta pós-roadmap |
 |-----------|------|------------------|
-| `npm run check` | ~~❌ 3 testes + 3 erros de tipo~~ → ✅ **1498/1498** | ✅ verde, em CI |
+| `npm run check` | ~~❌ 3 testes + 3 erros de tipo~~ → ✅ **1573/1573**, em CI | ✅ verde, em CI |
 | `tsconfig.strict` | ~~`false`~~ → **`true`** | `true` |
-| `npm run lint` | ~~script quebrado~~ → ✅ roda, **32** erros triados | 0 erros, bloqueante |
+| `npm run lint` | ~~script quebrado~~ → ~~32 erros triados~~ → ✅ **0 erros, bloqueante** | 0 erros, bloqueante |
 | Cópias da rolagem de d20 | ~~5, em 2 arquivos~~ → **1**, em `lib/dice.ts` | 1 |
-| Motores de cálculo | 2 (um com regra errada) | 1 |
-| Ciclos entre camadas | 1 (`engine ↔ store`) | 0, verificado por teste |
-| Maior arquivo de lógica | 1.362 linhas | < 400 |
-| Maior função | 334 linhas | < 80 |
-| Montadores de `FatiasDaFicha` | 3 | 1 |
-| Preâmbulo repetido em `mesa/api.ts` | 49× | 1× |
-| Rotas de API sem `try/catch` | 100% | 0% |
-| Linhas de regra de D&D 5e em produção | ~250 | 0 |
-| Caminhos citados no README que não existem | 11 de 16 | 0, verificado por teste |
+| Motores de cálculo | ~~2 (um com regra errada)~~ → ✅ **1** | 1 |
+| Ciclos entre camadas | ~~1 (`engine ↔ store`)~~ → ✅ **0**, verificado por teste (motor e `types/`) | 0, verificado por teste |
+| Maior arquivo de lógica | ~~1.362~~ → `CharacterSheetView` **182** · store **275**; restam `engine/character.ts` 1.167 e três componentes de tela de 830–1.000 | < 400 — ❌ ainda não (ver "Em aberto" na Fase 4) |
+| Maior função | `deriveCharacter`: ~~334~~ → **236**, em 5 fases nomeadas | < 80 — ❌ não atingido |
+| Montadores de `FatiasDaFicha` | ~~3~~ → ✅ **1** (`montarFatias`) | 1 |
+| Preâmbulo repetido em `mesa/api.ts` | ~~49×~~ → ✅ **3 combinadores** | 1× |
+| Rotas de API sem `try/catch` | ~~100%~~ → ✅ **0%** (`rotaAutenticada`) | 0% |
+| Linhas de regra de D&D 5e em produção | ~~~250~~ → ✅ **0** | 0 |
+| Caminhos citados no README que não existem | ~~11 de 16~~ → ✅ **0**, verificado por teste | 0, verificado por teste |
 | Commits desde a última atualização do README | 125 | — |
 
 ---

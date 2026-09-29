@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useCharacterStore } from "../../store/character-store";
-import { useCharacterStats } from "../../hooks/useCharacterStats";
+import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { SKILLS, ATTR_ABBR, skillSummary, type SkillDef } from "../../lib/constants/skills";
 import { SkillDetailPopover } from "./SkillDetailPopover";
 import { WizardBackButton } from "./WizardBackButton";
@@ -18,13 +18,13 @@ export function SkillSelection({ onConfirm, onBack }: SkillSelectionProps) {
   const intTrainedSkills   = useCharacterStore((s) => s.intTrainedSkills);
   const toggleClassSkill   = useCharacterStore((s) => s.toggleClassSkill);
   const toggleIntSkill     = useCharacterStore((s) => s.toggleIntSkill);
-  const stats              = useCharacterStats();
+  const derived            = useDerivedCharacter();
 
   const primaryClass = character?.classes[0]?.class;
 
   // ─── Orçamentos separados ────────────────────────────────
   const { classBudget, intBudget, fixedSkills, classSkills } = useMemo(() => {
-    if (!primaryClass || !stats) {
+    if (!primaryClass || !derived) {
       return {
         classBudget: 0,
         intBudget: 0,
@@ -35,12 +35,16 @@ export function SkillSelection({ onConfirm, onBack }: SkillSelectionProps) {
     return {
       // Limite da Classe: escolhas base concedidas pela classe (independe de INT)
       classBudget: Math.max(0, primaryClass.flexibleSkillChoices),
-      // Limite de INT: o próprio modificador final de Inteligência (≥ 0)
-      intBudget:   Math.max(0, stats.t20Final.int),
+      // Limite de INT: o modificador FINAL de Inteligência (≥ 0). O livro diz
+      // "você recebe um número de perícias treinadas igual a sua Inteligência
+      // (se positiva)" — e final, não base, porque bônus racial e grants de
+      // atributo contam. Vinha do motor legado, que somava o bônus racial à
+      // pontuação e só depois dividia por dois; aqui vem do motor de verdade.
+      intBudget:   Math.max(0, derived.modifiers.int),
       fixedSkills: primaryClass.fixedSkills,
       classSkills: primaryClass.classSkills,
     };
-  }, [primaryClass, stats]);
+  }, [primaryClass, derived]);
 
   // Cards do Bloco 1: apenas perícias da classe (fixas + disponíveis),
   // fixas primeiro, depois alfabético.
@@ -61,11 +65,11 @@ export function SkillSelection({ onConfirm, onBack }: SkillSelectionProps) {
     []
   );
 
-  if (!character || !primaryClass || !stats) return null;
+  if (!character || !primaryClass || !derived) return null;
 
   const classChosen = classTrainedSkills.length;
   const intChosen   = intTrainedSkills.length;
-  const intMod      = stats.t20Final.int;
+  const intMod      = derived.modifiers.int;
 
   const classComplete = classChosen === classBudget;
   const intComplete   = intChosen === intBudget;
@@ -205,7 +209,7 @@ export function SkillSelection({ onConfirm, onBack }: SkillSelectionProps) {
                       : isMaxed    ? "locked"
                       : "available"
                     }
-                    onClick={() => toggleIntSkill(skill.name)}
+                    onClick={() => toggleIntSkill(skill.name, intBudget)}
                   />
                 );
               })}

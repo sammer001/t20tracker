@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SiteNav } from "@/components/site/SiteNav";
 import { MesaSalaProvider } from "@/components/mesa/MesaSalaProvider";
 import { MesaAtivaBar } from "@/components/mesa/MesaAtivaBar";
+import { registrarFalha } from "@/lib/log";
 
 export const metadata: Metadata = {
   title: "T20 Tracker",
@@ -20,12 +21,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // Contas por username (ver lib/auth/username.ts) têm email sintético —
     // mostra o username de cadastro em vez do email fake nesse caso.
     userEmail = (user?.user_metadata?.username as string | undefined) ?? user?.email ?? null;
-  } catch {
+  } catch (e) {
+    registrarFalha("layout: usuário", e);
     userEmail = null; // Supabase indisponível → nav deslogada (degradação graciosa)
   }
 
   return (
-    <html lang="pt-BR">
+    // suppressHydrationWarning: o script inline abaixo põe data-theme="dark"
+    // no <html> ANTES da hidratação (é o que evita o flash de tema claro), e
+    // o React acusava o atributo divergente do HTML do servidor. Vale só para
+    // os atributos deste elemento, não para a árvore.
+    <html lang="pt-BR" suppressHydrationWarning>
       <body className="bg-canvas text-ink antialiased">
         <Script
           id="theme-bootstrap"

@@ -265,12 +265,32 @@ describe("toggle de perícias — invariante anti-duplicação", () => {
     } as unknown as Character;
 
     S().setCharacter(character);
-    S().toggleIntSkill("Luta"); // paga "Luta" com bônus de INT
+    S().toggleIntSkill("Luta", 2); // paga "Luta" com bônus de INT
     expect(S().intTrainedSkills).toEqual(["Luta"]);
 
     S().toggleClassSkill("Luta"); // promove para perícia de classe
     expect(S().intTrainedSkills).toEqual([]); // slot de INT liberado
     expect(S().classTrainedSkills).toEqual(["Luta"]);
+  });
+
+  it("toggleIntSkill obedece ao orçamento que vem do motor, não a uma conta própria", () => {
+    // INT 10 na coluna e intBonus 0 na raça: a conta antiga da store dava
+    // orçamento 0 e recusava. O motor pode dizer 1 (ex.: um poder de +1 INT),
+    // e é ele quem manda.
+    const cls = { name: "Guerreiro", fixedSkills: [], classSkills: ["Luta"], flexibleSkillChoices: 0 };
+    const character = {
+      id: "c", name: "T",
+      baseStr: 10, baseDex: 10, baseCon: 10, baseInt: 10, baseWis: 10, baseCha: 10,
+      level: 1,
+      race: { name: "Humano", intBonus: 0, restrictedAttrs: [], flexibleAttrCount: 0 },
+      classes: [{ class: cls, classLevel: 1 }],
+      inventory: [],
+    } as unknown as Character;
+    S().setCharacter(character);
+    S().toggleIntSkill("Atletismo", 1);
+    expect(S().intTrainedSkills).toEqual(["Atletismo"]);
+    S().toggleIntSkill("Luta", 1); // orçamento esgotado
+    expect(S().intTrainedSkills).toEqual(["Atletismo"]);
   });
 });
 
@@ -675,6 +695,29 @@ describe("updateHp / syncMaxPv", () => {
     expect(S().character!.maxHp).toBe(27); // só muda quando syncMaxPv rodar
     expect(S().character!.level).toBe(3);
   });
+
+  it("updateLevel também não recalcula o PM (não há mais fórmula paralela na store)", () => {
+    useCharacterStore.setState({ character: paladinoNv2(), currentPm: 9 });
+    S().updateLevel(1);
+    expect(S().currentPm).toBe(9); // reclampa só quando syncMaxPm trouxer o teto do motor
+  });
+
+  it("syncMaxPm reclampa o PM atual quando o teto do motor cai", () => {
+    useCharacterStore.setState({ character: { ...paladinoNv2(), maxPm: 10 } as Character, currentPm: 9 });
+    S().syncMaxPm(4);
+    expect(S().character!.maxPm).toBe(4);
+    expect(S().currentPm).toBe(4);
+    expect(S().character!.currentPm).toBe(4); // é o personagem que o save serializa
+  });
+
+  it("syncMaxPm não mexe no PM atual abaixo do teto, nem em null (\"cheio\")", () => {
+    useCharacterStore.setState({ character: { ...paladinoNv2(), maxPm: 10 } as Character, currentPm: 3 });
+    S().syncMaxPm(8);
+    expect(S().currentPm).toBe(3);
+    useCharacterStore.setState({ currentPm: null });
+    S().syncMaxPm(2);
+    expect(S().currentPm).toBeNull();
+  });
 });
 
 // ─── Vínculo com a ficha salva (sobrescrever × nova ficha) ──────
@@ -782,5 +825,114 @@ describe("addInventoryItem / removeInventoryItem", () => {
     S().removeInventoryItem("carroca-1");
     expect(S().creationInventory.map((i) => i.instanceId)).toEqual(["barril-1"]);
     expect(S().vehicleStorage["carroca-1"]).toBeUndefined();
+  });
+});
+
+// ─── O estado de criação: zerar e reidratar ─────────────────────
+// setCharacter, clearCharacter e hydrateFromDb já foram três cópias da mesma
+// lista de campos. Estes testes fixam o resultado CAMPO A CAMPO, para que
+// um campo esquecido num dos caminhos apareça aqui, e não como ficha vazando
+// dados da anterior.
+describe("estado de criação — zerar e reidratar", () => {
+  const sujo = () =>
+    useCharacterStore.setState({
+      character: { id: "velho", name: "Velho", level: 3, classes: [], race: {}, currentHp: 5, maxHp: 10 } as never,
+      isPersisted: true,
+      isDirty: true,
+      flexibleRacialBonuses: ["str"],
+      classTrainedSkills: ["Luta"],
+      intTrainedSkills: ["Atletismo"],
+      creationInventory: [{ instanceId: "x", name: "Corda" } as never],
+      tibares: 99,
+      equippedItems: { mainHand: { instanceId: "y", name: "Espada" } as never },
+      vehicleStorage: { v: [] },
+      origin: "acolito",
+      knownSpells: ["a"],
+      extraSpells: ["b"],
+      extraPowers: ["c"],
+      classAbilitiesChoices: { k: { data: "mago", isFinalized: true } as never },
+      bonusSpellsLimit: 2,
+      resolvedChoices: { r: [] },
+      mainHandGrip: "2H",
+      devotion: { godId: "khalmyr" } as never,
+      currentPm: 4,
+    });
+
+  const ZERADO = {
+    flexibleRacialBonuses: [],
+    classTrainedSkills: [],
+    intTrainedSkills: [],
+    creationInventory: [],
+    tibares: 0,
+    equippedItems: {},
+    vehicleStorage: {},
+    origin: null,
+    knownSpells: [],
+    extraSpells: [],
+    extraPowers: [],
+    classAbilitiesChoices: {},
+    bonusSpellsLimit: 0,
+    resolvedChoices: {},
+    mainHandGrip: "1H",
+    devotion: null,
+    currentPm: null,
+  };
+  const recorte = () => {
+    const s = S() as unknown as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(ZERADO).map((k) => [k, s[k]]));
+  };
+
+  it("setCharacter zera tudo o que é de criação", () => {
+    sujo();
+    S().setCharacter({ id: "novo", name: "Novo", level: 1, classes: [], race: {} } as never);
+    expect(recorte()).toEqual(ZERADO);
+    expect(S().character!.id).toBe("novo");
+    expect(S().isPersisted).toBe(false);
+    expect(S().isDirty).toBe(false);
+  });
+
+  it("clearCharacter zera exatamente os mesmos campos", () => {
+    sujo();
+    S().clearCharacter();
+    expect(recorte()).toEqual(ZERADO);
+    expect(S().character).toBeNull();
+    expect(S().isPersisted).toBe(false);
+    expect(S().isDirty).toBe(false);
+  });
+
+  it("hydrateFromDb reconstitui do blob e zera o que não é persistido", () => {
+    sujo();
+    S().hydrateFromDb(
+      { id: "salvo", name: "Salvo", level: 2, classes: [], race: {}, currentPm: 7 } as never,
+      { escolha: [] },
+      {
+        origin: "artesao",
+        classAbilitiesChoices: {},
+        knownSpells: ["luz"],
+        extraSpells: [],
+        extraPowers: ["p"],
+        bonusSpellsLimit: 1,
+        mainHandGrip: "1H",
+        creationInventory: [],
+        equippedItems: {},
+        tibares: 12,
+        devotion: null,
+        classTrainedSkills: ["Ofício"],
+        intTrainedSkills: [],
+      }
+    );
+    expect(recorte()).toEqual({
+      ...ZERADO,
+      origin: "artesao",
+      knownSpells: ["luz"],
+      extraPowers: ["p"],
+      bonusSpellsLimit: 1,
+      tibares: 12,
+      classTrainedSkills: ["Ofício"],
+      resolvedChoices: { escolha: [] },
+      currentPm: 7,
+    });
+    expect(S().isPersisted).toBe(true);
+    expect(S().isDirty).toBe(false);
   });
 });

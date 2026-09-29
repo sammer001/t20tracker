@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { listMyMesas } from "@/lib/mesa/api";
 import { createMesa } from "@/lib/mesa/api";
 import { joinMesa } from "@/lib/mesa/api";
 import { CreateMesaSchema, JoinMesaSchema } from "@/lib/mesa/schemas";
 import { useRouter } from "next/navigation";
+import { registrarFalha } from "@/lib/log";
 
 type Mesa = { id: string; name: string; invite_code: string; status: string };
 type Character = { id: string; name: string; level: number };
@@ -93,6 +94,9 @@ export default function MesasPage() {
   const router = useRouter();
   const [mesas, setMesas] = useState<Mesa[]>([]);
   const [loadingMesas, setLoadingMesas] = useState(true);
+  // Falha ao carregar ≠ não ter mesas. Antes a falha virava lista vazia e a
+  // tela dizia "Nenhuma campanha ainda" — mentira para quem tem cinco.
+  const [erroMesas, setErroMesas] = useState(false);
   const [activeTab, setActiveTab] = useState<"criar" | "entrar">("criar");
 
   // Criar mesa
@@ -103,25 +107,48 @@ export default function MesasPage() {
   // Entrar em mesa
   const [code, setCode] = useState("");
   const [characters, setCharacters] = useState<Character[]>([]);
+  const [erroPersonagens, setErroPersonagens] = useState(false);
   const [characterId, setCharacterId] = useState("");
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
 
-  useEffect(() => {
+  // Só estado ASSÍNCRONO aqui (nos callbacks da promise): é o que deixa a
+  // mesma função servir ao efeito de montagem e ao "tentar de novo".
+  const buscarMesas = useCallback(() => {
     listMyMesas()
-      .then((d) => setMesas(d as Mesa[]))
-      .catch(() => setMesas([]))
+      .then((d) => {
+        setMesas(d as Mesa[]);
+        setErroMesas(false);
+      })
+      .catch((e) => {
+        registrarFalha("mesas: lista", e);
+        setErroMesas(true);
+      })
       .finally(() => setLoadingMesas(false));
   }, []);
 
   useEffect(() => {
+    buscarMesas();
+  }, [buscarMesas]);
+
+  function tentarCarregarMesasDeNovo() {
+    setLoadingMesas(true);
+    buscarMesas();
+  }
+
+  useEffect(() => {
     fetch("/api/characters")
-      .then((r) => (r.ok ? r.json() : []))
+      // Resposta de erro também é falha: antes `r.ok ? … : []` transformava
+      // um 500 em "Nenhum personagem criado".
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`GET /api/characters → ${r.status}`))))
       .then((data: Character[]) => {
         setCharacters(data);
         if (data[0]) setCharacterId(data[0].id);
       })
-      .catch(() => setCharacters([]));
+      .catch((e) => {
+        registrarFalha("mesas: personagens", e);
+        setErroPersonagens(true);
+      });
   }, []);
 
   async function handleCreate(e: React.FormEvent) {
@@ -279,7 +306,7 @@ export default function MesasPage() {
                     className={fieldClass}
                   >
                     {characters.length === 0 && (
-                      <option value="">Nenhum personagem criado</option>
+                      <option value="">{erroPersonagens ? "—" : "Nenhum personagem criado"}</option>
                     )}
                     {characters.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -287,10 +314,16 @@ export default function MesasPage() {
                       </option>
                     ))}
                   </select>
-                  {characters.length === 0 && (
-                    <Link href="/personagens/criar" className="text-xs text-brand hover:underline">
-                      Criar personagem →
-                    </Link>
+                  {erroPersonagens ? (
+                    <p role="alert" className="text-xs text-alert2">
+                      Não deu pra carregar seus personagens. Recarregue a página pra tentar de novo.
+                    </p>
+                  ) : (
+                    characters.length === 0 && (
+                      <Link href="/personagens/criar" className="text-xs text-brand hover:underline">
+                        Criar personagem →
+                      </Link>
+                    )
                   )}
                 </div>
 
@@ -316,7 +349,9 @@ export default function MesasPage() {
             <div>
               <h2 className="text-lg font-semibold text-ink">Mesas Ativas</h2>
               <p className="mt-0.5 text-sm text-inkSoft">
-                {activeMesas.length === 0
+                {erroMesas
+                  ? "Não foi possível carregar suas mesas."
+                  : activeMesas.length === 0
                   ? "Nenhuma campanha ativa ainda."
                   : `${activeMesas.length} campanha${activeMesas.length !== 1 ? "s" : ""} em andamento`}
               </p>
@@ -327,6 +362,25 @@ export default function MesasPage() {
                 {[0, 1].map((i) => (
                   <div key={i} className="h-32 animate-pulse rounded-xl bg-surface border border-line" />
                 ))}
+              </div>
+            ) : erroMesas ? (
+              <div
+                role="alert"
+                className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-alert2/30 bg-alert2/5 py-12 text-center"
+              >
+                <div>
+                  <p className="font-medium text-ink">Não deu pra carregar suas mesas</p>
+                  <p className="mt-1 text-sm text-inkSoft">
+                    Pode ser a conexão ou o servidor. Suas mesas continuam lá.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={tentarCarregarMesasDeNovo}
+                  className="rounded-lg border border-line bg-canvas px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-brand/40 hover:text-brand"
+                >
+                  Tentar de novo
+                </button>
               </div>
             ) : activeMesas.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line py-16 text-center">

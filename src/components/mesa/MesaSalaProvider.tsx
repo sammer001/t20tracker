@@ -28,6 +28,7 @@ import type { Presenca } from "@/lib/mesa/presence";
 import { CONFIG_PADRAO, ausenteAposMs, type MesaConfig } from "@/lib/mesa/settings";
 import { bauVisivelPara } from "@/lib/mesa/loot";
 import { papelNaMesa, precisaEscolherPersonagem, type PapelNaMesa } from "@/lib/mesa/papel";
+import { registrarFalha } from "@/lib/log";
 
 type DadosMesa = { nome: string | null; inviteCode: string | null; status: string | null };
 
@@ -123,11 +124,17 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
         });
         if (minha?.name) definirNome(minha.name);
       })
-      .catch(() => setMesa(SEM_MESA));
+      .catch((e) => {
+        registrarFalha("sala: mesa", e);
+        setMesa(SEM_MESA);
+      });
     // Falhou? Segue no padrão: sem regra de presença a sala não fica.
     getMesaConfig(mesaId)
       .then(setConfig)
-      .catch(() => setConfig(CONFIG_PADRAO));
+      .catch((e) => {
+        registrarFalha("sala: config", e);
+        setConfig(CONFIG_PADRAO);
+      });
     // A RLS já esconde do jogador o baú não liberado; bauVisivelPara — a mesma
     // função da tela de espólios — ainda tira da conta o baú vazio, pra sala
     // não anunciar um atalho que leva a lugar nenhum.
@@ -140,19 +147,33 @@ export function MesaSalaProvider({ children }: { children: React.ReactNode }) {
         );
       })
       .then(setTemEspolios)
-      .catch(() => setTemEspolios(false));
+      .catch((e) => {
+        registrarFalha("sala: espólios", e);
+        setTemEspolios(false);
+      });
     listEntradasDeIniciativa(mesaId)
       .then((entradas) => setTemIniciativa(entradas.length > 0))
-      .catch(() => setTemIniciativa(false));
+      .catch((e) => {
+        registrarFalha("sala: iniciativa", e);
+        setTemIniciativa(false);
+      });
     // Só loja ABERTA vira atalho: a RLS entrega as fechadas ao mestre, e
     // anunciar na sala uma loja que ele ainda está montando seria vazar o
     // preparo da sessão pra ele mesmo — e nada pro jogador.
     listLojas(mesaId)
       .then((ls) => setTemLoja(ls.some((l) => l.aberta)))
-      .catch(() => setTemLoja(false));
+      .catch((e) => {
+        registrarFalha("sala: loja", e);
+        setTemLoja(false);
+      });
   }, [mesaId, sair, definirNome]);
 
+  // Busca ao montar (e de novo quando `carregar` muda — outra mesa). O lint
+  // acusa porque carregar() liga o "carregando" de forma síncrona; é fetch em
+  // efeito, que a regra não distingue de estado derivado (triagem da
+  // auditoria, item 4.9).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     carregar();
   }, [carregar]);
 

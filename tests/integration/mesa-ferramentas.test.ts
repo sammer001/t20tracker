@@ -58,18 +58,20 @@ describe("mesa_settings: só o mestre escreve as regras da mesa", () => {
       .single();
     expect(leitura.data?.ausente_apos_minutos).toBe(10);
 
-    const escrita = await jogador.client
+    // RLS não deixa a linha ser alcançada: erro OU zero linhas afetadas —
+    // os dois servem, então o retorno não é conferido. O que prova o bloqueio
+    // é o valor não ter mudado (abaixo). Antes havia aqui um
+    // `expect(...).toBeDefined` sem os parênteses: não afirmava nada.
+    await jogador.client
       .from("mesa_settings")
       .update({ ausente_apos_minutos: 120 })
       .eq("mesa_id", mesaId);
-    // RLS não deixa a linha ser alcançada: erro OU zero linhas afetadas.
     const { data: depois } = await admin
       .from("mesa_settings")
       .select("ausente_apos_minutos")
       .eq("mesa_id", mesaId)
       .single();
     expect(depois?.ausente_apos_minutos).toBe(10);
-    expect(escrita.error ?? null).toBeDefined;
   });
 
   it("estranho à mesa não lê nem cria configuração", async () => {

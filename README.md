@@ -27,7 +27,7 @@ src/
 │       └── mesas/[id]/iniciativa/  # POST rolagem de iniciativa
 │
 ├── lib/
-│   ├── engine/                 # MOTOR: pipeline puro de derivação (~4.100 linhas)
+│   ├── engine/                 # MOTOR: pipeline puro de derivação
 │   │   ├── character.ts        #   deriveCharacter() — o pipeline em 5 fases
 │   │   ├── grants.ts           #   resolvedor recursivo de Grant[]
 │   │   ├── handlers/           #   um handler por variante de Grant (registry tipado)
@@ -35,18 +35,23 @@ src/
 │   │   ├── conditions.ts       #   bônus condicionais e situacionais
 │   │   └── …                   #   devoção, cura, morte, movimento, armas
 │   │
-│   ├── data/ · constants/      # CATÁLOGO em código (~22.000 linhas)
+│   ├── data/ · constants/      # CATÁLOGO em código
 │   │                           #   magias, poderes, habilidades de classe, origens,
 │   │                           #   itens, panteão, perícias, proficiências
 │   ├── character/              # Adaptadores: banco ↔ store ↔ motor
+│   ├── api/                    # rotaAutenticada(): auth + JSON + Zod + try/catch das rotas
 │   ├── mesa/                   # Camada de dados do multijogador (Supabase RPC + tabelas)
 │   ├── supabase/               # Clients (browser · server · middleware)
+│   ├── ui/ · utils/            # view-models e helpers puros de tela
+│   ├── log.ts                  # registrarFalha(): o catch que degrada também registra
 │   └── dice.ts                 # Rolagem de dados
 │
-├── store/character-store.ts    # Estado da ficha viva (Zustand + Immer)
-├── components/                 # character-sheet/ · mesa/ · inventory/ · site/ · ui/
-├── hooks/                      # useCharacterStats · useMesaAoVivo · useMesaPresence
-└── types/                      # Grant, Power, Devotion, tipos de domínio
+├── store/                      # Estado da ficha viva (Zustand + Immer)
+│   ├── character-store.ts      #   composição + núcleo (personagem e ciclo de vida) + seletores
+│   └── slices/                 #   rascunho · vitais · perícias · magias · devoção · inventário · origem · escolhas · tibares
+├── components/                 # character-sheet/ (ficha em sheet/) · mesa/ · inventory/ · site/ · ui/
+├── hooks/                      # useDerivedCharacter · useMesaAoVivo · useMesaPresence
+└── types/                      # Grant, Power, Devotion, tipos de domínio (folha: não importa de lib/)
 ```
 
 ### Onde o conteúdo mora
@@ -116,7 +121,8 @@ npm run dev           # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm run db:push` · `db:migrate` · `db:seed` · `db:studio` · `db:generate` | Prisma |
 | `npm run db:test:setup` | Prepara o banco de testes de integração |
-| `npm run check:content` · `check:trained-skills` · `check:poderes` | Verificam lacunas no catálogo |
+| `npm run check:content` · `check:poderes` | Verificam lacunas no catálogo (offline; rodam no CI) |
+| `npm run check:trained-skills` | Consulta o banco atrás de fichas salvas antes do fix de perícias treinadas (precisa de `DATABASE_URL`) |
 
 ### Testes
 
@@ -160,7 +166,7 @@ Durante a **criação**, nada vai ao banco até o botão Salvar. Depois que a fi
 Três camadas, com papéis distintos:
 
 1. **RLS no Postgres** — protege o que o cliente acessa direto via PostgREST (mesas, membros, notas, espólios, lojas). Versionada em `supabase/migrations/`.
-2. **Gate de servidor** — o Prisma conecta com um papel `BYPASSRLS`, então as políticas **não** alcançam as queries dele. Toda leitura de catálogo precisa filtrar por `entitledBooks()` (`lib/entitlements.ts`), e cada rota confere o dono antes de escrever.
+2. **Gate de servidor** — o Prisma conecta com um papel `BYPASSRLS`, então as políticas **não** alcançam as queries dele. Toda leitura de catálogo precisa filtrar por `entitledBooks()` (`lib/entitlements.ts`), e cada rota confere o dono antes de escrever. As rotas passam por `rotaAutenticada()` (`lib/api/rota.ts`), que resolve a sessão, valida o corpo com Zod e transforma exceção em 500 sem vazar detalhe do banco.
 3. **`can_view_character()`** — função `SECURITY DEFINER` que autoriza o mestre a abrir, em somente leitura, a ficha de um jogador ativo na mesa dele. É só uma *checagem*: a ficha continua sendo lida no servidor via Prisma, sem abrir superfície nova de leitura no PostgREST.
 
 Por decisão de projeto, **não há política de RLS em `characters`, `character_classes` e `character_inventory`** — a autorização desses recursos é feita no servidor, nas rotas de API.
@@ -169,9 +175,9 @@ Por decisão de projeto, **não há política de RLS em `characters`, `character
 
 ## Rotas de desenvolvimento
 
-`/dev/*` contém playgrounds de UI (a sala com roster falso, a ficha com dados fixos) que permitem olhar layout sem dois navegadores logados e um Supabase de pé.
+`/dev/*` contém playgrounds de UI (a sala com roster falso, a ficha com dados fixos, `/dev/criar` com o assistente de criação montado a partir do catálogo) que permitem olhar layout sem dois navegadores logados e um Supabase de pé.
 
-> ⚠️ Hoje essas rotas **não têm gate de ambiente** e são servidas em produção. Ver `docs/auditoria-tecnica.md`.
+Só existem em desenvolvimento: `src/app/dev/layout.tsx` responde 404 quando `NODE_ENV === "production"`.
 
 ---
 
@@ -184,9 +190,9 @@ Por decisão de projeto, **não há política de RLS em `characters`, `character
 
 ### Débito técnico conhecido
 
-Dois pontos que valem saber antes de escrever a primeira linha:
+O que a auditoria mediu e ainda não foi resolvido (estado atual e histórico em `docs/auditoria-tecnica.md`):
 
-- **Existem dois motores de cálculo.** Além de `lib/engine/`, sobrevive um caminho legado (`hooks/useCharacterStats.ts` + `lib/utils/character-calculator.ts`) cujas fórmulas são de D&D 5e, não de T20. Alguns números da ficha ainda vêm dele. **Não escreva código novo contra esse caminho.**
-- **`tsconfig.json` está com `"strict": false`**, e `npm run check` está vermelho na `master`.
+- **Componentes de tela grandes.** `components/character-sheet/EquipmentSheet.tsx` (~1.000 linhas), `components/character-sheet/FloatingRollDock.tsx` (~990) e `components/character-sheet/AttributeGenerator.tsx` (~830) são os próximos candidatos a partir — do jeito que a ficha foi partida em `components/character-sheet/sheet/`.
+- **O painel admin (`/admin`) não funciona:** chama rotas `/api/races`, `/api/classes` e `/api/items` que não existem.
 
-Os dois estão diagnosticados, medidos e priorizados na auditoria.
+Resolvidos e que não devem voltar (o CI bloqueia): o motor legado de regra D&D 5e foi removido (todo número vem de `lib/engine/`), `tsconfig.json` está com `"strict": true`, e `npm run check`, `npm run lint` e os checks de catálogo são verdes e bloqueantes.

@@ -23,6 +23,7 @@ import {
   tituloExibido,
   type Nota,
 } from "@/lib/mesa/notes";
+import { registrarFalha } from "@/lib/log";
 
 const campo =
   "w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-ink placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
@@ -49,11 +50,19 @@ export default function NotasDaMesaPage({ params }: { params: Promise<{ id: stri
     setErroAoCarregar(false);
     comLimiteDeTempo(listNotes(id), 10_000)
       .then((lista) => setNotas(ordenarNotas(lista)))
-      .catch(() => setErroAoCarregar(true))
+      .catch((e) => {
+        registrarFalha("mesa/notas: carregar", e);
+        setErroAoCarregar(true);
+      })
       .finally(() => setCarregando(false));
   }, [id, pronta]);
 
+  // Busca ao montar (e de novo quando `carregar` muda — outra mesa). O lint
+  // acusa porque carregar() liga o "carregando" de forma síncrona; é fetch em
+  // efeito, que a regra não distingue de estado derivado (triagem da
+  // auditoria, item 4.9).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     carregar();
   }, [carregar]);
 

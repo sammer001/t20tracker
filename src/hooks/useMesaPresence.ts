@@ -73,10 +73,10 @@ export function useMesaPresence(
   );
 
   useEffect(() => {
-    if (!userId || !mesaId) {
-      setPresencas(VAZIO);
-      return;
-    }
+    // Sem mesa ou sem usuário não há canal. Não precisa zerar a lista aqui:
+    // o cleanup da assinatura anterior já zerou, e o retorno do hook
+    // devolve VAZIO nesse caso de qualquer forma.
+    if (!userId || !mesaId) return;
 
     const supabase = createSupabaseBrowserClient();
     const canal = supabase.channel(`mesa:${mesaId}`, {
@@ -160,5 +160,5 @@ export function useMesaPresence(
     if (jaPublicado) publicar(jaPublicado, true);
   }, [displayName, publicar]);
 
-  return presencas;
+  return userId && mesaId ? presencas : VAZIO;
 }

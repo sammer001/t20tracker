@@ -13,6 +13,7 @@ import { characterFromDbRow, type DbCharacterRow } from "@/lib/character/fromDb"
 import { sincronizarVitais } from "@/lib/character/espelharVitais";
 import type { Character } from "@/types/index";
 import type { Grant } from "@/types/grants";
+import { registrarFalha } from "@/lib/log";
 
 export type FichaParaVisualizacao = {
   id: string;
@@ -61,6 +62,9 @@ export async function carregarFichaVisivel(
   //
   // Falha aqui não derruba a ficha: ver a ficha é mais importante que manter
   // o espelho em dia, e a próxima abertura tenta de novo.
+  //
+  // Por que na LEITURA, e como isso não pisa em escrita concorrente: ver
+  // "Consulta e comando, separados" em espelharVitais.ts.
   try {
     const vitais = await sincronizarVitais(ficha, escolhas, creationState);
     if (vitais) {
@@ -69,7 +73,8 @@ export async function carregarFichaVisivel(
       ficha.currentHp = vitais.currentHp;
       ficha.currentPm = vitais.currentPm;
     }
-  } catch {
+  } catch (e) {
+    registrarFalha("ficha: reconciliar vitais", e, { characterId });
     // segue com o que veio do banco
   }
 

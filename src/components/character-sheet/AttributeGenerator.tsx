@@ -49,8 +49,15 @@ const STEP_COST: Record<number, number> = {
   [ 3]: 3, //  3 → 4 custa 3 pts
 };
 
-// Modificador D&D a partir de um score
+// Modificador a partir de um score 3–18 (a rolagem 4d6 gera score; a tabela
+// do T20 é a mesma fórmula).
 const dndMod = (score: number): number => Math.floor((score - 10) / 2);
+
+// Atributo final = modificador base + bônus de raça. O bônus de raça é da
+// escala do T20 (Anão: Con +2 é +2 no MODIFICADOR), então soma depois de
+// converter — somá-lo ao score e converter depois cortava pela metade:
+// Anão com Con 0 aparecia +1, e Sab 0 com +1 de raça aparecia +0.
+const modFinal = (modBase: number, bonusDeRaca: number): number => modBase + bonusDeRaca;
 
 // ─── Definição dos atributos ──────────────────────────────
 const ATTRS: { key: AttributeKey; label: string; abbr: string }[] = [
@@ -354,7 +361,7 @@ export function AttributeGenerator({
           )}
           {mode === "roll" && pool.length === 0 && (
             <p className="text-center text-xs font-sans text-inkSoft">
-              Clique em "Rolar Atributos" para gerar os valores
+              Clique em “Rolar Atributos” para gerar os valores
             </p>
           )}
         </div>
@@ -421,9 +428,8 @@ function PointBuyPanel({ values, remaining, raceBonus, onIncrement, onDecrement,
           const nextCost = v < MAX_BUY ? (STEP_COST[v] ?? 0) : null;
           const canUp   = v < MAX_BUY && nextCost !== null && nextCost <= remaining;
           const canDown = v > MIN_BUY;
-          // Modificador final (D&D scale) com bônus de raça
-          const finalScore = toStoreValue(v) + bonus;
-          const finalMod   = dndMod(finalScore);
+          // Na compra por pontos o valor já É o modificador T20.
+          const finalMod   = modFinal(v, bonus);
           const modStr     = (finalMod >= 0 ? "+" : "") + finalMod;
 
           return (
@@ -589,8 +595,7 @@ function ManualEntryPanel({ values, raceBonus, onChange }: ManualEntryPanelProps
         {ATTRS.map(({ key, label, abbr }) => {
           const v = values[key];
           const bonus = raceBonus[key];
-          const finalScore = toStoreValue(v) + bonus;
-          const finalMod = dndMod(finalScore);
+          const finalMod = modFinal(v, bonus);
 
           return (
             <div key={key} className="bg-surface border border-line rounded-xl p-3 flex flex-col gap-2">
@@ -746,8 +751,8 @@ function DiceRollPanel({ pool, assignment, raceBonus, onRoll, onAssign, usedIndi
                 const curIdx     = assignment[key];
                 const curVal     = curIdx !== null ? pool[curIdx] : null;
                 const bonus      = raceBonus[key];
-                const totalScore = curVal !== null ? curVal + bonus : null;
-                const mod        = totalScore !== null ? dndMod(totalScore) : null;
+                const modBase    = curVal !== null ? dndMod(curVal) : null;
+                const mod        = modBase !== null ? modFinal(modBase, bonus) : null;
                 const isSet      = curIdx !== null;
 
                 return (
@@ -792,10 +797,10 @@ function DiceRollPanel({ pool, assignment, raceBonus, onRoll, onAssign, usedIndi
                     </select>
 
                     {/* Preview com bônus de raça */}
-                    {totalScore !== null && bonus !== 0 && (
+                    {modBase !== null && bonus !== 0 && (
                       <div className="mt-2 flex justify-between text-[9px] font-sans">
                         <span className="text-inkSoft">
-                          {curVal} + {bonus} raça = {totalScore}
+                          {curVal} ({modBase >= 0 ? "+" : ""}{modBase}) {bonus > 0 ? "+" : "−"} {Math.abs(bonus)} raça
                         </span>
                         <span className={mod !== null && mod >= 0 ? "text-ok" : "text-pv"}>
                           mod {mod !== null && mod >= 0 ? "+" : ""}{mod}

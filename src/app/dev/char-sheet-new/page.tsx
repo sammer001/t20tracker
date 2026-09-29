@@ -88,6 +88,8 @@ export default function CharSheetPreviewPage() {
       currentPm: null,
     });
 
+    // Playground: monta a store com dados fixos e só então libera o render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setReady(true);
     return () => useCharacterStore.getState().clearCharacter();
   }, []);
