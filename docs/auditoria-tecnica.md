@@ -1136,8 +1136,33 @@ pelo mestre entre a leitura e a escrita era desfeito.
   **Próximos candidatos**, não tocados: `EquipmentSheet.tsx` (997),
   `FloatingRollDock.tsx` (988), `AttributeGenerator.tsx` (828) e
   `engine/character.ts` (1.167, mas quase tudo fases documentadas).
-- **Verificar se `supabase/prod-hardening.sql` foi aplicado em produção**
-  (política `characters_rw_own` em `characters`). Com o dono do projeto.
+- ~~**Verificar se `supabase/prod-hardening.sql` foi aplicado em produção.**~~
+  ✅ Conferido em 2026-09-29, só com consultas de leitura no banco de
+  produção (projeto `pwbjkwvujfcrwwnmuhwr`):
+  - RLS ligado nas 7 tabelas (`races`, `classes`, `items`, `gods`,
+    `character_classes`, `character_inventory`, `characters`);
+  - `characters` tem **só** `characters_rw_own` (`user_id = auth.uid()`); a
+    política permissiva antiga não existe mais;
+  - `races`/`classes` com as políticas de entitlement, `items`/`gods` com
+    `catalog_read`; as duas tabelas de junção sem política (fechadas ao
+    PostgREST, de propósito — o servidor acessa via Prisma);
+  - as 7 funções de mesa sem EXECUTE para `anon`, com EXECUTE para
+    `authenticated`; `handle_new_user` sem EXECUTE para ninguém;
+    `search_path` fixado;
+  - as três migrações registradas no histórico (`harden_*`, `revoke_anon_*`,
+    9 de junho de 2026).
+
+  O que o *security advisor* do Supabase ainda aponta, avaliado:
+  - *RLS sem política* nas duas tabelas de junção — intencional (acima);
+  - *23 funções SECURITY DEFINER executáveis por `authenticated`* — são as
+    RPCs do multijogador, que o app chama; o design depende de cada uma
+    checar permissão por dentro (coberto por `tests/integration/
+    mesas.security.test.ts`), não é brecha em si;
+  - *proteção contra senha vazada desligada* (Auth → checagem no
+    HaveIBeenPwned) — configuração do painel, vale ligar;
+  - fora do script, `gen_invite_code()` segue executável por `anon`. É
+    `SECURITY INVOKER` e só devolve um código aleatório: risco desprezível,
+    mas um `revoke` deixaria a superfície mais limpa.
 
 ---
 
