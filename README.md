@@ -49,7 +49,7 @@ src/
 ├── store/                      # Estado da ficha viva (Zustand + Immer)
 │   ├── character-store.ts      #   composição + núcleo (personagem e ciclo de vida) + seletores
 │   └── slices/                 #   rascunho · vitais · perícias · magias · devoção · inventário · origem · escolhas · tibares
-├── components/                 # character-sheet/ (ficha em sheet/) · mesa/ · inventory/ · site/ · ui/
+├── components/                 # character-sheet/ · mesa/ · inventory/ · site/ · ui/
 ├── hooks/                      # useDerivedCharacter · useMesaAoVivo · useMesaPresence
 └── types/                      # Grant, Power, Devotion, tipos de domínio (folha: não importa de lib/)
 ```
@@ -192,6 +192,6 @@ Só existem em desenvolvimento: `src/app/dev/layout.tsx` responde 404 quando `NO
 
 O que a auditoria mediu e ainda não foi resolvido (estado atual e histórico em `docs/auditoria-tecnica.md`):
 
-- **Componentes de tela grandes.** `components/character-sheet/EquipmentSheet.tsx` (~1.000 linhas), `components/character-sheet/FloatingRollDock.tsx` (~990) e `components/character-sheet/AttributeGenerator.tsx` (~830) são os próximos candidatos a partir — do jeito que a ficha foi partida em `components/character-sheet/sheet/`.
+- **O maior arquivo de lógica é `lib/engine/character.ts` (~1.170 linhas)** — é o pipeline do motor, fase por fase e bem comentado; partir mais só espalharia a ordem das fases. Os componentes grandes de `components/character-sheet/` já foram partidos em subpastas (`sheet/`, `equipamento/`, `rolagem/`, `atributos/`), um arquivo por parte da tela.
 
 Resolvidos e que não devem voltar (o CI bloqueia): o motor legado de regra D&D 5e foi removido (todo número vem de `lib/engine/`), `tsconfig.json` está com `"strict": true`, e `npm run check`, `npm run lint` e os checks de catálogo são verdes e bloqueantes.

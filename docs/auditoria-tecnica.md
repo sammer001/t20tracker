@@ -1136,9 +1136,13 @@ pelo mestre entre a leitura e a escrita era desfeito.
   idêntico antes e depois); `character-store.ts` 611 → **275** (os 34 campos
   redeclarados das fatias saíram, as três cópias do reset viraram uma, e duas
   fatias novas — `rascunho`, `vitais`; API de 80 chaves conferida idêntica).
-  **Próximos candidatos**, não tocados: `EquipmentSheet.tsx` (997),
-  `FloatingRollDock.tsx` (988), `AttributeGenerator.tsx` (828) e
-  `engine/character.ts` (1.167, mas quase tudo fases documentadas).
+  Na sequência, os três componentes de tela que restavam, pelo mesmo método
+  (corte por script com conservação de linhas conferida + texto renderizado
+  comparado antes/depois): `EquipmentSheet.tsx` 997 → **282**
+  (`equipamento/`), `FloatingRollDock.tsx` 988 → **193** (`rolagem/`; e uma
+  cópia de `formatModifier` removida), `AttributeGenerator.tsx` 828 →
+  **278** (`atributos/`). Fica `engine/character.ts` (1.167), que é o
+  pipeline do motor fase por fase — partir mais espalharia a ordem.
 - ~~**Verificar se `supabase/prod-hardening.sql` foi aplicado em produção.**~~
   ✅ Conferido em 2026-09-29, só com consultas de leitura no banco de
   produção (projeto `pwbjkwvujfcrwwnmuhwr`):
@@ -1179,7 +1183,7 @@ pelo mestre entre a leitura e a escrita era desfeito.
 | Cópias da rolagem de d20 | ~~5, em 2 arquivos~~ → **1**, em `lib/dice.ts` | 1 |
 | Motores de cálculo | ~~2 (um com regra errada)~~ → ✅ **1** | 1 |
 | Ciclos entre camadas | ~~1 (`engine ↔ store`)~~ → ✅ **0**, verificado por teste (motor e `types/`) | 0, verificado por teste |
-| Maior arquivo de lógica | ~~1.362~~ → `CharacterSheetView` **182** · store **275**; restam `engine/character.ts` 1.167 e três componentes de tela de 830–1.000 | < 400 — ❌ ainda não (ver "Em aberto" na Fase 4) |
+| Maior arquivo de lógica | ~~1.362~~ → nenhum componente acima de **~600**; resta `engine/character.ts` 1.167 (o pipeline, por decisão) | < 400 — ⚠️ exceto o pipeline do motor |
 | Maior função | `deriveCharacter`: ~~334~~ → **236**, em 5 fases nomeadas | < 80 — ❌ não atingido |
 | Montadores de `FatiasDaFicha` | ~~3~~ → ✅ **1** (`montarFatias`) | 1 |
 | Preâmbulo repetido em `mesa/api.ts` | ~~49×~~ → ✅ **3 combinadores** | 1× |
