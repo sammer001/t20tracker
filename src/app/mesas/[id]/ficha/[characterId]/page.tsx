@@ -1,7 +1,7 @@
 // ============================================================
 // FICHA ABERTA DE DENTRO DA SALA
 // ============================================================
-// Mesma ficha de /personagens/[id], só que sob o layout de /mesas/[id]: o canal
+// Mesma ficha de /herois/[id], só que sob o layout de /mesas/[id]: o canal
 // de presença fica de pé enquanto se olha a ficha, então consultar o próprio
 // personagem no meio da sessão não faz o jogador piscar como off-line pros
 // outros. Autorização é a mesma de sempre (carregarFichaVisivel) MAIS a

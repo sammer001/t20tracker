@@ -17,8 +17,8 @@ const MENUS: MenuGroup[] = [
     label: "Jogar Agora",
     bigCards: true,
     items: [
-      { href: "/personagens/criar", title: "Criar Herói", Icon: Sword,      description: "Do atributo à magia, com as regras derivando tudo." },
-      { href: "/personagens",       title: "Meus Heróis", Icon: ScrollText, description: "Sua biblioteca de fichas, salva na nuvem." },
+      { href: "/herois/criar", title: "Criar Herói", Icon: Sword,      description: "Do atributo à magia, com as regras derivando tudo." },
+      { href: "/herois",       title: "Meus Heróis", Icon: ScrollText, description: "Sua biblioteca de fichas, salva na nuvem." },
       { href: "/mesas",             title: "Campanhas",        Icon: Map,        description: "Crie a mesa, convide o grupo, jogue em tempo real." },
     ],
   },
@@ -135,7 +135,7 @@ export function SiteNav({ userEmail }: { userEmail: string | null }) {
                 <div className="absolute right-0 top-full w-56 space-y-1 rounded-2xl border border-line bg-surface p-2 shadow-xl shadow-ink/10">
                   <p className="truncate px-3 py-1 font-sans text-[11px] text-inkSoft">{userEmail}</p>
                   <Link href="/mesas"       onClick={() => setOpen(null)} className="block rounded-lg px-3 py-2 font-sans text-sm text-ink hover:bg-surface2">Minhas Campanhas</Link>
-                  <Link href="/personagens" onClick={() => setOpen(null)} className="block rounded-lg px-3 py-2 font-sans text-sm text-ink hover:bg-surface2">Meus Heróis</Link>
+                  <Link href="/herois" onClick={() => setOpen(null)} className="block rounded-lg px-3 py-2 font-sans text-sm text-ink hover:bg-surface2">Meus Heróis</Link>
                   <form action="/auth/signout" method="post">
                     <button type="submit" className="w-full rounded-lg px-3 py-2 text-left font-sans text-sm text-brand hover:bg-surface2">Sair</button>
                   </form>

@@ -41,7 +41,7 @@ export default function Home() {
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link
-              href="/personagens/criar"
+              href="/herois/criar"
               className="rounded-full bg-brand px-6 py-3 font-sans text-sm font-bold text-surface shadow-[0_0_18px_rgba(213,33,34,.45)] transition-colors hover:bg-brandDark"
             >
               Criar Herói

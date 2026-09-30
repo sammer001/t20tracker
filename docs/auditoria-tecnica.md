@@ -183,7 +183,7 @@ Das 16 rotas e arquivos que o README enumera como a estrutura do projeto, **11 n
 
 | Declarado no README | Situação |
 |---|---|
-| `app/characters/new/` · `app/characters/[id]/` | ❌ — as rotas hoje são `app/personagens/criar` e `app/personagens/[id]` |
+| `app/characters/new/` · `app/characters/[id]/` | ❌ — as rotas hoje são `app/herois/criar` e `app/herois/[id]` (antes `app/personagens/…`, que redireciona) |
 | `api/characters/inventory/[itemId]/` | ❌ — **rota inexistente** (é a que o código morto do achado 9 chama) |
 | `api/races/` · `api/classes/` · `api/items/` | ❌ — nunca existiram como rotas |
 | `AttributeCard.tsx` · `EquipmentSlot.tsx` · `InventoryList.tsx` · `HpTracker.tsx` | ❌ |

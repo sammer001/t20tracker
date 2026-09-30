@@ -95,7 +95,7 @@ export function EscolhaDePersonagem({
               pelos livros dela e, ao salvar, volta pra cá com o personagem
               escolhido, sem passar por esta tela de novo. */}
           <Link
-            href={`/personagens/criar?mesa=${mesaId}`}
+            href={`/herois/criar?mesa=${mesaId}`}
             prefetch
             className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >

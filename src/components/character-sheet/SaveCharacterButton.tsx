@@ -229,7 +229,7 @@ export function SaveCharacterButton() {
           )}
           {status === "saved" && savedId && (
             <>
-              <a href={`/personagens/${savedId}`} className="underline">
+              <a href={`/herois/${savedId}`} className="underline">
                 Ver ficha
               </a>{" "}
               ·{" "}

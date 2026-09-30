@@ -2,7 +2,7 @@
 // BIBLIOTECA DE PERSONAGENS — lista as fichas salvas do usuário
 // ============================================================
 // Server component: sessão via Supabase; dados via Prisma (mesma
-// query do GET /api/characters). Cada card linka pra /personagens/[id],
+// query do GET /api/characters). Cada card linka pra /herois/[id],
 // que hidrata a store a partir do banco e reabre a ficha completa.
 
 import Link from "next/link";
@@ -67,7 +67,7 @@ function getOriginName(creationState: unknown): string | null {
 export default async function PersonagensPage() {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/personagens");
+  if (!user) redirect("/login?next=/herois");
 
   const characters = await prisma.character.findMany({
     where: { userId: user.id },
@@ -87,7 +87,7 @@ export default async function PersonagensPage() {
             motor+catálogo POR ROTA (~270 KB) — pré-carregar as duas rotas
             dividia a banda do celular e nenhuma chegava a tempo. */}
         <Link
-          href="/personagens/criar"
+          href="/herois/criar"
           className="rounded-full bg-brand px-5 py-2.5 font-sans text-sm font-bold text-surface transition-colors hover:bg-brandDark"
         >
           + Criar herói
@@ -104,7 +104,7 @@ export default async function PersonagensPage() {
               chegar. */}
           <PrecarregarAssistente />
           <Link
-            href="/personagens/criar"
+            href="/herois/criar"
             prefetch
             className="mt-5 inline-block rounded-full bg-brand px-5 py-2.5 font-sans text-sm font-bold text-surface hover:bg-brandDark"
           >
@@ -130,7 +130,7 @@ export default async function PersonagensPage() {
                 {/* prefetch: baixa a ficha enquanto o jogador olha a lista. Os dados que
                     vêm junto podem envelhecer — a ficha confere e busca os
                     atuais ao abrir (ver lib/character/frescor.ts). */}
-                <Link href={`/personagens/${c.id}`} prefetch className="block">
+                <Link href={`/herois/${c.id}`} prefetch className="block">
                   {/* Faixa de identidade + avatar sobreposto (placeholder — avatarUrl
                       já existe no modelo, pronto para upload real no futuro). */}
                   <div className="relative h-16 bg-brand/10">

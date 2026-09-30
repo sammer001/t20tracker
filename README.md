@@ -15,7 +15,7 @@ Tudo que um personagem "ganha" — de raça, classe, origem, devoção, poder ou
 ```
 src/
 ├── app/                        # Rotas (App Router)
-│   ├── personagens/            #   lista · /criar (wizard) · /[id] (ficha)
+│   ├── herois/                 #   lista · /criar (assistente) · /[id] (ficha) — /personagens redireciona pra cá
 │   ├── mesas/                  #   lista · sala · iniciativa · loja · loot · notas · configurações
 │   ├── regras/                 #   consulta pública de raças e classes
 │   ├── forja/                  #   conteúdo homebrew
