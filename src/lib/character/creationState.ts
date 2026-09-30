@@ -18,6 +18,9 @@ import {
 import type { ClassAbilityChoice } from "../constants/classAbilities";
 import { normalizeTibares } from "./tibares";
 import type { ChosenEnergy } from "../../types/devotion";
+import type { PoderesDaForja, ReferenciaDaForja } from "../../types/forja";
+import { ehDaForja, lerPoderDaForja, PREFIXO_FORJA } from "../forja/schemas";
+import { registrarFalha } from "../log";
 
 export interface CreationItemRef {
   name: string;
@@ -34,6 +37,9 @@ export interface CreationItemRef {
   // aqui inteira — sem ela resolveRef descartaria o item silenciosamente e a
   // mochila perderia o que a pessoa acabou de cadastrar.
   customDef?: CreationItemDef;
+  // Item trazido da Forja: `customDef` é a cópia da definição, e isto diz de
+  // qual conteúdo e versão ela veio — é o que permite oferecer "versão nova".
+  forja?: ReferenciaDaForja;
 }
 
 export interface CreationDevotionRef {
@@ -56,6 +62,9 @@ export interface CreationStateBlob {
   // knownSpells — separados dele porque não gastam o orçamento da classe.
   extraSpells: string[];
   extraPowers: string[];
+  // Cópia dos poderes da Forja que estão em `extraPowers` (ids `forja:…`).
+  // O catálogo do livro vem do código; o da Forja só existe aqui.
+  poderesDaForja: PoderesDaForja;
   bonusSpellsLimit: number;
   mainHandGrip: WeaponGrip;
   creationInventory: CreationItemRef[];
@@ -81,6 +90,7 @@ export interface CreationStateSource {
   knownSpells: string[];
   extraSpells: string[];
   extraPowers: string[];
+  poderesDaForja: PoderesDaForja;
   bonusSpellsLimit: number;
   mainHandGrip: WeaponGrip;
   creationInventory: CreationItem[];
@@ -94,8 +104,8 @@ export interface CreationStateSource {
 // Def do item custom, sem os campos de instância (instanceId/reskin/custom) —
 // o que volta do banco tem que ser uma DEFINIÇÃO, igualzinha às do catálogo.
 function toCustomDef(it: CreationItem): CreationItemDef {
-  const { instanceId, granted, customName, customDescription, custom, ...def } = it;
-  void instanceId; void granted; void customName; void customDescription; void custom;
+  const { instanceId, granted, customName, customDescription, custom, forja, ...def } = it;
+  void instanceId; void granted; void customName; void customDescription; void custom; void forja;
   return def;
 }
 
@@ -106,6 +116,7 @@ const toRef = (it: CreationItem): CreationItemRef => ({
   ...(it.customName ? { customName: it.customName } : {}),
   ...(it.customDescription ? { customDescription: it.customDescription } : {}),
   ...(it.custom ? { customDef: toCustomDef(it) } : {}),
+  ...(it.forja ? { forja: it.forja } : {}),
 });
 
 export function serializeCreationState(s: CreationStateSource): CreationStateBlob {
@@ -119,6 +130,7 @@ export function serializeCreationState(s: CreationStateSource): CreationStateBlo
     knownSpells: s.knownSpells,
     extraSpells: s.extraSpells,
     extraPowers: s.extraPowers,
+    poderesDaForja: s.poderesDaForja,
     bonusSpellsLimit: s.bonusSpellsLimit,
     mainHandGrip: s.mainHandGrip,
     creationInventory: s.creationInventory.map(toRef),
@@ -156,7 +168,39 @@ function resolveRef(ref: CreationItemRef): CreationItem | null {
     ...(ref.granted ? { granted: true } : {}),
     ...(typeof ref.customName === "string" ? { customName: ref.customName } : {}),
     ...(typeof ref.customDescription === "string" ? { customDescription: ref.customDescription } : {}),
+    ...(lerReferenciaDaForja(ref.forja) ?? {}),
   };
+}
+
+function lerReferenciaDaForja(cru: unknown): { forja: ReferenciaDaForja } | null {
+  if (typeof cru !== "object" || cru === null) return null;
+  const { id, version } = cru as Partial<ReferenciaDaForja>;
+  if (typeof id !== "string" || !id || !Number.isInteger(version) || (version as number) < 1) return null;
+  return { forja: { id, version: version as number } };
+}
+
+// Cópias de poder da Forja, validadas de novo na leitura: o blob é JSON do
+// banco, escrito por qualquer versão do app. Efeito inválido cai fora (o resto
+// do poder vale); entrada sem esqueleto aproveitável some.
+function lerPoderesDaForja(cru: unknown): PoderesDaForja {
+  if (typeof cru !== "object" || cru === null || Array.isArray(cru)) return {};
+  const saida: PoderesDaForja = {};
+  for (const [id, entrada] of Object.entries(cru as Record<string, unknown>)) {
+    if (!ehDaForja(id) || typeof entrada !== "object" || entrada === null) continue;
+    const { version, def } = entrada as { version?: unknown; def?: unknown };
+    if (!Number.isInteger(version) || (version as number) < 1) continue;
+    if (typeof def !== "object" || def === null) continue;
+    const d = def as { name?: unknown; description?: unknown };
+    const { valor, problemas } = lerPoderDaForja({
+      id: id.slice(PREFIXO_FORJA.length),
+      name: typeof d.name === "string" ? d.name : "",
+      description: typeof d.description === "string" ? d.description : "",
+      payload: def,
+    });
+    if (problemas.length) registrarFalha("ficha: poder da Forja", problemas.join("; "), { id });
+    if (valor) saida[id] = { version: version as number, def: valor };
+  }
+  return saida;
 }
 
 const EMPTY_STATE: CreationStateBlob = {
@@ -165,6 +209,7 @@ const EMPTY_STATE: CreationStateBlob = {
   knownSpells: [],
   extraSpells: [],
   extraPowers: [],
+  poderesDaForja: {},
   bonusSpellsLimit: 0,
   mainHandGrip: "1H",
   creationInventory: [],
@@ -194,6 +239,8 @@ export function parseCreationStateBlob(raw: unknown): CreationStateBlob {
     // Ficha salva antes dos extras existirem não tem os campos → listas vazias.
     extraSpells: Array.isArray(r.extraSpells) ? r.extraSpells : [],
     extraPowers: Array.isArray(r.extraPowers) ? r.extraPowers : [],
+    // Ficha sem poder da Forja (ou salva antes dela) → {}.
+    poderesDaForja: lerPoderesDaForja(r.poderesDaForja),
     bonusSpellsLimit: typeof r.bonusSpellsLimit === "number" ? r.bonusSpellsLimit : 0,
     mainHandGrip: r.mainHandGrip === "2H" ? "2H" : "1H",
     creationInventory: Array.isArray(r.creationInventory) ? r.creationInventory : [],

@@ -1,6 +1,6 @@
 # T20 Tracker — Forja, fase 1: poderes e itens homebrew na mesa (Design)
 
-**Data:** 2026-09-30 · **Status:** proposta, aguardando revisão do usuário · **Branch alvo:** `claude/technical-audit-refactoring-x6q1xj`
+**Data:** 2026-09-30 · **Status:** aprovado pelo usuário em 2026-09-30 (as três decisões: cópia na ficha, não aprovado permitido com selo, qualquer membro propõe e só o mestre aprova) · **Branch alvo:** `claude/technical-audit-refactoring-x6q1xj`
 
 ## Objetivo
 
@@ -31,7 +31,7 @@ homebrew nas escolhas de nível ficam para depois (ver "Fora de escopo").
 | Tipos na fase 1 | **Poder** e **item** | São os formatos mais simples de efeito e cobrem o pedido mais comum ("o item mágico da campanha", "o poder que o mestre inventou"). |
 | Onde o conteúdo vive | **Do autor**, e ligado a mesas por **aprovação** | Um poder pode valer em mais de uma campanha; aprovar é decisão de cada mestre. |
 | Como a ficha guarda | **Cópia (snapshot) na ficha**, com aviso de "versão nova" | A ficha continua abrindo se o autor apagar ou editar o conteúdo; o mestre vê a ficha sem precisar de permissão sobre o homebrew; editar um poder não muda fichas em silêncio (mesmo princípio de `docs/mesa-catalogo.md`: "fichas que já existem não mudam"). |
-| Homebrew não aprovado numa ficha de mesa | **Permitido, mas marcado** "não aprovado nesta mesa", visível ao mestre | Bloquear exigiria revalidar fichas antigas. Marcar deixa a conversa com o mestre, como os Extras já fazem. **(a confirmar)** |
+| Homebrew não aprovado numa ficha de mesa | **Permitido, mas marcado** "não aprovado nesta mesa", visível ao mestre | Bloquear exigiria revalidar fichas antigas. Marcar deixa a conversa com o mestre, como os Extras já fazem. |
 | Editor | **Formulário guiado** para os efeitos comuns + **modo avançado** (JSON validado) | O formulário cobre a maioria; o JSON garante que nada do motor fica inacessível. |
 | Vitrine pública (`/forja`) | Continua "em breve" | Vitrine pública exige moderação e cuidado com texto licenciado da Jambô — é outra fase. |
 
@@ -55,15 +55,22 @@ homebrew_content (
 
 -- Conteúdo proposto/aprovado numa campanha.
 mesa_homebrew (
-  mesa_id       uuid → mesas, on delete cascade,
-  homebrew_id   uuid → homebrew_content, on delete cascade,
-  status        text check (status in ('proposto','aprovado','recusado')),
-  proposto_por  uuid → auth.users,
-  decidido_por  uuid null,
-  decidido_em   timestamptz null,
+  mesa_id         uuid → mesas, on delete cascade,
+  homebrew_id     uuid → homebrew_content, on delete cascade,
+  status          text check (status in ('proposto','aprovado','recusado')),
+  versao_aprovada int null,   -- última versão que o mestre aprovou
+  proposto_por    uuid → auth.users,
+  decidido_por    uuid null,
+  decidido_em     timestamptz null,
   primary key (mesa_id, homebrew_id)
 )
 ```
+
+**Edição depois da aprovação.** Editar o conteúdo sobe a versão (trigger), e
+a relação aprovada volta para `'proposto'` na versão nova. A versão já aprovada
+continua valendo: uma ficha é "aprovada nesta mesa" quando a versão da cópia
+dela é ≤ `versao_aprovada`. Recusar a versão nova não desfaz a aprovação da
+anterior.
 
 **RLS** (o gate é o banco, como no resto das mesas):
 
@@ -72,9 +79,12 @@ mesa_homebrew (
   - insert/update/delete: só o dono.
 - `mesa_homebrew`
   - select: membro da mesa;
-  - insert: o dono do conteúdo, se for membro da mesa, com `status = 'proposto'`; se ele for o mestre, pode entrar direto como `'aprovado'`;
-  - update (aprovar/recusar): só o mestre (`is_mesa_mestre`);
-  - delete: o mestre, ou quem propôs enquanto ainda está `'proposto'`.
+  - **sem escrita direta** (insert/update/delete revogados). Toda escrita passa por RPC, como em `mesa_members`:
+    - `forja_propor(mesa, conteúdo)`: o dono do conteúdo, sendo membro de uma mesa ativa. Se ele é o mestre, entra direto como `'aprovado'`;
+    - `forja_decidir(mesa, conteúdo, aprovar)`: só o mestre. Aprovar grava a versão atual em `versao_aprovada`;
+    - `forja_retirar(mesa, conteúdo)`: o mestre, ou o dono do conteúdo.
+
+O roteiro `supabase/roteiros/forja_rls.sql` confere essas regras num Postgres local (15 cenários).
 
 Isso fecha a brecha registrada em `docs/mesa-catalogo.md`: hoje o insert não
 confere se quem cria é membro da mesa.
@@ -99,7 +109,7 @@ supabase-js, e o motor nunca lança com dado ruim (`robustez.test.ts`).
 
 ```ts
 // novo campo — ausente em fichas antigas = {}
-poderesDaForja: Record<string, { version: number; mesaAprovada?: string; def: Power }>;
+poderesDaForja: Record<string, { version: number; def: Power }>;
 // CreationItemRef ganha:
 forja?: { id: string; version: number };   // customDef continua sendo a definição
 ```

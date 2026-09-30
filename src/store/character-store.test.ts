@@ -769,6 +769,47 @@ describe("extras (magias/poderes fora dos limites)", () => {
     expect(S().extraSpells).toEqual([]);
     expect(S().extraPowers).toEqual([]);
   });
+
+  // Poder da Forja: o id vai para extraPowers e a definição copiada para
+  // poderesDaForja. As duas listas andam juntas.
+  const poderDaForja = {
+    id: "forja:abc",
+    name: "Pele de Pedra",
+    description: "",
+    category: "combat" as const,
+    prerequisites: [],
+    grants: [{ type: "defense" as const, value: 2 }],
+  };
+
+  it("guardar um poder da Forja copia a definição e marca como extra", () => {
+    S().guardarPoderDaForja(poderDaForja, 1);
+    expect(S().extraPowers).toEqual(["forja:abc"]);
+    expect(S().poderesDaForja["forja:abc"]).toEqual({ version: 1, def: poderDaForja });
+    expect(snapshotCreationState().poderesDaForja["forja:abc"].version).toBe(1);
+  });
+
+  it("guardar de novo com versão nova atualiza a cópia sem duplicar o extra", () => {
+    S().guardarPoderDaForja(poderDaForja, 1);
+    S().guardarPoderDaForja({ ...poderDaForja, name: "Pele de Granito" }, 2);
+    expect(S().extraPowers).toEqual(["forja:abc"]);
+    expect(S().poderesDaForja["forja:abc"]).toMatchObject({ version: 2, def: { name: "Pele de Granito" } });
+  });
+
+  it("tirar o extra tira a cópia; id da Forja sem cópia não entra", () => {
+    S().guardarPoderDaForja(poderDaForja, 1);
+    S().toggleExtraPower("forja:abc");
+    expect(S().extraPowers).toEqual([]);
+    expect(S().poderesDaForja).toEqual({});
+
+    S().toggleExtraPower("forja:sem-copia");
+    expect(S().extraPowers).toEqual([]);
+  });
+
+  it("clearExtras zera também as cópias da Forja", () => {
+    S().guardarPoderDaForja(poderDaForja, 1);
+    S().clearExtras();
+    expect(S().poderesDaForja).toEqual({});
+  });
 });
 
 // ─── Mochila editável (migração da ficha de papel) ──────────────
@@ -910,7 +951,7 @@ describe("estado de criação — zerar e reidratar", () => {
         classAbilitiesChoices: {},
         knownSpells: ["luz"],
         extraSpells: [],
-        extraPowers: ["p"],
+        extraPowers: ["p"], poderesDaForja: {},
         bonusSpellsLimit: 1,
         mainHandGrip: "1H",
         creationInventory: [],

@@ -76,6 +76,7 @@ export function montarFatias({
     tibares: fonte.tibares,
     extraPowers: fonte.extraPowers,
     extraSpells: fonte.extraSpells,
+    poderesDaForja: fonte.poderesDaForja,
     allTrained: todasAsPericiasTreinadas(character, fonte),
   };
 }

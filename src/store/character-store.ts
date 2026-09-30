@@ -102,6 +102,7 @@ function aplicarEstadoDeCriacao(
   state.knownSpells = resolved.knownSpells;
   state.extraSpells = resolved.extraSpells;
   state.extraPowers = resolved.extraPowers;
+  state.poderesDaForja = resolved.poderesDaForja;
   // Trocar de classe invalida todas as sub-escolhas de habilidades e qualquer
   // efeito colateral derivado delas (ex.: bônus de magia do Mago).
   state.classAbilitiesChoices = resolved.classAbilitiesChoices;
@@ -233,6 +234,7 @@ export function selectCreationSource(state: CharacterState): CreationStateSource
     knownSpells: state.knownSpells,
     extraSpells: state.extraSpells,
     extraPowers: state.extraPowers,
+    poderesDaForja: state.poderesDaForja,
     bonusSpellsLimit: state.bonusSpellsLimit,
     mainHandGrip: state.mainHandGrip,
     creationInventory: state.creationInventory,
