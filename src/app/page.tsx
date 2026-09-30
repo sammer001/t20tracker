@@ -8,9 +8,9 @@ const FEATURES = [
 ];
 
 const ROADMAP = [
-  { Icon: CircleCheck, label: "Lançado",  color: "text-ok",     items: ["Criação de herói", "Mesas multiplayer", "Grimório por tradição e escola"] },
-  { Icon: Clock,       label: "Agora",    color: "text-alert1", items: ["Catálogo das 14 classes", "Origens e devoções completas"] },
-  { Icon: Circle,      label: "Em breve", color: "text-inkSoft", items: ["Combate e iniciativa", "Loot em tempo real", "Forja de homebrew", "Level up"] },
+  { Icon: CircleCheck, label: "Lançado",  color: "text-ok",     items: ["Criação de herói", "Mesas multiplayer", "Grimório por tradição e escola", "Loot em tempo real"] },
+  { Icon: Clock,       label: "Agora",    color: "text-alert1", items: ["Catálogo das 14 classes", "Origens e devoções completas", "Combate em tempo real", "Forja de homebrew"] },
+  { Icon: Circle,      label: "Em breve", color: "text-inkSoft", items: ["Level up", "Mapa interativo", "Anotações do jogador"] },
 ];
 
 export default function Home() {
