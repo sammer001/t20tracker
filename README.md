@@ -18,12 +18,12 @@ src/
 │   ├── herois/                 #   lista · /criar (assistente) · /[id] (ficha) — /personagens redireciona pra cá
 │   ├── mesas/                  #   lista · sala · iniciativa · loja · loot · notas · configurações
 │   ├── regras/                 #   consulta pública de raças e classes
-│   ├── forja/                  #   conteúdo homebrew
+│   ├── forja/                  #   homebrew: /criar (editor) · /minha · /[id]/editar — vitrine pública ainda em breve
 │   ├── login/ · conta/ · auth/
 │   ├── dev/                    #   playgrounds de UI (ver "Rotas de desenvolvimento")
 │   └── api/
 │       ├── characters/         #   GET lista · POST cria
-│       ├── characters/[id]/    #   PATCH atualiza · DELETE remove
+│       ├── characters/[id]/    #   GET lê (dono; prévia da Forja) · PATCH atualiza · DELETE remove
 │       └── mesas/[id]/iniciativa/  # POST rolagem de iniciativa
 │
 ├── lib/
@@ -41,6 +41,7 @@ src/
 │   ├── character/              # Adaptadores: banco ↔ store ↔ motor
 │   ├── api/                    # rotaAutenticada(): auth + JSON + Zod + try/catch das rotas
 │   ├── mesa/                   # Camada de dados do multijogador (Supabase RPC + tabelas)
+│   ├── forja/                  # Homebrew: formato e leitura (schemas), editor (efeitos, rascunho, prévia), dados
 │   ├── supabase/               # Clients (browser · server · middleware)
 │   ├── ui/ · utils/            # view-models e helpers puros de tela
 │   ├── log.ts                  # registrarFalha(): o catch que degrada também registra
@@ -49,7 +50,7 @@ src/
 ├── store/                      # Estado da ficha viva (Zustand + Immer)
 │   ├── character-store.ts      #   composição + núcleo (personagem e ciclo de vida) + seletores
 │   └── slices/                 #   rascunho · vitais · perícias · magias · devoção · inventário · origem · escolhas · tibares
-├── components/                 # character-sheet/ · mesa/ · inventory/ · site/ · ui/
+├── components/                 # character-sheet/ · mesa/ · forja/ · inventory/ · site/ · ui/
 ├── hooks/                      # useDerivedCharacter · useMesaAoVivo · useMesaPresence
 └── types/                      # Grant, Power, Devotion, tipos de domínio (folha: não importa de lib/)
 ```

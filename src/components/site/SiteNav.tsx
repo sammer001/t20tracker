@@ -36,8 +36,8 @@ const MENUS: MenuGroup[] = [
     label: "Comunidade",
     items: [
       { href: "/forja",        title: "Explorar a Forja", Icon: Flame,   description: "Conteúdo criado pela comunidade.", badge: "Em breve" },
-      { href: "/forja/criar",  title: "Forjar Conteúdo",  Icon: Wrench,  description: "Crie raças, classes e poderes homebrew.", badge: "Em breve" },
-      { href: "/forja/minha",  title: "Minha Forja",      Icon: Package, description: "Suas criações, num lugar só.", badge: "Em breve" },
+      { href: "/forja/criar",  title: "Forjar Conteúdo",  Icon: Wrench,  description: "Crie poderes e itens homebrew." },
+      { href: "/forja/minha",  title: "Minha Forja",      Icon: Package, description: "Suas criações, num lugar só." },
     ],
   },
 ];
