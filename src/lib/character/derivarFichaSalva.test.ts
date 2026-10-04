@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { characterFromDbRow, type DbCharacterRow } from "./fromDb";
 import { derivarFichaSalva } from "./derivarFichaSalva";
+import { catalogoDePoderes } from "../engine/character";
+import { ALL_POWERS } from "../data/powers";
 
 // ─── O caso que gerou o bug do espelho ─────────────────────────
 // Nerthana, Arcanista élfica de CON 13 e INT 15, nível 1. A sala mostrava
@@ -82,5 +84,65 @@ describe("derivarFichaSalva — vitais da ficha salva", () => {
     (comEspelhoErrado as { maxPm: number }).maxPm = 999;
     const derivado = derivarOuFalhar(characterFromDbRow(comEspelhoErrado), {}, creationState);
     expect([derivado.maxPv, derivado.maxPm]).toEqual([8, 10]);
+  });
+});
+
+// ─── Poder da Forja na ficha salva ─────────────────────────────
+// A cópia guardada no creationState é o catálogo desses poderes: sem ela o
+// `{ ability: "forja:…" }` dos extras não teria de onde tirar os efeitos. E a
+// rota da iniciativa e o espelho de vitais derivam por aqui — um poder da
+// Forja que mexe em PV tem que valer no servidor também.
+describe("derivarFichaSalva — poder da Forja", () => {
+  const id = "forja:0b6f0c55-1111-4b3a-9d5e-000000000001";
+  const comForja = {
+    ...creationState,
+    extraPowers: [id],
+    poderesDaForja: {
+      [id]: {
+        version: 1,
+        def: {
+          id, name: "Pele de Pedra", description: "", category: "combat", prerequisites: [],
+          grants: [{ type: "pv", value: 5 }, { type: "defense", value: 2 }],
+        },
+      },
+    },
+  };
+
+  it("os efeitos da cópia valem (PV e Defesa)", () => {
+    const sem = derivarOuFalhar(characterFromDbRow(fichaDaNerthana()), {}, creationState);
+    const com = derivarOuFalhar(characterFromDbRow(fichaDaNerthana()), {}, comForja);
+    expect(com.maxPv - sem.maxPv).toBe(5);
+    expect(com.defense - sem.defense).toBe(2);
+  });
+
+  it("o detalhamento da Defesa mostra o nome do poder, não o id", () => {
+    const com = derivarOuFalhar(characterFromDbRow(fichaDaNerthana()), {}, comForja);
+    const labels = com.defenseParts.map((p) => p.label);
+    expect(labels).toContain("Pele de Pedra");
+    expect(labels.join()).not.toMatch(/forja:/);
+  });
+
+  it("id da Forja sem cópia não faz nada (e não quebra)", () => {
+    const sem = derivarOuFalhar(characterFromDbRow(fichaDaNerthana()), {}, creationState);
+    const orfao = derivarOuFalhar(characterFromDbRow(fichaDaNerthana()), {}, { ...creationState, extraPowers: [id] });
+    expect(orfao.maxPv).toBe(sem.maxPv);
+  });
+});
+
+describe("catalogoDePoderes — identidade estável", () => {
+  it("sem Forja é o próprio catálogo do livro", () => {
+    expect(catalogoDePoderes(undefined)).toBe(ALL_POWERS);
+    expect(catalogoDePoderes({})).toBe(ALL_POWERS);
+  });
+
+  it("as mesmas cópias devolvem o MESMO array — é o que mantém o cache do motor", () => {
+    const copias = {
+      "forja:a": { version: 1, def: { id: "forja:a", name: "A", description: "", category: "combat" as const, prerequisites: [], grants: [] } },
+    };
+    const primeiro = catalogoDePoderes(copias);
+    expect(catalogoDePoderes(copias)).toBe(primeiro);
+    expect(primeiro).toHaveLength(ALL_POWERS.length + 1);
+    // Objeto novo (a store trocou a fatia) → catálogo novo.
+    expect(catalogoDePoderes({ ...copias })).not.toBe(primeiro);
   });
 });

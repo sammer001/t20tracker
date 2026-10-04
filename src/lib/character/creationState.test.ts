@@ -14,7 +14,7 @@ describe("serializeCreationState", () => {
       classAbilitiesChoices: {},
       knownSpells: ["luz"],
       extraSpells: ["bola-fogo"],
-      extraPowers: ["ataque-poderoso"],
+      extraPowers: ["ataque-poderoso"], poderesDaForja: {},
       bonusSpellsLimit: 1,
       mainHandGrip: "2H",
       creationInventory: [adaga("Adaga-0"), adaga("Adaga-1", true)],
@@ -41,7 +41,7 @@ describe("serializeCreationState", () => {
 
   it("devotion null vira null", () => {
     const blob = serializeCreationState({
-      origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], extraPowers: [], bonusSpellsLimit: 0,
+      origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], extraPowers: [], poderesDaForja: {}, bonusSpellsLimit: 0,
       mainHandGrip: "1H", creationInventory: [], equippedItems: {}, tibares: 0, devotion: null,
       classTrainedSkills: [], intTrainedSkills: [],
     });
@@ -59,7 +59,7 @@ describe("parseCreationStateBlob", () => {
       classAbilitiesChoices: {},
       knownSpells: [],
       extraSpells: [],
-      extraPowers: [],
+      extraPowers: [], poderesDaForja: {},
       bonusSpellsLimit: 0,
       mainHandGrip: "1H",
       creationInventory: [],
@@ -125,7 +125,7 @@ describe("reskin de item", () => {
 
   it("serialize leva o custom junto da ref — não tem de onde re-derivar", () => {
     const blob = serializeCreationState({
-      origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], extraPowers: [], bonusSpellsLimit: 0,
+      origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], extraPowers: [], poderesDaForja: {}, bonusSpellsLimit: 0,
       mainHandGrip: "1H", tibares: 0, devotion: null, classTrainedSkills: [], intTrainedSkills: [],
       creationInventory: [
         comReskin("Adaga-0", { customName: "Presa da Víbora", customDescription: "Herança do mestre." }),
@@ -145,7 +145,7 @@ describe("reskin de item", () => {
 
   it("item sem reskin não ganha chave nenhuma (blob continua enxuto)", () => {
     const blob = serializeCreationState({
-      origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], extraPowers: [], bonusSpellsLimit: 0,
+      origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], extraPowers: [], poderesDaForja: {}, bonusSpellsLimit: 0,
       mainHandGrip: "1H", tibares: 0, devotion: null, classTrainedSkills: [], intTrainedSkills: [],
       creationInventory: [comReskin("Adaga-0", {})],
       equippedItems: {},
@@ -206,7 +206,7 @@ describe("item personalizado", () => {
 
   const blobCom = (item: CreationItem) =>
     serializeCreationState({
-      origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], extraPowers: [],
+      origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], extraPowers: [], poderesDaForja: {},
       bonusSpellsLimit: 0, mainHandGrip: "1H", creationInventory: [item], equippedItems: {},
       tibares: 0, devotion: null, classTrainedSkills: [], intTrainedSkills: [],
     });
@@ -239,5 +239,89 @@ describe("item personalizado", () => {
     const [item] = resolveCreationState(blob).creationInventory;
     expect(item.custom).toBeUndefined();
     expect(item.damage).toBe(CREATION_ITEMS["Adaga"].damage);
+  });
+});
+
+// ─── Forja: a cópia que a ficha guarda ──────────────────────────
+describe("Forja no creationState", () => {
+  const base = {
+    origin: null, classAbilitiesChoices: {}, knownSpells: [], extraSpells: [], bonusSpellsLimit: 0,
+    mainHandGrip: "1H" as const, equippedItems: {}, tibares: 0, devotion: null,
+    classTrainedSkills: [], intTrainedSkills: [],
+  };
+  const poder = {
+    id: "forja:0b6f0c55-1111-4b3a-9d5e-000000000001",
+    name: "Pele de Pedra",
+    description: "A pele endurece.",
+    category: "combat" as const,
+    prerequisites: [],
+    grants: [{ type: "defense" as const, value: 2 }],
+  };
+
+  it("poder da Forja faz ida e volta pelo banco (JSON)", () => {
+    const blob = serializeCreationState({
+      ...base,
+      extraPowers: [poder.id],
+      poderesDaForja: { [poder.id]: { version: 3, def: poder } },
+      creationInventory: [],
+    });
+    const lido = parseCreationStateBlob(JSON.parse(JSON.stringify(blob)));
+    expect(lido.extraPowers).toEqual([poder.id]);
+    expect(lido.poderesDaForja).toEqual({ [poder.id]: { version: 3, def: poder } });
+  });
+
+  it("ficha salva antes da Forja não tem o campo → {}", () => {
+    expect(parseCreationStateBlob({ origin: null }).poderesDaForja).toEqual({});
+    expect(parseCreationStateBlob({ poderesDaForja: "lixo" }).poderesDaForja).toEqual({});
+  });
+
+  it("cópia inválida cai fora; efeito quebrado sai e o resto do poder fica", () => {
+    const lido = parseCreationStateBlob({
+      poderesDaForja: {
+        "sem-prefixo": { version: 1, def: poder },
+        "forja:versao-zero": { version: 0, def: poder },
+        "forja:sem-def": { version: 1 },
+        [poder.id]: {
+          version: 1,
+          def: { ...poder, grants: [{ type: "defense", value: 2 }, { type: "pv", value: "muito" }] },
+        },
+      },
+    });
+    expect(Object.keys(lido.poderesDaForja)).toEqual([poder.id]);
+    expect(lido.poderesDaForja[poder.id].def.grants).toEqual([{ type: "defense", value: 2 }]);
+  });
+
+  it("o id do poder é sempre o da chave, não o que vier dentro da cópia", () => {
+    const lido = parseCreationStateBlob({
+      poderesDaForja: { [poder.id]: { version: 1, def: { ...poder, id: "esquiva" } } },
+    });
+    expect(lido.poderesDaForja[poder.id].def.id).toBe(poder.id);
+  });
+
+  it("item da Forja guarda de onde veio; a definição copiada não carrega a marca", () => {
+    const item = {
+      name: "Lâmina do Vento", category: "weapon", weight: 1, price: "300 T$", equipSlot: "mainHand",
+      description: "", damage: "1d8 cort", instanceId: "custom-1", custom: true,
+      forja: { id: "0b6f0c55-1111-4b3a-9d5e-000000000002", version: 2 },
+    } as CreationItem;
+    const blob = serializeCreationState({ ...base, extraPowers: [], poderesDaForja: {}, creationInventory: [item] });
+    const ref = blob.creationInventory[0];
+    expect(ref.forja).toEqual({ id: "0b6f0c55-1111-4b3a-9d5e-000000000002", version: 2 });
+    expect(ref.customDef).not.toHaveProperty("forja");
+
+    const [volta] = resolveCreationState(parseCreationStateBlob(JSON.parse(JSON.stringify(blob)))).creationInventory;
+    expect(volta).toMatchObject({ name: "Lâmina do Vento", custom: true, forja: { version: 2 } });
+  });
+
+  it("referência da Forja malformada é ignorada, o item fica", () => {
+    const [volta] = resolveCreationState(parseCreationStateBlob({
+      creationInventory: [{
+        name: "Coisa", instanceId: "c1",
+        customDef: { name: "Coisa", category: "gear", weight: 0, price: "", equipSlot: "none", description: "" },
+        forja: { id: 42, version: "dois" },
+      }],
+    })).creationInventory;
+    expect(volta.name).toBe("Coisa");
+    expect(volta).not.toHaveProperty("forja");
   });
 });

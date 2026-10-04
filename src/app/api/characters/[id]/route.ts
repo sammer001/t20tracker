@@ -1,5 +1,5 @@
 // ============================================================
-// API Route: /api/characters/[id] — atualiza/deleta um personagem do usuário
+// API Route: /api/characters/[id] — lê/atualiza/deleta um personagem do usuário
 // ============================================================
 
 import { NextResponse } from "next/server";
@@ -8,6 +8,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { entitledBooks } from "@/lib/entitlements";
 import { CHARACTER_INCLUDE } from "@/lib/character/include";
+import { characterFromDbRow, type DbCharacterRow } from "@/lib/character/fromDb";
 import { rotaAutenticada } from "@/lib/api/rota";
 import { camposDeAtributosBase, ValorDeAtributoBase } from "@/lib/character/atributosSchema";
 
@@ -64,6 +65,24 @@ export const PATCH = rotaAutenticada({ schema: UpdateCharacterSchema }, async ({
   });
 
   return NextResponse.json(character);
+});
+
+// Leitura da ficha do PRÓPRIO usuário, no formato que o motor consome. Existe
+// para a prévia do editor da Forja, que aplica um poder/item num herói
+// escolhido e deriva no navegador. Ver a ficha de outra pessoa (o mestre) é
+// outro caminho, com outro gate — carregarFichaVisivel, nas páginas.
+export const GET = rotaAutenticada({}, async ({ user, params }) => {
+  const character = await prisma.character.findFirst({
+    where: { id: params.id, userId: user.id },
+    include: CHARACTER_INCLUDE,
+  });
+  if (!character) return NextResponse.json({ error: "Herói não encontrado" }, { status: 404 });
+  const { resolvedChoices, creationState, ...rest } = character;
+  return NextResponse.json({
+    character: characterFromDbRow(rest as unknown as DbCharacterRow),
+    resolvedChoices,
+    creationState,
+  });
 });
 
 export const DELETE = rotaAutenticada({}, async ({ user, params }) => {

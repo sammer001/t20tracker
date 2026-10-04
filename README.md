@@ -18,12 +18,12 @@ src/
 │   ├── herois/                 #   lista · /criar (assistente) · /[id] (ficha) — /personagens redireciona pra cá
 │   ├── mesas/                  #   lista · sala · iniciativa · loja · loot · notas · configurações
 │   ├── regras/                 #   consulta pública de raças e classes
-│   ├── forja/                  #   conteúdo homebrew
+│   ├── forja/                  #   homebrew: /criar (editor) · /minha · /[id]/editar — vitrine pública ainda em breve
 │   ├── login/ · conta/ · auth/
 │   ├── dev/                    #   playgrounds de UI (ver "Rotas de desenvolvimento")
 │   └── api/
 │       ├── characters/         #   GET lista · POST cria
-│       ├── characters/[id]/    #   PATCH atualiza · DELETE remove
+│       ├── characters/[id]/    #   GET lê (dono; prévia da Forja) · PATCH atualiza · DELETE remove
 │       └── mesas/[id]/iniciativa/  # POST rolagem de iniciativa
 │
 ├── lib/
@@ -41,6 +41,7 @@ src/
 │   ├── character/              # Adaptadores: banco ↔ store ↔ motor
 │   ├── api/                    # rotaAutenticada(): auth + JSON + Zod + try/catch das rotas
 │   ├── mesa/                   # Camada de dados do multijogador (Supabase RPC + tabelas)
+│   ├── forja/                  # Homebrew: formato e leitura (schemas), editor (efeitos, rascunho, prévia), dados
 │   ├── supabase/               # Clients (browser · server · middleware)
 │   ├── ui/ · utils/            # view-models e helpers puros de tela
 │   ├── log.ts                  # registrarFalha(): o catch que degrada também registra
@@ -49,7 +50,7 @@ src/
 ├── store/                      # Estado da ficha viva (Zustand + Immer)
 │   ├── character-store.ts      #   composição + núcleo (personagem e ciclo de vida) + seletores
 │   └── slices/                 #   rascunho · vitais · perícias · magias · devoção · inventário · origem · escolhas · tibares
-├── components/                 # character-sheet/ · mesa/ · inventory/ · site/ · ui/
+├── components/                 # character-sheet/ · mesa/ · forja/ · inventory/ · site/ · ui/
 ├── hooks/                      # useDerivedCharacter · useMesaAoVivo · useMesaPresence
 └── types/                      # Grant, Power, Devotion, tipos de domínio (folha: não importa de lib/)
 ```
@@ -100,7 +101,7 @@ npm run db:push       # 2. Prisma cria races/classes/items/gods/characters
 npm run db:seed       # 3. popula o catálogo do banco
 ```
 
-> **RLS não se configura à mão.** As 52 políticas do multijogador estão versionadas em `supabase/migrations/`. Para as tabelas que o Prisma cria, o *hardening* de produção está em `supabase/prod-hardening.sql` — ele é aplicado separadamente, porque `alter table public.races …` falharia durante o `db reset` (a tabela ainda não existe nesse momento). Não crie políticas pelo SQL Editor do Dashboard: isso gera divergência entre o banco e o repositório.
+> **RLS não se configura à mão.** As 53 políticas do multijogador estão versionadas em `supabase/migrations/`. Para as tabelas que o Prisma cria, o *hardening* de produção está em `supabase/prod-hardening.sql` — ele é aplicado separadamente, porque `alter table public.races …` falharia durante o `db reset` (a tabela ainda não existe nesse momento). Não crie políticas pelo SQL Editor do Dashboard: isso gera divergência entre o banco e o repositório. Para conferir permissões num Postgres local, sem Supabase, há roteiros em `supabase/roteiros/` (ex.: `supabase/roteiros/forja_rls.sql`).
 
 ### 4. Desenvolvimento
 
@@ -165,7 +166,7 @@ Durante a **criação**, nada vai ao banco até o botão Salvar. Depois que a fi
 
 Três camadas, com papéis distintos:
 
-1. **RLS no Postgres** — protege o que o cliente acessa direto via PostgREST (mesas, membros, notas, espólios, lojas). Versionada em `supabase/migrations/`.
+1. **RLS no Postgres** — protege o que o cliente acessa direto via PostgREST (mesas, membros, notas, espólios, lojas, homebrew da Forja). Versionada em `supabase/migrations/`.
 2. **Gate de servidor** — o Prisma conecta com um papel `BYPASSRLS`, então as políticas **não** alcançam as queries dele. Toda leitura de catálogo precisa filtrar por `entitledBooks()` (`lib/entitlements.ts`), e cada rota confere o dono antes de escrever. As rotas passam por `rotaAutenticada()` (`lib/api/rota.ts`), que resolve a sessão, valida o corpo com Zod e transforma exceção em 500 sem vazar detalhe do banco.
 3. **`can_view_character()`** — função `SECURITY DEFINER` que autoriza o mestre a abrir, em somente leitura, a ficha de um jogador ativo na mesa dele. É só uma *checagem*: a ficha continua sendo lida no servidor via Prisma, sem abrir superfície nova de leitura no PostgREST.
 

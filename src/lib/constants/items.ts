@@ -6,6 +6,7 @@
 
 import type { Grant, WeaponRange, ItemQuality } from "../../types/grants";
 import type { ContentCompleteness } from "../../types";
+import type { ReferenciaDaForja } from "../../types/forja";
 
 export type ItemCategory = "weapon" | "armor" | "shield" | "gear" | "companion" | "mount" | "vehicle";
 export type WeaponGrip = "1H" | "2H";
@@ -128,6 +129,9 @@ export interface CreationItem extends CreationItemDef {
   // contra CREATION_ITEMS, então a serialização guarda a DEFINIÇÃO inteira
   // junto da referência — sem esta marca o item sumiria no reload.
   custom?: boolean;
+  // Item copiado da Forja (é também `custom`: a definição viaja na ficha).
+  // Diz de qual conteúdo e versão veio a cópia — ver types/forja.ts.
+  forja?: ReferenciaDaForja;
 }
 
 // instanceId de um item adicionado à mão. Precisa ser único dentro da mochila

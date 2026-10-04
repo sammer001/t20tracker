@@ -24,6 +24,7 @@ import type { Attributes, Race, Class, Item, Character } from "../../types/index
 import type { Grant, AttrKey, ResolvedChoices, PendingChoice, SpellTradition, MovementMode } from "../../types/grants";
 import { ALL_SKILLS } from "../../types/grants";
 import type { Power } from "../../types/powers";
+import type { PoderesDaForja } from "../../types/forja";
 import { ALL_POWERS, POWER_BY_ID } from "../data/powers";
 import type { DevotionState } from "../../types/devotion";
 import { fromStoreValue as getModifier } from "../character/attributeEntry";
@@ -410,7 +411,8 @@ export interface Displacement {
 // chega como { type:'ability' } direto ou como opção escolhida de um choice).
 function countPowerCategories(
   grants: Grant[],
-  resolvedChoices: ResolvedChoices
+  resolvedChoices: ResolvedChoices,
+  abilityDefs: AbilityDefMap
 ): Record<string, number> {
   const counts: Record<string, number> = {};
   const seen = new Set<string>();
@@ -418,10 +420,13 @@ function countPowerCategories(
     for (const g of gs ?? []) {
       if (g === null || typeof g !== "object") continue;
       if (g.type === "ability") {
-        const power = POWER_BY_ID[g.abilityId];
-        if (power && !seen.has(power.id)) {
-          seen.add(power.id);
-          counts[power.category] = (counts[power.category] ?? 0) + 1;
+        // Livro primeiro (vale mesmo sem catálogo injetado, como sempre
+        // valeu); o catálogo injetado cobre o que não é do livro — um poder
+        // da Tormenta feito na Forja conta para as escalas como os outros.
+        const category = POWER_BY_ID[g.abilityId]?.category ?? abilityDefs[g.abilityId]?.category;
+        if (category && !seen.has(g.abilityId)) {
+          seen.add(g.abilityId);
+          counts[category] = (counts[category] ?? 0) + 1;
         }
       } else if (g.type === "grantBundle" || g.type === "conditional") {
         visit(g.grants);
@@ -472,7 +477,7 @@ function dedupePendingChoices(choices: PendingChoice[]): PendingChoice[] {
 // não é load-bearing, porque o resolvedor só lê `.grants` e a busca falharia de
 // forma segura mesmo num objeto comum.
 const SEM_CATALOGO: Power[] = [];
-type AbilityDefMap = Record<string, { grants?: Grant[]; type?: string }>;
+type AbilityDefMap = Record<string, { grants?: Grant[]; type?: string; name?: string; category?: string }>;
 const abilityDefsCache = new WeakMap<object, AbilityDefMap>();
 
 function abilityDefsFor(powerCatalog: Power[] | undefined): AbilityDefMap {
@@ -480,7 +485,9 @@ function abilityDefsFor(powerCatalog: Power[] | undefined): AbilityDefMap {
   const emCache = abilityDefsCache.get(catalogo);
   if (emCache) return emCache;
   const mapa: AbilityDefMap = Object.assign(Object.create(null), ABILITY_DEFS);
-  for (const p of catalogo) mapa[p.id] = { grants: p.grants, type: p.activation };
+  for (const p of catalogo) {
+    mapa[p.id] = { grants: p.grants, type: p.activation, name: p.name, category: p.category };
+  }
   abilityDefsCache.set(catalogo, mapa);
   return mapa;
 }
@@ -491,9 +498,11 @@ function abilityDefsFor(powerCatalog: Power[] | undefined): AbilityDefMap {
 // `damageDiceUpgrade` casa por ele), mas "duro-como-pedra" não é o que se
 // mostra num tooltip. Fonte que já é rótulo — "Anão", "Armadura de Couro" —
 // passa direto: não está no catálogo de habilidades e não deveria estar.
-function nomeDaFonte(source: string | undefined): string {
+function nomeDaFonte(source: string | undefined, abilityDefs: AbilityDefMap): string {
   if (!source) return "Outros";
-  return ABILITY_DEFS[source]?.name ?? POWER_BY_ID[source]?.name ?? source;
+  // O catálogo injetado entra por último: é ele que conhece os poderes da
+  // Forja ("forja:<uuid>" não é nome que se mostre).
+  return ABILITY_DEFS[source]?.name ?? POWER_BY_ID[source]?.name ?? abilityDefs[source]?.name ?? source;
 }
 
 // ─── Fase CONDICIONAL ─────────────────────────────────────────
@@ -746,7 +755,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     ...input.grants,
     ...(input.grantSources ?? []).flatMap((f) => f.grants),
   ];
-  const categoryCounts = countPowerCategories(todosOsGrants, input.resolvedChoices ?? {});
+  const categoryCounts = countPowerCategories(todosOsGrants, input.resolvedChoices ?? {}, abilityDefs);
   // Círculo máximo: só depende de nível × progressão da classe, então pode ser
   // calculado ANTES de resolver os grants — é o que permite a query
   // "qualquer magia de círculo que você possa lançar" (Conhecimento Mágico).
@@ -895,7 +904,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // que o modelo de modifiers comprou, e o primeiro lugar a gastá-la.
   const defenseParts = breakdown(mods, T.defense).map((p) => ({
     value: p.value,
-    label: nomeDaFonte(p.source),
+    label: nomeDaFonte(p.source, abilityDefs),
     ...(p.bonusType ? { bonusType: p.bonusType } : {}),
   }));
 
@@ -1069,7 +1078,30 @@ export type FatiasDaFicha = {
   // ficha antiga/chamador que não tem a fatia → sem extras.
   extraPowers?: string[];
   extraSpells?: string[];
+  // Cópias dos poderes da Forja que a ficha guarda (ver types/forja.ts).
+  // Entram no catálogo de poderes desta derivação — ver catalogoDePoderes.
+  poderesDaForja?: PoderesDaForja;
 };
+
+// ─── Catálogo de poderes da ficha ─────────────────────────────
+//
+// O livro mais as cópias da Forja que a ficha guarda. A identidade do array
+// devolvido importa: `abilityDefsFor` guarda o mapa de habilidades por
+// catálogo, e remontá-lo custava 15,7 ms por derivação. Um array novo a cada
+// render desfaria o cache — por isso a união é guardada pela identidade do
+// objeto de cópias, que a store (immer) só troca quando ele muda de fato.
+// Ficha sem Forja usa ALL_POWERS, o mesmo objeto de sempre.
+const catalogosComForja = new WeakMap<PoderesDaForja, Power[]>();
+
+export function catalogoDePoderes(poderesDaForja: PoderesDaForja | undefined): Power[] {
+  if (!poderesDaForja) return ALL_POWERS;
+  const emCache = catalogosComForja.get(poderesDaForja);
+  if (emCache) return emCache;
+  const daForja = Object.values(poderesDaForja).map((p) => p.def);
+  const catalogo = daForja.length ? [...ALL_POWERS, ...daForja] : ALL_POWERS;
+  catalogosComForja.set(poderesDaForja, catalogo);
+  return catalogo;
+}
 
 export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
   const {
@@ -1084,6 +1116,7 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
     allTrained,
     extraPowers,
     extraSpells,
+    poderesDaForja,
   } = f;
   if (!character) return null;
   const primaryClass = character.classes[0]?.class;
@@ -1160,7 +1193,7 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
     classSpellTradition: primaryClass
       ? CLASS_SPELL_TRADITIONS[classSlug(primaryClass.name)]?.[0]
       : undefined,
-    powerCatalog: ALL_POWERS,
+    powerCatalog: catalogoDePoderes(poderesDaForja),
     deityWeapons: deityWeapons(devotion?.godId, DIVINDADE_BY_ID, CREATION_ITEMS),
     activeToggles,
   });

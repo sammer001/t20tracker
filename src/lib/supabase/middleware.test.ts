@@ -47,6 +47,16 @@ describe("updateSession — caminho feliz", () => {
     expect(res.headers.get("location")).toContain("/login?next=%2Fmesas");
   });
 
+  it("Forja: a vitrine é pública, criar/editar/minha exigem login", async () => {
+    getUser.mockResolvedValue({ data: { user: null } });
+    expect((await updateSession(req("/forja"))).status).toBe(200);
+    for (const rota of ["/forja/criar", "/forja/minha", "/forja/abc/editar"]) {
+      const res = await updateSession(req(rota));
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toContain("/login?next=");
+    }
+  });
+
   it("deixa passar rota protegida com sessão", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
     expect((await updateSession(req("/mesas"))).status).toBe(200);

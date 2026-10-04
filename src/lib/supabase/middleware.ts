@@ -2,7 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { registrarFalha } from "../log";
 
-const PROTECTED_PREFIXES = ["/mesas", "/conta"];
+// "/forja/" com barra: a vitrine /forja é pública; criar, editar e "Minha
+// Forja" (tudo abaixo dela) exigem login.
+const PROTECTED_PREFIXES = ["/mesas", "/conta", "/forja/"];
 
 // O middleware roda em TODA requisição (ver matcher em middleware.ts). Se a
 // leitura da sessão explodir — projeto Supabase pausado/fora do ar, variável

@@ -14,8 +14,15 @@
 //
 // As duas chegam ao motor pelo mesmo contrato de grants (ver extrasGrants em
 // lib/engine/character.ts), então a diferença é de ORÇAMENTO, não de efeito.
+//
+// Poder da Forja entra pelo mesmo `extraPowers` (id `forja:<uuid>`), mas o
+// catálogo dele não está no código: a ficha guarda a cópia da definição em
+// `poderesDaForja`. As duas listas andam juntas — tirar o id tira a cópia.
 
 import { getSpellBudget } from "../../lib/constants/spellBudget";
+import { ehDaForja } from "../../lib/forja/schemas";
+import type { Power } from "../../types/powers";
+import type { PoderesDaForja } from "../../types/forja";
 import type { CriadorDeFatia } from "./tipos";
 
 export interface FatiaDeMagias {
@@ -24,10 +31,16 @@ export interface FatiaDeMagias {
   bonusSpellsLimit: number;
   extraSpells: string[];
   extraPowers: string[];
+  poderesDaForja: PoderesDaForja;
   toggleSpell: (spellId: string) => void;
   clearSpells: () => void;
   toggleExtraSpell: (spellId: string) => void;
   toggleExtraPower: (powerId: string) => void;
+  /**
+   * Põe (ou atualiza) um poder da Forja como extra, copiando a definição.
+   * Chamar de novo com versão mais nova é o "atualizar" da ficha.
+   */
+  guardarPoderDaForja: (poder: Power, version: number) => void;
   clearExtras: () => void;
 }
 
@@ -36,6 +49,7 @@ export const criarFatiaDeMagias: CriadorDeFatia<FatiaDeMagias> = (set) => ({
   bonusSpellsLimit: 0,
   extraSpells: [],
   extraPowers: [],
+  poderesDaForja: {},
 
   toggleSpell: (spellId) =>
     set((state) => {
@@ -70,14 +84,30 @@ export const criarFatiaDeMagias: CriadorDeFatia<FatiaDeMagias> = (set) => ({
 
   toggleExtraPower: (powerId) =>
     set((state) => {
-      state.extraPowers = state.extraPowers.includes(powerId)
-        ? state.extraPowers.filter((id) => id !== powerId)
-        : [...state.extraPowers, powerId];
+      if (state.extraPowers.includes(powerId)) {
+        state.extraPowers = state.extraPowers.filter((id) => id !== powerId);
+        if (ehDaForja(powerId)) delete state.poderesDaForja[powerId];
+        return;
+      }
+      // Poder da Forja só entra com a cópia (guardarPoderDaForja): um id sem
+      // definição seria um extra que não faz nada.
+      if (ehDaForja(powerId) && !state.poderesDaForja[powerId]) return;
+      state.extraPowers = [...state.extraPowers, powerId];
+    }),
+
+  guardarPoderDaForja: (poder, version) =>
+    set((state) => {
+      if (!ehDaForja(poder.id)) return;
+      state.poderesDaForja[poder.id] = { version, def: poder };
+      if (!state.extraPowers.includes(poder.id)) {
+        state.extraPowers = [...state.extraPowers, poder.id];
+      }
     }),
 
   clearExtras: () =>
     set((state) => {
       state.extraSpells = [];
       state.extraPowers = [];
+      state.poderesDaForja = {};
     }),
 });
