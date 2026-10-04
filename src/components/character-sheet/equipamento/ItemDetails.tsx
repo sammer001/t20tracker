@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { CATEGORY_LABEL, EQUIP_SLOT_LABEL, TIER_META, itemDisplayName, itemDisplayDescription, isReskinned, type CreationItem, type ItemTier } from "../../../lib/constants/items";
 import { getTraits } from "../../../lib/constants/itemTraits";
+import { SeloDaForja } from "../../forja/SeloDaForja";
 
 // ─── Nome + descrição em popover ──────────────────────────────
 // A descrição do item não tinha onde aparecer na ficha; sem isso o
@@ -17,7 +18,7 @@ export function DescriptionPopover({ item }: { item: CreationItem }) {
   const descricao = itemDisplayDescription(item);
   const reskinado = isReskinned(item);
 
-  if (!descricao && !reskinado) {
+  if (!descricao && !reskinado && !item.forja) {
     return <span className="truncate">{itemDisplayName(item)}</span>;
   }
 
@@ -55,6 +56,7 @@ export function DescriptionPopover({ item }: { item: CreationItem }) {
                 Customizado · original: {item.name}
               </span>
             )}
+            {item.forja && <SeloDaForja referencia={item.forja} />}
             {descricao && (
               <span className="block text-[10px] font-sans text-inkSoft leading-relaxed">
                 {descricao}

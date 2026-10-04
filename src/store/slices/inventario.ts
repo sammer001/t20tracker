@@ -15,7 +15,7 @@
 // mochila o item escolhido numa pendência, mora na fatia de escolhas.
 
 import { toCreationItem } from "../../lib/constants/items";
-import type { CreationItem, EquipSlot, WeaponGrip } from "../../lib/constants/items";
+import type { CreationItem, CreationItemDef, EquipSlot, WeaponGrip } from "../../lib/constants/items";
 import type { CriadorDeFatia } from "./tipos";
 import { reinject } from "./reinject";
 
@@ -56,6 +56,12 @@ export interface FatiaDeInventario {
   // não a cada derivação.
   addInventoryItem: (item: CreationItem) => void;
   removeInventoryItem: (instanceId: string) => void;
+  /**
+   * Troca a cópia de um item da Forja pela versão nova, na mesma instância
+   * (o reskin, o slot em que está e a carga que leva continuam). Só mexe em
+   * item que veio da Forja — é o "atualizar" do aviso de versão nova.
+   */
+  atualizarItemDaForja: (instanceId: string, def: CreationItemDef, version: number) => void;
   // Equipamentos da ficha (paper doll).
   setMainHandGrip: (grip: WeaponGrip) => void;
   equipItem: (item: CreationItem, slot: EquipSlot) => void;
@@ -199,6 +205,31 @@ export const criarFatiaDeInventario: CriadorDeFatia<FatiaDeInventario> = (set) =
       if (carga) {
         state.creationInventory.push(...carga);
         delete state.vehicleStorage[instanceId];
+      }
+    }),
+
+  atualizarItemDaForja: (instanceId, def, version) =>
+    set((state) => {
+      // Mesma instância em até três lugares, como no reskin (setItemCustomization):
+      // trocar só na mochila deixaria o slot equipado com a versão antiga.
+      const trocar = (it: CreationItem): CreationItem => {
+        if (it.instanceId !== instanceId || !it.forja) return it;
+        return {
+          ...def,
+          instanceId: it.instanceId,
+          custom: true,
+          forja: { id: it.forja.id, version },
+          ...(it.granted ? { granted: true } : {}),
+          ...(it.customName ? { customName: it.customName } : {}),
+          ...(it.customDescription ? { customDescription: it.customDescription } : {}),
+        };
+      };
+      state.creationInventory = state.creationInventory.map(trocar);
+      for (const [slot, it] of Object.entries(state.equippedItems) as [EquipSlot, CreationItem | undefined][]) {
+        if (it) state.equippedItems[slot] = trocar(it);
+      }
+      for (const [dono, carga] of Object.entries(state.vehicleStorage)) {
+        state.vehicleStorage[dono] = carga.map(trocar);
       }
     }),
 

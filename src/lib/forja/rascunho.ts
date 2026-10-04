@@ -9,6 +9,7 @@
 
 import type { Prerequisite, Power } from "../../types/powers";
 import type { CreationItemDef, EquipSlot } from "../constants/items";
+import { temOndeLigar } from "../ui/activeAbilities";
 import {
   CATEGORIAS_DE_ITEM,
   CATEGORIAS_DE_PODER,
@@ -245,6 +246,14 @@ export function verificarRascunho(r: RascunhoDaForja, id = "rascunho"): Verifica
   const linha = { id, name: g.name, description: g.description, payload: g.payload };
   if (r.kind === "poder") {
     const { valor, problemas } = lerPoderDaForja(linha);
+    // Poder ativo só vale enquanto ligado, e a ficha só mostra botão de ligar
+    // para efeitos de ataque, dano, Defesa, resistência, perícia ou cura. Fora
+    // disso o poder nunca faria nada — melhor dizer agora do que na mesa.
+    if (valor && r.ativo && valor.grants.length > 0 && !temOndeLigar(valor.grants)) {
+      problemas.push(
+        "poder ativo precisa de pelo menos um efeito de ataque, dano, Defesa, resistência, atributo, perícia ou cura — é onde a ficha mostra o botão de ligar. Para PV, PM ou deslocamento, deixe o poder passivo."
+      );
+    }
     return { conteudo: valor ? { kind: "poder", valor } : null, problemas };
   }
   const { valor, problemas } = lerItemDaForja(linha);

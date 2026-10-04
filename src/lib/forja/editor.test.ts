@@ -114,6 +114,13 @@ describe("rascunho do editor", () => {
     expect(v.problemas.join()).toMatch(/efeitos: grants\[0\]/);
   });
 
+  it("poder ativo sem efeito ligável é barrado (nunca teria botão na ficha)", () => {
+    const base = { ...rascunhoVazio("poder"), name: "Fôlego", ativo: true };
+    expect(verificarRascunho({ ...base, grants: [{ type: "pv", value: 5 }] }).problemas.join()).toMatch(/poder ativo precisa/);
+    expect(verificarRascunho({ ...base, grants: [{ type: "defense", value: 2 }] }).problemas).toEqual([]);
+    expect(verificarRascunho({ ...base, ativo: false, grants: [{ type: "pv", value: 5 }] }).problemas).toEqual([]);
+  });
+
   it("linha estranha do banco abre com padrões em vez de quebrar", () => {
     const r = rascunhoDaLinha({ kind: "item", name: "Coisa", description: null, payload: "lixo" });
     expect(r.item.category).toBe("gear");

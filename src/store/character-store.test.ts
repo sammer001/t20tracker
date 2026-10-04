@@ -813,6 +813,45 @@ describe("extras (magias/poderes fora dos limites)", () => {
 });
 
 // ─── Mochila editável (migração da ficha de papel) ──────────────
+// ─── Item da Forja: atualizar a cópia ───────────────────────────
+describe("atualizarItemDaForja", () => {
+  const v1 = {
+    name: "Lâmina do Vento", category: "weapon" as const, weight: 1, price: "", equipSlot: "mainHand" as const,
+    description: "v1", damage: "1d6 corte",
+  };
+  const naMochila = (): CreationItem => ({
+    ...v1, instanceId: "forja-1", custom: true, forja: { id: "c1", version: 1 }, customName: "Lâmina do Vovô",
+  });
+
+  it("troca a mecânica na mochila E no slot equipado, mantendo o reskin e a instância", () => {
+    const item = naMochila();
+    useCharacterStore.setState({ creationInventory: [item], equippedItems: { mainHand: item } });
+    S().atualizarItemDaForja("forja-1", { ...v1, description: "v2", damage: "1d8 corte" }, 2);
+
+    for (const it of [S().creationInventory[0], S().equippedItems.mainHand!]) {
+      expect(it).toMatchObject({
+        instanceId: "forja-1", damage: "1d8 corte", description: "v2",
+        customName: "Lâmina do Vovô", custom: true, forja: { id: "c1", version: 2 },
+      });
+    }
+  });
+
+  it("não toca em item que não veio da Forja", () => {
+    const comum = { ...v1, instanceId: "forja-1" } as CreationItem;
+    useCharacterStore.setState({ creationInventory: [comum], equippedItems: {} });
+    S().atualizarItemDaForja("forja-1", { ...v1, damage: "9d9" }, 2);
+    expect(S().creationInventory[0].damage).toBe("1d6 corte");
+  });
+
+  it("a versão nova sobrevive à ida e volta pelo banco", () => {
+    useCharacterStore.setState({ creationInventory: [naMochila()], equippedItems: {} });
+    S().atualizarItemDaForja("forja-1", { ...v1, damage: "1d8 corte" }, 2);
+    const ref = snapshotCreationState().creationInventory[0];
+    expect(ref.forja).toEqual({ id: "c1", version: 2 });
+    expect(ref.customDef?.damage).toBe("1d8 corte");
+  });
+});
+
 describe("addInventoryItem / removeInventoryItem", () => {
   it("adiciona e remove pela instância, sem tocar nas outras cópias", () => {
     useCharacterStore.setState({ creationInventory: [] });

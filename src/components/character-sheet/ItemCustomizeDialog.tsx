@@ -19,6 +19,10 @@ import { useCharacterStore, snapshotCreationState } from "../../store/character-
 import { persistCreationState } from "../../lib/character/persistChoices";
 import { isReskinned } from "../../lib/constants/items";
 import type { CreationItem } from "../../lib/constants/items";
+import { useForjaDaFicha } from "../forja/useForjaDaFicha";
+import { SeloDaForja } from "../forja/SeloDaForja";
+import { versaoNova } from "../../lib/forja/naFicha";
+import { lerItemDaForja } from "../../lib/forja/schemas";
 
 const NAME_MAX = 60;
 const DESC_MAX = 500;
@@ -31,6 +35,9 @@ export function ItemCustomizeDialog({
   onClose: () => void;
 }) {
   const setItemCustomization = useCharacterStore((s) => s.setItemCustomization);
+  const atualizarItemDaForja = useCharacterStore((s) => s.atualizarItemDaForja);
+  const forja = useForjaDaFicha();
+  const nova = item.forja ? versaoNova(forja.dados, item.forja.id, item.forja.version) : null;
   const isPersisted = useCharacterStore((s) => s.isPersisted);
   const characterId = useCharacterStore((s) => s.character?.id);
 
@@ -49,9 +56,8 @@ export function ItemCustomizeDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  async function commit(custom: { customName?: string; customDescription?: string }) {
-    setItemCustomization(item.instanceId, custom);
-
+  // Grava o creationState inteiro (ou deixa para o fim do assistente) e fecha.
+  async function gravarEFechar(mensagemDeErro: string) {
     // Ficha ainda em criação: a store basta, o wizard grava no fim.
     if (!isPersisted || !characterId) {
       onClose();
@@ -60,14 +66,28 @@ export function ItemCustomizeDialog({
 
     setSaving(true);
     setError(null);
-    // snapshot DEPOIS do setItemCustomization: precisa ver a store já atualizada.
+    // snapshot DEPOIS da mudança na store: precisa ver a store já atualizada.
     const { ok } = await persistCreationState(characterId, snapshotCreationState());
     setSaving(false);
     if (!ok) {
-      setError("Não foi possível salvar a customização.");
+      setError(mensagemDeErro);
       return;
     }
     onClose();
+  }
+
+  async function commit(custom: { customName?: string; customDescription?: string }) {
+    setItemCustomization(item.instanceId, custom);
+    await gravarEFechar("Não foi possível salvar a customização.");
+  }
+
+  // Versão nova da Forja: troca a mecânica da cópia; o reskin fica.
+  async function atualizar() {
+    if (!nova || !item.forja) return;
+    const { valor } = lerItemDaForja({ id: nova.id, name: nova.name, description: nova.description, payload: nova.payload });
+    if (!valor) return;
+    atualizarItemDaForja(item.instanceId, valor, nova.version);
+    await gravarEFechar("Não foi possível salvar a versão nova.");
   }
 
   const save = () => commit({ customName: name, customDescription: description });
@@ -110,6 +130,23 @@ export function ItemCustomizeDialog({
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        {/* ── Forja ──────────────────────────────────────── */}
+        {item.forja && (
+          <div className="border-b border-line px-4 py-3">
+            <SeloDaForja referencia={item.forja} />
+            {nova && (
+              <button
+                type="button"
+                onClick={atualizar}
+                disabled={saving}
+                className="mt-1 inline-flex min-h-11 items-center text-[11px] font-sans font-semibold text-brand underline underline-offset-2 hover:text-brandDark disabled:opacity-50"
+              >
+                Versão {nova.version} disponível — atualizar
+              </button>
+            )}
+          </div>
+        )}
 
         {/* ── Campos ─────────────────────────────────────── */}
         <div className="space-y-3 px-4 py-4">
