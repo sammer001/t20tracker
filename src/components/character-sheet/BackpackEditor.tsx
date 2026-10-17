@@ -14,6 +14,10 @@ import {
 import { matchesQuery } from "../../lib/ui/choiceSearch";
 import { SelectionDrawer } from "../ui/SelectionDrawer";
 import { useSheetReadOnly } from "./sheetMode";
+import { useForjaDaFicha } from "../forja/useForjaDaFicha";
+import { aprovacaoDaCopia, disponiveis } from "../../lib/forja/naFicha";
+import { lerItemDaForja } from "../../lib/forja/schemas";
+import type { ReferenciaDaForja } from "../../types/forja";
 
 // ============================================================
 // ADICIONAR ITEM À MOCHILA — depois da criação
@@ -44,17 +48,21 @@ export function AddBackpackItemButton() {
 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [categoria, setCategoria] = useState<ItemCategory | null>(null);
+  // "forja" é uma origem, não uma categoria: as criações da Forja e as
+  // aprovadas nas mesas do herói.
+  const [categoria, setCategoria] = useState<ItemCategory | "forja" | null>(null);
+  const forja = useForjaDaFicha();
   const [novo, setNovo] = useState(false);
   // Último item adicionado: no celular a mochila fica atrás do drawer, então
   // sem isto não há sinal nenhum de que o toque fez alguma coisa.
   const [ultimo, setUltimo] = useState<string | null>(null);
 
-  function adicionar(def: CreationItemDef, custom = false) {
+  function adicionar(def: CreationItemDef, custom = false, daForja?: ReferenciaDaForja) {
     const item: CreationItem = {
       ...def,
       instanceId: makeInstanceId(def.name),
-      ...(custom ? { custom: true } : {}),
+      ...(custom || daForja ? { custom: true } : {}),
+      ...(daForja ? { forja: daForja } : {}),
     };
     addInventoryItem(item);
     setUltimo(def.name);
@@ -69,7 +77,21 @@ export function AddBackpackItemButton() {
     return m;
   }, [creationInventory]);
 
+  // Itens da Forja já lidos pelo mesmo leitor da ficha: o que entra na
+  // mochila é a definição validada, copiada com a versão.
+  const daForja = useMemo(() => {
+    const comMesa = forja.dados.mesasDoHeroi.length > 0;
+    return disponiveis(forja.dados, "item").flatMap((c) => {
+      const { valor } = lerItemDaForja({ id: c.id, name: c.name, description: c.description, payload: c.payload });
+      if (!valor) return [];
+      const aprovado = aprovacaoDaCopia(forja.dados, c.id, c.version) === "aprovado";
+      const nota = !c.meu ? "aprovado na mesa" : !comMesa ? "criação sua" : aprovado ? "sua · aprovada na mesa" : "sua · ainda não aprovada na mesa";
+      return [{ def: valor, ref: { id: c.id, version: c.version }, nota }];
+    });
+  }, [forja.dados]);
+
   const resultados = useMemo(() => {
+    if (categoria === "forja") return [];
     return Object.values(CREATION_ITEMS)
       .filter((d) => (categoria ? d.category === categoria : CATEGORIAS.includes(d.category)))
       .filter((d) => matchesQuery(d.name, query))
@@ -144,6 +166,9 @@ export function AddBackpackItemButton() {
                   {CATEGORY_LABEL[c]}
                 </FiltroChip>
               ))}
+              <FiltroChip ativo={categoria === "forja"} onClick={() => setCategoria("forja")}>
+                Da Forja
+              </FiltroChip>
             </div>
 
             {/* 16px de fonte no mobile: abaixo disso o Safari do iPhone dá zoom
@@ -163,6 +188,27 @@ export function AddBackpackItemButton() {
             </div>
 
             <div className="space-y-1.5">
+              {categoria === "forja" &&
+                daForja
+                  .filter((f) => matchesQuery(f.def.name, query))
+                  .map((f) => (
+                    <CatalogRow
+                      key={f.ref.id}
+                      def={f.def}
+                      nota={f.nota}
+                      quantidade={contagem.get(f.def.name) ?? 0}
+                      onAdd={() => adicionar(f.def, true, f.ref)}
+                    />
+                  ))}
+              {categoria === "forja" && daForja.length === 0 && (
+                <p className="text-[11px] font-sans text-inkSoft px-1 py-2">
+                  {forja.status === "carregando"
+                    ? "Carregando a Forja…"
+                    : forja.status === "erro"
+                    ? "Não deu pra carregar a Forja agora."
+                    : <>Nenhum item forjado ainda. <a href="/forja/criar?tipo=item" className="font-semibold text-brand underline underline-offset-2">Forjar um item</a></>}
+                </p>
+              )}
               {resultados.map((def) => (
                 <CatalogRow
                   key={def.name}
@@ -171,7 +217,7 @@ export function AddBackpackItemButton() {
                   onAdd={() => adicionar(def)}
                 />
               ))}
-              {resultados.length === 0 && (
+              {categoria !== "forja" && resultados.length === 0 && (
                 <p className="text-[11px] font-sans text-inkSoft italic px-1 py-2">
                   Nada no catálogo com “{query}”. Dá pra cadastrar como item
                   personalizado aqui embaixo.
@@ -224,10 +270,13 @@ function FiltroChip({
 function CatalogRow({
   def,
   quantidade,
+  nota,
   onAdd,
 }: {
   def: CreationItemDef;
   quantidade: number;
+  /** De onde veio (itens da Forja): "criação sua", "aprovado na mesa"… */
+  nota?: string;
   onAdd: () => void;
 }) {
   return (
@@ -253,6 +302,7 @@ function CatalogRow({
         {def.defenseBonus ? ` · +${def.defenseBonus} DEF` : ""}
         {def.spaces && def.spaces !== 1 ? ` · ${def.spaces} espaços` : ""}
       </p>
+      {nota && <p className="text-[10px] font-sans font-semibold text-brand mt-0.5">Forja · {nota}</p>}
     </button>
   );
 }
@@ -296,8 +346,8 @@ function CustomItemForm({
       <p className="text-[11px] font-sans text-inkSoft leading-relaxed">
         Para o que não está no catálogo — a relíquia que o mestre deu, o item de
         um suplemento que ainda não cadastramos. Ele vale como item de mochila:
-        ocupa carga e aparece na ficha, mas não concede bônus (o que dá bônus
-        precisa estar no catálogo, senão a ficha não sabe explicar a conta).
+        ocupa carga e aparece na ficha, mas não concede bônus. Item com bônus
+        se cria na Forja, onde o efeito é montado e conferido antes de valer.
       </p>
 
       <label className="block">

@@ -185,9 +185,11 @@ export function ActiveAbilityToggles({
 }) {
   const activeToggles = useCharacterStore((s) => s.activeToggles);
   const toggleAbility = useCharacterStore((s) => s.toggleAbility);
+  const poderesDaForja = useCharacterStore((s) => s.poderesDaForja);
 
-  // Vale para os dois catálogos: habilidade de raça/classe E poder ativo.
-  const candidatas = activeTogglesFor(derived?.resolved.abilities ?? [], grantTypes);
+  // Vale para os três catálogos: habilidade de raça/classe, poder ativo do
+  // livro e poder ativo da Forja (a cópia que a ficha guarda).
+  const candidatas = activeTogglesFor(derived?.resolved.abilities ?? [], grantTypes, poderesDaForja);
 
   if (candidatas.length === 0) return null;
 

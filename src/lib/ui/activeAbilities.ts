@@ -11,6 +11,11 @@
 import { ABILITY_DEFS } from "../data/abilities";
 import { POWER_BY_ID } from "../data/powers";
 import type { Grant } from "../../types/grants";
+import type { Power } from "../../types/powers";
+
+// Poderes que não estão no catálogo do livro — as cópias da Forja que a ficha
+// guarda (types/forja.ts). Opcional: sem ele, vale só o livro, como sempre.
+export type PoderesExtras = Record<string, { def: Power }>;
 
 export interface ActiveDef {
   name: string;
@@ -21,7 +26,7 @@ export interface ActiveDef {
 
 // Definição ativa do id, venha de onde vier. null = não existe ou é passiva
 // (passiva não precisa de toggle: os grants já valem sempre).
-export function activeDefOf(id: string): ActiveDef | null {
+export function activeDefOf(id: string, extras?: PoderesExtras): ActiveDef | null {
   const ability = ABILITY_DEFS[id];
   if (ability?.type === "active") {
     return {
@@ -31,7 +36,7 @@ export function activeDefOf(id: string): ActiveDef | null {
       pmCost: ability.pmCost,
     };
   }
-  const power = POWER_BY_ID[id];
+  const power = POWER_BY_ID[id] ?? extras?.[id]?.def;
   if (power?.activation === "active") {
     return { name: power.name, description: power.description, grants: power.grants };
   }
@@ -58,11 +63,12 @@ function tocaAlgumaFamilia(grants: Grant[], grantTypes: Set<string>): boolean {
 
 export function activeTogglesFor(
   abilityIds: Iterable<string>,
-  grantTypes: Set<string>
+  grantTypes: Set<string>,
+  extras?: PoderesExtras
 ): { id: string; def: ActiveDef }[] {
   const out: { id: string; def: ActiveDef }[] = [];
   for (const id of abilityIds) {
-    const def = activeDefOf(id);
+    const def = activeDefOf(id, extras);
     if (def && tocaAlgumaFamilia(def.grants, grantTypes)) out.push({ id, def });
   }
   return out;
@@ -86,3 +92,12 @@ export const HEAL_TOGGLE_GRANTS = new Set(["healing"]);
 export const ALL_TOGGLE_GRANTS = new Set([
   ...COMBAT_TOGGLE_GRANTS, ...SKILL_TOGGLE_GRANTS, ...HEAL_TOGGLE_GRANTS,
 ]);
+
+/**
+ * Um poder ativo com estes efeitos tem onde ser ligado? O editor da Forja usa
+ * isto para não deixar nascer um poder ativo que nenhum painel mostra — os
+ * grants dele nunca chegariam à ficha.
+ */
+export function temOndeLigar(grants: Grant[]): boolean {
+  return tocaAlgumaFamilia(grants, ALL_TOGGLE_GRANTS);
+}

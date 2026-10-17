@@ -7,6 +7,7 @@ import { describe, it, expect } from "vitest";
 import {
   activeDefOf,
   activeTogglesFor,
+  temOndeLigar,
   ALL_TOGGLE_GRANTS,
   COMBAT_TOGGLE_GRANTS,
 } from "./activeAbilities";
@@ -46,5 +47,37 @@ describe("activeTogglesFor", () => {
     for (const p of ALL_POWERS.filter((x) => x.activation === "active")) {
       expect(activeTogglesFor([p.id], familias), p.id).toHaveLength(1);
     }
+  });
+});
+
+// ─── Poder ativo da Forja ───────────────────────────────────────
+// A ficha guarda a cópia do poder; sem passar as cópias, o toggle não
+// aparecia e o poder ativo homebrew nunca valia.
+describe("poder ativo da Forja", () => {
+  const extras = {
+    "forja:x": {
+      def: {
+        id: "forja:x", name: "Golpe Trovejante", description: "", category: "combat" as const,
+        prerequisites: [], activation: "active" as const,
+        grants: [{ type: "damageBonus" as const, source: { flat: 2 } }],
+      },
+    },
+  };
+
+  it("é encontrado pelas cópias da ficha", () => {
+    expect(activeDefOf("forja:x")).toBeNull();
+    expect(activeDefOf("forja:x", extras)?.name).toBe("Golpe Trovejante");
+  });
+
+  it("aparece no painel da família dele", () => {
+    expect(activeTogglesFor(["forja:x"], COMBATE, extras).map((c) => c.id)).toEqual(["forja:x"]);
+  });
+});
+
+describe("temOndeLigar", () => {
+  it("efeito de combate ou perícia tem botão; PV sozinho não", () => {
+    expect(temOndeLigar([{ type: "defense", value: 2 }])).toBe(true);
+    expect(temOndeLigar([{ type: "conditional", when: { levelAtLeast: 2 }, grants: [{ type: "skillBonus", skill: "Luta", value: 1 }] }])).toBe(true);
+    expect(temOndeLigar([{ type: "pv", value: 5 }])).toBe(false);
   });
 });
