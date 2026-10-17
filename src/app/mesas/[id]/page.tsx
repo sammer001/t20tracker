@@ -6,7 +6,7 @@ import { CardDoJogador } from "@/components/mesa/CardDoJogador";
 import { FerramentasDoMestre } from "@/components/mesa/FerramentasDoMestre";
 import Link from "next/link";
 import { PrecarregarAssistente } from "@/components/character-sheet/CharacterSheetLoader";
-import { Coins, Store, Swords } from "lucide-react";
+import { Coins, Flame, Store, Swords } from "lucide-react";
 import { InviteCode } from "@/components/mesa/InviteCode";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { frasePresenca, resumirPresenca } from "@/lib/mesa/presence";
@@ -227,6 +227,22 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
           <span>
             <span className="block font-medium text-ink">Combate em andamento</span>
             <span className="block text-sm text-inkSoft">Ver a ordem de turno.</span>
+          </span>
+        </Link>
+      )}
+      {/* A Forja da campanha é do grupo todo: o jogador propõe e vê o que vale
+          na mesa. O mestre chega por ela pela bancada. */}
+      {pronta && !isMestre && (
+        <Link
+          href={`/mesas/${id}/forja`}
+          className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition-shadow hover:shadow-md"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-brand">
+            <Flame className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block font-medium text-ink">Forja da campanha</span>
+            <span className="block text-sm text-inkSoft">Homebrew da mesa — proponha o que você forjou.</span>
           </span>
         </Link>
       )}

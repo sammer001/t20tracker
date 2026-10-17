@@ -57,3 +57,35 @@ export async function heroisParaPrevia(userId: string): Promise<{ id: string; na
     orderBy: { updatedAt: "desc" },
   });
 }
+
+export interface MinhaMesa {
+  id: string;
+  name: string;
+  ativa: boolean;
+}
+
+export interface SituacaoNaMesa {
+  mesaId: string;
+  homebrewId: string;
+  status: "proposto" | "aprovado" | "recusado";
+}
+
+/**
+ * Minhas mesas e a situação das minhas criações em cada uma. A RLS de
+ * `mesas` e de `mesa_homebrew` já recorta para as mesas de que participo.
+ */
+export async function minhasMesasNaForja(homebrewIds: string[]): Promise<{ mesas: MinhaMesa[]; situacoes: SituacaoNaMesa[] }> {
+  const supabase = await createSupabaseServerClient();
+  const { data: mesas, error: e1 } = await supabase.from("mesas").select("id, name, status").order("created_at", { ascending: false });
+  if (e1) throw e1;
+  let situacoes: SituacaoNaMesa[] = [];
+  if (homebrewIds.length) {
+    const { data, error } = await supabase.from("mesa_homebrew").select("mesa_id, homebrew_id, status").in("homebrew_id", homebrewIds);
+    if (error) throw error;
+    situacoes = (data ?? []).map((r) => ({ mesaId: r.mesa_id, homebrewId: r.homebrew_id, status: r.status }));
+  }
+  return {
+    mesas: (mesas ?? []).map((m) => ({ id: m.id, name: m.name, ativa: m.status === "active" })),
+    situacoes,
+  };
+}

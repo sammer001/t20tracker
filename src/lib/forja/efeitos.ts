@@ -215,3 +215,59 @@ export function gravarEfeitoGuiado(e: EfeitoGuiado): Grant {
   if (!e.condicao) return e.grant;
   return { type: "conditional", when: predicadoDaCondicao(e.condicao), grants: [e.grant] };
 }
+
+// ─── Em texto ───────────────────────────────────────────────────
+// Para quem decide sem abrir o editor: o mestre lendo uma proposta. Cobre o
+// que o formulário monta; o resto aparece como "efeito avançado", sem fingir
+// que entendeu.
+
+const sinal = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+const rotuloDe = <T extends string>(lista: { valor: T; rotulo: string }[], v: string) =>
+  lista.find((x) => x.valor === v)?.rotulo ?? v;
+const ATRIBUTO: Record<string, string> = { str: "Força", dex: "Destreza", con: "Constituição", int: "Inteligência", wis: "Sabedoria", cha: "Carisma" };
+
+function descreverGuiado(g: Grant): string {
+  switch (g.type) {
+    case "attribute": return `${sinal(g.value)} ${ATRIBUTO[g.attr] ?? g.attr}`;
+    case "skillBonus": return `${sinal(typeof g.value === "number" ? g.value : 0)} em ${g.skill === "*" ? "todas as perícias" : g.skill}`;
+    case "skill": return `treinado em ${g.skill}`;
+    case "defense": return `${sinal(typeof g.value === "number" ? g.value : 0)} Defesa`;
+    case "pv": return `${sinal(typeof g.value === "number" ? g.value : 0)} PV`;
+    case "pm": return `${sinal(typeof g.value === "number" ? g.value : 0)} PM`;
+    case "resistance": {
+      const v = typeof g.value === "number" ? g.value : 0;
+      return g.damageType === "geral" ? `RD ${v}` : `resistência a ${rotuloDe(TIPOS_DE_DANO, g.damageType)} ${v}`;
+    }
+    case "movement": return `${sinal(g.value)}m de deslocamento${g.mode === "walk" ? "" : ` (${rotuloDe(MODOS_DE_DESLOCAMENTO, g.mode)})`}`;
+    case "attackBonus":
+    case "damageBonus": {
+      const n = "flat" in g.source ? g.source.flat : 0;
+      const alvo = g.weaponGroup ? ` (${rotuloDe(GRUPOS_DE_ARMA, g.weaponGroup)})` : "";
+      return `${sinal(n)} ${g.type === "attackBonus" ? "no ataque" : "no dano"}${alvo}`;
+    }
+    case "sense": return rotuloDe(SENTIDOS, g.sense);
+    case "proficiency": return `proficiência: ${g.proficiencyId}`;
+    default: return g.type;
+  }
+}
+
+function descreverCondicao(c: CondicaoSimples): string {
+  switch (c.tipo) {
+    case "escudo": return "empunhando escudo";
+    case "armadura": return "usando armadura";
+    case "sem-armadura": return "sem armadura";
+    case "nivel": return `a partir do nível ${c.valor}`;
+    case "atributo": return `com ${ATRIBUTO[c.attr] ?? c.attr} ${c.valor} ou mais`;
+  }
+}
+
+/** "+2 Defesa (só empunhando escudo)", ou "efeito avançado (…)" para o resto. */
+export function descreverEfeito(g: unknown): string {
+  const guiado = lerEfeitoGuiado(g);
+  if (guiado) {
+    const texto = descreverGuiado(guiado.grant);
+    return guiado.condicao ? `${texto} (só ${descreverCondicao(guiado.condicao)})` : texto;
+  }
+  const tipo = typeof g === "object" && g !== null ? String((g as { type?: unknown }).type ?? "?") : "?";
+  return `efeito avançado (${tipo})`;
+}

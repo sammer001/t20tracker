@@ -11,6 +11,7 @@
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { ParaGravar } from "./rascunho";
 import type { ConteudoNaFicha, ForjaDaFicha, RelacaoComMesa } from "./naFicha";
+import type { ConteudoDaMesa, RelacaoDaMesa } from "./mesa";
 
 export async function criarNaForja(ownerId: string, conteudo: ParaGravar): Promise<string> {
   const { data, error } = await createSupabaseBrowserClient()
@@ -106,4 +107,76 @@ export async function carregarForjaDaFicha(characterId: string | null): Promise<
   // Relação cujo conteúdo a RLS não deixou ler (apagado no meio do caminho)
   // fica de fora: aprovacaoDaCopia trata o que não está aqui como não aprovado.
   return { mesasDoHeroi, conteudos };
+}
+
+// ─── Forja da campanha ──────────────────────────────────────────
+// Toda escrita em mesa_homebrew passa pelos RPCs da migração 20260930120000
+// (não há insert/update direto). O erro volta com o código do RPC — a tela
+// traduz com mensagemDoErroDaForja.
+
+export async function proporNaMesa(mesaId: string, homebrewId: string): Promise<"proposto" | "aprovado"> {
+  const { data, error } = await createSupabaseBrowserClient().rpc("forja_propor", { _mesa_id: mesaId, _homebrew_id: homebrewId });
+  if (error) throw error;
+  return data === "aprovado" ? "aprovado" : "proposto";
+}
+
+export async function decidirNaMesa(mesaId: string, homebrewId: string, aprovar: boolean): Promise<void> {
+  const { error } = await createSupabaseBrowserClient().rpc("forja_decidir", { _mesa_id: mesaId, _homebrew_id: homebrewId, _aprovar: aprovar });
+  if (error) throw error;
+}
+
+export async function retirarDaMesa(mesaId: string, homebrewId: string): Promise<void> {
+  const { error } = await createSupabaseBrowserClient().rpc("forja_retirar", { _mesa_id: mesaId, _homebrew_id: homebrewId });
+  if (error) throw error;
+}
+
+type LinhaComDono = LinhaDaForjaNoBanco & { owner_id: string };
+const paraConteudoDaMesa = (l: LinhaComDono): ConteudoDaMesa => ({
+  id: l.id,
+  ownerId: l.owner_id,
+  kind: l.kind === "item" ? "item" : "poder",
+  name: l.name,
+  description: l.description ?? "",
+  payload: l.payload,
+  version: l.version,
+});
+
+/** O que a mesa tem na Forja e as minhas criações (para propor). */
+export async function carregarForjaDaMesa(mesaId: string): Promise<{
+  relacoes: RelacaoDaMesa[];
+  conteudos: ConteudoDaMesa[];
+  meus: ConteudoDaMesa[];
+}> {
+  const db = createSupabaseBrowserClient();
+  const { data: { user } } = await db.auth.getUser();
+
+  const { data: rel, error: e1 } = await db
+    .from("mesa_homebrew")
+    .select("mesa_id, homebrew_id, status, versao_aprovada, proposto_por")
+    .eq("mesa_id", mesaId);
+  if (e1) throw e1;
+  const relacoes: RelacaoDaMesa[] = (rel ?? []).map((r) => ({
+    mesaId: r.mesa_id,
+    homebrewId: r.homebrew_id,
+    status: r.status,
+    versaoAprovada: r.versao_aprovada,
+    propostoPor: r.proposto_por,
+  }));
+
+  const colunas = `${COLUNAS}, owner_id`;
+  const ids = [...new Set(relacoes.map((r) => r.homebrewId))];
+  let conteudos: ConteudoDaMesa[] = [];
+  if (ids.length) {
+    const { data, error } = await db.from("homebrew_content").select(colunas).in("id", ids).in("kind", ["poder", "item"]);
+    if (error) throw error;
+    conteudos = ((data ?? []) as LinhaComDono[]).map(paraConteudoDaMesa);
+  }
+
+  let meus: ConteudoDaMesa[] = [];
+  if (user) {
+    const { data, error } = await db.from("homebrew_content").select(colunas).eq("owner_id", user.id).in("kind", ["poder", "item"]);
+    if (error) throw error;
+    meus = ((data ?? []) as LinhaComDono[]).map(paraConteudoDaMesa);
+  }
+  return { relacoes, conteudos, meus };
 }

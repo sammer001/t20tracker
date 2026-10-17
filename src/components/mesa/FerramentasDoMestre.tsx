@@ -17,6 +17,7 @@ import {
   Store,
   Swords,
   Coins,
+  Flame,
   UserPlus,
   Wrench,
   X,
@@ -60,6 +61,12 @@ const FERRAMENTAS: Ferramenta[] = [
     descricao: "Ordem de turno compartilhada, ao vivo.",
     Icon: Swords,
     href: (id) => `/mesas/${id}/iniciativa`,
+  },
+  {
+    titulo: "Forja da campanha",
+    descricao: "Poderes e itens homebrew: aprove o que os jogadores propõem.",
+    Icon: Flame,
+    href: (id) => `/mesas/${id}/forja`,
   },
   {
     titulo: "Criar herói",
