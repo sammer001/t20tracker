@@ -27,7 +27,7 @@ const MENUS: MenuGroup[] = [
     label: "Regras",
     items: [
       { href: "/regras/racas",   title: "Raças",         Icon: Dna,      description: "As heranças de Arton, com seus bônus." },
-      { href: "/regras/classes", title: "Classes",       Icon: Shield,   description: "As 14 classes do Livro Básico." },
+      { href: "/regras/classes", title: "Classes",       Icon: Shield,   description: "Livro Básico e Heróis de Arton." },
       { href: "/regras",         title: "Regras Gerais", Icon: BookOpen, description: "Testes, combate e magia — em construção." },
     ],
   },
@@ -127,7 +127,7 @@ export function SiteNav({ userEmail }: { userEmail: string | null }) {
                 type="button"
                 aria-expanded={open === "user"}
                 onClick={() => setOpen((o) => (o === "user" ? null : "user"))}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-brand font-sans text-sm font-bold uppercase text-surface"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-brand font-sans text-sm font-bold uppercase text-insetInk"
               >
                 {userEmail[0]}
               </button>
@@ -143,7 +143,7 @@ export function SiteNav({ userEmail }: { userEmail: string | null }) {
               )}
             </div>
           ) : (
-            <Link href="/login" className="rounded-full bg-brand px-4 py-1.5 font-sans text-sm font-semibold text-surface transition-colors hover:bg-brandDark">
+            <Link href="/login" className="rounded-full bg-brand px-4 py-1.5 font-sans text-sm font-semibold text-insetInk transition-colors hover:bg-brandDark">
               Entrar
             </Link>
           )}
@@ -192,7 +192,7 @@ export function SiteNav({ userEmail }: { userEmail: string | null }) {
                 <button type="submit" className="rounded-full border border-line px-4 py-1.5 font-sans text-sm text-brand">Sair</button>
               </form>
             ) : (
-              <Link href="/login" onClick={() => setMobileOpen(false)} className="rounded-full bg-brand px-4 py-1.5 font-sans text-sm font-semibold text-surface">Entrar</Link>
+              <Link href="/login" onClick={() => setMobileOpen(false)} className="rounded-full bg-brand px-4 py-1.5 font-sans text-sm font-semibold text-insetInk">Entrar</Link>
             )}
           </div>
         </div>

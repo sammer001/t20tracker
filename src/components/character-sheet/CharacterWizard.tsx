@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCharacterStore } from "../../store/character-store";
 import { DevotionSelection } from "./DevotionSelection";
@@ -15,6 +15,8 @@ import { ClassSelection } from "./ClassSelection";
 import { CreationRail, type RailEntry } from "./CreationRail";
 import { computeStepStatus, stepsToRevert, type CreationStepId } from "../../lib/character/creationFlow";
 import type { RaceOption, ClassOption } from "../../lib/character/buildCharacter";
+import { useStickyTopOffset } from "./sheet/SheetTabs";
+import { botaoPerigo, botaoSecundario } from "../ui/estilos";
 
 const STEP_LABELS: Record<CreationStepId, string> = {
   identity: "Nome", race: "Raça", class: "Classe",
@@ -35,15 +37,15 @@ function ConfirmDialog({ open, onCancel, onConfirm }: { open: boolean; onCancel:
             onClick={(e) => e.stopPropagation()}
             initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.25, ease: "easeOut" }}
-            className="bg-surface border border-line rounded-xl p-6 max-w-sm w-full shadow-2xl"
+            className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-2xl"
           >
-            <h3 className="text-base font-serif font-bold text-brand mb-2">Voltar para esta etapa?</h3>
-            <p className="text-sm font-sans text-inkSoft leading-relaxed mb-5">
+            <h3 className="mb-2 font-serif text-xl font-bold text-ink">Voltar para esta etapa?</h3>
+            <p className="mb-6 font-sans text-sm leading-relaxed text-inkSoft">
               Revisitar vai desfazer as escolhas das etapas seguintes — e os efeitos que elas concederam. Você poderá refazê-las.
             </p>
-            <div className="flex gap-3">
-              <button onClick={onCancel} className="flex-1 py-2 rounded-lg border border-line text-inkSoft font-sans text-sm hover:text-ink">Cancelar</button>
-              <button onClick={onConfirm} className="flex-1 py-2 rounded-lg bg-surface2 border border-pv text-pv font-sans text-sm font-semibold">Voltar e desfazer</button>
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={onCancel} className={botaoSecundario}>Cancelar</button>
+              <button onClick={onConfirm} className={botaoPerigo}>Voltar e desfazer</button>
             </div>
           </motion.div>
         </motion.div>
@@ -83,6 +85,9 @@ export function CharacterWizard({
   const [direction, setDirection] = useState<"forward" | "back">("forward");
   const [pendingJump, setPendingJump] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
+  // Altura do menu do site: os passos grudam o rodapé, o detalhe da opção e
+  // os contadores abaixo dela (ver passo/PassoDoWizard).
+  const topoFixo = useStickyTopOffset();
 
   const stepIds = useMemo<CreationStepId[]>(() => {
     const ids: CreationStepId[] = [
@@ -172,9 +177,14 @@ export function CharacterWizard({
   };
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-canvas">
+    // overflow-x-CLIP, não hidden: `hidden` faz deste div um contêiner de
+    // rolagem, e aí nenhum `sticky` dos passos gruda na janela.
+    <div
+      className="relative min-h-screen overflow-x-clip bg-canvas"
+      style={{ "--topo-fixo": `${topoFixo || 64}px` } as CSSProperties}
+    >
       <CreationRail entries={railEntries} onJump={(_id, i) => requestJump(i)} />
-      <div className="md:pl-[210px]">
+      <div className="md:pl-[220px]">
         {reduceMotion ? (
           // prefers-reduced-motion: pula o AnimatePresence inteiramente. Com
           // mode="wait", a troca de passo só comita no DOM depois que a

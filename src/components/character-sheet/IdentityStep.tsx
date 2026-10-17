@@ -1,6 +1,7 @@
 "use client";
 
 import { useCharacterStore } from "../../store/character-store";
+import { CabecalhoDoPasso, PassoDoWizard, RodapeDoPasso } from "./passo/PassoDoWizard";
 
 export function IdentityStep({ onConfirm }: { onConfirm: () => void }) {
   const draftName = useCharacterStore((s) => s.draftName);
@@ -8,28 +9,38 @@ export function IdentityStep({ onConfirm }: { onConfirm: () => void }) {
   const ok = draftName.trim().length > 0;
 
   return (
-    <div className="h-screen flex flex-col items-center justify-center px-6 bg-canvas">
-      <div className="w-full max-w-md text-center">
-        <h2 className="text-3xl font-bold text-brand font-serif mb-1">Tormenta20</h2>
-        <p className="text-inkSoft font-sans text-sm mb-8">Como se chama seu herói?</p>
+    <PassoDoWizard
+      cabecalho={
+        <CabecalhoDoPasso
+          sobretitulo="Criação · Nome"
+          titulo="Como se chama seu herói?"
+          resumo="Dá pra mudar depois, na ficha. Os próximos passos montam raça, classe e o resto."
+        />
+      }
+      rodape={
+        <RodapeDoPasso
+          ajuda="Dê um nome para continuar"
+          confirmar={{ rotulo: "Continuar →", desabilitado: !ok, onConfirm }}
+        />
+      }
+    >
+      <label className="block max-w-xl">
+        <span className="font-sans text-xs font-semibold uppercase tracking-wide text-inkSoft">Nome do herói</span>
+        {/* O nome aparece na fonte da marca, como vai ficar na ficha; o
+            placeholder fica em sans (em maiúsculas da Tormenta20x ele virava
+            "EX: ALDRIC IRONSTONE"). */}
         <input
           type="text"
           value={draftName}
           onChange={(e) => setDraftName(e.target.value)}
           placeholder="Ex: Aldric Ironstone"
           autoFocus
-          onKeyDown={(e) => { if (e.key === "Enter" && ok) onConfirm(); }}
-          className="w-full bg-surface border border-line text-ink placeholder-inkSoft rounded-lg px-4 py-3 font-serif text-center focus:border-brand focus:outline-none transition-colors mb-6"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && ok) onConfirm();
+          }}
+          className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3.5 font-serif text-2xl text-ink transition-colors placeholder:font-sans placeholder:text-base placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20"
         />
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={!ok}
-          className="w-full py-3 bg-brand text-surface font-bold rounded-xl font-serif tracking-wide transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:bg-brandDark"
-        >
-          Continuar →
-        </button>
-      </div>
-    </div>
+      </label>
+    </PassoDoWizard>
   );
 }

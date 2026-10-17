@@ -10,6 +10,8 @@ import { listarMinhaForja, minhasMesasNaForja, type MinhaMesa, type SituacaoNaMe
 import { ApagarDaForja } from "@/components/forja/ApagarDaForja";
 import { ProporNaMesa } from "@/components/forja/ProporNaMesa";
 import { registrarFalha } from "@/lib/log";
+import { CabecalhoDePagina } from "@/components/ui/CabecalhoDePagina";
+import { avisoDeErro, botaoPrimario, pagina, vazio } from "@/components/ui/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -44,38 +46,36 @@ export default async function MinhaForjaPage() {
   const ROTULO_DA_SITUACAO = { proposto: "esperando o mestre", aprovado: "aprovado", recusado: "recusado" } as const;
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl px-4 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">Comunidade · Forja</p>
-          <h1 className="font-serif text-3xl font-bold text-ink">Minha Forja</h1>
-        </div>
-        <Link
-          href="/forja/criar"
-          className="rounded-full bg-brand px-5 py-2.5 font-sans text-sm font-bold text-surface transition-colors hover:bg-brandDark"
-        >
-          + Forjar conteúdo
-        </Link>
-      </div>
+    <main className={pagina}>
+      <CabecalhoDePagina
+        sobretitulo="Comunidade · Forja"
+        titulo="Minha Forja"
+        descricao="Poderes e itens que você criou. Eles aparecem pra escolher na ficha dos seus heróis."
+        acoes={
+          <Link href="/forja/criar" className={botaoPrimario}>
+            + Forjar conteúdo
+          </Link>
+        }
+      />
 
       {criacoes === null ? (
-        <p className="mt-10 rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
+        <p role="alert" className={avisoDeErro}>
           Não deu pra carregar suas criações. Recarregue a página para tentar de novo.
         </p>
       ) : criacoes.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-dashed border-line bg-surface p-12 text-center">
+        <div className={vazio}>
           <Package className="mx-auto h-10 w-10 text-inkSoft" strokeWidth={1.5} aria-hidden />
           <h2 className="mt-3 font-serif text-xl font-bold text-ink">Nada forjado ainda</h2>
           <p className="mt-1 font-sans text-sm text-inkSoft">Um poder que o mestre inventou, o item mágico da campanha — comece por aí.</p>
           <Link
             href="/forja/criar"
-            className="mt-5 inline-block rounded-full bg-brand px-5 py-2.5 font-sans text-sm font-bold text-surface hover:bg-brandDark"
+            className={`mt-5 ${botaoPrimario}`}
           >
             Forjar o primeiro
           </Link>
         </div>
       ) : (
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+        <ul className="grid gap-4 sm:grid-cols-2">
           {criacoes.map((c) => {
             const Icon = c.kind === "poder" ? Sparkles : Sword;
             const efeitos = quantosEfeitos(c.payload);

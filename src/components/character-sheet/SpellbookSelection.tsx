@@ -13,7 +13,6 @@ import {
 import type { SpellDef, SpellSchool } from "../../lib/constants/spells";
 import { maxCircle } from "../../lib/engine/grants";
 import { SpellDetailPopover, SpellDetailHint } from "./SpellDetailPopover";
-import { WizardBackButton } from "./WizardBackButton";
 import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { canLearnSpell, shouldFallbackToFullList } from "../../lib/engine/spellAccess";
 import {
@@ -22,6 +21,7 @@ import {
   type TraditionFilter,
 } from "../../lib/ui/spellFilters";
 import { getClassAbilities } from "../../lib/constants/classAbilities";
+import { CabecalhoDoPasso, PassoDoWizard, RodapeDoPasso } from "./passo/PassoDoWizard";
 
 interface SpellbookSelectionProps {
   onConfirm: () => void;
@@ -121,10 +121,10 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
   // mas defensivo: melhor um aviso claro do que uma lista vazia muda.
   if (schoolsPending) {
     return (
-      <div className="min-h-screen bg-canvas text-ink font-serif px-4 py-12">
-        <div className="max-w-xl mx-auto text-center bg-canvas border border-line rounded-xl p-8">
+      <div className="min-h-screen bg-canvas px-4 py-12 font-sans text-ink">
+        <div className="mx-auto max-w-xl rounded-2xl border border-line bg-surface p-8 text-center">
           <p className="text-2xl mb-2">✦</p>
-          <p className="font-bold text-brand mb-1">Escolas de magia pendentes</p>
+          <p className="mb-1 font-serif text-lg font-bold text-ink">Escolas de magia pendentes</p>
           <p className="text-sm font-sans text-inkSoft">
             Volte ao passo <span className="font-semibold">Habilidades de Classe</span> e
             finalize a escolha das escolas de magia antes de montar o grimório.
@@ -135,23 +135,34 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink font-serif px-4 py-12">
-      <div className="max-w-5xl mx-auto">
-
-        {/* ── Cabeçalho ──────────────────────────────────────── */}
-        <div className="text-center mb-6">
-          <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-2">
-            Criação · Grimório
-          </p>
-          <h2 className="text-3xl font-bold text-brand">Seleção de Magias</h2>
-          <p className="text-inkSoft font-sans text-sm mt-1">
-            {character.name} · {character.race.name} · {primaryClass.name}
-          </p>
-        </div>
-
+    <PassoDoWizard
+      cabecalho={
+        <CabecalhoDoPasso
+          sobretitulo="Criação · Grimório"
+          titulo="Seleção de Magias"
+          resumo={`${character.name} · ${character.race.name} · ${primaryClass.name}`}
+        />
+      }
+      rodape={
+        <RodapeDoPasso
+          onBack={onBack}
+          info={
+            !isComplete
+              ? knownCount === 0
+                ? `Até ${budget} magia${budget !== 1 ? "s" : ""}`
+                : `Mais ${budget - knownCount} magia${budget - knownCount !== 1 ? "s" : ""} disponíve${budget - knownCount !== 1 ? "is" : "l"}`
+              : undefined
+          }
+          confirmar={{
+            rotulo: isComplete ? "Confirmar Grimório →" : "Continuar sem magias →",
+            onConfirm,
+          }}
+        />
+      }
+    >
         {/* ── Contador fixo ─────────────────────────────────── */}
-        <div className="sticky top-4 z-10 mb-6">
-          <div className="bg-surface border border-line rounded-xl px-5 py-3 flex items-center justify-between shadow-lg">
+        <div className="sticky top-[calc(var(--topo-fixo,4rem)+0.75rem)] z-10 mb-6">
+          <div className="flex items-center justify-between rounded-2xl border border-line bg-surface/95 px-5 py-3 shadow-sm backdrop-blur">
             <div className="flex items-center gap-3">
               <span className="text-xs uppercase tracking-widest text-inkSoft font-sans font-semibold">
                 Magias Aprendidas
@@ -368,28 +379,7 @@ export function SpellbookSelection({ onConfirm, onBack }: SpellbookSelectionProp
           </div>
         )}
 
-        {/* ── Confirmar ──────────────────────────────────────── */}
-        <div className="space-y-2">
-          <div className="flex gap-3">
-            <WizardBackButton onBack={onBack} />
-            <button
-              onClick={onConfirm}
-              className="flex-1 py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all hover:bg-brandDark active:scale-[0.99]"
-            >
-              {isComplete ? "Confirmar Grimório →" : "Continuar sem magias →"}
-            </button>
-          </div>
-          {!isComplete && (
-            <p className="text-center text-xs font-sans text-inkSoft">
-              {knownCount === 0
-                ? `Selecione até ${budget} magia${budget !== 1 ? "s" : ""} para seu grimório`
-                : `Você pode aprender mais ${budget - knownCount} magia${budget - knownCount !== 1 ? "s" : ""}`}
-            </p>
-          )}
-        </div>
-
-      </div>
-    </div>
+    </PassoDoWizard>
   );
 }
 

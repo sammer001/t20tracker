@@ -7,7 +7,6 @@
 // Fica sob o layout de /mesas/[id], então negociar não derruba a presença.
 
 import { use, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { CatalogoDeItensDatalist } from "@/components/mesa/BauCard";
 import { LojaCard } from "@/components/mesa/LojaCard";
@@ -36,6 +35,8 @@ import {
 import { comLimiteDeTempo } from "@/lib/utils/comLimiteDeTempo";
 import { TABELAS_DA_LOJA, useMesaAoVivo } from "@/hooks/useMesaAoVivo";
 import { registrarFalha } from "@/lib/log";
+import { avisoDeErro, botaoPrimario, paginaEstreita } from "@/components/ui/estilos";
+import { CabecalhoDePagina } from "@/components/ui/CabecalhoDePagina";
 
 const campo =
   "rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
@@ -136,26 +137,29 @@ export default function LojasDaMesaPage({ params }: { params: Promise<{ id: stri
 
   if (!pronta) {
     return (
-      <main className="mx-auto max-w-2xl p-8">
+      <main className={paginaEstreita}>
         <p className="text-sm text-inkSoft">Carregando…</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-2xl p-8">
-      <Link href={`/mesas/${id}`} className="text-sm font-medium text-brand hover:underline">
-        ← Voltar pra sala
-      </Link>
-      <h1 className="mb-1 mt-2 font-serif text-2xl font-bold text-ink">Lojas</h1>
-      <p className="mb-6 text-sm text-inkSoft">
-        {isMestre
-          ? "Monte a prateleira com a loja fechada e abra quando o grupo chegar na cidade."
-          : `Você tem ${formatarPreco(mochila.tibares * 100)}. Comprar e vender mexe direto na sua ficha.`}
-      </p>
+    <main className={paginaEstreita}>
+      <CabecalhoDePagina
+        voltar={{ href: `/mesas/${id}`, rotulo: "Voltar pra sala" }}
+        sobretitulo="Mesa"
+        titulo="Lojas"
+        descricao={
+          <>
+            {isMestre
+              ? "Monte a prateleira com a loja fechada e abra quando o grupo chegar na cidade."
+              : `Você tem ${formatarPreco(mochila.tibares * 100)}. Comprar e vender mexe direto na sua ficha.`}
+          </>
+        }
+      />
 
       {erro && (
-        <p className="mb-3 rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
+        <p className={`mb-3 ${avisoDeErro}`}>
           {erro}
         </p>
       )}
@@ -166,7 +170,7 @@ export default function LojasDaMesaPage({ params }: { params: Promise<{ id: stri
       )}
 
       {erroAoCarregar && (
-        <p className="mb-3 rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
+        <p className={`mb-3 ${avisoDeErro}`}>
           Não deu pra carregar as lojas.{" "}
           <button onClick={carregar} className="underline hover:text-ink">
             Tentar de novo
@@ -243,7 +247,7 @@ export default function LojasDaMesaPage({ params }: { params: Promise<{ id: stri
 
       {isMestre && (
         <form onSubmit={abrirLoja} noValidate className="mt-8 flex flex-col gap-2 border-t border-line pt-6">
-          <h2 className="font-semibold text-ink">Nova loja</h2>
+          <h2 className="font-serif text-lg font-bold text-ink">Nova loja</h2>
           <div className="flex flex-wrap items-center gap-2">
             <input
               value={novoNome}
@@ -255,7 +259,7 @@ export default function LojasDaMesaPage({ params }: { params: Promise<{ id: stri
             <button
               type="submit"
               disabled={ocupado}
-              className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className={botaoPrimario}
             >
               Criar
             </button>

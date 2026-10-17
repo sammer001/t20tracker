@@ -15,6 +15,7 @@ import {
   type EstadoDaIniciativa,
 } from "@/lib/mesa/iniciativa";
 import { aplicarDelta, COR_DA_VIDA, estadoDeVida, percentual, textoDeVitais } from "@/lib/mesa/vitais";
+import { botaoPrimarioPequeno, botaoSecundarioPequeno } from "@/components/ui/estilos";
 
 /** Passo do ajuste: 1 pra acerto miúdo, 5 pra dano de verdade. */
 const PASSOS = [-5, -1, 1, 5];
@@ -105,7 +106,7 @@ function StatusDoMonstro({
                   }
                   disabled={ocupado}
                   aria-label={`${passo > 0 ? "Recuperar" : "Tirar"} ${Math.abs(passo)} de ${rotulo} de ${entrada.nome}`}
-                  className="inline-flex items-center gap-0.5 rounded-md border border-line bg-canvas px-2 py-1 text-xs tabular-nums text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+                  className={`tabular-nums ${botaoSecundarioPequeno}`}
                 >
                   {passo > 0 ? (
                     <Plus className="h-3 w-3" aria-hidden="true" />
@@ -170,7 +171,7 @@ export function IniciativaLista({
             <button
               onClick={onPassarTurno}
               disabled={ocupado}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className={botaoPrimarioPequeno}
             >
               Passar turno
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -201,7 +202,7 @@ export function IniciativaLista({
                 <div className="flex items-center gap-3">
                   <span
                     className={`flex h-8 w-9 shrink-0 items-center justify-center rounded-md text-sm font-semibold ${
-                      daVez ? "bg-brand text-white" : "bg-surface2 text-inkSoft"
+                      daVez ? "bg-brand text-insetInk" : "bg-surface2 text-inkSoft"
                     }`}
                   >
                     {e.valor}
@@ -243,7 +244,7 @@ export function IniciativaLista({
                         onClick={() => onRemover?.(e)}
                         disabled={ocupado}
                         aria-label={`Tirar ${e.nome} da ordem`}
-                        className="rounded p-1 text-inkSoft transition-colors hover:text-alert2 disabled:opacity-50"
+                        className="rounded p-1 text-inkSoft transition-colors hover:text-pv disabled:opacity-50"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>

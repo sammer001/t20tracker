@@ -17,6 +17,8 @@ const ATTR_LABEL: Record<string, string> = {
 export interface CatalogCard {
   name: string;
   description: string;
+  /** Livro de origem — as páginas de Regras agrupam por ele. */
+  source: string;
   chips: string[];
   stats: string[];
   skills: string[];
@@ -41,7 +43,7 @@ export function raceCard(race: RaceOption): CatalogCard {
       `+1 em ${race.flexibleAttrCount} atributos à escolha${exceto ? ` (exceto ${exceto})` : ""}`
     );
   }
-  return { name: race.name, description: race.description, chips, stats: [], skills: [] };
+  return { name: race.name, description: race.description, source: race.supplementSource, chips, stats: [], skills: [] };
 }
 
 export function classCard(def: ClassDef): CatalogCard {
@@ -49,6 +51,7 @@ export function classCard(def: ClassDef): CatalogCard {
   return {
     name: def.name,
     description,
+    source: def.supplementSource,
     chips: [],
     stats: [
       `${def.pvBase} PV`,
@@ -62,4 +65,15 @@ export function classCard(def: ClassDef): CatalogCard {
 
 export function allClassCards(): CatalogCard[] {
   return Object.values(CLASS_DEFS).map(classCard);
+}
+
+/** Agrupa por livro mantendo a ordem de chegada (o Livro Básico vem primeiro). */
+export function porLivro(cards: CatalogCard[]): { livro: string; cards: CatalogCard[] }[] {
+  const grupos = new Map<string, CatalogCard[]>();
+  for (const card of cards) {
+    const grupo = grupos.get(card.source) ?? [];
+    grupo.push(card);
+    grupos.set(card.source, grupo);
+  }
+  return [...grupos].map(([livro, cards]) => ({ livro, cards }));
 }

@@ -140,7 +140,8 @@ export function DevotionSelection({ onConfirm, onBack }: DevotionSelectionProps)
 
   return (
     <SelectionStepLayout
-      stageLabel="Criação · Devoção"
+      stageLabel="Devoção"
+      selecionado={devotion?.godId ?? null}
       title="Escolha sua Devoção"
       characterSummary={
         character ? `${character.name} · ${character.race.name} · ${character.classes[0]?.class.name}` : undefined
@@ -231,10 +232,10 @@ export function DevotionSelection({ onConfirm, onBack }: DevotionSelectionProps)
             )}
           </div>
         ) : (
-          <div className="flex items-center justify-center rounded-xl border border-dashed border-line bg-canvas min-h-[320px]">
+          <div className="flex min-h-[320px] items-center justify-center rounded-2xl border border-dashed border-line p-6 text-center">
             <div className="text-center px-6">
               <Sparkles className="mx-auto h-8 w-8 text-inkSoft mb-3" strokeWidth={1.5} aria-hidden />
-              <p className="text-inkSoft font-sans text-sm italic">
+              <p className="font-sans text-sm text-inkSoft">
                 Selecione um deus para ver dogmas, obrigações e poderes concedidos
               </p>
             </div>
@@ -283,7 +284,7 @@ function GodDetail({ god }: { god: Divindade }) {
       ? "Negativa"
       : "À escolha";
   return (
-    <div className="bg-canvas border border-line rounded-xl p-5 space-y-3">
+    <div className="space-y-3 rounded-2xl border border-line bg-surface p-5">
       <div className="flex items-center justify-between">
         <h3 className={`text-xl font-bold ${c.accent}`}>{god.nome}</h3>
         <span className={`text-[10px] font-sans font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${c.badge}`}>
@@ -358,7 +359,7 @@ function EnergyChoice({
   ];
 
   return (
-    <div className="bg-canvas border border-line rounded-xl p-4">
+    <div className="rounded-2xl border border-line bg-surface p-4">
       <div className="flex items-center justify-between mb-3">
         <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold">
           Canalizar Energia
@@ -456,8 +457,8 @@ function HolySymbolBanner({ present }: { present: boolean }) {
 function BroadDetail({ broadId }: { broadId: string }) {
   const isBem = broadId === BEM_DEVOTION_ID;
   return (
-    <div className="bg-canvas border border-line rounded-xl p-5 space-y-3">
-      <h3 className="text-xl font-bold text-brand">
+    <div className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+      <h3 className="font-serif text-2xl font-bold text-ink">
         {isBem ? "Devoção ao Bem" : "Devoção ao Panteão"}
       </h3>
       <p className="text-sm font-sans text-inkSoft leading-relaxed">

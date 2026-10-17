@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { avisoDeErro, botaoPrimario, campo, rotulo } from "@/components/ui/estilos";
 
 // Destino do link de recuperação: o callback já trocou o code por sessão, então
 // updateUser aqui vale para o usuário logado. Também serve para trocar a senha
@@ -24,9 +25,10 @@ export default function TrocarSenhaPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm items-center px-4 font-serif">
-      <div className="w-full rounded-2xl border border-line bg-surface p-8">
-        <h1 className="text-2xl font-bold text-ink">Definir nova senha</h1>
+    <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-sm flex-col justify-center px-6 py-12">
+      <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
+        <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">Conta</p>
+        <h1 className="mt-2 font-serif text-2xl font-bold text-ink">Definir nova senha</h1>
         {done ? (
           <p className="mt-4 font-sans text-sm text-inkSoft">
             Senha atualizada.{" "}
@@ -39,25 +41,28 @@ export default function TrocarSenhaPage() {
             </a>
           </p>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3">
-            <input
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="nova senha (mín. 8 caracteres)"
-              className="rounded-lg border border-line bg-canvas p-2.5 font-sans text-sm text-ink placeholder:text-inkSoft focus:border-brand focus:outline-none"
-            />
+          <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+            <label className="flex flex-col gap-1.5">
+              <span className={rotulo}>Nova senha</span>
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={campo}
+              />
+              <span className="font-sans text-xs text-inkSoft">Mínimo de 8 caracteres.</span>
+            </label>
             <button
               type="submit"
               disabled={loading}
-              className="rounded-lg bg-brand p-2.5 font-sans text-sm font-bold text-surface transition-colors hover:bg-brandDark disabled:opacity-50"
+              className={`${botaoPrimario} w-full`}
             >
-              {loading ? "Salvando..." : "Salvar senha"}
+              {loading ? "Salvando…" : "Salvar senha"}
             </button>
-            {error && <p className="font-sans text-sm text-pv">{error}</p>}
+            {error && <p role="alert" className={avisoDeErro}>{error}</p>}
           </form>
         )}
       </div>

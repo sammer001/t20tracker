@@ -51,7 +51,8 @@ export function RaceSelection({
 
   return (
     <SelectionStepLayout
-      stageLabel="Criação · Raça"
+      stageLabel="Raça"
+      selecionado={draftRaceId}
       title="Escolha sua Raça"
       characterSummary={draftName || undefined}
       onBack={onBack}
@@ -75,8 +76,8 @@ export function RaceSelection({
       detail={
         selected ? (
           <div className="space-y-5">
-            <div className="bg-canvas border border-line rounded-xl p-5 space-y-3">
-              <h3 className="text-xl font-bold text-brand">{selected.name}</h3>
+            <div className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+              <h3 className="font-serif text-2xl font-bold text-ink">{selected.name}</h3>
               <p className="text-sm font-sans text-inkSoft leading-relaxed">{selected.description}</p>
               <BonusBadges entity={selected} />
             </div>
@@ -88,7 +89,7 @@ export function RaceSelection({
                 </p>
                 <div className="space-y-2">
                   {traits.map((t) => (
-                    <div key={t.id} className="bg-surface/40 rounded-lg px-4 py-2.5">
+                    <div key={t.id} className="rounded-xl border border-line bg-surface px-4 py-3">
                       <span className="text-sm font-sans font-semibold text-ink">{t.name}</span>
                       {t.description && (
                         <p className="text-[11px] font-sans text-inkSoft leading-snug mt-0.5">{t.description}</p>
@@ -100,7 +101,7 @@ export function RaceSelection({
             )}
           </div>
         ) : (
-          <div className="flex items-center justify-center min-h-[320px] text-inkSoft font-sans text-sm italic">
+          <div className="flex min-h-[320px] items-center justify-center rounded-2xl border border-dashed border-line p-6 text-center font-sans text-sm text-inkSoft">
             Selecione uma raça para ver seus detalhes.
           </div>
         )

@@ -7,7 +7,6 @@
 // presença de ninguém.
 
 import { use, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { BauCard, CatalogoDeItensDatalist } from "@/components/mesa/BauCard";
 import {
@@ -48,6 +47,8 @@ import {
 import { TABELAS_DO_LOOT, useMesaAoVivo } from "@/hooks/useMesaAoVivo";
 import { ordenarJogadoresPorIniciativa, type EntradaDeIniciativa } from "@/lib/mesa/iniciativa";
 import { registrarFalha } from "@/lib/log";
+import { avisoDeErro, botaoPrimario, campoBase, paginaEstreita } from "@/components/ui/estilos";
+import { CabecalhoDePagina } from "@/components/ui/CabecalhoDePagina";
 
 const campo =
   "rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
@@ -208,16 +209,19 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
   }
 
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <Link href={`/mesas/${id}`} className="text-sm font-medium text-brand hover:underline">
-        ← Voltar pra sala
-      </Link>
-      <h1 className="mt-2 font-serif text-2xl font-bold text-ink">Espólios</h1>
-      <p className="mb-6 mt-1 text-sm text-inkSoft">
-        {isMestre
-          ? "Monte o baú, libere quando quiser e deixe o grupo se servir. O que for pego vai direto pra mochila do herói."
-          : "O que o mestre liberar aparece aqui. Pegar um item o manda pra mochila do seu herói."}
-      </p>
+    <main className={paginaEstreita}>
+      <CabecalhoDePagina
+        voltar={{ href: `/mesas/${id}`, rotulo: "Voltar pra sala" }}
+        sobretitulo="Mesa"
+        titulo="Espólios"
+        descricao={
+          <>
+            {isMestre
+              ? "Monte o baú, libere quando quiser e deixe o grupo se servir. O que for pego vai direto pra mochila do herói."
+              : "O que o mestre liberar aparece aqui. Pegar um item o manda pra mochila do seu herói."}
+          </>
+        }
+      />
 
       <CatalogoDeItensDatalist />
 
@@ -237,12 +241,12 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
             value={novoTibares}
             onChange={(e) => setNovoTibares(e.target.value)}
             aria-label="Tibares do novo baú"
-            className={`${campo} w-28`}
+            className={`${campoBase} w-28`}
           />
           <button
             type="submit"
             disabled={ocupado}
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className={botaoPrimario}
           >
             Novo baú
           </button>
@@ -250,7 +254,7 @@ export default function LootDaMesaPage({ params }: { params: Promise<{ id: strin
       )}
 
       {erro && (
-        <p className="mb-4 rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
+        <p className={`mb-4 ${avisoDeErro}`}>
           {erro}
         </p>
       )}

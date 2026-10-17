@@ -20,6 +20,7 @@ import {
   type EscolhaNeedGreed,
   type VotoDaDisputa,
 } from "@/lib/mesa/needGreed";
+import { botaoPerigoPequeno, botaoPrimarioPequeno } from "@/components/ui/estilos";
 
 const ESCOLHAS: EscolhaNeedGreed[] = ["need", "greed", "pass"];
 
@@ -169,14 +170,14 @@ export function DisputaPanel({
           <button
             onClick={onEncerrar}
             disabled={ocupado || !podeEncerrar(disputa, elegiveis.length, votos.length, true, agora)}
-            className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className={botaoPrimarioPequeno}
           >
             Encerrar e entregar
           </button>
           <button
             onClick={onCancelar}
             disabled={ocupado}
-            className="rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2 disabled:opacity-50"
+            className={botaoPerigoPequeno}
           >
             Cancelar disputa
           </button>

@@ -5,7 +5,6 @@
 // quem está na sessão.
 
 import { use, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { SoMestre } from "@/components/mesa/SoMestre";
@@ -22,6 +21,8 @@ import {
   NEED_GREED_SEGUNDOS_MIN,
   validarConfig,
 } from "@/lib/mesa/settings";
+import { avisoDeErro, botaoPrimario, botaoSecundarioPequeno, campoBase, paginaEstreita, rotulo } from "@/components/ui/estilos";
+import { CabecalhoDePagina } from "@/components/ui/CabecalhoDePagina";
 
 const campo =
   "w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-ink placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
@@ -144,11 +145,12 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
   }
 
   return (
-    <main className="mx-auto max-w-2xl p-8">
-      <Link href={`/mesas/${id}`} className="text-sm font-medium text-brand hover:underline">
-        ← Voltar pra sala
-      </Link>
-      <h1 className="mb-6 mt-2 font-serif text-2xl font-bold text-ink">Configurações da mesa</h1>
+    <main className={paginaEstreita}>
+      <CabecalhoDePagina
+        voltar={{ href: `/mesas/${id}`, rotulo: "Voltar pra sala" }}
+        sobretitulo="Mesa"
+        titulo="Configurações da mesa"
+      />
 
       {/* noValidate: com a validação nativa ligada, o browser barra o submit
           antes do nosso `validarConfig` rodar e mostra a mensagem DELE, em
@@ -156,7 +158,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
           só pelas setinhas do spinner. */}
       <form onSubmit={salvar} noValidate className="flex flex-col gap-6">
         <section className="flex flex-col gap-1.5">
-          <label htmlFor="nome" className="text-xs font-medium uppercase tracking-wide text-inkSoft">
+          <label htmlFor="nome" className={rotulo}>
             Nome da campanha
           </label>
           <input
@@ -169,7 +171,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
         </section>
 
         <section className="flex flex-col gap-1.5">
-          <label htmlFor="ausente" className="text-xs font-medium uppercase tracking-wide text-inkSoft">
+          <label htmlFor="ausente" className={rotulo}>
             Marcar como ausente após
           </label>
           <div className="flex items-center gap-2">
@@ -180,7 +182,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
               max={AUSENTE_MINUTOS_MAX}
               value={ausenteMin}
               onChange={(e) => setAusenteMin(e.target.value)}
-              className={`${campo} w-24`}
+              className={`${campoBase} w-24`}
             />
             <span className="text-sm text-inkSoft">minutos sem interação</span>
           </div>
@@ -191,7 +193,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
         </section>
 
         <section className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium uppercase tracking-wide text-inkSoft">
+          <span className={rotulo}>
             Votação de espólios (need/greed)
           </span>
           <label className="flex items-center gap-2 text-sm text-ink">
@@ -212,7 +214,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
                 value={timerSeg}
                 onChange={(e) => setTimerSeg(e.target.value)}
                 aria-label="Segundos de votação"
-                className={`${campo} w-24`}
+                className={`${campoBase} w-24`}
               />
               <span className="text-sm text-inkSoft">segundos</span>
             </div>
@@ -224,7 +226,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
         </section>
 
         <section className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium uppercase tracking-wide text-inkSoft">
+          <span className={rotulo}>
             Livros desta campanha
           </span>
           <label className="flex items-center gap-2 text-sm text-ink">
@@ -274,7 +276,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
         </section>
 
         {erro && (
-          <p className="rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
+          <p className={avisoDeErro}>
             {erro}
           </p>
         )}
@@ -283,14 +285,14 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
         <button
           type="submit"
           disabled={salvando}
-          className="self-start rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          className={`self-start ${botaoPrimario}`}
         >
           {salvando ? "Salvando…" : "Salvar configurações"}
         </button>
       </form>
 
       <section className="mt-10 border-t border-line pt-6">
-        <h2 className="font-semibold text-ink">Status da campanha</h2>
+        <h2 className="font-serif text-lg font-bold text-ink">Status da campanha</h2>
         <p className="mt-1 text-sm text-inkSoft">
           {mesa.status === "archived"
             ? "Esta mesa está arquivada: ninguém novo entra pelo código de convite."
@@ -298,14 +300,14 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
         </p>
         <button
           onClick={alternarArquivo}
-          className="mt-3 rounded-lg border border-line bg-canvas px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand"
+          className={`mt-3 ${botaoSecundarioPequeno}`}
         >
           {mesa.status === "archived" ? "Reabrir mesa" : "Arquivar mesa"}
         </button>
       </section>
 
       <section className="mt-10 border-t border-line pt-6">
-        <h2 className="font-semibold text-ink">Transferir o cargo de mestre</h2>
+        <h2 className="font-serif text-lg font-bold text-ink">Transferir o cargo de mestre</h2>
         <p className="mt-1 text-sm text-inkSoft">
           Quem receber passa a conduzir a mesa: ferramentas do mestre, baús, iniciativa e
           configurações. Você vira jogador comum e escolhe um herói pra jogar (ou entra como
@@ -335,7 +337,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
                   pergunta={`Passar o cargo pra ${nomeNaMesa(candidato)}? Você vira jogador.`}
                   confirmar="Sim, transferir"
                   disabled={transferindo}
-                  className="rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+                  className={botaoSecundarioPequeno}
                 >
                   Passar o cargo
                 </BotaoConfirmar>
@@ -351,7 +353,7 @@ export default function ConfiguracoesDaMesaPage({ params }: { params: Promise<{ 
 
       <button
         onClick={() => router.push(`/mesas/${id}`)}
-        className="mt-10 text-sm font-medium text-brand hover:underline"
+        className="mt-10 font-sans text-sm text-inkSoft transition-colors hover:text-brand"
       >
         ← Voltar pra sala
       </button>

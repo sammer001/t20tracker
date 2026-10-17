@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PrecarregarAssistente } from "@/components/character-sheet/CharacterSheetLoader";
 import { registrarFalha } from "@/lib/log";
+import { avisoDeErro, botaoPrimario, botaoSecundarioPequeno } from "@/components/ui/estilos";
 
 type Personagem = { id: string; name: string; level: number };
 
@@ -58,7 +59,7 @@ export function EscolhaDePersonagem({
         </div>
 
         {erro && (
-          <p className="rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
+          <p className={avisoDeErro}>
             {erro}
           </p>
         )}
@@ -97,14 +98,14 @@ export function EscolhaDePersonagem({
           <Link
             href={`/herois/criar?mesa=${mesaId}`}
             prefetch
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className={botaoPrimario}
           >
             Criar herói para esta campanha
           </Link>
           <button
             onClick={onAssistir}
             disabled={ocupado}
-            className="rounded-lg border border-line px-3 py-2 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+            className={botaoSecundarioPequeno}
           >
             Entrar como espectador
           </button>

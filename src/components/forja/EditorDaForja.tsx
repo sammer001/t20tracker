@@ -340,7 +340,7 @@ export function EditorDaForja({
           type="button"
           onClick={salvar}
           disabled={salvando}
-          className="rounded-full bg-brand px-5 py-3 font-sans text-sm font-bold text-surface transition-colors hover:bg-brandDark disabled:opacity-50"
+          className="rounded-full bg-brand px-5 py-3 font-sans text-sm font-bold text-insetInk transition-colors hover:bg-brandDark disabled:opacity-50"
         >
           {salvando ? "Salvando…" : id ? "Salvar alterações" : `Forjar ${tipo}`}
         </button>

@@ -17,7 +17,7 @@ export function OptionCard({ vm, onClick }: { vm: OptionVM; onClick?: () => void
   const selected = vm.state === "selected";
 
   const containerCls = selected
-    ? "bg-surface border-l-2 border-pmInk cursor-pointer"
+    ? "bg-brand/5 border-l-2 border-brand cursor-pointer"
     : disabled
     ? "bg-transparent border-l-2 border-transparent opacity-50 cursor-not-allowed"
     : "bg-transparent border-l-2 border-transparent hover:bg-surface cursor-pointer";
@@ -32,10 +32,10 @@ export function OptionCard({ vm, onClick }: { vm: OptionVM; onClick?: () => void
       className={`w-full text-left rounded-lg px-4 py-3 transition-colors duration-150 ${containerCls}`}
     >
       <div className="flex items-center gap-2 flex-wrap">
-        <span className={`text-sm leading-none shrink-0 ${selected ? "text-pmInk" : "text-inkSoft"}`}>
+        <span className={`text-sm leading-none shrink-0 ${selected ? "text-brand" : "text-inkSoft"}`}>
           {selected ? "✓" : disabled ? "⊘" : "○"}
         </span>
-        <span className={`text-sm font-sans font-semibold ${selected ? "text-pmInk" : disabled ? "text-inkSoft" : "text-ink"}`}>
+        <span className={`text-sm font-sans font-semibold ${selected ? "text-brand" : disabled ? "text-inkSoft" : "text-ink"}`}>
           {vm.title}
         </span>
         <div className="ml-auto flex items-center gap-1.5 shrink-0">
@@ -52,7 +52,7 @@ export function OptionCard({ vm, onClick }: { vm: OptionVM; onClick?: () => void
         </div>
       </div>
       {vm.description && (
-        <p className={`text-[10px] font-sans leading-snug mt-1 ${selected ? "text-pmInk" : "text-inkSoft"}`}>
+        <p className="mt-1 font-sans text-[11px] leading-snug text-inkSoft">
           {vm.description}
         </p>
       )}
@@ -60,12 +60,12 @@ export function OptionCard({ vm, onClick }: { vm: OptionVM; onClick?: () => void
           Antes, um card bloqueado só dizia "pré-requisitos não cumpridos", sem
           nunca contar quais. */}
       {vm.requirements && vm.requirements.length > 0 && (
-        <p className={`text-[9px] font-sans leading-snug mt-1 ${selected ? "text-pmInk" : "text-inkSoft"}`}>
+        <p className="mt-1 font-sans text-[10px] leading-snug text-inkSoft">
           <span className="uppercase tracking-wider">requer</span> {vm.requirements.join(" · ")}
         </p>
       )}
       {vm.reason && (
-        <span className="inline-block text-[9px] font-sans text-pv mt-1.5 bg-surface2 rounded px-1.5 py-0.5">
+        <span className="mt-1.5 inline-block rounded bg-surface2 px-1.5 py-0.5 font-sans text-[10px] text-pv dark:text-alert2">
           {vm.reason}
         </span>
       )}

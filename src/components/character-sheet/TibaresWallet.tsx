@@ -258,7 +258,7 @@ export function StartingTibaresRoll() {
           type="button"
           onClick={() => setRoll(rollTibares())}
           className="shrink-0 rounded-lg border border-brand/60 px-3 py-1.5 text-[11px] font-sans font-semibold
-                     text-brand transition-colors hover:bg-brand hover:text-surface"
+                     text-brand transition-colors hover:bg-brand hover:text-insetInk"
         >
           Rolar {STARTING_TIBARES_FORMULA}
         </button>

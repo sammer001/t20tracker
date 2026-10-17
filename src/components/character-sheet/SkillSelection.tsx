@@ -5,7 +5,7 @@ import { useCharacterStore } from "../../store/character-store";
 import { useDerivedCharacter } from "../../hooks/useDerivedCharacter";
 import { SKILLS, ATTR_ABBR, skillSummary, type SkillDef } from "../../lib/constants/skills";
 import { SkillDetailPopover } from "./SkillDetailPopover";
-import { WizardBackButton } from "./WizardBackButton";
+import { CabecalhoDoPasso, PassoDoWizard, RodapeDoPasso } from "./passo/PassoDoWizard";
 
 interface SkillSelectionProps {
   onConfirm: () => void;
@@ -81,23 +81,39 @@ export function SkillSelection({ onConfirm, onBack }: SkillSelectionProps) {
   const intWouldReset = intChosen > 0;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink font-serif px-4 py-12">
-      <div className="max-w-4xl mx-auto">
-
-        {/* ── Cabeçalho ───────────────────────────────────── */}
-        <div className="mb-6">
-          <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-2">
-            Criação · Perícias
-          </p>
-          <h2 className="text-3xl font-bold text-brand">Seleção de Perícias</h2>
-          <p className="text-inkSoft font-sans text-sm mt-1">
-            {character.name} · {character.race.name} · {primaryClass.name}
-          </p>
-        </div>
-
+    <PassoDoWizard
+      cabecalho={
+        <CabecalhoDoPasso
+          sobretitulo="Criação · Perícias"
+          titulo="Seleção de Perícias"
+          resumo={`${character.name} · ${character.race.name} · ${primaryClass.name}`}
+        />
+      }
+      rodape={
+        <RodapeDoPasso
+          onBack={onBack}
+          ajuda={
+            <>
+              {!classComplete && (
+                <>
+                  Faltam <span className="font-semibold text-accentGold">{classBudget - classChosen}</span> de classe
+                </>
+              )}
+              {!classComplete && !intComplete && " · "}
+              {!intComplete && (
+                <>
+                  Faltam <span className="font-semibold text-accentPurple">{intBudget - intChosen}</span> de INT
+                </>
+              )}
+            </>
+          }
+          confirmar={{ rotulo: "Confirmar Perícias →", desabilitado: !isComplete, onConfirm }}
+        />
+      }
+    >
         {/* ── Progresso global (fixo no topo) ───────────────── */}
-        <div className="sticky top-[73px] z-10 mb-6">
-          <div className="bg-surface border border-line rounded-xl px-5 py-3 flex items-center justify-between shadow-lg">
+        <div className="sticky top-[calc(var(--topo-fixo,4rem)+0.75rem)] z-10 mb-6">
+          <div className="flex items-center justify-between rounded-2xl border border-line bg-surface/95 px-5 py-3 shadow-sm backdrop-blur">
             <div className="flex items-center gap-3">
               <span className="text-xs uppercase tracking-widest text-inkSoft font-sans font-semibold">
                 Perícias Treinadas
@@ -217,41 +233,7 @@ export function SkillSelection({ onConfirm, onBack }: SkillSelectionProps) {
           )}
         </SkillBlock>
 
-        {/* ── Botão de confirmação ──────────────────────────── */}
-        <div className="sticky bottom-0 z-10 bg-canvas pt-3 pb-6 space-y-2 mt-8">
-          <div className="flex gap-3">
-            <WizardBackButton onBack={onBack} />
-            <button
-              onClick={onConfirm}
-              disabled={!isComplete}
-              className="flex-1 py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark active:scale-[0.99]"
-            >
-              Confirmar Perícias →
-            </button>
-          </div>
-
-          {!isComplete && (
-            <p className="text-center text-xs font-sans text-inkSoft">
-              {!classComplete && (
-                <>
-                  Faltam{" "}
-                  <span className="text-brand font-semibold">{classBudget - classChosen}</span>{" "}
-                  perícia(s) de classe
-                </>
-              )}
-              {!classComplete && !intComplete && " · "}
-              {!intComplete && (
-                <>
-                  Faltam{" "}
-                  <span className="text-pmInk font-semibold">{intBudget - intChosen}</span>{" "}
-                  perícia(s) de INT
-                </>
-              )}
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
+    </PassoDoWizard>
   );
 }
 
@@ -320,9 +302,9 @@ function SkillCard({ skill, state, onClick }: SkillCardProps) {
   const attrAbbr = ATTR_ABBR[skill.attr];
   const styles: Record<CardState, string> = {
     fixed: "bg-surface2 border-ok cursor-default shadow-[0_0_0_1px_#2a6b3540]",
-    selected: "bg-surface2 border-pmInk cursor-pointer shadow-[0_0_0_1px_#6b5fd440] hover:border-pmInk",
-    available: "bg-canvas border-line cursor-pointer hover:border-brand hover:bg-surface",
-    locked: "bg-canvas border-line cursor-not-allowed opacity-40",
+    selected: "bg-brand/5 border-brand cursor-pointer ring-1 ring-brand/20",
+    available: "bg-surface border-line cursor-pointer hover:border-brand/50",
+    locked: "bg-surface border-line cursor-not-allowed opacity-40",
     // Bloqueada por já estar treinada pela classe (Bloco 2)
     classTrained: "bg-surface2 border-line cursor-not-allowed opacity-50",
   };
@@ -331,7 +313,7 @@ function SkillCard({ skill, state, onClick }: SkillCardProps) {
     state === "fixed" ? (
       <span className="text-ok text-sm leading-none">✓</span>
     ) : state === "selected" ? (
-      <span className="text-pmInk text-sm leading-none">✓</span>
+      <span className="text-brand text-sm leading-none">✓</span>
     ) : state === "classTrained" ? (
       <span className="text-ok/60 text-sm leading-none">✓</span>
     ) : state === "locked" ? (
@@ -342,7 +324,7 @@ function SkillCard({ skill, state, onClick }: SkillCardProps) {
 
   const nameColor =
     state === "fixed"        ? "text-ok"
-    : state === "selected"   ? "text-pmInk"
+    : state === "selected"   ? "text-brand"
     : state === "classTrained" ? "text-inkSoft"
     : state === "locked"     ? "text-inkSoft"
     : "text-ink";

@@ -25,6 +25,7 @@ import {
 } from "@/lib/mesa/loot";
 import { CREATION_ITEMS } from "@/lib/constants/items";
 import { BotaoConfirmar } from "@/components/ui/BotaoConfirmar";
+import { botaoMarcaPequeno, botaoPrimarioPequeno, botaoSecundarioPequeno, campoBase } from "@/components/ui/estilos";
 
 const NOMES_DO_CATALOGO = Object.keys(CREATION_ITEMS).sort((a, b) => a.localeCompare(b, "pt-BR"));
 
@@ -114,10 +115,10 @@ export function BauCard({
   }
 
   return (
-    <article className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
+    <article className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="font-semibold text-ink">{bau.nome}</h3>
+          <h3 className="font-serif text-lg font-bold text-ink">{bau.nome}</h3>
           <p className="text-sm text-inkSoft">{resumoDoBau(bau, itens)}</p>
         </div>
         {isMestre && (
@@ -142,7 +143,7 @@ export function BauCard({
               pergunta={`Apagar "${bau.nome}"? O que estiver dentro se perde.`}
               disabled={ocupado}
               aria-label={`Apagar ${bau.nome}`}
-              className="rounded-lg border border-line p-1.5 text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2 disabled:opacity-50"
+              className="rounded-lg border border-line p-1.5 text-inkSoft transition-colors hover:border-pv/40 hover:text-pv disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </BotaoConfirmar>
@@ -165,13 +166,13 @@ export function BauCard({
                 value={tibares}
                 onChange={(e) => setTibares(e.target.value)}
                 aria-label={`Tibares em ${bau.nome}`}
-                className={`${campo} w-28`}
+                className={`${campoBase} w-28`}
               />
               {tibaresMudou && (
                 <button
                   onClick={() => onSalvarTibares?.(Math.max(0, Math.floor(Number(tibares))))}
                   disabled={ocupado}
-                  className="rounded-lg border border-line px-2.5 py-1.5 text-sm text-inkSoft hover:border-brand/40 hover:text-brand disabled:opacity-50"
+                  className={botaoSecundarioPequeno}
                 >
                   Atualizar
                 </button>
@@ -179,7 +180,7 @@ export function BauCard({
               <button
                 onClick={onDividirTibares}
                 disabled={ocupado || bau.tibares <= 0 || jogadores.length === 0}
-                className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                className={botaoPrimarioPequeno}
               >
                 Dividir por igual
               </button>
@@ -228,7 +229,7 @@ export function BauCard({
                         onClick={() => onRemoverItem?.(item)}
                         disabled={ocupado}
                         aria-label={`Remover ${item.item_nome}`}
-                        className="rounded p-1 text-inkSoft transition-colors hover:text-alert2 disabled:opacity-50"
+                        className="rounded-full p-1.5 text-inkSoft transition-colors hover:bg-pv/5 hover:text-pv disabled:opacity-50"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -236,7 +237,7 @@ export function BauCard({
                         <button
                           onClick={() => onDisputar(item)}
                           disabled={ocupado}
-                          className="rounded-lg border border-line px-3 py-1 text-sm font-medium text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+                          className={botaoSecundarioPequeno}
                         >
                           Disputar
                         </button>
@@ -256,7 +257,7 @@ export function BauCard({
                             ? "Você já escolheu seu item neste baú."
                             : undefined
                       }
-                      className="rounded-lg border border-brand/40 bg-brand/5 px-3 py-1 text-sm font-medium text-brand transition-colors hover:bg-brand/10 disabled:opacity-50"
+                      className={botaoMarcaPequeno}
                     >
                       {deEscolha ? "Escolher" : "Pegar"}
                     </button>
@@ -308,7 +309,7 @@ export function BauCard({
               if (n !== bau.limite_por_jogador) onSalvarLimite(n);
             }}
             aria-label={`Itens por jogador em ${bau.nome}`}
-            className={`${campo} w-16 px-2 py-1`}
+            className={`${campoBase} w-16 px-2 py-1`}
           />
           <span className="text-sm text-inkSoft">
             {deEscolha ? "item(ns) deste baú" : "— desmarcado, o baú é livre"}
@@ -335,17 +336,17 @@ export function BauCard({
               value={novaQtd}
               onChange={(e) => setNovaQtd(e.target.value)}
               aria-label="Quantidade"
-              className={`${campo} w-20`}
+              className={`${campoBase} w-20`}
             />
             <button
               type="submit"
               disabled={ocupado}
-              className="rounded-lg border border-line px-3 py-2 text-sm font-medium text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+              className={botaoSecundarioPequeno}
             >
               Adicionar
             </button>
           </div>
-          {erroItem && <p className="text-sm text-alert2">{erroItem}</p>}
+          {erroItem && <p className="text-sm text-pv dark:text-alert2">{erroItem}</p>}
         </form>
       )}
     </article>

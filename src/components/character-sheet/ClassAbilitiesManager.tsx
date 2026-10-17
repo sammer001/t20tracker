@@ -1,6 +1,8 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Check } from "lucide-react";
 import { useCharacterStore, useAllTrainedSkills } from "../../store/character-store";
 import {
   getClassAbilities,
@@ -14,9 +16,15 @@ import type {
 } from "../../lib/constants/classAbilities";
 import { ALL_SCHOOLS, SCHOOL_COLORS } from "../../lib/constants/spells";
 import type { SpellSchool } from "../../lib/constants/spells";
-import type { Grant } from "../../types/grants";
 import { DetailPopover } from "./DetailPopover";
 import { useSheetReadOnly } from "./sheetMode";
+import { botaoPrimarioPequeno } from "../ui/estilos";
+import { grantsDasEscolas } from "../../lib/character/escolhasDeClasse";
+
+// Embutido no passo de Classe do assistente: quem sela as sub-escolhas é o
+// "Confirmar Classe" (selarEscolhasCompletas), então o botão do card some.
+// Na ficha (aba Poderes) não há outro botão, e ele continua.
+const EmbutidoNoAssistente = createContext(false);
 
 // ─── Componente principal ─────────────────────────────────────
 // Dois modos:
@@ -40,24 +48,14 @@ export function ClassAbilitiesManager({ className }: { className?: string } = {}
       </p>
     </div>
   ) : (
-    <div className="space-y-3">
-      {abilities.map((ability) => (
-        <AbilityCard key={ability.id} ability={ability} />
-      ))}
-    </div>
+    <EmbutidoNoAssistente.Provider value={className !== undefined}>
+      <div className="space-y-3">
+        {abilities.map((ability) => (
+          <AbilityCard key={ability.id} ability={ability} />
+        ))}
+      </div>
+    </EmbutidoNoAssistente.Provider>
   );
-}
-
-// Escolhas obrigatórias de nível 1 ainda não finalizadas para a classe dada
-// — usado pelo passo de Classe para travar o "Confirmar Classe" até que
-// todas as sub-escolhas (caminho arcano, perícias, escolas) estejam seladas.
-export function pendingClassAbilityChoices(
-  classNameValue: string | undefined,
-  choices: Record<string, { isFinalized: boolean }>
-): number {
-  return getClassAbilities(classNameValue).filter(
-    (a) => a.hasChoices && !choices[a.id]?.isFinalized
-  ).length;
 }
 
 // ─── Card de habilidade ───────────────────────────────────────
@@ -189,10 +187,10 @@ function ArcanePathChoice({ ability }: { ability: Ability }) {
               role="radio"
               aria-checked={active}
               onClick={() => choosePath(opt.value)}
-              className={`rounded-lg border px-2 py-2 text-xs font-serif font-semibold transition-all duration-150 ${
+              className={`rounded-full border px-3 py-2 font-sans text-sm font-semibold transition-colors duration-150 ${
                 active
-                  ? "bg-canvas border-brand text-brand shadow-[0_0_0_1px_#d4a85330]"
-                  : "bg-canvas border-line text-inkSoft hover:border-brand/50 hover:text-ink"
+                  ? "border-brand bg-brand/5 text-brand"
+                  : "border-line bg-surface text-inkSoft hover:border-brand/50 hover:text-ink"
               }`}
             >
               {opt.label}
@@ -260,10 +258,10 @@ function FocusPicker({
               type="button"
               onClick={() => onPick(f.label)}
               aria-pressed={active}
-              className={`rounded-lg border px-2 py-2 text-[11px] font-serif font-semibold transition-all duration-150 ${
+              className={`rounded-full border px-3 py-2 font-sans text-sm font-semibold transition-colors duration-150 ${
                 active
-                  ? "bg-surface2 border-pmInk text-pmInk shadow-[0_0_10px_rgba(139,95,212,0.25)]"
-                  : "bg-canvas border-line text-inkSoft hover:border-pmInk/50 hover:text-pmInk"
+                  ? "border-brand bg-brand/5 text-brand"
+                  : "border-line bg-surface text-inkSoft hover:border-brand/50 hover:text-ink"
               }`}
             >
               {f.label}
@@ -388,14 +386,7 @@ function SpellSchoolsChoice({ ability }: { ability: Ability }) {
   function confirm() {
     finalize(ability.id);
     // Mapeia as escolas escolhidas para os grants do contrato.
-    resolveChoice(
-      ability.id,
-      chosen.map((school): Grant => ({
-        type: "spellAccess" as const,
-        traditions: ability.spellTraditions ?? ["arcana"],
-        schools: [school],
-      }))
-    );
+    resolveChoice(ability.id, grantsDasEscolas(ability, chosen));
   }
 
   return (
@@ -443,6 +434,7 @@ function SpellSchoolsChoice({ ability }: { ability: Ability }) {
 
 // ─── Escolha do tipo "skills" (checkboxes: Especialista) ──────
 function SkillsChoice({ ability }: { ability: Ability }) {
+  const embutido = useContext(EmbutidoNoAssistente);
   const entry = useCharacterStore((s) => s.classAbilitiesChoices[ability.id]);
   const setChoice = useCharacterStore((s) => s.setClassAbilityChoice);
   const finalize = useCharacterStore((s) => s.finalizeAbilityChoice);
@@ -478,8 +470,10 @@ function SkillsChoice({ ability }: { ability: Ability }) {
       </div>
 
       {trainedSkills.length === 0 ? (
-        <p className="text-[10px] font-sans italic text-inkSoft">
-          Você ainda não treinou perícias nas etapas anteriores.
+        <p className="font-sans text-[11px] text-inkSoft">
+          {embutido
+            ? "Você escolhe depois de treinar as perícias: fica na aba Poderes da ficha. Não precisa decidir agora."
+            : "Você ainda não treinou perícias nas etapas anteriores."}
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-1.5">
@@ -539,12 +533,17 @@ function SkillsChoice({ ability }: { ability: Ability }) {
 
 // ─── Botão de confirmação (sela a escolha) ────────────────────
 function ConfirmButton({ onClick }: { onClick: () => void }) {
+  const embutido = useContext(EmbutidoNoAssistente);
+  if (embutido) {
+    return (
+      <p className="mt-3 flex items-center gap-1.5 font-sans text-xs font-semibold text-ok">
+        <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+        Pronto — vale ao confirmar a classe.
+      </p>
+    );
+  }
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="mt-3 w-full py-2 bg-brand text-surface text-[11px] font-sans font-bold uppercase tracking-widest rounded-lg hover:bg-brandDark active:scale-[0.99] transition-all duration-150"
-    >
+    <button type="button" onClick={onClick} className={`mt-4 w-full ${botaoPrimarioPequeno}`}>
       Confirmar Escolha
     </button>
   );

@@ -29,6 +29,8 @@ import {
   type ClassAbilityChoice,
 } from "../../lib/constants/classAbilities";
 import { reinject } from "./reinject";
+import { getClassAbilities } from "../../lib/constants/classAbilities";
+import { escolhaCompleta, grantsDasEscolas } from "../../lib/character/escolhasDeClasse";
 
 export interface FatiaDeEscolhas {
   // Sub-escolhas das Habilidades de Classe (chave = ability.id)
@@ -37,6 +39,9 @@ export interface FatiaDeEscolhas {
   setClassAbilityChoice: (abilityId: string, choiceData: AbilityChoiceData) => void;
   // Trancamento permanente da escolha (sela a sub-escolha, sem mais edição).
   finalizeAbilityChoice: (abilityId: string) => void;
+  // Sela de uma vez as sub-escolhas da classe que já estão completas (o
+  // "Confirmar Classe" do assistente). As incompletas ficam como estão.
+  selarEscolhasCompletas: (classNameValue: string) => void;
   // Reversão da etapa de Habilidades de Classe (botão "Voltar"): desfaz as
   // sub-escolhas E todos os efeitos injetados (Grimório/Foco, bônus de magia),
   // sem deixar item órfão. Idempotente.
@@ -76,6 +81,26 @@ export const criarFatiaDeEscolhas: CriadorDeFatia<FatiaDeEscolhas> = (set) => ({
         const data = existing.data;
         if (data && typeof data === "object" && !Array.isArray(data)) {
           applyArcanePathEffects(state, data);
+        }
+      }
+    }),
+
+  selarEscolhasCompletas: (classNameValue) =>
+    set((state) => {
+      for (const ability of getClassAbilities(classNameValue)) {
+        if (!ability.hasChoices) continue;
+        const entry = state.classAbilitiesChoices[ability.id];
+        if (!entry || entry.isFinalized || !escolhaCompleta(ability, entry.data)) continue;
+        entry.isFinalized = true;
+        // Mesmos efeitos de finalizeAbilityChoice e de resolveChoice.
+        if (ability.id === "arcanista-caminho") {
+          const data = entry.data;
+          if (data && typeof data === "object" && !Array.isArray(data)) applyArcanePathEffects(state, data);
+        }
+        if (ability.choiceType === "spell-schools") {
+          const grants = grantsDasEscolas(ability, entry.data);
+          state.resolvedChoices[ability.id] = grants;
+          syncChoiceItems(state, ability.id, grants);
         }
       }
     }),

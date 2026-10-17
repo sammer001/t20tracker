@@ -284,7 +284,7 @@ export function EfeitosDaForja({ valor, onChange }: { valor: unknown[]; onChange
             <button
               type="button"
               onClick={() => onChange([...valor, efeitoNovo(novo)])}
-              className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-insetInk transition-opacity hover:opacity-90"
             >
               <Plus className="h-4 w-4" aria-hidden /> Efeito
             </button>

@@ -9,6 +9,7 @@
 // abre por esta URL, mesmo que o mestre pudesse vê-la pela rota normal.
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CharacterSheetFromDb } from "@/components/character-sheet/CharacterSheetFromDb";
@@ -39,11 +40,15 @@ export default async function FichaNaMesaPage({
 
   return (
     <main className="min-h-screen bg-canvas">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 pt-3">
-        <Link href={`/mesas/${id}`} className="text-sm font-medium text-brand hover:underline">
-          ← Voltar pra sala
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pt-3 font-sans">
+        <Link
+          href={`/mesas/${id}`}
+          className="inline-flex items-center gap-1.5 text-sm text-inkSoft transition-colors hover:text-brand"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+          Voltar pra sala
         </Link>
-        <p className="rounded-lg border border-line bg-surface2 px-3 py-2 text-sm text-inkSoft">
+        <p className="rounded-lg border border-line bg-surface2 px-3 py-1.5 text-xs text-inkSoft">
           {ficha.readOnly
             ? "Ficha de jogador (somente leitura) — mestre da mesa."
             : "Sua ficha, aberta pela sala — você continua on-line pra mesa."}

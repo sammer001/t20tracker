@@ -3,7 +3,8 @@
 import { useCharacterStore } from "../../store/character-store";
 import { SelectionStepLayout } from "./SelectionStepLayout";
 import { ChoiceList, type ChoiceListItem } from "../ui/ChoiceList";
-import { ClassAbilitiesManager, pendingClassAbilityChoices } from "./ClassAbilitiesManager";
+import { ClassAbilitiesManager } from "./ClassAbilitiesManager";
+import { escolhasQueFaltam } from "../../lib/character/escolhasDeClasse";
 import type { RaceOption, ClassOption } from "../../lib/character/buildCharacter";
 
 export function ClassSelection({
@@ -19,15 +20,20 @@ export function ClassSelection({
 }) {
   const draftClassId = useCharacterStore((s) => s.draftClassId);
   const draftRaceId = useCharacterStore((s) => s.draftRaceId);
+  const draftName = useCharacterStore((s) => s.draftName);
   const setDraftClass = useCharacterStore((s) => s.setDraftClass);
   const materializeCharacter = useCharacterStore((s) => s.materializeCharacter);
+  const selarEscolhasCompletas = useCharacterStore((s) => s.selarEscolhasCompletas);
   const classAbilitiesChoices = useCharacterStore((s) => s.classAbilitiesChoices);
   const selected = classes.find((c) => c.id === draftClassId) ?? null;
-  const pending = pendingClassAbilityChoices(selected?.name, classAbilitiesChoices);
+  const pending = escolhasQueFaltam(selected?.name, classAbilitiesChoices);
 
   function handleConfirm() {
     const race = races.find((r) => r.id === draftRaceId);
     if (!race || !selected || pending > 0) return;
+    // Sela aqui o que o jogador completou no card (caminho, escolas,
+    // perícias): era um segundo botão, "Confirmar Escolha", antes deste.
+    selarEscolhasCompletas(selected.name);
     materializeCharacter(race, selected);
     onConfirm();
   }
@@ -40,8 +46,10 @@ export function ClassSelection({
 
   return (
     <SelectionStepLayout
-      stageLabel="Criação · Classe"
+      stageLabel="Classe"
+      selecionado={draftClassId}
       title="Escolha sua Classe"
+      characterSummary={[draftName, races.find((r) => r.id === draftRaceId)?.name].filter(Boolean).join(" · ") || undefined}
       onBack={onBack}
       confirm={{
         label: "Confirmar Classe →",
@@ -52,7 +60,7 @@ export function ClassSelection({
           : !selected
           ? "Selecione uma classe para continuar"
           : pending > 0
-          ? `Confirme ${pending === 1 ? "a escolha" : "as escolhas"} de habilidade para continuar`
+          ? `Complete ${pending === 1 ? "a escolha" : "as escolhas"} de habilidade para continuar`
           : undefined,
       }}
       list={
@@ -69,13 +77,19 @@ export function ClassSelection({
       detail={
         selected ? (
           <div className="space-y-5">
-            <div className="bg-canvas border border-line rounded-xl p-5 space-y-3">
-              <h3 className="text-xl font-bold text-brand">{selected.name}</h3>
+            <div className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+              <h3 className="font-serif text-2xl font-bold text-ink">{selected.name}</h3>
               <p className="text-sm font-sans text-inkSoft leading-relaxed">{selected.description}</p>
-              <div className="flex gap-4 text-[11px] font-sans">
-                <span className="text-ink">PV <span className="text-ok font-semibold">{selected.initialHp}</span></span>
-                <span className="text-ink">PM <span className="text-pmInk font-semibold">{selected.initialMana}</span></span>
-                <span className="text-ink">Atributo <span className="text-brand font-semibold uppercase">{selected.primaryAttribute}</span></span>
+              <div className="flex flex-wrap gap-1.5 font-sans text-[11px] font-semibold">
+                <span className="rounded-full border border-pv/30 bg-pv/5 px-2.5 py-1 text-pv dark:text-alert2">
+                  <span className="opacity-70">PV</span> {selected.initialHp}
+                </span>
+                <span className="rounded-full border border-pmInk/30 bg-pmInk/5 px-2.5 py-1 text-pmInk">
+                  <span className="opacity-70">PM</span> {selected.initialMana}
+                </span>
+                <span className="rounded-full border border-line bg-canvas px-2.5 py-1 uppercase text-inkSoft">
+                  <span className="opacity-70">Atributo</span> {selected.primaryAttribute}
+                </span>
               </div>
             </div>
 
@@ -87,7 +101,7 @@ export function ClassSelection({
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-center min-h-[320px] text-inkSoft font-sans text-sm italic">
+          <div className="flex min-h-[320px] items-center justify-center rounded-2xl border border-dashed border-line p-6 text-center font-sans text-sm text-inkSoft">
             Selecione uma classe para ver seus detalhes.
           </div>
         )

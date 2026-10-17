@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Flame } from "lucide-react";
 import { ForjaPlaceholder } from "@/components/site/ForjaPlaceholder";
+import { botaoPrimario, botaoSecundario } from "@/components/ui/estilos";
 
 // A vitrine pública (explorar, avaliar, copiar) é uma fase própria — pede
 // moderação. Criar e guardar as próprias criações já funciona.
@@ -12,10 +13,10 @@ export default function ForjaPage() {
       description="Raças, classes, poderes e itens criados pela comunidade — avaliados, versionados e prontos para entrar na sua mesa."
     >
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link href="/forja/criar" className="rounded-full bg-brand px-6 py-3 font-sans text-sm font-bold text-surface transition-colors hover:bg-brandDark">
+        <Link href="/forja/criar" className={botaoPrimario}>
           Forjar conteúdo
         </Link>
-        <Link href="/forja/minha" className="rounded-full border border-line px-6 py-3 font-sans text-sm font-bold text-ink transition-colors hover:border-brand hover:text-brand">
+        <Link href="/forja/minha" className={botaoSecundario}>
           Minha Forja
         </Link>
       </div>

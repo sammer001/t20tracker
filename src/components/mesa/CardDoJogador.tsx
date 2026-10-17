@@ -23,6 +23,7 @@ import {
   pmAtual,
   textoDeVitais,
 } from "@/lib/mesa/vitais";
+import { botaoSecundarioPequeno } from "@/components/ui/estilos";
 
 function Barra({
   rotulo,
@@ -103,7 +104,7 @@ export function CardDoJogador({
   return (
     <article
       className={`flex w-full min-w-[15rem] flex-col gap-3 rounded-xl border bg-surface p-3 ${
-        (vida === "caido" || vida === "morto") && linha.character_id ? "border-alert2/40" : "border-line"
+        (vida === "caido" || vida === "morto") && linha.character_id ? "border-pv/40" : "border-line"
       } ${status === "offline" ? "opacity-75" : ""}`}
     >
       <header className="flex items-start gap-3">
@@ -117,7 +118,7 @@ export function CardDoJogador({
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-1.5">
-            <span className="truncate font-medium text-ink">
+            <span className="truncate font-serif font-bold text-ink">
               {linha.character_name ?? linha.display_name}
             </span>
             {souEu && <span className="text-xs text-inkSoft">(você)</span>}
@@ -162,12 +163,12 @@ export function CardDoJogador({
           </div>
 
           {vida === "caido" && (
-            <p className="text-xs font-medium text-alert2">
+            <p className="text-xs font-medium text-pv dark:text-alert2">
               Caído — inconsciente e sangrando (Constituição CD 15 por turno).
             </p>
           )}
           {vida === "morto" && (
-            <p className="text-xs font-medium text-alert2">
+            <p className="text-xs font-medium text-pv dark:text-alert2">
               Morto — chegou a {pisoDePv(pvMax)} PV.
             </p>
           )}
@@ -185,7 +186,7 @@ export function CardDoJogador({
               <Link
                 href={hrefFicha}
                 prefetch
-                className="rounded-lg border border-line px-2.5 py-1 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand"
+                className={botaoSecundarioPequeno}
               >
                 Ver ficha
               </Link>
@@ -194,7 +195,7 @@ export function CardDoJogador({
               <button
                 onClick={() => setEditando((v) => !v)}
                 aria-expanded={editando}
-                className="rounded-lg border border-line px-2.5 py-1 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand"
+                className={botaoSecundarioPequeno}
               >
                 {editando ? "Fechar" : "Ajustar PV/PM"}
               </button>
@@ -225,7 +226,7 @@ export function CardDoJogador({
                       aria-label={`${passo > 0 ? "Recuperar" : "Tirar"} ${Math.abs(passo)} de ${rotulo} de ${
                         linha.character_name ?? linha.display_name
                       }`}
-                      className="inline-flex items-center gap-0.5 rounded-md border border-line bg-canvas px-2 py-1 text-xs tabular-nums text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+                      className={`tabular-nums ${botaoSecundarioPequeno}`}
                     >
                       {passo > 0 ? (
                         <Plus className="h-3 w-3" aria-hidden="true" />

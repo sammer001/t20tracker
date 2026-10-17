@@ -27,23 +27,10 @@ export default async function PersonagemPage({ params }: { params: Promise<{ id:
   return (
     <main className="min-h-screen bg-canvas">
       {ficha.readOnly && (
-        <div className="max-w-5xl mx-auto px-4 pt-3">
-          <p className="rounded-lg border border-line bg-surface2 px-3 py-2 text-sm text-inkSoft">
+        <div className="mx-auto max-w-7xl px-4 pt-3">
+          <p className="rounded-lg border border-line bg-surface2 px-3 py-2 font-sans text-sm text-inkSoft">
             Visualizando ficha de jogador (somente leitura) — mestre da mesa.
           </p>
-        </div>
-      )}
-      {!ficha.readOnly && (
-        /* Em flow normal (não fixed): um `fixed top-4 right-4` cai bem em cima
-           do botão de menu do SiteNav (sticky top-0, mesmo canto, mesmo
-           z-50) no mobile — os dois brigando pelo mesmo pixel. */
-        <div className="max-w-5xl mx-auto px-4 pt-3 flex justify-end">
-          <DeleteCharacterButton
-            characterId={ficha.id}
-            characterName={ficha.nome}
-            variant="full"
-            redirectTo="/herois"
-          />
         </div>
       )}
       <CharacterSheetFromDb
@@ -53,6 +40,19 @@ export default async function PersonagemPage({ params }: { params: Promise<{ id:
         carregadoEm={ficha.carregadoEm}
         readOnly={ficha.readOnly}
       />
+      {/* Deletar mora no rodapé, longe do "Salvar": era um botão vermelho
+          sozinho acima do nome, a primeira coisa que se via na ficha. O
+          espaço embaixo deixa a linha acima do dock de rolagem (fixo). */}
+      {!ficha.readOnly && (
+        <div className="mx-auto flex max-w-7xl justify-end border-t border-line px-4 pb-28 pt-6">
+          <DeleteCharacterButton
+            characterId={ficha.id}
+            characterName={ficha.nome}
+            variant="full"
+            redirectTo="/herois"
+          />
+        </div>
+      )}
     </main>
   );
 }
