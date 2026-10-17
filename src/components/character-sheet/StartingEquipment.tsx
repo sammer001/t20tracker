@@ -20,8 +20,9 @@ import {
   HEAVY_ARMOR_OPTIONS,
   weaponsByCategory,
 } from "../../lib/data/startingKit";
-import { WizardBackButton } from "./WizardBackButton";
 import { StartingTibaresRoll } from "./TibaresWallet";
+import { CabecalhoDoPasso, PassoDoWizard, RodapeDoPasso } from "./passo/PassoDoWizard";
+import { campo } from "../ui/estilos";
 
 export function StartingEquipment({
   onConfirm,
@@ -71,16 +72,18 @@ export function StartingEquipment({
   }, [simple, martial, armor, canMartial, canShield, armorOptions.length, setStartingKit]);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink font-serif flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-lg">
-        <div className="text-center mb-6">
-          <h1 className="text-2xl font-bold text-brand tracking-wide">Equipamento Inicial</h1>
-          <p className="text-inkSoft mt-1 font-sans text-sm">
-            Você recebe o kit de nível 1. O catálogo completo fica disponível depois da criação.
-          </p>
-        </div>
-
-        <div className="bg-surface border border-line rounded-xl p-6 space-y-5">
+    <PassoDoWizard
+      cabecalho={
+        <CabecalhoDoPasso
+          sobretitulo="Criação · Inventário"
+          titulo="Equipamento Inicial"
+          resumo="Você recebe o kit de nível 1. O catálogo completo fica disponível depois da criação."
+        />
+      }
+      rodape={<RodapeDoPasso onBack={onBack} confirmar={{ rotulo: "Confirmar equipamento →", onConfirm }} />}
+    >
+      <div className="max-w-xl">
+        <div className="space-y-5 rounded-2xl border border-line bg-surface p-6">
           {/* Fixos */}
           <div>
             <Label>Itens fixos</Label>
@@ -129,23 +132,14 @@ export function StartingEquipment({
           {/* Dinheiro inicial — T$ 4d6 (rolado, ver lib/character/tibares.ts) */}
           <StartingTibaresRoll />
 
-          <div className="flex gap-3">
-            <WizardBackButton onBack={onBack} />
-            <button
-              onClick={onConfirm}
-              className="flex-1 py-3 bg-brand text-surface font-bold rounded-lg font-serif tracking-wide transition-colors hover:bg-brandDark active:bg-brandDark"
-            >
-              Confirmar equipamento
-            </button>
-          </div>
         </div>
 
-        <p className="text-center text-inkSoft text-[11px] font-sans mt-4">
+        <p className="mt-4 font-sans text-xs text-inkSoft">
           Os itens escolhidos entram no inventário e contam na carga. Cada 1.000 tibares
           carregados ocupam 1 espaço.
         </p>
       </div>
-    </div>
+    </PassoDoWizard>
   );
 }
 
@@ -204,7 +198,7 @@ function Dropdown({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-canvas border border-line text-ink rounded-lg px-3 py-2.5 font-serif focus:border-brand focus:outline-none transition-colors cursor-pointer"
+        className={`${campo} cursor-pointer`}
       >
         {groups.map(([group, items]) => (
           <optgroup key={group} label={group}>

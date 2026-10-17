@@ -30,6 +30,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMontado } from "../../hooks/useMontado";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Info } from "lucide-react";
 
 /** Folga mínima entre o painel e a borda da janela. */
 const VIEWPORT_GUTTER = 8;
@@ -152,13 +153,11 @@ export function DetailPopover({
         }}
         onFocus={() => canHover && setOpen(true)}
         onBlur={() => canHover && setOpen(false)}
-        className={`absolute z-10 inline-flex items-center justify-center w-6 h-6 rounded-full border border-pmInk/50 bg-surface/90 text-pmInk shadow-sm transition-colors hover:bg-pm/15 hover:border-pmInk focus:outline-none focus-visible:ring-2 focus-visible:ring-pmInk ${
+        className={`absolute z-10 inline-flex h-6 w-6 items-center justify-center rounded-full border border-line bg-surface/90 text-inkSoft transition-colors hover:border-brand/50 hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
           triggerClassName ?? "top-2 right-2"
         }`}
       >
-        <span aria-hidden className="text-[12px] font-serif font-bold leading-none">
-          i
-        </span>
+        <Info className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
       </button>
 
       {/* ── Desktop: popover ancorado ao card, deslocado p/ caber ── */}

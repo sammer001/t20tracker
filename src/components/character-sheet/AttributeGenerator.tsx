@@ -10,10 +10,10 @@ import { DiceRollPanel } from "./atributos/RollPanel";
 import { ManualEntryPanel } from "./atributos/ManualEntryPanel";
 import { PointBuyPanel } from "./atributos/PointBuyPanel";
 import { TOTAL_POINTS, MIN_BUY, MAX_BUY, STEP_COST, ATTRS, generatePool, Mode, type BuyValues, type Assignment, MODES, INIT_BUY, INIT_ASS } from "./atributos/regras";
-import { WizardBackButton } from "./WizardBackButton";
 import { clampManual, fromStoreValue, toStoreValue } from "../../lib/character/attributeEntry";
 import { type AttributeKey } from "../../types/index";
 import { useCharacterStore } from "../../store/character-store";
+import { CabecalhoDoPasso, PassoDoWizard, RodapeDoPasso } from "./passo/PassoDoWizard";
 
 // ─── Componente principal ─────────────────────────────────
 interface AttributeGeneratorProps {
@@ -153,31 +153,47 @@ export function AttributeGenerator({
   }
 
   // ─── Render ───────────────────────────────────────────
+  const resumo = character
+    ? `${character.name} · ${character.race.name} · ${character.classes.map((c) => c.class.name).join(" / ")}`
+    : undefined;
+
+  const ajuda =
+    mode === "roll" && pool.length > 0 && !allAssigned
+      ? "Distribua todos os 6 valores antes de confirmar"
+      : mode === "roll" && pool.length === 0
+        ? "Clique em “Rolar Atributos” para gerar os valores"
+        : undefined;
+
   return (
-    <div className="min-h-screen bg-canvas text-ink font-serif px-4 py-12">
-      <div className="max-w-5xl mx-auto flex flex-col lg:flex-row gap-6 items-start">
+    <PassoDoWizard
+      cabecalho={<CabecalhoDoPasso sobretitulo={eyebrow} titulo={heading} resumo={resumo} />}
+      rodape={
+        <RodapeDoPasso
+          onBack={onBack}
+          rotuloVoltar={backLabel}
+          info={
+            mode === "buy" && remaining > 0 ? (
+              <>
+                <span className="font-semibold text-brand">{remaining}</span> ponto{remaining !== 1 ? "s" : ""} para gastar
+              </>
+            ) : mode === "manual" ? (
+              <>Valores <span className="font-semibold text-ink">base</span>; a raça soma por cima</>
+            ) : undefined
+          }
+          ajuda={ajuda}
+          confirmar={{ rotulo: confirmLabel, desabilitado: !canConfirm, onConfirm: handleConfirm }}
+        />
+      }
+    >
+      <div className="flex flex-col items-start gap-6 lg:flex-row">
       {/* ── Painel lateral: stats reativos ───────────────
           No mobile ele vai DEPOIS (order-2): empilhado antes, jogava a tarefa
           principal — escolher/digitar os atributos — inteira abaixo da dobra,
           e quem abria a tela via só um resumo de PV/PM sem nenhum controle. */}
-      <aside className="order-2 lg:order-1 w-full lg:w-72 lg:sticky lg:top-8 shrink-0">
+      <aside className="order-2 w-full shrink-0 lg:sticky lg:top-[calc(var(--topo-fixo,4rem)+1.5rem)] lg:order-1 lg:w-72">
         <CharacterStatsDisplay />
       </aside>
-      <div className="order-1 lg:order-2 w-full max-w-2xl flex-1">
-
-        {/* Cabeçalho */}
-        <div className="mb-8">
-          <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-2">
-            {eyebrow}
-          </p>
-          <h2 className="text-3xl font-bold text-brand">{heading}</h2>
-          {character && (
-            <p className="text-inkSoft font-sans text-sm mt-1">
-              {character.name} · {character.race.name} ·{" "}
-              {character.classes.map((c) => c.class.name).join(" / ")}
-            </p>
-          )}
-        </div>
+      <div className="order-1 w-full min-w-0 flex-1 lg:order-2">
 
         {/* Seletor de modo */}
         <div className="flex flex-col sm:flex-row bg-surface border border-line rounded-xl p-1 mb-6 gap-1">
@@ -191,10 +207,10 @@ export function AttributeGenerator({
                   : "border border-line sm:border-0 hover:bg-surface"
               }`}
             >
-              <div className={`text-sm font-sans font-bold ${mode === id ? "text-surface" : "text-inkSoft"}`}>
+              <div className={`text-sm font-sans font-bold ${mode === id ? "text-insetInk" : "text-inkSoft"}`}>
                 {label}
               </div>
-              <div className={`text-[10px] font-sans mt-0.5 ${mode === id ? "text-surface/80" : "text-inkSoft"}`}>
+              <div className={`text-[10px] font-sans mt-0.5 ${mode === id ? "text-insetInk/80" : "text-inkSoft"}`}>
                 {hint}
               </div>
             </button>
@@ -234,45 +250,8 @@ export function AttributeGenerator({
           />
         )}
 
-        {/* Botão de confirmação + avisos */}
-        <div className="sticky bottom-0 z-10 bg-canvas pt-3 pb-6 mt-6 space-y-2">
-          <div className="flex gap-3">
-            <WizardBackButton onBack={onBack} label={backLabel} />
-            <button
-              onClick={handleConfirm}
-              disabled={!canConfirm}
-              className="flex-1 py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark active:scale-[0.99]"
-            >
-              {confirmLabel}
-            </button>
-          </div>
-
-          {mode === "buy" && remaining > 0 && (
-            <p className="text-center text-xs font-sans text-inkSoft">
-              Você ainda tem{" "}
-              <span className="text-brand font-semibold">{remaining}</span>{" "}
-              ponto{remaining !== 1 ? "s" : ""} para gastar
-            </p>
-          )}
-          {mode === "roll" && pool.length > 0 && !allAssigned && (
-            <p className="text-center text-xs font-sans text-pv">
-              Distribua todos os 6 valores antes de confirmar
-            </p>
-          )}
-          {mode === "manual" && (
-            <p className="text-center text-xs font-sans text-inkSoft">
-              Digite os valores <span className="text-brand font-semibold">base</span> — os
-              bônus de raça entram por cima, sozinhos
-            </p>
-          )}
-          {mode === "roll" && pool.length === 0 && (
-            <p className="text-center text-xs font-sans text-inkSoft">
-              Clique em “Rolar Atributos” para gerar os valores
-            </p>
-          )}
-        </div>
       </div>
       </div>
-    </div>
+    </PassoDoWizard>
   );
 }

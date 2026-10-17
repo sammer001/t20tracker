@@ -17,6 +17,7 @@ import type { SpellSchool } from "../../lib/constants/spells";
 import type { Grant } from "../../types/grants";
 import { DetailPopover } from "./DetailPopover";
 import { useSheetReadOnly } from "./sheetMode";
+import { botaoPrimarioPequeno } from "../ui/estilos";
 
 // ─── Componente principal ─────────────────────────────────────
 // Dois modos:
@@ -189,10 +190,10 @@ function ArcanePathChoice({ ability }: { ability: Ability }) {
               role="radio"
               aria-checked={active}
               onClick={() => choosePath(opt.value)}
-              className={`rounded-lg border px-2 py-2 text-xs font-serif font-semibold transition-all duration-150 ${
+              className={`rounded-full border px-3 py-2 font-sans text-sm font-semibold transition-colors duration-150 ${
                 active
-                  ? "bg-canvas border-brand text-brand shadow-[0_0_0_1px_#d4a85330]"
-                  : "bg-canvas border-line text-inkSoft hover:border-brand/50 hover:text-ink"
+                  ? "border-brand bg-brand/5 text-brand"
+                  : "border-line bg-surface text-inkSoft hover:border-brand/50 hover:text-ink"
               }`}
             >
               {opt.label}
@@ -260,10 +261,10 @@ function FocusPicker({
               type="button"
               onClick={() => onPick(f.label)}
               aria-pressed={active}
-              className={`rounded-lg border px-2 py-2 text-[11px] font-serif font-semibold transition-all duration-150 ${
+              className={`rounded-full border px-3 py-2 font-sans text-sm font-semibold transition-colors duration-150 ${
                 active
-                  ? "bg-surface2 border-pmInk text-pmInk shadow-[0_0_10px_rgba(139,95,212,0.25)]"
-                  : "bg-canvas border-line text-inkSoft hover:border-pmInk/50 hover:text-pmInk"
+                  ? "border-brand bg-brand/5 text-brand"
+                  : "border-line bg-surface text-inkSoft hover:border-brand/50 hover:text-ink"
               }`}
             >
               {f.label}
@@ -543,7 +544,7 @@ function ConfirmButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="mt-3 w-full py-2 bg-brand text-insetInk text-[11px] font-sans font-bold uppercase tracking-widest rounded-lg hover:bg-brandDark active:scale-[0.99] transition-all duration-150"
+      className={`mt-4 w-full ${botaoPrimarioPequeno}`}
     >
       Confirmar Escolha
     </button>

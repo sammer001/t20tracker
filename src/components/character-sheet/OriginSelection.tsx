@@ -107,7 +107,8 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
 
   return (
     <SelectionStepLayout
-      stageLabel="Criação · Origem"
+      stageLabel="Origem"
+      selecionado={origin}
       title="Escolha sua Origem"
       characterSummary={
         character ? `${character.name} · ${character.race.name} · ${character.classes[0]?.class.name}` : undefined
@@ -136,8 +137,8 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
       detail={
         selectedOrigin ? (
           <div className="space-y-5">
-            <div className="bg-canvas border border-line rounded-xl p-5">
-              <h3 className="text-xl font-bold text-brand mb-2">{selectedOrigin.name}</h3>
+            <div className="rounded-2xl border border-line bg-surface p-5">
+              <h3 className="mb-2 font-serif text-2xl font-bold text-ink">{selectedOrigin.name}</h3>
               <p className="text-sm font-sans text-inkSoft leading-relaxed mb-4">{selectedOrigin.description}</p>
               <p className="text-[10px] uppercase tracking-widest text-inkSoft font-sans font-semibold mb-2">
                 Itens Concedidos
@@ -184,10 +185,10 @@ export function OriginSelection({ onConfirm, onBack }: OriginSelectionProps) {
             )}
           </div>
         ) : (
-          <div className="flex items-center justify-center rounded-xl bg-surface/40 min-h-[320px]">
+          <div className="flex min-h-[320px] items-center justify-center rounded-2xl border border-dashed border-line p-6 text-center">
             <div className="text-center px-6">
               <p className="text-inkSoft font-serif text-4xl mb-3">◈</p>
-              <p className="text-inkSoft font-sans text-sm italic">
+              <p className="font-sans text-sm text-inkSoft">
                 Selecione uma origem para ver seus detalhes e benefícios
               </p>
             </div>
