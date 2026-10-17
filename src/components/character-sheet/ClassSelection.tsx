@@ -3,7 +3,8 @@
 import { useCharacterStore } from "../../store/character-store";
 import { SelectionStepLayout } from "./SelectionStepLayout";
 import { ChoiceList, type ChoiceListItem } from "../ui/ChoiceList";
-import { ClassAbilitiesManager, pendingClassAbilityChoices } from "./ClassAbilitiesManager";
+import { ClassAbilitiesManager } from "./ClassAbilitiesManager";
+import { escolhasQueFaltam } from "../../lib/character/escolhasDeClasse";
 import type { RaceOption, ClassOption } from "../../lib/character/buildCharacter";
 
 export function ClassSelection({
@@ -22,13 +23,17 @@ export function ClassSelection({
   const draftName = useCharacterStore((s) => s.draftName);
   const setDraftClass = useCharacterStore((s) => s.setDraftClass);
   const materializeCharacter = useCharacterStore((s) => s.materializeCharacter);
+  const selarEscolhasCompletas = useCharacterStore((s) => s.selarEscolhasCompletas);
   const classAbilitiesChoices = useCharacterStore((s) => s.classAbilitiesChoices);
   const selected = classes.find((c) => c.id === draftClassId) ?? null;
-  const pending = pendingClassAbilityChoices(selected?.name, classAbilitiesChoices);
+  const pending = escolhasQueFaltam(selected?.name, classAbilitiesChoices);
 
   function handleConfirm() {
     const race = races.find((r) => r.id === draftRaceId);
     if (!race || !selected || pending > 0) return;
+    // Sela aqui o que o jogador completou no card (caminho, escolas,
+    // perícias): era um segundo botão, "Confirmar Escolha", antes deste.
+    selarEscolhasCompletas(selected.name);
     materializeCharacter(race, selected);
     onConfirm();
   }
@@ -55,7 +60,7 @@ export function ClassSelection({
           : !selected
           ? "Selecione uma classe para continuar"
           : pending > 0
-          ? `Confirme ${pending === 1 ? "a escolha" : "as escolhas"} de habilidade para continuar`
+          ? `Complete ${pending === 1 ? "a escolha" : "as escolhas"} de habilidade para continuar`
           : undefined,
       }}
       list={
