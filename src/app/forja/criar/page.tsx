@@ -12,6 +12,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { EditorDaForja } from "@/components/forja/EditorDaForja";
 import { heroisParaPrevia } from "@/lib/forja/servidor";
 import { rascunhoVazio } from "@/lib/forja/rascunho";
+import { CabecalhoDePagina } from "@/components/ui/CabecalhoDePagina";
+import { pagina, paginaLarga } from "@/components/ui/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -35,26 +37,31 @@ export default async function ForjarConteudoPage({ searchParams }: { searchParam
   if (tipo === "poder" || tipo === "item") {
     const herois = await heroisParaPrevia(user.id);
     return (
-      <main className="mx-auto min-h-screen max-w-6xl px-4 py-10">
-        <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">
-          <Link href="/forja/criar" className="hover:underline">Forjar conteúdo</Link> · {tipo === "poder" ? "Poder" : "Item"}
-        </p>
-        <h1 className="mb-6 font-serif text-3xl font-bold text-ink">{tipo === "poder" ? "Novo poder" : "Novo item"}</h1>
+      <main className={paginaLarga}>
+        <CabecalhoDePagina
+          voltar={{ href: "/forja/criar", rotulo: "Forjar conteúdo" }}
+          sobretitulo={`Forja · ${tipo === "poder" ? "Poder" : "Item"}`}
+          titulo={tipo === "poder" ? "Novo poder" : "Novo item"}
+        />
         <EditorDaForja userId={user.id} inicial={rascunhoVazio(tipo)} herois={herois} />
       </main>
     );
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-4xl px-4 py-10">
-      <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">Comunidade · Forja</p>
-      <h1 className="font-serif text-3xl font-bold text-ink">Forjar conteúdo</h1>
-      <p className="mt-2 max-w-2xl font-sans text-sm text-inkSoft">
-        O editor usa o mesmo motor de regras da ficha: você descreve a ideia, e a prévia mostra o que ela muda num herói de
-        verdade antes de salvar.
-      </p>
+    <main className={pagina}>
+      <CabecalhoDePagina
+        sobretitulo="Comunidade · Forja"
+        titulo="Forjar conteúdo"
+        descricao="O editor usa o mesmo motor de regras da ficha: você descreve a ideia, e a prévia mostra o que ela muda num herói de verdade antes de salvar."
+        acoes={
+          <Link href="/forja/minha" className="font-sans text-sm font-semibold text-brand hover:underline">
+            Ver minhas criações →
+          </Link>
+        }
+      />
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         {TIPOS.map(({ tipo: t, titulo, Icon, descricao }) => (
           <Link
             key={t}
@@ -77,10 +84,6 @@ export default async function ForjarConteudoPage({ searchParams }: { searchParam
           </div>
         ))}
       </div>
-
-      <p className="mt-8 text-sm">
-        <Link href="/forja/minha" className="font-medium text-brand hover:underline">Ver minhas criações →</Link>
-      </p>
     </main>
   );
 }

@@ -82,7 +82,7 @@ export function CharacterStatsDisplay() {
                   disabled={isDisabled}
                   className={`rounded-lg p-2 text-center border transition-all text-[10px] font-sans font-semibold uppercase tracking-wider
                     ${isSelected
-                      ? "bg-brand border-brand text-surface"
+                      ? "bg-brand border-brand text-insetInk"
                       : isRestricted
                       ? "bg-canvas border-line text-inkSoft cursor-not-allowed line-through"
                       : isMaxed

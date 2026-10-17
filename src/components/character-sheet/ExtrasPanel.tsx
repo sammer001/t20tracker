@@ -227,7 +227,7 @@ export function ExtrasBlock() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="min-h-11 px-5 bg-brand text-surface font-bold rounded-xl font-serif text-sm tracking-wide transition-all hover:bg-brandDark"
+              className="min-h-11 px-5 bg-brand text-insetInk font-bold rounded-full font-sans text-sm transition-all hover:bg-brandDark"
             >
               Concluído
             </button>
@@ -254,7 +254,7 @@ export function ExtrasBlock() {
               onClick={() => setTab(t.id)}
               className={`inline-flex min-h-11 items-center px-4 rounded-full text-xs font-sans font-semibold transition-colors ${
                 tab === t.id
-                  ? "bg-brand text-surface"
+                  ? "bg-brand text-insetInk"
                   : "border border-line text-inkSoft hover:text-ink"
               }`}
             >

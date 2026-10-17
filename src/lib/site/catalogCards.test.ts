@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { raceCard, classCard, allClassCards } from "./catalogCards";
+import { raceCard, classCard, allClassCards, porLivro } from "./catalogCards";
 import { CLASS_DEFS } from "../data/classes";
 import type { RaceOption } from "../../components/character-sheet/CharacterSheet";
 
@@ -52,5 +52,15 @@ describe("catalogCards — classe → card", () => {
 
   it("allClassCards retorna uma entrada por classe registrada", () => {
     expect(allClassCards().length).toBe(Object.values(CLASS_DEFS).length);
+  });
+});
+
+describe("catalogCards — agrupar por livro", () => {
+  it("separa o Livro Básico dos suplementos, Livro Básico primeiro", () => {
+    const grupos = porLivro(allClassCards());
+    expect(grupos[0].livro).toBe("Livro Básico");
+    expect(grupos[0].cards).toHaveLength(14);
+    const total = grupos.reduce((n, g) => n + g.cards.length, 0);
+    expect(total).toBe(Object.values(CLASS_DEFS).length);
   });
 });

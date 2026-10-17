@@ -2,12 +2,13 @@
 // EDITAR CONTEÚDO DA FORJA — só o dono
 // ============================================================
 
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { EditorDaForja } from "@/components/forja/EditorDaForja";
 import { carregarMeuConteudo, heroisParaPrevia } from "@/lib/forja/servidor";
 import { rascunhoDaLinha } from "@/lib/forja/rascunho";
+import { CabecalhoDePagina } from "@/components/ui/CabecalhoDePagina";
+import { paginaLarga } from "@/components/ui/estilos";
 
 export const dynamic = "force-dynamic";
 
@@ -23,11 +24,12 @@ export default async function EditarNaForjaPage({ params }: { params: Promise<{ 
 
   const herois = await heroisParaPrevia(user.id);
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-4 py-10">
-      <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">
-        <Link href="/forja/minha" className="hover:underline">Minha Forja</Link> · {conteudo.kind === "poder" ? "Poder" : "Item"} · versão {conteudo.version}
-      </p>
-      <h1 className="mb-6 font-serif text-3xl font-bold text-ink">{conteudo.name}</h1>
+    <main className={paginaLarga}>
+      <CabecalhoDePagina
+        voltar={{ href: "/forja/minha", rotulo: "Minha Forja" }}
+        sobretitulo={`${conteudo.kind === "poder" ? "Poder" : "Item"} · versão ${conteudo.version}`}
+        titulo={conteudo.name}
+      />
       <EditorDaForja id={conteudo.id} userId={user.id} inicial={rascunhoDaLinha(conteudo)} herois={herois} />
     </main>
   );

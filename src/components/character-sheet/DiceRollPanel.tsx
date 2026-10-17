@@ -85,9 +85,9 @@ export function DiceRollPanel({ pushRoll }: { pushRoll?: (e: RollEntry) => void 
               type="button"
               aria-pressed={sides === s}
               onClick={() => setSides(s)}
-              className={`min-h-11 rounded-xl border text-sm font-serif font-bold transition-colors ${
+              className={`min-h-11 rounded-full border text-sm font-sans font-bold transition-colors ${
                 sides === s
-                  ? "border-brand bg-brand text-surface"
+                  ? "border-brand bg-brand text-insetInk"
                   : "border-line bg-surface text-ink hover:border-brand hover:text-brand"
               }`}
             >
@@ -120,7 +120,7 @@ export function DiceRollPanel({ pushRoll }: { pushRoll?: (e: RollEntry) => void 
         type="button"
         onClick={rolar}
         disabled={readOnly}
-        className="w-full min-h-14 rounded-xl bg-brand text-surface font-serif font-bold text-base tracking-wide transition-all hover:bg-brandDark active:scale-[0.99] disabled:opacity-35 disabled:cursor-not-allowed"
+        className="w-full min-h-14 rounded-full bg-brand text-insetInk font-sans font-bold text-base transition-all hover:bg-brandDark active:scale-[0.99] disabled:opacity-35 disabled:cursor-not-allowed"
       >
         Rolar {notation}
       </button>

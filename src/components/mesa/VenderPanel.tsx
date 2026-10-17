@@ -12,6 +12,7 @@
 
 import { useMemo } from "react";
 import { formatarPreco, valorDeVenda, type ItemVendavel, type Loja } from "@/lib/mesa/loja";
+import { botaoSecundarioPequeno } from "@/components/ui/estilos";
 
 type Grupo = { nome: string; instancias: ItemVendavel[]; precoCentavos: number | null };
 
@@ -43,7 +44,7 @@ export function VenderPanel({
   }, [itens]);
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5">
       <header>
         <h3 className="font-semibold text-ink">Vender em {loja.nome}</h3>
         <p className="text-sm text-inkSoft">
@@ -84,7 +85,7 @@ export function VenderPanel({
                 <button
                   onClick={() => onVender(grupo.instancias[0])}
                   disabled={ocupado || !loja.aberta || valor === null || valor === 0}
-                  className="rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-40"
+                  className={botaoSecundarioPequeno}
                 >
                   Vender 1
                 </button>

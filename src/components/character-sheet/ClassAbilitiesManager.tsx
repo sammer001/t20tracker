@@ -543,7 +543,7 @@ function ConfirmButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="mt-3 w-full py-2 bg-brand text-surface text-[11px] font-sans font-bold uppercase tracking-widest rounded-lg hover:bg-brandDark active:scale-[0.99] transition-all duration-150"
+      className="mt-3 w-full py-2 bg-brand text-insetInk text-[11px] font-sans font-bold uppercase tracking-widest rounded-lg hover:bg-brandDark active:scale-[0.99] transition-all duration-150"
     >
       Confirmar Escolha
     </button>

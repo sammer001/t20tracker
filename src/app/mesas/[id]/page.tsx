@@ -13,6 +13,8 @@ import { frasePresenca, resumirPresenca } from "@/lib/mesa/presence";
 import { definirVitais, escolherMeuPersonagem, virarEspectador, type RosterRow } from "@/lib/mesa/api";
 import { EscolhaDePersonagem } from "@/components/mesa/EscolhaDePersonagem";
 import { useAvisoDaMesa } from "@/hooks/useMesaAoVivo";
+import { CabecalhoDePagina } from "@/components/ui/CabecalhoDePagina";
+import { avisoDeErro, botaoSecundarioPequeno, paginaEstreita } from "@/components/ui/estilos";
 
 export default function MesaRoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -120,25 +122,25 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
   }
 
   return (
-    <main className="mx-auto max-w-2xl p-8 pb-28 sm:pb-8">
-      <h1 className="mb-1 text-2xl font-bold">
-        {mesa.nome ?? "Sala"}
-        {mesa.status === "archived" ? " (arquivada)" : ""}
-      </h1>
-      <p className="mb-4 text-sm text-inkSoft">
-        Enquanto esta aba estiver na mesa você aparece on-line pro grupo, mesmo
-        navegando pelo resto do site.{" "}
-        <button onClick={sairEVoltar} className="underline hover:text-brand">
-          Sair da sala
-        </button>
-      </p>
+    <main className={paginaEstreita}>
+      <CabecalhoDePagina
+        voltar={{ href: "/mesas", rotulo: "Campanhas" }}
+        sobretitulo={mesa.status === "archived" ? "Campanha · arquivada" : "Campanha"}
+        titulo={mesa.nome ?? "Sala"}
+        descricao="Enquanto esta aba estiver na mesa você aparece on-line pro grupo, mesmo navegando pelo resto do site."
+        acoes={
+          <button type="button" onClick={sairEVoltar} className={botaoSecundarioPequeno}>
+            Sair da sala
+          </button>
+        }
+      />
       {isMestre && mesa.inviteCode && (
-        <div className="mb-6">
+        <div className="mb-8">
           <InviteCode code={mesa.inviteCode} />
         </div>
       )}
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 className="font-semibold">Participantes</h2>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="font-serif text-xl font-bold text-ink">Participantes</h2>
         {/* aria-live: o mestre não precisa estar olhando pra lista pra saber
             que alguém entrou ou caiu no meio da sessão. */}
         <p className="text-sm text-inkSoft" aria-live="polite">
@@ -146,7 +148,7 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
         </p>
       </div>
       {erroVitais && (
-        <p className="mb-3 rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
+        <p className={`mb-3 ${avisoDeErro}`}>
           {erroVitais}
         </p>
       )}
@@ -174,7 +176,7 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
         </div>
       )}
       {pronta && semPersonagem && (
-        <p className="mt-4 rounded-lg border border-dashed border-line p-3 text-sm text-inkSoft">
+        <p className="mt-4 rounded-2xl border border-dashed border-line p-4 font-sans text-sm text-inkSoft">
           Você está acompanhando esta mesa sem herói.{" "}
           <PrecarregarAssistente />
           <Link href={`/herois/criar?mesa=${id}`} prefetch className="text-brand hover:underline">
@@ -189,28 +191,28 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
       {pronta && !isMestre && temEspolios && (
         <Link
           href={`/mesas/${id}/loot`}
-          className="mt-6 flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition-shadow hover:shadow-md"
+          className="mt-8 flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/50"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-accentGold">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-canvas text-accentGold">
             <Coins className="h-5 w-5" aria-hidden="true" />
           </span>
           <span>
-            <span className="block font-medium text-ink">Espólios</span>
-            <span className="block text-sm text-inkSoft">O mestre liberou algo pro grupo.</span>
+            <span className="block font-serif font-bold text-ink">Espólios</span>
+            <span className="block font-sans text-sm text-inkSoft">O mestre liberou algo pro grupo.</span>
           </span>
         </Link>
       )}
       {pronta && !isMestre && temLoja && (
         <Link
           href={`/mesas/${id}/loja`}
-          className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition-shadow hover:shadow-md"
+          className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/50"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-accentGold">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-canvas text-accentGold">
             <Store className="h-5 w-5" aria-hidden="true" />
           </span>
           <span>
-            <span className="block font-medium text-ink">Loja aberta</span>
-            <span className="block text-sm text-inkSoft">Comprar e vender com o seu dinheiro.</span>
+            <span className="block font-serif font-bold text-ink">Loja aberta</span>
+            <span className="block font-sans text-sm text-inkSoft">Comprar e vender com o seu dinheiro.</span>
           </span>
         </Link>
       )}
@@ -219,14 +221,14 @@ export default function MesaRoomPage({ params }: { params: Promise<{ id: string 
       {pronta && temIniciativa && (
         <Link
           href={`/mesas/${id}/iniciativa`}
-          className="mt-3 flex items-center gap-3 rounded-xl border border-brand/30 bg-brand/5 p-3 transition-shadow hover:shadow-md"
+          className="mt-8 flex items-center gap-3 rounded-2xl border border-brand/40 bg-brand/5 p-4 transition-colors hover:border-brand"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-brand">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface text-brand">
             <Swords className="h-5 w-5" aria-hidden="true" />
           </span>
           <span>
-            <span className="block font-medium text-ink">Combate em andamento</span>
-            <span className="block text-sm text-inkSoft">Ver a ordem de turno.</span>
+            <span className="block font-serif font-bold text-ink">Combate em andamento</span>
+            <span className="block font-sans text-sm text-inkSoft">Ver a ordem de turno.</span>
           </span>
         </Link>
       )}

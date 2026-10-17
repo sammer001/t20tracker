@@ -7,6 +7,7 @@ import { buildCreateCharacterPayload } from "./buildCreateCharacterPayload";
 import { useMesaDoWizard } from "./ContextoDeMesa";
 import { escolherMeuPersonagem } from "@/lib/mesa/api";
 import { registrarFalha } from "@/lib/log";
+import { botaoPrimario, botaoPrimarioPequeno, botaoSecundarioPequeno } from "../ui/estilos";
 
 // Persiste o personagem inteiro (raça/classe/atributos + origem, devoção,
 // sub-escolhas de classe, magias conhecidas e inventário/equipamento de
@@ -176,7 +177,7 @@ export function SaveCharacterButton() {
         <button
           onClick={() => save("new")}
           disabled={saving || !character}
-          className="rounded-lg bg-brand px-4 py-2 text-sm font-bold text-surface transition-all hover:bg-brandDark disabled:opacity-50"
+          className={botaoPrimario}
         >
           {saving ? "Salvando..." : "Salvar herói"}
         </button>
@@ -187,27 +188,27 @@ export function SaveCharacterButton() {
         <button
           onClick={() => setAskMode(true)}
           disabled={saving || !character}
-          className="rounded-lg bg-brand px-4 py-2 text-sm font-bold text-surface transition-all hover:bg-brandDark disabled:opacity-50"
+          className={botaoPrimario}
         >
           {saving ? "Salvando..." : "Salvar alterações"}
         </button>
       )}
 
       {isPersisted && askMode && (
-        <div className="rounded-xl border border-line bg-surface p-3 shadow-lg w-[260px]">
+        <div className="w-[260px] rounded-2xl border border-line bg-surface p-3 font-sans shadow-lg">
           <p className="text-[11px] font-sans text-inkSoft leading-snug mb-2">
             Onde salvar as alterações desta ficha?
           </p>
           <div className="flex flex-col gap-1.5">
             <button
               onClick={() => save("overwrite")}
-              className="rounded-lg bg-brand px-3 py-2 text-[12px] font-bold text-surface transition-colors hover:bg-brandDark"
+              className={botaoPrimarioPequeno}
             >
               Sobrescrever esta ficha
             </button>
             <button
               onClick={() => save("new")}
-              className="rounded-lg border border-line px-3 py-2 text-[12px] font-sans font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
+              className={botaoSecundarioPequeno}
             >
               Salvar como nova ficha
             </button>
@@ -222,7 +223,7 @@ export function SaveCharacterButton() {
       )}
 
       {msg && (
-        <p className={`text-xs ${status === "error" ? "text-alert1" : "text-ok"}`}>
+        <p className={`font-sans text-xs ${status === "error" ? "text-pv" : "text-ok"}`}>
           {msg}{" "}
           {needLogin && (
             <a href="/login" className="underline">

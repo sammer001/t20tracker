@@ -89,8 +89,8 @@ export function FerramentasDoMestre({ mesaId }: { mesaId: string }) {
   return (
     <>
       {/* ── Desktop: a grade de sempre ─────────────────────────── */}
-      <section className="mt-8 hidden sm:block">
-        <h2 className="mb-2 font-semibold text-ink">Ferramentas do mestre</h2>
+      <section className="mt-10 hidden sm:block">
+        <h2 className="mb-3 font-serif text-xl font-bold text-ink">Ferramentas do mestre</h2>
         <ul className="grid gap-3 sm:grid-cols-2">
           {FERRAMENTAS.map((ferramenta) => (
             <li key={ferramenta.titulo}>
@@ -109,7 +109,7 @@ export function FerramentasDoMestre({ mesaId }: { mesaId: string }) {
         aria-expanded={aberta}
         aria-controls="bancada-do-mestre"
         aria-label={aberta ? "Fechar ferramentas do mestre" : "Abrir ferramentas do mestre"}
-        className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-lg transition-transform active:scale-95 sm:hidden"
+        className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-insetInk shadow-lg transition-transform hover:bg-brandDark active:scale-95 sm:hidden"
       >
         {aberta ? (
           <X className="h-6 w-6" aria-hidden="true" />
@@ -135,7 +135,7 @@ export function FerramentasDoMestre({ mesaId }: { mesaId: string }) {
             aria-label="Ferramentas do mestre"
             className="fixed inset-x-0 bottom-0 z-40 max-h-[80vh] overflow-y-auto rounded-t-2xl border-t border-line bg-surface p-4 pb-24 shadow-2xl"
           >
-            <h2 className="mb-3 font-semibold text-ink">Ferramentas do mestre</h2>
+            <h2 className="mb-3 font-serif text-xl font-bold text-ink">Ferramentas do mestre</h2>
             <ul className="flex flex-col gap-2">
               {FERRAMENTAS.map((ferramenta) => (
                 <li key={ferramenta.titulo}>
@@ -165,11 +165,11 @@ function CartaoDaFerramenta({
 }) {
   const conteudo = (
     <>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-inkSoft">
-        <Icon className="h-5 w-5" aria-hidden="true" />
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-canvas text-brand">
+        <Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
       </span>
       <span className="min-w-0">
-        <span className="flex items-center gap-2 font-medium text-ink">
+        <span className="flex items-center gap-2 font-serif font-bold text-ink">
           {titulo}
           {!href && (
             <span className="rounded-full border border-line px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-inkSoft">
@@ -177,7 +177,7 @@ function CartaoDaFerramenta({
             </span>
           )}
         </span>
-        <span className="block text-sm text-inkSoft">{descricao}</span>
+        <span className="mt-0.5 block font-sans text-sm leading-snug text-inkSoft">{descricao}</span>
       </span>
     </>
   );
@@ -186,7 +186,7 @@ function CartaoDaFerramenta({
     return (
       <div
         aria-disabled="true"
-        className="flex items-center gap-3 rounded-xl border border-dashed border-line p-3 opacity-60"
+        className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-4 opacity-60"
       >
         {conteudo}
       </div>
@@ -197,7 +197,7 @@ function CartaoDaFerramenta({
     <Link
       href={href(mesaId)}
       onClick={onNavegar}
-      className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition-shadow hover:shadow-md"
+      className="flex h-full items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/50"
     >
       {conteudo}
     </Link>

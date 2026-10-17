@@ -135,7 +135,7 @@ export function AddBackpackItemButton() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="min-h-11 shrink-0 px-5 bg-brand text-surface font-bold rounded-xl font-serif text-sm tracking-wide transition-all hover:bg-brandDark"
+              className="min-h-11 shrink-0 px-5 bg-brand text-insetInk font-bold rounded-full font-sans text-sm transition-all hover:bg-brandDark"
             >
               Concluído
             </button>
@@ -259,7 +259,7 @@ function FiltroChip({
       aria-pressed={ativo}
       onClick={onClick}
       className={`inline-flex min-h-11 items-center px-3.5 rounded-full text-[11px] font-sans font-semibold transition-colors ${
-        ativo ? "bg-brand text-surface" : "border border-line text-inkSoft hover:text-ink"
+        ativo ? "bg-brand text-insetInk" : "border border-line text-inkSoft hover:text-ink"
       }`}
     >
       {children}
@@ -438,7 +438,7 @@ function CustomItemForm({
           type="button"
           onClick={criar}
           disabled={!nomeOk}
-          className="min-h-11 flex-1 rounded-xl bg-brand px-4 text-sm font-serif font-bold text-surface transition-all hover:bg-brandDark disabled:opacity-35 disabled:cursor-not-allowed"
+          className="min-h-11 flex-1 rounded-full bg-brand px-4 text-sm font-sans font-bold text-insetInk transition-all hover:bg-brandDark disabled:opacity-35 disabled:cursor-not-allowed"
         >
           Adicionar
         </button>

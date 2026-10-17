@@ -7,7 +7,6 @@
 // derruba a presença de quem está na sessão.
 
 import { use, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { SoMestre } from "@/components/mesa/SoMestre";
 import { BotaoConfirmar } from "@/components/ui/BotaoConfirmar";
@@ -24,6 +23,8 @@ import {
   type Nota,
 } from "@/lib/mesa/notes";
 import { registrarFalha } from "@/lib/log";
+import { avisoDeErro, botaoPerigoPequeno, botaoPrimario, botaoPrimarioPequeno, pagina } from "@/components/ui/estilos";
+import { CabecalhoDePagina } from "@/components/ui/CabecalhoDePagina";
 
 const campo =
   "w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-ink placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
@@ -132,21 +133,24 @@ export default function NotasDaMesaPage({ params }: { params: Promise<{ id: stri
   }
 
   return (
-    <main className="mx-auto max-w-4xl p-8">
-      <Link href={`/mesas/${id}`} className="text-sm font-medium text-brand hover:underline">
-        ← Voltar pra sala
-      </Link>
-      <h1 className="mt-2 font-serif text-2xl font-bold text-ink">Notas de sessão</h1>
-      <p className="mb-6 mt-1 text-sm text-inkSoft">
-        Só você lê estas notas. Elas continuam suas mesmo que o cargo de mestre mude de mãos.
-      </p>
+    <main className={pagina}>
+      <CabecalhoDePagina
+        voltar={{ href: `/mesas/${id}`, rotulo: "Voltar pra sala" }}
+        sobretitulo="Mesa"
+        titulo="Notas de sessão"
+        descricao={
+          <>
+            Só você lê estas notas. Elas continuam suas mesmo que o cargo de mestre mude de mãos.
+          </>
+        }
+      />
 
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         {/* ── Lista ─────────────────────────────────────────── */}
         <aside className="w-full shrink-0 md:w-64">
           <button
             onClick={novaNota}
-            className="mb-3 w-full rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className={`mb-3 w-full ${botaoPrimarioPequeno}`}
           >
             Nova nota
           </button>
@@ -156,7 +160,7 @@ export default function NotasDaMesaPage({ params }: { params: Promise<{ id: stri
           ) : erroAoCarregar ? (
             <div className="rounded-lg border border-line bg-surface2 p-3 text-sm text-inkSoft">
               <p>Não deu pra carregar suas notas.</p>
-              <button onClick={carregar} className="mt-2 font-medium text-brand hover:underline">
+              <button onClick={carregar} className="mt-2 font-semibold text-brand hover:underline">
                 Tentar de novo
               </button>
             </div>
@@ -173,7 +177,7 @@ export default function NotasDaMesaPage({ params }: { params: Promise<{ id: stri
                     <button
                       onClick={() => abrir(n)}
                       aria-current={ativa ? "true" : undefined}
-                      className={`w-full rounded-lg border px-3 py-2 text-left transition-colors ${
+                      className={`w-full rounded-xl border px-3 py-2.5 text-left transition-colors ${
                         ativa ? "border-brand/40 bg-brand/5" : "border-line bg-surface hover:border-brand/30"
                       }`}
                     >
@@ -193,14 +197,14 @@ export default function NotasDaMesaPage({ params }: { params: Promise<{ id: stri
 
         {/* ── Editor ────────────────────────────────────────── */}
         <section className="min-w-0 flex-1">
-          <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+          <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5">
             <input
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
               placeholder="Título (opcional)"
               maxLength={NOTA_TITULO_MAX}
               aria-label="Título da nota"
-              className={campo}
+              className={`${campo} font-semibold`}
             />
             <textarea
               value={corpo}
@@ -209,11 +213,11 @@ export default function NotasDaMesaPage({ params }: { params: Promise<{ id: stri
               maxLength={NOTA_CORPO_MAX}
               rows={14}
               aria-label="Texto da nota"
-              className={`${campo} resize-y font-mono`}
+              className={`${campo} resize-y leading-relaxed`}
             />
 
             {erro && (
-              <p className="rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
+              <p className={avisoDeErro}>
                 {erro}
               </p>
             )}
@@ -222,7 +226,7 @@ export default function NotasDaMesaPage({ params }: { params: Promise<{ id: stri
               <button
                 onClick={salvar}
                 disabled={salvando || !sujo}
-                className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                className={botaoPrimario}
               >
                 {salvando ? "Salvando…" : notaAtual ? "Salvar alterações" : "Criar nota"}
               </button>
@@ -234,7 +238,7 @@ export default function NotasDaMesaPage({ params }: { params: Promise<{ id: stri
                   <BotaoConfirmar
                     onConfirmar={() => apagar(notaAtual)}
                     pergunta={`Apagar "${tituloExibido(notaAtual)}"? Não tem volta.`}
-                    className="rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2"
+                    className={botaoPerigoPequeno}
                   >
                     Apagar nota
                   </BotaoConfirmar>

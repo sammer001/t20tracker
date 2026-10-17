@@ -278,9 +278,9 @@ export function PendingChoicesDrawer({
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`${pending.length} escolha${pending.length !== 1 ? "s" : ""} pendente${pending.length !== 1 ? "s" : ""}`}
-          className={`flex items-center gap-2 rounded-xl border border-brand bg-surface/95 font-sans font-semibold text-brand transition-colors hover:bg-surface2 ${
+          className={`flex items-center gap-2 rounded-full border border-brand bg-surface/95 font-sans font-semibold text-brand transition-colors hover:bg-brand/5 ${
             variant === "header"
-              ? "px-3 py-2 text-[13px]"
+              ? "px-4 py-2.5 text-sm"
               : "backdrop-blur px-4 py-2.5 text-sm shadow-lg"
           }`}
         >
@@ -313,7 +313,7 @@ export function PendingChoicesDrawer({
               type="button"
               onClick={confirm}
               disabled={!complete || salvando}
-              className="w-full py-2.5 bg-brand text-surface font-bold rounded-xl font-serif text-sm tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark"
+              className="w-full py-2.5 bg-brand text-insetInk font-bold rounded-xl font-serif text-sm tracking-wide transition-all disabled:opacity-35 disabled:cursor-not-allowed hover:bg-brandDark"
             >
               {salvando ? "Salvando…" : complete ? "Confirmar" : `Faltam ${current.pick - selectedIds.length}`}
             </button>
@@ -358,7 +358,7 @@ export function PendingChoicesDrawer({
               aria-pressed={activeGroup == null}
               className={`text-[10px] font-sans font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border transition-colors ${
                 activeGroup == null
-                  ? "bg-brand text-surface border-brand"
+                  ? "bg-brand text-insetInk border-brand"
                   : "bg-surface text-inkSoft border-line hover:border-brand hover:text-brand"
               }`}
             >
@@ -372,7 +372,7 @@ export function PendingChoicesDrawer({
                 aria-pressed={activeGroup === g}
                 className={`text-[10px] font-sans font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border transition-colors ${
                   activeGroup === g
-                    ? "bg-brand text-surface border-brand"
+                    ? "bg-brand text-insetInk border-brand"
                     : "bg-surface text-inkSoft border-line hover:border-brand hover:text-brand"
                 }`}
               >

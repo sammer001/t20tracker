@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isValidUsername, usernameToEmail } from "@/lib/auth/username";
+import { avisoDeErro, botaoPrimario, botaoSecundario, campo, rotulo } from "@/components/ui/estilos";
 
 type Mode = "entrar" | "cadastrar";
 
@@ -11,8 +12,10 @@ const LABEL: Record<Mode, string> = {
   cadastrar: "Criar conta",
 };
 
-const input =
-  "rounded-lg border border-line bg-canvas p-2.5 font-sans text-sm text-ink placeholder:text-inkSoft focus:border-brand focus:outline-none";
+const SUBTITULO: Record<Mode, string> = {
+  entrar: "Suas fichas e mesas te esperam.",
+  cadastrar: "Só um nome de usuário e uma senha — sem email.",
+};
 
 export default function LoginPage() {
   const [mode, setMode] = useState<Mode>("entrar");
@@ -85,60 +88,84 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm items-center px-4 font-serif">
-      <div className="w-full rounded-2xl border border-line bg-surface p-8">
-        <h1 className="text-2xl font-bold text-ink">{LABEL[mode]}</h1>
+    <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-sm flex-col justify-center px-6 py-12">
+      <p className="text-center font-serif text-2xl font-bold">
+        <span className="text-brand">T20</span> <span className="text-ink">Tracker</span>
+      </p>
+      <p className="mt-2 text-center font-sans text-sm text-inkSoft">{SUBTITULO[mode]}</p>
 
-        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3">
-          <input
-            type="text"
-            required
-            autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="nome de usuário"
-            className={input}
-          />
-          <input
-            type="password"
-            required
-            minLength={8}
-            autoComplete={mode === "entrar" ? "current-password" : "new-password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="senha (mín. 8 caracteres)"
-            className={input}
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-lg bg-brand p-2.5 font-sans text-sm font-bold text-surface transition-colors hover:bg-brandDark disabled:opacity-50"
-          >
-            {loading ? "Enviando..." : LABEL[mode]}
+      <div className="mt-8 rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
+        {/* Alternância no topo: antes "Criar uma conta" era um link cinza no
+            rodapé do card, fácil de não ver. */}
+        <div role="tablist" aria-label="Entrar ou criar conta" className="grid grid-cols-2 gap-1 rounded-full bg-canvas p-1">
+          {(["entrar", "cadastrar"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              onClick={() => {
+                setMode(m);
+                setError(null);
+              }}
+              className={`rounded-full py-2 font-sans text-sm font-semibold transition-colors ${
+                mode === m ? "bg-surface text-ink shadow-sm" : "text-inkSoft hover:text-ink"
+              }`}
+            >
+              {LABEL[m]}
+            </button>
+          ))}
+        </div>
+
+        <h1 className="sr-only">{LABEL[mode]}</h1>
+
+        <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5">
+            <span className={rotulo}>Nome de usuário</span>
+            <input
+              type="text"
+              required
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className={campo}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className={rotulo}>Senha</span>
+            <input
+              type="password"
+              required
+              minLength={8}
+              autoComplete={mode === "entrar" ? "current-password" : "new-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={campo}
+              aria-describedby="senha-dica"
+            />
+            <span id="senha-dica" className="font-sans text-xs text-inkSoft">
+              Mínimo de 8 caracteres.
+            </span>
+          </label>
+          {error && (
+            <p role="alert" className={avisoDeErro}>
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={loading} className={`${botaoPrimario} mt-1 w-full`}>
+            {loading ? "Enviando…" : LABEL[mode]}
           </button>
-          {error && <p className="font-sans text-sm text-pv">{error}</p>}
         </form>
 
-        <button
-          type="button"
-          onClick={handleGoogle}
-          className="mt-3 w-full rounded-lg border border-line p-2.5 font-sans text-sm font-bold text-ink transition-colors hover:bg-canvas"
-        >
+        <div className="my-5 flex items-center gap-3" aria-hidden>
+          <span className="h-px flex-1 bg-line" />
+          <span className="font-sans text-xs text-inkSoft">ou</span>
+          <span className="h-px flex-1 bg-line" />
+        </div>
+
+        <button type="button" onClick={handleGoogle} className={`${botaoSecundario} w-full`}>
           Continuar com Google
         </button>
-
-        <div className="mt-6 flex flex-col gap-1 font-sans text-sm text-inkSoft">
-          {mode !== "entrar" && (
-            <button type="button" className="text-left hover:text-brand" onClick={() => setMode("entrar")}>
-              Já tenho conta — entrar
-            </button>
-          )}
-          {mode !== "cadastrar" && (
-            <button type="button" className="text-left hover:text-brand" onClick={() => setMode("cadastrar")}>
-              Criar uma conta
-            </button>
-          )}
-        </div>
       </div>
     </main>
   );

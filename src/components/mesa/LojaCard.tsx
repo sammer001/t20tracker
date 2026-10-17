@@ -23,6 +23,7 @@ import {
   type ItemDaLoja,
   type Loja,
 } from "@/lib/mesa/loja";
+import { botaoPerigoPequeno, botaoPrimarioPequeno, botaoSecundarioPequeno, campoBase } from "@/components/ui/estilos";
 
 const campo =
   "rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
@@ -110,10 +111,10 @@ export function LojaCard({
   }
 
   return (
-    <article className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
+    <article className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="font-semibold text-ink">{loja.nome}</h3>
+          <h3 className="font-serif text-lg font-bold text-ink">{loja.nome}</h3>
           {loja.descricao && <p className="text-sm text-inkSoft">{loja.descricao}</p>}
           <p className="text-sm text-inkSoft">
             {itens.length === 0
@@ -150,7 +151,7 @@ export function LojaCard({
                 pergunta={`Apagar ${loja.nome}?`}
                 confirmar="Sim, apagar"
                 disabled={ocupado}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1 text-xs text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2 disabled:opacity-50"
+                className={botaoPerigoPequeno}
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Apagar
@@ -199,13 +200,13 @@ export function LojaCard({
                           setQuantidades((q) => ({ ...q, [item.id]: e.target.value }))
                         }
                         aria-label={`Quantidade de ${item.item_nome}`}
-                        className={`${campo} w-16 px-2 py-1`}
+                        className={`${campoBase} w-16 px-2 py-1`}
                       />
                       <button
                         onClick={() => onComprar(item, qtd)}
                         disabled={ocupado || !!motivo || !temPersonagem}
                         title={motivo ? RECUSA[motivo] : undefined}
-                        className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+                        className={botaoPrimarioPequeno}
                       >
                         {motivo ? RECUSA[motivo] : `Comprar · ${formatarPreco(total * 100)}`}
                       </button>
@@ -230,7 +231,7 @@ export function LojaCard({
                             }
                           }}
                           aria-label={`Preço de ${item.item_nome}`}
-                          className={`${campo} w-20 px-2 py-1`}
+                          className={`${campoBase} w-20 px-2 py-1`}
                         />
                       </label>
                       <label className="flex items-center gap-1 text-xs text-inkSoft">
@@ -247,7 +248,7 @@ export function LojaCard({
                             if (estoque !== item.estoque) onEditarItem(item, { estoque });
                           }}
                           aria-label={`Estoque de ${item.item_nome}`}
-                          className={`${campo} w-16 px-2 py-1`}
+                          className={`${campoBase} w-16 px-2 py-1`}
                         />
                       </label>
                       {onRemoverItem && (
@@ -255,7 +256,7 @@ export function LojaCard({
                           onClick={() => onRemoverItem(item)}
                           disabled={ocupado}
                           aria-label={`Tirar ${item.item_nome} da prateleira`}
-                          className="rounded-lg border border-line p-1.5 text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2 disabled:opacity-50"
+                          className="rounded-lg border border-line p-1.5 text-inkSoft transition-colors hover:border-pv/40 hover:text-pv disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -291,24 +292,24 @@ export function LojaCard({
               onChange={(e) => setNovoPreco(e.target.value)}
               placeholder="T$"
               aria-label="Preço"
-              className={`${campo} w-24`}
+              className={`${campoBase} w-24`}
             />
             <input
               value={novoEstoque}
               onChange={(e) => setNovoEstoque(e.target.value)}
               placeholder="∞"
               aria-label="Estoque (vazio = ilimitado)"
-              className={`${campo} w-20`}
+              className={`${campoBase} w-20`}
             />
             <button
               type="submit"
               disabled={ocupado}
-              className="rounded-lg border border-line px-3 py-2 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+              className={botaoSecundarioPequeno}
             >
               Estocar
             </button>
           </div>
-          {erroItem && <p className="text-sm text-alert2">{erroItem}</p>}
+          {erroItem && <p className="text-sm text-pv dark:text-alert2">{erroItem}</p>}
           <p className="text-xs text-inkSoft">
             O preço vem do catálogo quando você escolhe o item — mude à vontade. Estoque vazio é
             ilimitado.
@@ -327,7 +328,7 @@ export function LojaCard({
               value={taxa}
               onChange={(e) => setTaxa(e.target.value)}
               aria-label="Taxa de recompra"
-              className={`${campo} w-20 px-2 py-1`}
+              className={`${campoBase} w-20 px-2 py-1`}
             />
             % do preço de catálogo pelo que os jogadores venderem
           </label>
@@ -335,7 +336,7 @@ export function LojaCard({
             <button
               onClick={() => onSalvarTaxa(Number(taxa))}
               disabled={ocupado}
-              className="rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+              className={botaoSecundarioPequeno}
             >
               Salvar
             </button>

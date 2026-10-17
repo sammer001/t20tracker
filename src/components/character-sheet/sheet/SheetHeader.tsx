@@ -50,21 +50,21 @@ export function LevelBadge({
   onLevelUp?: () => void;
 }) {
   return (
-    <div className="flex items-center gap-2 bg-surface border border-line rounded-lg px-3 py-2">
+    <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 font-sans">
       <button
         type="button"
         onClick={onLevelDown}
         disabled={!onLevelDown}
         aria-label="Descer de nível"
-        className="w-6 h-6 flex items-center justify-center rounded border border-line text-inkSoft hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed"
+        className="flex h-7 w-7 items-center justify-center rounded-full border border-line text-inkSoft transition-colors hover:border-inkSoft hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
       >
         −
       </button>
       <div className="text-center px-1">
-        <div className="text-3xl font-bold text-brand leading-none">{level}</div>
-        <div className="text-xs text-inkSoft">Nível</div>
+        <div className="font-serif text-3xl font-bold leading-none text-brand">{level}</div>
+        <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-inkSoft">Nível</div>
         <div
-          className="text-xs text-ink mt-1"
+          className="mt-1 hidden text-[11px] text-ink sm:block"
           title="Bônus somado aos testes das perícias em que você é treinado (+2 nos níveis 1–6, +4 do 7º ao 14º, +6 do 15º em diante)."
         >
           Treinamento +{trainingBonus(level, true)}
@@ -75,7 +75,7 @@ export function LevelBadge({
         onClick={onLevelUp}
         disabled={!onLevelUp}
         aria-label="Subir de nível"
-        className="w-6 h-6 flex items-center justify-center rounded border border-line text-inkSoft hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed"
+        className="flex h-7 w-7 items-center justify-center rounded-full border border-line text-inkSoft transition-colors hover:border-inkSoft hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
       >
         +
       </button>
@@ -95,10 +95,13 @@ export function SheetHeader({
   onLevelChange: (level: number) => void;
 }) {
   return (
-    <header className="border-b border-line bg-surface px-6 py-5">
+    <header className="border-b border-line bg-surface px-4 py-5">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-3xl md:text-4xl font-bold text-brand tracking-wide truncate">
+          <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">
+            Ficha de herói
+          </p>
+          <h1 className="mt-1 truncate text-3xl font-bold tracking-wide text-ink md:text-4xl">
             {character.name}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -111,12 +114,14 @@ export function SheetHeader({
             {deityName && <HeaderBadge tone="deity">{deityName}</HeaderBadge>}
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
+        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-4">
           {/* Escolhas pendentes moram AQUI, não num segundo flutuante: o
               dock de rolagem já ocupa um canto, e dois botões flutuantes
               disputando as bordas era a maior fonte de poluição da tela. */}
-          {!readOnly && <PendingChoicesDrawer variant="header" />}
-          {!readOnly && <SaveCharacterButton />}
+          <div className="flex items-center gap-2 sm:gap-4">
+            {!readOnly && <PendingChoicesDrawer variant="header" />}
+            {!readOnly && <SaveCharacterButton />}
+          </div>
           <LevelBadge
             level={character.level}
             onLevelDown={!readOnly && character.level > 1 ? () => onLevelChange(character.level - 1) : undefined}

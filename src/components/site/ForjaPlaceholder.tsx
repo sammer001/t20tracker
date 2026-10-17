@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { botaoPrimario } from "@/components/ui/estilos";
 
 export function ForjaPlaceholder({ Icon, title, description, children }: {
   Icon: LucideIcon;
@@ -8,7 +9,7 @@ export function ForjaPlaceholder({ Icon, title, description, children }: {
   children?: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-4 text-center">
+    <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-6 py-16 text-center">
       <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-line bg-surface">
         <Icon className="h-8 w-8 text-inkSoft" strokeWidth={1} aria-hidden />
       </div>
@@ -17,7 +18,7 @@ export function ForjaPlaceholder({ Icon, title, description, children }: {
       <p className="mt-3 max-w-md font-sans text-sm leading-relaxed text-inkSoft">{description}</p>
       <span className="mt-6 rounded-full border border-line bg-surface2 px-4 py-1.5 font-sans text-[10px] font-bold uppercase tracking-widest text-inkSoft">Em breve</span>
       {children ?? (
-        <button type="button" disabled className="mt-4 cursor-not-allowed rounded-full bg-brand/40 px-6 py-3 font-sans text-sm font-bold text-surface">
+        <button type="button" disabled className={`mt-4 ${botaoPrimario}`}>
           {title}
         </button>
       )}

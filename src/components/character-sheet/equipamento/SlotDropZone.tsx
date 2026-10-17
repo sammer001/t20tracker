@@ -154,7 +154,7 @@ function GripToggle({
             aria-pressed={active}
             className={`px-2 py-0.5 text-[9px] font-sans font-semibold uppercase tracking-wider rounded transition-colors ${
               active
-                ? "bg-brand text-surface shadow-[0_0_8px_rgba(213,33,34,0.35)]"
+                ? "bg-brand text-insetInk shadow-[0_0_8px_rgba(213,33,34,0.35)]"
                 : "text-inkSoft hover:text-brand"
             }`}
           >

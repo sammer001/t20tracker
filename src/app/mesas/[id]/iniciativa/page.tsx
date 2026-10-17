@@ -5,7 +5,6 @@
 // /mesas/[id], então acompanhar o combate não derruba a presença de ninguém.
 
 import { use, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useMesaSala } from "@/components/mesa/MesaSalaProvider";
 import { IniciativaLista } from "@/components/mesa/IniciativaLista";
 import { BotaoConfirmar } from "@/components/ui/BotaoConfirmar";
@@ -31,6 +30,8 @@ import { TABELAS_DA_INICIATIVA, useMesaAoVivo } from "@/hooks/useMesaAoVivo";
 import { comLimiteDeTempo } from "@/lib/utils/comLimiteDeTempo";
 import { rollFormula } from "@/lib/dice";
 import { registrarFalha } from "@/lib/log";
+import { avisoDeErro, botaoPerigoPequeno, botaoPrimario, botaoSecundarioPequeno, campoBase, paginaEstreita } from "@/components/ui/estilos";
+import { CabecalhoDePagina } from "@/components/ui/CabecalhoDePagina";
 
 const campo =
   "rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-inkSoft focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
@@ -220,16 +221,19 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
   }
 
   return (
-    <main className="mx-auto max-w-2xl p-8">
-      <Link href={`/mesas/${id}`} className="text-sm font-medium text-brand hover:underline">
-        ← Voltar pra sala
-      </Link>
-      <h1 className="mt-2 font-serif text-2xl font-bold text-ink">Iniciativa</h1>
-      <p className="mb-6 mt-1 text-sm text-inkSoft">
-        {isMestre
-          ? "Cada jogador rola a própria (com o bônus da ficha) e aparece aqui na hora; monstros e ausentes entram pela sua mão. A ordem também decide quem leva o resto na divisão de tibares."
-          : "A ordem do combate, ao vivo. Quem conduz é o mestre."}
-      </p>
+    <main className={paginaEstreita}>
+      <CabecalhoDePagina
+        voltar={{ href: `/mesas/${id}`, rotulo: "Voltar pra sala" }}
+        sobretitulo="Mesa"
+        titulo="Iniciativa"
+        descricao={
+          <>
+            {isMestre
+              ? "Cada jogador rola a própria (com o bônus da ficha) e aparece aqui na hora; monstros e ausentes entram pela sua mão. A ordem também decide quem leva o resto na divisão de tibares."
+              : "A ordem do combate, ao vivo. Quem conduz é o mestre."}
+          </>
+        }
+      />
 
       {isMestre && (
         <div className="mb-6 flex flex-col gap-3">
@@ -248,19 +252,19 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
               onChange={(e) => setValor(e.target.value)}
               placeholder="d20"
               aria-label="Valor da iniciativa"
-              className={`${campo} w-24`}
+              className={`${campoBase} w-24`}
             />
             <button
               type="button"
               onClick={() => setValor(String(rollFormula("1d20").total))}
-              className="rounded-lg border border-line px-3 py-2 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand"
+              className={botaoSecundarioPequeno}
             >
               Rolar d20
             </button>
             <button
               type="submit"
               disabled={ocupado}
-              className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className={botaoPrimario}
             >
               Adicionar
             </button>
@@ -286,7 +290,7 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
                 placeholder="PV"
                 min={1}
                 aria-label="PV do monstro"
-                className={`${campo} w-20`}
+                className={`${campoBase} w-20`}
               />
               <input
                 type="number"
@@ -295,7 +299,7 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
                 placeholder="PM"
                 min={0}
                 aria-label="PM do monstro"
-                className={`${campo} w-20`}
+                className={`${campoBase} w-20`}
               />
               <input
                 type="number"
@@ -304,7 +308,7 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
                 placeholder="Defesa"
                 min={0}
                 aria-label="Defesa do monstro"
-                className={`${campo} w-24`}
+                className={`${campoBase} w-24`}
               />
               <input
                 value={ataque}
@@ -324,7 +328,7 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
             <button
               onClick={trazerJogadores}
               disabled={ocupado}
-              className="rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-brand/40 hover:text-brand disabled:opacity-50"
+              className={botaoSecundarioPequeno}
             >
               Preencher quem faltou (d20 puro)
             </button>
@@ -342,7 +346,7 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
                 pergunta="Encerrar o combate e limpar a ordem?"
                 confirmar="Sim, encerrar"
                 disabled={ocupado}
-                className="rounded-lg border border-line px-3 py-1.5 text-sm text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2 disabled:opacity-50"
+                className={botaoPerigoPequeno}
               >
                 Encerrar combate
               </BotaoConfirmar>
@@ -356,7 +360,7 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
           a ordem ignorava treinamento, DES e itens — não era a iniciativa de
           ninguém. Vale pro mestre também, quando ele tem personagem na mesa. */}
       {souJogadorComFicha && (
-        <div className="mb-6 flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
+        <div className="mb-6 flex flex-col gap-2 rounded-2xl border border-line bg-surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-ink">
               {jaRolei
@@ -379,7 +383,7 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
                 )
               }
               disabled={ocupado}
-              className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className={botaoPrimario}
             >
               {jaRolei ? "Rolar de novo" : "Rolar minha iniciativa"}
             </button>
@@ -393,7 +397,7 @@ export default function IniciativaDaMesaPage({ params }: { params: Promise<{ id:
       )}
 
       {erro && (
-        <p className="mb-4 rounded-lg border border-alert2/30 bg-alert2/10 px-3 py-2 text-sm text-alert2">
+        <p className={`mb-4 ${avisoDeErro}`}>
           {erro}
         </p>
       )}

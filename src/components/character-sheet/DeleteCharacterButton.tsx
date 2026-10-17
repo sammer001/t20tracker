@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { registrarFalha } from "../../lib/log";
+import { botaoPerigoPequeno } from "../ui/estilos";
 
 export function DeleteCharacterButton({
   characterId,
@@ -54,10 +55,10 @@ export function DeleteCharacterButton({
         type="button"
         onClick={onDelete}
         disabled={deleting}
-        className="flex items-center gap-1.5 rounded-lg border border-alert2/40 px-3 py-2 font-sans text-sm font-semibold text-alert2 transition-colors hover:bg-alert2/10 disabled:opacity-50"
+        className={botaoPerigoPequeno}
       >
-        <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden />
-        {deleting ? "Deletando..." : "Deletar herói"}
+        <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+        {deleting ? "Deletando…" : "Deletar herói"}
       </button>
     );
   }
@@ -69,7 +70,7 @@ export function DeleteCharacterButton({
       disabled={deleting}
       aria-label={`Deletar ${characterName}`}
       title="Deletar herói"
-      className="rounded-lg border border-line bg-surface p-1.5 text-inkSoft transition-colors hover:border-alert2/40 hover:text-alert2 disabled:opacity-50"
+      className="rounded-full border border-line bg-surface p-1.5 text-inkSoft transition-colors hover:border-pv/40 hover:text-pv disabled:opacity-50"
     >
       <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
     </button>

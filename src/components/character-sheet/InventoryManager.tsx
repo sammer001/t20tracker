@@ -103,7 +103,7 @@ export function InventoryManager({ onConfirm }: InventoryManagerProps) {
           <div className="mt-8 space-y-2">
             <button
               onClick={onConfirm}
-              className="w-full py-3.5 bg-brand text-surface font-bold rounded-xl font-serif text-base tracking-wide transition-all hover:bg-brandDark active:scale-[0.99]"
+              className="w-full py-3.5 bg-brand text-insetInk font-bold rounded-full font-sans text-base transition-all hover:bg-brandDark active:scale-[0.99]"
             >
               Finalizar Herói →
             </button>
