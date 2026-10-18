@@ -3,7 +3,7 @@
 // Abas da ficha e a medida do topo grudado (a faixa de vitais + abas fica
 // sticky logo abaixo da SiteNav).
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 // ─── Tipos e utilitários locais ───────────────────────────
 
@@ -27,6 +27,24 @@ export function useStickyTopOffset(): number {
   return top;
 }
 
+// No PC (lg+) a Visão geral tem largura de sobra: o inventário entra nela e as
+// magias ganham uma coluna ao lado. Abaixo disso segue tudo em abas.
+const DESKTOP_QUERY = "(min-width: 1024px)";
+
+function assinarDesktop(onChange: () => void) {
+  const mq = window.matchMedia(DESKTOP_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+export function useIsDesktop(): boolean {
+  return useSyncExternalStore(
+    assinarDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false,
+  );
+}
+
 // ─── Barra de abas ────────────────────────────────────────
 
 // Uma aba por SUBSTANTIVO do jogo. Antes eram três, e duas viravam gaveta de
@@ -41,14 +59,22 @@ const SHEET_TABS: { id: SheetTab; label: string }[] = [
   { id: "inventory", label: "Inventário" },
 ];
 
-export function SheetTabs({ active, onChange }: { active: SheetTab; onChange: (t: SheetTab) => void }) {
+export function SheetTabs({
+  active,
+  onChange,
+  hidden = [],
+}: {
+  active: SheetTab;
+  onChange: (t: SheetTab) => void;
+  hidden?: SheetTab[];
+}) {
   return (
     <div
       role="tablist"
       aria-label="Seções da ficha"
       className="flex gap-1 border-b border-line overflow-x-auto -mx-1 px-1"
     >
-      {SHEET_TABS.map((t) => {
+      {SHEET_TABS.filter((t) => !hidden.includes(t.id)).map((t) => {
         const isActive = active === t.id;
         return (
           <button
