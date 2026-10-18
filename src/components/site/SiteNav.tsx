@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Sword, ScrollText, Map, Dna, Shield, BookOpen,
-  Flame, Wrench, Package, Menu, type LucideIcon,
+  Flame, Wrench, Package, Menu, Library, type LucideIcon,
 } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -26,6 +26,7 @@ const MENUS: MenuGroup[] = [
     id: "regras",
     label: "Regras",
     items: [
+      { href: "/compendio",      title: "Compêndio",     Icon: Library,  description: "Magias, itens, poderes, origens e deuses." },
       { href: "/regras/racas",   title: "Raças",         Icon: Dna,      description: "As heranças de Arton, com seus bônus." },
       { href: "/regras/classes", title: "Classes",       Icon: Shield,   description: "Livro Básico e Heróis de Arton." },
       { href: "/regras",         title: "Regras Gerais", Icon: BookOpen, description: "Testes, combate e magia — em construção." },
