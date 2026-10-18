@@ -157,6 +157,84 @@ function SpellCard({
   );
 }
 
+// ─── Coluna de magias da Visão geral (PC) ─────────────────────
+// Versão de consulta rápida do grimório: só nome, custo e escola, agrupado por
+// círculo. O detalhe completo continua no mesmo popover, e a aba Grimório
+// segue com resumo, CD por magia e orçamento.
+export function SpellsAside({
+  spellIds,
+  grantedSpellIds,
+  derived,
+  onOpenGrimoire,
+}: {
+  spellIds: string[];
+  grantedSpellIds: string[];
+  derived: DerivedCharacter;
+  onOpenGrimoire: () => void;
+}) {
+  const byId = (id: string) => SPELLS.find((s) => s.id === id);
+  const grantedSet = new Set(grantedSpellIds.filter((id) => !spellIds.includes(id)));
+  const todas = [...spellIds, ...grantedSet].map(byId).filter((s): s is SpellDef => !!s);
+  if (todas.length === 0) return null;
+
+  const tradicao: "arcana" | "divina" = derived.hasDivineSpellcasting ? "divina" : "arcana";
+  const circles = [...new Set(todas.map((s) => s.circle))].sort((a, b) => a - b);
+
+  return (
+    <div>
+      {/* min-h-11 = mesma altura do cabeçalho "Atributos" (que leva o botão
+          "Editar atributos"), pra os dois títulos ficarem na mesma linha. */}
+      <div className="flex min-h-11 items-center justify-between gap-3 border-b border-line pb-1 mb-2">
+        <h2 className="text-xs uppercase tracking-widest text-inkSoft font-sans font-semibold">
+          Magias aprendidas
+        </h2>
+        <span className="text-[10px] font-sans text-inkSoft tabular-nums">
+          CD {derived.castingCd[tradicao]}
+        </span>
+      </div>
+      <div className="space-y-3">
+        {circles.map((circle) => (
+          <div key={circle}>
+            <h4 className="text-[10px] uppercase tracking-widest text-inkSoft font-sans mb-1">
+              {circle === 0 ? "Truques" : `${circle}º Círculo`}
+            </h4>
+            <ul className="space-y-1">
+              {todas.filter((s) => s.circle === circle).map((sp) => (
+                <li key={sp.id}>
+                  <SpellDetailPopover spell={sp} triggerClassName="top-1/2 -translate-y-1/2 right-1.5">
+                    <div
+                      className={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 pr-8 transition-colors ${SCHOOL_COLORS[sp.school].card}`}
+                    >
+                      <span className="flex-1 min-w-0 truncate text-sm font-serif font-semibold text-ink">
+                        {sp.name}
+                      </span>
+                      {grantedSet.has(sp.id) && (
+                        <span className="text-[8px] font-sans uppercase tracking-wider text-inkSoft shrink-0">
+                          concedida
+                        </span>
+                      )}
+                      <span className="text-[10px] font-sans text-inkSoft tabular-nums shrink-0">
+                        {sp.cost} PM
+                      </span>
+                    </div>
+                  </SpellDetailPopover>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={onOpenGrimoire}
+        className="mt-3 text-[11px] font-sans font-semibold text-brand hover:text-brandDark"
+      >
+        Abrir grimório completo →
+      </button>
+    </div>
+  );
+}
+
 export function GrimoireTab({
   derived,
   currentClass,

@@ -149,7 +149,7 @@ export function OverviewTab({
             atributos passou a ocupar a largura toda, e o botão
             alinhado à direita sozinho ficava a mais de mil pixels
             do rótulo a que pertence. */}
-        <div className="flex items-center justify-between gap-3 border-b border-line pb-1 mb-2">
+        <div className="flex min-h-11 items-center justify-between gap-3 border-b border-line pb-1 mb-2">
           <h2 className="text-xs uppercase tracking-widest text-inkSoft font-sans font-semibold">
             Atributos
           </h2>

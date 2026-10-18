@@ -8,12 +8,12 @@ import { FloatingRollDock } from "./FloatingRollDock";
 import { SkillsRollPanel } from "./SkillsRollPanel";
 import { SheetModeProvider } from "./sheetMode";
 import { useSheetViewModel } from "./useSheetViewModel";
-import { GrimoireTab } from "./sheet/GrimoireTab";
+import { GrimoireTab, SpellsAside } from "./sheet/GrimoireTab";
 import { OverviewTab } from "./sheet/OverviewTab";
 import { PowersTab } from "./sheet/PowersTab";
 import { SheetHeader } from "./sheet/SheetHeader";
 import { SectionTitle } from "./sheet/SheetPrimitives";
-import { type SheetTab, SheetTabs, useStickyTopOffset } from "./sheet/SheetTabs";
+import { type SheetTab, SheetTabs, useIsDesktop, useStickyTopOffset } from "./sheet/SheetTabs";
 import { VitalsBar } from "./sheet/VitalsBar";
 
 // A ficha é montada por partes, uma por arquivo em ./sheet/: cabeçalho, faixa
@@ -57,8 +57,17 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
   const [sheetTab, setSheetTab] = useState<SheetTab>("overview");
   const stickyTop = useStickyTopOffset();
   const reduceMotion = useReducedMotion();
+  const isDesktop = useIsDesktop();
 
   if (!character || !derived) return null;
+
+  // No PC o inventário mora na Visão geral (ver useIsDesktop); quem estava na
+  // aba Inventário e alargou a janela cai na Visão geral em vez de numa aba
+  // que sumiu da barra.
+  const tab: SheetTab = isDesktop && sheetTab === "inventory" ? "overview" : sheetTab;
+  const spellIdsDaFicha = sheetIsCaster ? knownSpells : [];
+  const comColunaDeMagias =
+    isDesktop && (spellIdsDaFicha.length > 0 || grantedSpells.length > 0);
 
   return (
     <div className="min-h-screen bg-canvas text-ink font-serif">
@@ -87,7 +96,11 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
             derived={derived}
           />
           <div className="mt-2.5">
-            <SheetTabs active={sheetTab} onChange={setSheetTab} />
+            <SheetTabs
+              active={tab}
+              onChange={setSheetTab}
+              hidden={isDesktop ? ["inventory"] : []}
+            />
           </div>
         </div>
       </div>
@@ -100,7 +113,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
             corrigido no CharacterWizard). Sem "wait", a aba nova monta na hora. */}
         <AnimatePresence initial={false}>
           <motion.div
-            key={sheetTab}
+            key={tab}
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
             animate={reduceMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -24 }}
@@ -113,15 +126,41 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
             }
             className="mt-6"
           >
-            {sheetTab === "overview" && (
-              <OverviewTab
-                derived={derived}
-                readOnly={readOnly}
-                proficiencyIds={currentClass?.proficiencies ?? []}
-              />
+            {tab === "overview" && (
+              <div
+                className={
+                  comColunaDeMagias
+                    ? "grid grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_20rem] gap-8"
+                    : undefined
+                }
+              >
+                <div className="space-y-8 min-w-0">
+                  <OverviewTab
+                    derived={derived}
+                    readOnly={readOnly}
+                    proficiencyIds={currentClass?.proficiencies ?? []}
+                  />
+                  {isDesktop && (
+                    <div>
+                      <SectionTitle>Equipamentos</SectionTitle>
+                      <EquipmentSheet />
+                    </div>
+                  )}
+                </div>
+                {comColunaDeMagias && (
+                  <aside>
+                    <SpellsAside
+                      spellIds={spellIdsDaFicha}
+                      grantedSpellIds={grantedSpells}
+                      derived={derived}
+                      onOpenGrimoire={() => setSheetTab("grimoire")}
+                    />
+                  </aside>
+                )}
+              </div>
             )}
 
-            {sheetTab === "skills" && (
+            {tab === "skills" && (
               <div className="space-y-3">
                 {!readOnly && (
                   <div className="flex justify-end">
@@ -138,7 +177,7 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
               </div>
             )}
 
-            {sheetTab === "grimoire" && (
+            {tab === "grimoire" && (
               <GrimoireTab
                 derived={derived}
                 currentClass={currentClass}
@@ -149,11 +188,11 @@ function SheetBody({ readOnly }: { readOnly: boolean }) {
               />
             )}
 
-            {sheetTab === "powers" && (
+            {tab === "powers" && (
               <PowersTab />
             )}
 
-            {sheetTab === "inventory" && (
+            {tab === "inventory" && (
               <div>
                 <SectionTitle>Equipamentos</SectionTitle>
                 <EquipmentSheet />
