@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+/// <reference types="react-dom/canary" />
 import Script from "next/script";
+import { preload } from "react-dom";
 import { unstable_rethrow } from "next/navigation";
 import "./globals.css";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -30,6 +32,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     registrarFalha("layout: usuário", e);
     userEmail = null; // Supabase indisponível → nav deslogada (degradação graciosa)
   }
+
+  // Fonte de títulos usada já na primeira dobra: baixa junto com o CSS em vez
+  // de esperar o navegador descobrir o @font-face. Via preload() e não <link>
+  // no JSX — o React içava a tag e o HTML saía com o preload duplicado.
+  preload("/fonts/Tormenta20x.woff2", { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
 
   return (
     // suppressHydrationWarning: o script inline abaixo põe data-theme="dark"
