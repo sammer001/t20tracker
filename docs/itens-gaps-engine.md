@@ -113,3 +113,8 @@ preço/categoria).
     carga.** O item concede 2 (até 10) espaços fora da carga pessoal, ao custo
     de penalidade — parecido com `cargoCapacity` de montaria/veículo, mas em
     item vestido. Não modelado.
+16. **Melhorias e materiais especiais não existem no modelo de item.** O capítulo
+    "Itens Superiores" (melhorias, mitral, adamante…) não tem representação na
+    instância do item. Consequência direta: a regra de armadura pesada (sem
+    Destreza na Defesa) já está no motor, com o gancho `ArmorPiece.dexCap`
+    (Delicada = 1, mitral = 2), mas nada ainda preenche `dexCap`.

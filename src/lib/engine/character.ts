@@ -251,6 +251,18 @@ export interface ArmorPiece {
   defenseBonus: number;
   armorPenalty: number;
   armorCategory?: ArmorCategory;
+  // Pontos de Destreza que a armadura deixa somar na Defesa. Só importa nas
+  // pesadas, que por regra não aplicam Des (padrão 0); a melhoria Delicada
+  // libera 1 e o mitral, até 2. Ver dexNaDefesa.
+  dexCap?: number;
+}
+
+// Destreza que entra na Defesa. Armadura pesada não aplica Des: o bônus fica
+// limitado a `dexCap` (padrão 0) e Des negativa não é aplicada. Leve, escudo ou
+// nenhuma armadura: a Destreza inteira.
+export function dexNaDefesa(dexMod: number, armor?: ArmorPiece | null): number {
+  if (armor?.armorCategory !== "pesada") return dexMod;
+  return Math.min(Math.max(dexMod, 0), armor.dexCap ?? 0);
 }
 
 // ─── Entrada do pipeline (slice relevante do estado) ──────────
@@ -896,7 +908,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // DES por padrão; um bucaneiro/nobre adicionaria 'cha' a defenseAttrs — e o
   // dedup garante que o mesmo atributo não conte duas vezes.
   const defenseAttrs: AttrKey[] = ["dex"];
-  const dexPart = sumUniqueAttrMods(defenseAttrs, modifiers);
+  const dexPart = dexNaDefesa(sumUniqueAttrMods(defenseAttrs, modifiers), armor);
   const defense =
     10 + dexPart + armorDefBonus + effectiveDefenseBonus + sizeData.defenseAtk;
   // A Defesa "outros" era um número só na ficha — o jogador via "+5" e não

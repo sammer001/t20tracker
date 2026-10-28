@@ -939,12 +939,12 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     description: "Livro encadernado onde o mago registra seus feitiços. Imprescindível.",
   },
   "Símbolo Sagrado": {
-    name: "Símbolo Sagrado", category: "gear", weight: 0.5, price: "10 TO",
+    name: "Símbolo Sagrado", category: "gear", weight: 0.5, price: "5 TO",
     equipSlot: "offHand", traits: ["holy-symbol", "foco"],
     description: "Amuleto ou emblema da divindade do personagem. Foco para magias divinas — ativa os poderes concedidos da Devoção.",
   },
   "Instrumento Musical": {
-    name: "Instrumento Musical", category: "gear", weight: 2, price: "20 TO",
+    name: "Instrumento Musical", category: "gear", weight: 2, price: "35 TO",
     equipSlot: "offHand", traits: ["foco"],
     description: "Alaúde, flauta ou outro instrumento. Foco para a magia bardesca.",
   },
@@ -962,7 +962,7 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     description: "Molho de 20 flechas de madeira com ponta de ferro para arco.",
   },
   "Mochila": {
-    name: "Mochila", category: "gear", weight: 1, price: "10 TO",
+    name: "Mochila", category: "gear", weight: 1, price: "2 TO", spaces: 0,
     equipSlot: "none",
     description: "Mochila de couro para carregar o equipamento de aventureiro.",
   },
@@ -972,7 +972,7 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     description: "Acampamento básico para descanso. Item fixo do kit inicial.",
   },
   "Traje de Viajante": {
-    name: "Traje de Viajante", category: "armor", weight: 1, price: "10 TO",
+    name: "Traje de Viajante", category: "armor", weight: 1, price: "10 TO", spaces: 0,
     defenseBonus: 0, armorPenalty: 0, equipSlot: "body",
     description: "Inclui botas, calças ou saias, cinto, camisa de linho e capa com capuz. A roupa padrão de aventureiros. Item fixo do kit inicial (sem proteção).",
   },
