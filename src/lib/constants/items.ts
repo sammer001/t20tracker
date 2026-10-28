@@ -851,6 +851,9 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     name: "Colete Fora da Lei", category: "armor", weight: 8, price: "750 TO",
     defenseBonus: 5, armorPenalty: 5, armorCategory: "leve", equipSlot: "body", spaces: 2,
     tier: "incomum", completeness: "partial",
+    grants: [
+      { type: "conditional", when: "vs-ataque-disparo", grants: [{ type: "defense", value: 2 }] },
+    ],
     description: "Colete metálico de forma arredondada e superfície ranhurada, que redireciona projéteis. Contra armas de disparo, seu bônus na Defesa aumenta em +2.",
   },
 
@@ -859,18 +862,31 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     name: "Brigantina", category: "armor", weight: 14, price: "75 TO",
     defenseBonus: 6, armorPenalty: 0, armorCategory: "pesada", equipSlot: "body", spaces: 5,
     completeness: "partial",
+    grants: [
+      { type: "conditional", when: "vs-ataque-perfuracao", grants: [{ type: "defense", value: -2 }] },
+    ],
     description: "Vestimenta de couro com pequenas placas metálicas rebitadas, mais flexível que as armaduras metálicas comuns. Contra armas de perfuração, porém, seu bônus na Defesa diminui em –2: é fácil uma ponta penetrar entre as placas.",
   },
   "Armadura de Chumbo": {
     name: "Armadura de Chumbo", category: "armor", weight: 30, price: "750 TO",
     defenseBonus: 7, armorPenalty: 5, armorCategory: "pesada", equipSlot: "body", spaces: 5,
     completeness: "partial",
+    grants: [
+      { type: "conditional", when: "vs-magia", grants: [
+        { type: "skillBonus", skill: "Fortitude", value: 2 },
+        { type: "skillBonus", skill: "Reflexos", value: 2 },
+        { type: "skillBonus", skill: "Vontade", value: 2 },
+      ] },
+    ],
     description: "Mais pesada e incômoda que uma armadura completa, sem oferecer a mesma proteção — mas é a preferida de quem já sofreu nas mãos de arcanistas: fornece redução de dano 2/mundano e resistência a magia +2, cumulativos com outros efeitos de itens.",
   },
   "Armadura de Justa": {
     name: "Armadura de Justa", category: "armor", weight: 24, price: "1200 TO",
     defenseBonus: 9, armorPenalty: 5, armorCategory: "pesada", equipSlot: "body", spaces: 5,
     completeness: "partial",
+    grants: [
+      { type: "conditional", when: "vs-ataque-perfuracao", grants: [{ type: "defense", value: 2 }] },
+    ],
     description: "Meia armadura adornada, feita para cavaleiros em justas, com proteção extra no lado do peito que recebe a lança do oponente. Fornece +5 em testes para resistir a ser derrubado enquanto montado e, contra armas de perfuração, seu bônus na Defesa aumenta em +2. Sua penalidade de armadura aumenta em 2 se você não estiver montado.",
   },
   "Armadura de Hussardo Alado": {
@@ -883,6 +899,9 @@ const BASE_ITEMS: Record<string, CreationItemDef> = {
     name: "Armadura de Pedra", category: "armor", weight: 35, price: "5500 TO",
     defenseBonus: 12, armorPenalty: 5, armorCategory: "pesada", equipSlot: "body", spaces: 5,
     tier: "raro", completeness: "partial",
+    grants: [
+      { type: "resistance", damageType: "geral", value: 2 },
+    ],
     description: "Projetada pelas facções tradicionalistas da Guilda dos Armeiros de Doherimm. Além da defesa elevada, fornece redução de dano 2 (cumulativa com outros efeitos de itens), mas reduz seu deslocamento à metade (em vez de em 3m) e não pode receber a melhoria material especial.",
   },
 
