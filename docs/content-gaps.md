@@ -29,10 +29,10 @@
 | `engine/character.ts` | deslocamento | `HEAVY_LOAD_SPEED_PENALTY` (fixo `3`) | mecânico | média | redução de deslocamento por armadura pesada/sobrecarga; magnitude não conferida contra o livro |
 | `constants/companions.ts` | Cão de Guarda | `grants` (skillBonus) | mecânico | média | bônus não conferido; `completeness:"partial"` |
 | `constants/companions.ts` | Falcão | classificação (`animal_basico`) | descritivo | baixa | `completeness:"partial"` |
-| `constants/companions.ts` | Cavalo, Pônei, Pônei de Guerra, Trobo, Cavalo de Guerra | `cargoCapacity` | mecânico | **alta** | consumido por `CompanionSlots.tsx` (barra de capacidade); `completeness:"partial"` em cada |
+| `constants/companions.ts` | Cavalo, Pônei, Pônei de Guerra, Trobo, Cavalo de Guerra | `cargoCapacity` | — | — | **resolvido**: o livro não dá carga própria às montarias, só os Alforjes (10 espaços); a capacidade inventada foi removida |
 | `constants/companions.ts` | Cavalo de Guerra | `grants` (skillBonus Intimidação) | mecânico | média | bônus é decisão de design própria, não vem do livro (mantido de propósito) |
-| `constants/companions.ts` | Carroça, Bote | `price` | descritivo | baixa | preço não afeta nenhum cálculo hoje |
-| `constants/companions.ts` | Carroça, Bote | `cargoCapacity` | mecânico | **alta** | mesmo motivo das montarias |
+| `constants/companions.ts` | Bote | `price` | descritivo | baixa | o Bote não existe no livro (há Canoa, T$ 50); Carroça **resolvida** (T$ 30) |
+| `constants/companions.ts` | Bote | `cargoCapacity` | mecânico | média | idem; Carroça **resolvida** (80 espaços, conferido com o livro) |
 | `constants/origins.ts` | Escravo | `grantedItems` ("arma simples aprimorada") | mecânico | média | **resolvido parcialmente na Tarefa 3** (Item ganhou `quality`), mas nenhuma arma "aprimorada" existe no catálogo — modelar o bônus de obra-prima exigiria inventar valor não conferido aqui |
 | `constants/origins.ts` | Fazendeiro | `grantedItems` ("ferramenta de trabalho aprimorada") | mecânico | média | mesmo motivo do Escravo, mais a ambiguidade de qual Ofício associar (perícia sem sub-especialização, ver `docs/deuses-origens-gaps-engine.md` #9) |
 | `constants/items.ts` | Traje de Sacerdote, Traje Típico, Uniforme Militar, Insígnia Militar, Avental, Panela, Joia de Família, Baralho, Três Bolas Coloridas, Kit de Fogo, Bússola, Anel de Sinete, Manto Cerimonial, Rolo de Macarrão, Martelo de Carne, Peitoral de Bronze, Armadura de Gladiador, Adereço de Gangue | `weight`, `price` | descritivo | baixa | itens citados pelas origens que o livro lista sem tabela própria; valores seguem o análogo mais próximo do catálogo e só entram na carga; `completeness:"partial"` (ver `docs/inventario-origens-pendingchoices.md`) |

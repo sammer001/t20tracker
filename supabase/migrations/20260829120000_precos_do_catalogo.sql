@@ -94,7 +94,7 @@ insert into public.item_precos (nome, preco_centavos) values
   ('Cão de Caça', 15000),
   ('Capa Esvoaçante', 2500),
   ('Capa Pesada', 1500),
-  ('Carroça', 10000),
+  ('Carroça', 3000),
   ('Carruagem', 20000),
   ('Casaco Longo', 2000),
   ('Cavalo', 7500),
