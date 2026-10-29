@@ -133,7 +133,7 @@ describe("carga / sobrecarga", () => {
     const heavy = Array.from({ length: 11 }, () => ({ spaces: 1 }));
     const d = deriveCharacter(input({ inventory: heavy })); // maxLoad 10
     expect(d.overloaded).toBe(true);
-    expect(d.overloadPenalty).toBe(2);
+    expect(d.overloadPenalty).toBe(5);
   });
 
   it("dentro do limite não sobrecarrega", () => {
@@ -153,7 +153,7 @@ describe("carga / sobrecarga", () => {
   it("bolsa gorda sozinha sobrecarrega o personagem", () => {
     const d = deriveCharacter(input({ tibares: 11_000 })); // maxLoad 10
     expect(d.overloaded).toBe(true);
-    expect(d.overloadPenalty).toBe(2);
+    expect(d.overloadPenalty).toBe(5);
   });
 });
 

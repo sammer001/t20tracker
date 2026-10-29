@@ -403,6 +403,8 @@ const BASE_WALK_BY_SIZE: Record<Size, number> = {
 // carga"), então usar armadura pesada E estar sobrecarregado não desconta duas
 // vezes. Magnitude ainda não conferida contra o livro (ver docs/content-gaps.md).
 const HEAVY_LOAD_SPEED_PENALTY = 3;
+// Sobrecarregado: penalidade de armadura –5 (Riqueza e Moedas, Tormenta20).
+const OVERLOAD_ARMOR_PENALTY = 5;
 
 export interface Displacement {
   walk: number;                 // valor final exibido na ficha
@@ -631,7 +633,6 @@ export function faseCarga(
   modificadoresBase: Parameters<typeof closeDeferred>[0]
 ): Carga {
   const size: Size = input.size ?? "Médio";
-  const sizeData = SIZE_MODIFIER[size];
 
   // Os espaços extras de poder (Mochileiro, Costas Largas, Inventário
   // Organizado) entram ANTES do fator de tamanho, como o bônus da mochila.
@@ -639,8 +640,10 @@ export function faseCarga(
     closeDeferred(modificadoresBase, modifiers, input.level),
     T.carry
   );
-  const maxLoadBase = 10 + 2 * modifiers.str + (input.hasMochila ? 2 : 0) + carryFromGrants;
-  const maxLoad = Math.floor(maxLoadBase * sizeData.loadFactor);
+  // Livro: 10 espaços + 2 por ponto de Força (ou –1 por ponto de Força
+  // NEGATIVA). O tamanho da criatura não altera a capacidade.
+  const strCarga = modifiers.str >= 0 ? 2 * modifiers.str : modifiers.str;
+  const maxLoad = 10 + strCarga + (input.hasMochila ? 2 : 0) + carryFromGrants;
 
   const spacesUsed = input.inventory
     .filter((it) => !CARREGADO_POR_FORA.has(it.category ?? ""))
@@ -654,8 +657,7 @@ export function faseCarga(
     maxLoadCeiling: 2 * maxLoad,
     currentLoad,
     overloaded,
-    // valor ainda não conferido contra o livro (ver docs/content-gaps.md)
-    overloadPenalty: overloaded ? 2 : 0,
+    overloadPenalty: overloaded ? OVERLOAD_ARMOR_PENALTY : 0,
   };
 }
 
@@ -1195,7 +1197,7 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
     // Dinheiro carregado entra na carga: 1.000 T$ = 1 espaço (tibares.ts).
     tibares,
     hasMochila: creationInventory.some((i) =>
-      i.name.toLowerCase().includes("mochila")
+      i.name === "Mochila de Aventureiro"
     ),
     equippedArmor,
     equippedShield,

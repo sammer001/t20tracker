@@ -12,13 +12,13 @@ export type { Size };
 
 // Modificadores por tamanho.
 //   defenseAtk  → soma à Defesa e às rolagens de ataque (criatura menor = +).
-//   loadFactor  → multiplica o limite de carga (menor carrega menos).
-// Valores ainda não conferidos contra o livro (ver docs/content-gaps.md).
-export const SIZE_MODIFIER: Record<Size, { defenseAtk: number; loadFactor: number }> = {
-  "Minúsculo": { defenseAtk: 2,  loadFactor: 0.5 },
-  "Pequeno":   { defenseAtk: 1,  loadFactor: 0.75 },
-  "Médio":     { defenseAtk: 0,  loadFactor: 1 },
-  "Grande":    { defenseAtk: -1, loadFactor: 1.5 },
+// Valores de defenseAtk ainda não conferidos contra o livro (ver
+// docs/content-gaps.md). A capacidade de carga NÃO depende do tamanho.
+export const SIZE_MODIFIER: Record<Size, { defenseAtk: number }> = {
+  "Minúsculo": { defenseAtk: 2 },
+  "Pequeno":   { defenseAtk: 1 },
+  "Médio":     { defenseAtk: 0 },
+  "Grande":    { defenseAtk: -1 },
 };
 
 // Tamanho por raça (slug). Ausente → Médio (o caso comum).

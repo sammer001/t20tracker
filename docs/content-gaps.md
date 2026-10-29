@@ -24,9 +24,9 @@
 | `divindades/khalmyr.ts` | Khalmyr | `obrigacoes`, `crencas` | licenciado | média | texto do livro não cadastrado; `completeness:"placeholder"` |
 | `divindades/tenebra.ts` | Tenebra | `obrigacoes`, `crencas` | licenciado | média | idem; obrigação inclui restrição diurna não descrita |
 | `divindades/wynna.ts` | Wynna | `obrigacoes`, `crencas` | licenciado | média | idem |
-| `constants/sizes.ts` | `SIZE_MODIFIER` (todos os tamanhos) | `defenseAtk`, `loadFactor` | mecânico | **alta** | `loadFactor` entra direto no cálculo de `maxLoad` (`engine/character.ts`) |
-| `engine/character.ts` | cálculo de carga | `overloadPenalty` (fixo `2`) | mecânico | **alta** | penalidade de sobrecarga aplicada na Defesa/testes, valor não conferido |
-| `engine/character.ts` | deslocamento | `HEAVY_LOAD_SPEED_PENALTY` (fixo `3`) | mecânico | média | redução de deslocamento por armadura pesada/sobrecarga; magnitude não conferida contra o livro |
+| `constants/sizes.ts` | `SIZE_MODIFIER` (todos os tamanhos) | `defenseAtk` | mecânico | média | `loadFactor` foi **removido**: o livro não escala a carga pelo tamanho. `defenseAtk` ainda não conferido (capítulo de regras do jogo) |
+| `engine/character.ts` | cálculo de carga | `overloadPenalty` | — | — | **resolvido**: –5 (era 2), conferido com "Riqueza e Moedas"; Força negativa também corrigida (–1 por ponto) |
+| `engine/character.ts` | deslocamento | `HEAVY_LOAD_SPEED_PENALTY` | — | — | **resolvido**: –3m, conferido (sobrecarga e armadura pesada) |
 | `constants/companions.ts` | Cão de Guarda | `grants` (skillBonus) | mecânico | média | bônus não conferido; `completeness:"partial"` |
 | `constants/companions.ts` | Falcão | classificação (`animal_basico`) | descritivo | baixa | `completeness:"partial"` |
 | `constants/companions.ts` | Cavalo, Pônei, Pônei de Guerra, Trobo, Cavalo de Guerra | `cargoCapacity` | — | — | **resolvido**: o livro não dá carga própria às montarias, só os Alforjes (10 espaços); a capacidade inventada foi removida |
