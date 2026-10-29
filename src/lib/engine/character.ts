@@ -251,6 +251,18 @@ export interface ArmorPiece {
   defenseBonus: number;
   armorPenalty: number;
   armorCategory?: ArmorCategory;
+  // Pontos de Destreza que a armadura deixa somar na Defesa. Só importa nas
+  // pesadas, que por regra não aplicam Des (padrão 0); a melhoria Delicada
+  // libera 1 e o mitral, até 2. Ver dexNaDefesa.
+  dexCap?: number;
+}
+
+// Destreza que entra na Defesa. Armadura pesada não aplica Des: o bônus fica
+// limitado a `dexCap` (padrão 0) e Des negativa não é aplicada. Leve, escudo ou
+// nenhuma armadura: a Destreza inteira.
+export function dexNaDefesa(dexMod: number, armor?: ArmorPiece | null): number {
+  if (armor?.armorCategory !== "pesada") return dexMod;
+  return Math.min(Math.max(dexMod, 0), armor.dexCap ?? 0);
 }
 
 // ─── Entrada do pipeline (slice relevante do estado) ──────────
@@ -391,6 +403,8 @@ const BASE_WALK_BY_SIZE: Record<Size, number> = {
 // carga"), então usar armadura pesada E estar sobrecarregado não desconta duas
 // vezes. Magnitude ainda não conferida contra o livro (ver docs/content-gaps.md).
 const HEAVY_LOAD_SPEED_PENALTY = 3;
+// Sobrecarregado: penalidade de armadura –5 (Riqueza e Moedas, Tormenta20).
+const OVERLOAD_ARMOR_PENALTY = 5;
 
 export interface Displacement {
   walk: number;                 // valor final exibido na ficha
@@ -619,7 +633,6 @@ export function faseCarga(
   modificadoresBase: Parameters<typeof closeDeferred>[0]
 ): Carga {
   const size: Size = input.size ?? "Médio";
-  const sizeData = SIZE_MODIFIER[size];
 
   // Os espaços extras de poder (Mochileiro, Costas Largas, Inventário
   // Organizado) entram ANTES do fator de tamanho, como o bônus da mochila.
@@ -627,8 +640,10 @@ export function faseCarga(
     closeDeferred(modificadoresBase, modifiers, input.level),
     T.carry
   );
-  const maxLoadBase = 10 + 2 * modifiers.str + (input.hasMochila ? 2 : 0) + carryFromGrants;
-  const maxLoad = Math.floor(maxLoadBase * sizeData.loadFactor);
+  // Livro: 10 espaços + 2 por ponto de Força (ou –1 por ponto de Força
+  // NEGATIVA). O tamanho da criatura não altera a capacidade.
+  const strCarga = modifiers.str >= 0 ? 2 * modifiers.str : modifiers.str;
+  const maxLoad = 10 + strCarga + (input.hasMochila ? 2 : 0) + carryFromGrants;
 
   const spacesUsed = input.inventory
     .filter((it) => !CARREGADO_POR_FORA.has(it.category ?? ""))
@@ -642,8 +657,7 @@ export function faseCarga(
     maxLoadCeiling: 2 * maxLoad,
     currentLoad,
     overloaded,
-    // valor ainda não conferido contra o livro (ver docs/content-gaps.md)
-    overloadPenalty: overloaded ? 2 : 0,
+    overloadPenalty: overloaded ? OVERLOAD_ARMOR_PENALTY : 0,
   };
 }
 
@@ -896,7 +910,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   // DES por padrão; um bucaneiro/nobre adicionaria 'cha' a defenseAttrs — e o
   // dedup garante que o mesmo atributo não conte duas vezes.
   const defenseAttrs: AttrKey[] = ["dex"];
-  const dexPart = sumUniqueAttrMods(defenseAttrs, modifiers);
+  const dexPart = dexNaDefesa(sumUniqueAttrMods(defenseAttrs, modifiers), armor);
   const defense =
     10 + dexPart + armorDefBonus + effectiveDefenseBonus + sizeData.defenseAtk;
   // A Defesa "outros" era um número só na ficha — o jogador via "+5" e não
@@ -1183,7 +1197,7 @@ export function derivarDeFatias(f: FatiasDaFicha): DerivedCharacter | null {
     // Dinheiro carregado entra na carga: 1.000 T$ = 1 espaço (tibares.ts).
     tibares,
     hasMochila: creationInventory.some((i) =>
-      i.name.toLowerCase().includes("mochila")
+      i.name === "Mochila de Aventureiro"
     ),
     equippedArmor,
     equippedShield,

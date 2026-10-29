@@ -45,6 +45,15 @@ describe("faseCarga", () => {
     expect(faseCarga(input, MODS({ str: 3 }), []).maxLoad).toBe(16);
   });
 
+  it("Força negativa subtrai 1 por ponto, não 2", () => {
+    expect(faseCarga(input, MODS({ str: -1 }), []).maxLoad).toBe(9);
+    expect(faseCarga(input, MODS({ str: -1 }), []).maxLoadCeiling).toBe(18);
+  });
+
+  it("tamanho não altera a capacidade de carga", () => {
+    expect(faseCarga({ ...input, size: "Pequeno" }, MODS({ str: 3 }), []).maxLoad).toBe(16);
+  });
+
   it("mochila soma 2 espaços", () => {
     expect(faseCarga({ ...input, hasMochila: true }, MODS({ str: 3 }), []).maxLoad).toBe(18);
   });
@@ -69,7 +78,7 @@ describe("faseCarga", () => {
     const r = faseCarga({ ...input, inventory: inv }, MODS(), []);
     expect(r.maxLoad).toBe(10);
     expect(r.overloaded).toBe(true);
-    expect(r.overloadPenalty).toBe(2);
+    expect(r.overloadPenalty).toBe(5);
   });
 });
 

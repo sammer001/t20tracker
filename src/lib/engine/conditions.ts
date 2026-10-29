@@ -135,6 +135,11 @@ const SITUATIONAL = new Set<string>([
   "vs-encantamento",
   "vs-efeitos-mentais",
   "vs-armadilhas",
+  // Tipo do ATAQUE recebido — armaduras que mudam o bônus de Defesa contra
+  // armas de perfuração (Brigantina, Armadura de Justa) ou de disparo (Colete
+  // Fora da Lei). A ficha não sabe com que arma o inimigo ataca.
+  "vs-ataque-perfuracao",
+  "vs-ataque-disparo",
   // Manobra sofrida/efeito de movimento (Desejo de Liberdade).
   "vs-agarrar-e-movimento",
   // Contexto de uso da perícia — o bônus vale só naquele emprego dela.

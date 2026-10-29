@@ -33,6 +33,8 @@ const SITUATIONAL_LABEL: Record<string, string> = {
   "vs-encantamento": "vs. encantamentos",
   "vs-efeitos-mentais": "vs. efeitos mentais",
   "vs-armadilhas": "vs. armadilhas",
+  "vs-ataque-perfuracao": "vs. armas de perfuração",
+  "vs-ataque-disparo": "vs. armas de disparo",
   "vs-agarrar-e-movimento": "vs. agarrar e efeitos de movimento",
   "teste-estendido": "em testes estendidos",
   "pilotando-veiculo": "pilotando um veículo",

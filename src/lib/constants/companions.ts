@@ -132,9 +132,7 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     weight: 0,
     price: "75 TO", // Livro (T$ 75)
     tags: ["animal_basico", "montaria_basica"],
-    cargoCapacity: 4,
-    completeness: "partial",
-    description: "A montaria mais comum no Reinado. Deslocamento 12m (60 pés); carga pessoal de até 4 espaços de equipamento. Sem treinamento, assusta-se facilmente em combate: exige teste de Cavalgar (CD 20) por rodada para o cavaleiro permanecer montado.",
+    description: "A montaria mais comum no Reinado. Deslocamento 12m (60 pés). Sem treinamento, assusta-se facilmente em combate: exige teste de Cavalgar (CD 20) por rodada para o cavaleiro permanecer montado.",
     grants: [
       { type: "movement", mode: "walk", value: 6, bonusType: "montaria" },
     ],
@@ -147,8 +145,6 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     weight: 0,
     price: "5 TO", // Livro (T$ 5)
     tags: ["animal_basico", "montaria_basica"],
-    cargoCapacity: 2,
-    completeness: "partial",
     description: "A montaria mais comum entre raças Pequenas. Deslocamento 9m (45 pés). Sem treinamento, assusta-se facilmente em combate: exige teste de Cavalgar (CD 20) por rodada para o cavaleiro permanecer montado.",
     grants: [
       { type: "movement", mode: "walk", value: 4, bonusType: "montaria" },
@@ -162,8 +158,6 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     weight: 0,
     price: "30 TO", // Livro (T$ 30)
     tags: ["montaria_basica"],
-    cargoCapacity: 2, // mesma base do Pônei
-    completeness: "partial",
     description: "Pônei treinado para combate, usado por raças Pequenas. Deslocamento 9m. Ao contrário do pônei comum, dispensa o teste de Cavalgar (CD 20) por rodada para permanecer montado durante combate.",
     grants: [
       { type: "movement", mode: "walk", value: 4, bonusType: "montaria" },
@@ -177,8 +171,6 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     weight: 0,
     price: "60 TO", // Livro (T$ 60)
     tags: ["animal_basico", "montaria_basica"],
-    cargoCapacity: 3,
-    completeness: "partial",
     description: "Ave enorme sem asas, também chamada pássaro-touro, parecida com um avestruz com chifres, couro e cascos. Muito dócil; usada em áreas rurais como animal de carga e tração, e também como montaria. Deslocamento 9m.",
     grants: [
       { type: "movement", mode: "walk", value: 4, bonusType: "montaria" },
@@ -192,8 +184,7 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     weight: 0,
     price: "400 TO", // Livro (T$ 400)
     tags: ["montaria_basica"],
-    cargoCapacity: 5,
-    completeness: "partial",
+    completeness: "partial", // Intimidação +2 abaixo é decisão de design, não do livro
     description: "Cavalo treinado para combate; não recua de criaturas assustadoras. Deslocamento 12m. Ao contrário do cavalo comum, dispensa o teste de Cavalgar (CD 20) por rodada para permanecer montado durante combate.",
     // Bônus de Intimidação abaixo não vem do livro (que não modela esse tipo
     // de bônus por montaria) — mantido como decisão de design pré-existente
@@ -211,11 +202,10 @@ export const COMPANIONS: Record<string, CreationItemDef> = {
     category: "vehicle",
     equipSlot: "vehicle",
     weight: 0,
-    price: "100 TO",
+    price: "30 TO", // Livro (T$ 30)
     tags: [],
-    cargoCapacity: 20,
-    completeness: "partial",
-    description: "Veículo de tração animal para transporte de cargas. Requer 1 cavalo (ou bestamento equivalente). Deslocamento 9m.",
+    cargoCapacity: 80, // Livro: 4 criaturas Médias ou 80 espaços
+    description: "Veículo aberto de duas ou quatro rodas para cargas pesadas, puxado por dois cavalos ou um trobo (arreios inclusos). Tamanho Grande, deslocamento 9m, Defesa 8 (+ Des do condutor), 50 PV; carrega até 4 criaturas Médias ou 80 espaços.",
   },
 
   "Bote": {

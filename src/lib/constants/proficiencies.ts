@@ -52,7 +52,7 @@ export const PROFICIENCIES: Proficiency[] = [
     id: "heavy-armor",
     name: "Armaduras Pesadas",
     description:
-      "Cota de malha, brunea e armaduras de placas. Oferecem grande proteção, mas sem treino impõem penalidades a testes e ao deslocamento.",
+      "Cota de malha, brunea e armaduras de placas. Oferecem grande proteção, mas não aplicam a Destreza na Defesa e reduzem o deslocamento em 3m; sem treino impõem penalidades a testes e ao deslocamento.",
     iconType: "armor",
   },
   {
