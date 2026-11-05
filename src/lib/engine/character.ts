@@ -351,7 +351,7 @@ export interface DerivedCharacter {
    */
   defenseParts: { value: number; label: string; bonusType?: string }[];
   defenseBreakdown: {
-    base: number; dex: number; armor: number; shield: number; other: number; size: number;
+    base: number; dex: number; armor: number; shield: number; other: number;
   };
   // Penalidade de armadura/escudo e situação de proficiência.
   armorPenalty: number;
@@ -359,7 +359,7 @@ export interface DerivedCharacter {
   attackPenalty: number;      // penalidade de ataque do não-proficiente
   overloadPenalty: number;    // penalidade de sobrecarga (coexiste c/ armadura)
   size: Size;
-  sizeModifier: number;       // mod de tamanho à Defesa/ataque
+  sizeModifier: { stealth: number; maneuver: number }; // tamanho: Furtividade e manobras (NÃO afeta a Defesa)
   // Deslocamento efetivo (metros) por modo, já com bônus de poderes/origem e a
   // redução por armadura pesada/sobrecarga. `walk` é o número da ficha.
   displacement: Displacement;
@@ -396,6 +396,8 @@ const BASE_WALK_BY_SIZE: Record<Size, number> = {
   "Pequeno": 6,
   "Médio": 9,
   "Grande": 9,
+  "Enorme": 9,
+  "Colossal": 9,
 };
 
 // Redução por armadura pesada ou excesso de carga. Uma coisa só: é a mesma
@@ -892,6 +894,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     let mod = skillBonus({ level: input.level, attrMod: modifiers[skillAttrOverride[sk.name] ?? sk.attr], trained });
     const isResistance = (RESISTANCE_SKILLS as readonly string[]).includes(sk.name);
     if (skillTakesArmorPenalty(sk) && !isResistance) mod -= strDexPenalty;
+    if (sk.name === "Furtividade") mod += sizeData.stealth;
     // Reflexos (resistência) só é penalizado quando não-proficiente.
     if (sk.name === "Reflexos" && !armorProficient) mod -= armorPenalty;
     // Bônus numéricos: a perícia nomeada mais o coringa "*" (bônus que vale em
@@ -912,7 +915,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
   const defenseAttrs: AttrKey[] = ["dex"];
   const dexPart = dexNaDefesa(sumUniqueAttrMods(defenseAttrs, modifiers), armor);
   const defense =
-    10 + dexPart + armorDefBonus + effectiveDefenseBonus + sizeData.defenseAtk;
+    10 + dexPart + armorDefBonus + effectiveDefenseBonus;
   // A Defesa "outros" era um número só na ficha — o jogador via "+5" e não
   // sabia de onde. Agora cada parcela vem com a sua fonte; é a explicabilidade
   // que o modelo de modifiers comprou, e o primeiro lugar a gastá-la.
@@ -928,7 +931,6 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     armor: armor?.defenseBonus ?? 0,
     shield: shield?.defenseBonus ?? 0,
     other: effectiveDefenseBonus, // inclui condicionais ativos (Parte B)
-    size: sizeData.defenseAtk,
   };
 
   // ── (Parte E) Progressão de magias: conhecidas por nível ──
@@ -969,7 +971,7 @@ export function deriveCharacter(input: DeriveInput): DerivedCharacter {
     attackPenalty,
     overloadPenalty,
     size,
-    sizeModifier: sizeData.defenseAtk,
+    sizeModifier: sizeData,
     displacement,
     cd,
     castingKeyAttr,

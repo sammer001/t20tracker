@@ -171,7 +171,6 @@ export function DefenseInset({ derived }: { derived: DerivedCharacter | null }) 
     { label: "Destreza", value: breakdown.dex },
     { label: "Armadura", value: breakdown.armor },
     { label: "Escudo",   value: breakdown.shield },
-    { label: "Tamanho",  value: breakdown.size },
     ...derived.defenseParts.map((p) => ({
       // Mesmo tipo de bônus não acumula, então dizer QUAL tipo é explica ao
       // jogador por que o outro bônus de esquiva dele não está na lista.

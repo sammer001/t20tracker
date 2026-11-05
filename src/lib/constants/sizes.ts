@@ -10,15 +10,17 @@ import type { Size } from "../../types/index";
 
 export type { Size };
 
-// Modificadores por tamanho.
-//   defenseAtk  → soma à Defesa e às rolagens de ataque (criatura menor = +).
-// Valores de defenseAtk ainda não conferidos contra o livro (ver
-// docs/content-gaps.md). A capacidade de carga NÃO depende do tamanho.
-export const SIZE_MODIFIER: Record<Size, { defenseAtk: number }> = {
-  "Minúsculo": { defenseAtk: 2 },
-  "Pequeno":   { defenseAtk: 1 },
-  "Médio":     { defenseAtk: 0 },
-  "Grande":    { defenseAtk: -1 },
+// Modificadores por tamanho (Tormenta20, "Toques Finais"). O tamanho NÃO
+// mexe na Defesa, no ataque nem na carga: só em Furtividade e manobras.
+//   stealth   → bônus em Furtividade (criatura menor = +).
+//   maneuver  → modificador nos testes de manobra de combate (invertido).
+export const SIZE_MODIFIER: Record<Size, { stealth: number; maneuver: number }> = {
+  "Minúsculo": { stealth: 5,   maneuver: -5 },
+  "Pequeno":   { stealth: 2,   maneuver: -2 },
+  "Médio":     { stealth: 0,   maneuver: 0 },
+  "Grande":    { stealth: -2,  maneuver: 2 },
+  "Enorme":    { stealth: -5,  maneuver: 5 },
+  "Colossal":  { stealth: -10, maneuver: 10 },
 };
 
 // Tamanho por raça (slug). Ausente → Médio (o caso comum).
