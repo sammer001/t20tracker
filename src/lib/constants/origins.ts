@@ -43,6 +43,7 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Cura" },
           { type: "skill", skill: "Religião" },
           { type: "skill", skill: "Vontade" },
+          { type: "ability", abilityId: "medicina" },
           { type: "ability", abilityId: "membro-da-igreja" },
           { type: "ability", abilityId: "vontade-de-ferro" },
         ],
@@ -120,7 +121,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Artesão",
     description:
       "O alfaiate habilidoso em costurar as vestes da nobreza. O marceneiro capaz de consertar uma carroça. O armeiro que forja armas letais. Você foi treinado em sua família, ou por algum mestre, escola ou guilda, para fabricar itens importantes no mundo civilizado. Suas habilidades podem ter sido aprendidas para o trabalho, mas cedo ou tarde acabam se mostrando úteis durante as aventuras.",
-    grantedItems: ["Kit de Ofício Aprimorado"],
+    grantedItems: ["Instrumentos de Ofício", "Um item de até T$ 50 que você possa fabricar"],
 
     grants: [
       {
@@ -324,7 +325,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Criminoso",
     description:
       "Você ganhava a vida burlando as leis. Pode ter sido um batedor de carteiras nas favelas, um arrombador de cofres em uma guilda de ladrões ou um assaltante de beira de estrada. Suas razões variam: necessidade extrema, falta de opções ou simplesmente o gosto pela adrenalina e pelo dinheiro fácil. A vida no crime ensinou a você a resolver problemas de forma sorrateira.",
-    grantedItems: ["Kit de Ladrão", "Trajes Escuros"],
+    grantedItems: [],
 
     grants: [
       {
@@ -335,9 +336,18 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Enganação" },
           { type: "skill", skill: "Furtividade" },
           { type: "skill", skill: "Ladinagem" },
-          { type: "ability", abilityId: "combate-defensivo" },
           { type: "ability", abilityId: "punguista" },
           { type: "ability", abilityId: "veneficio" },
+        ],
+      },
+      {
+        type: "choice",
+        choiceId: "criminoso:item-inicial",
+        pick: 1,
+        label: "Estojo de disfarces ou gazua",
+        options: [
+          { type: "item", itemId: "Estojo de Disfarces" },
+          { type: "item", itemId: "Gazua" },
         ],
       },
     ],
@@ -347,7 +357,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Curandeiro",
     description:
       "Seja em uma tribo bárbara, uma vila isolada ou uma área pobre de uma grande cidade, você aprendeu a tratar doenças e ferimentos com ervas, curativos e paciência. As pessoas o procuravam quando a magia dos clérigos não estava disponível ou era muito cara. Sua experiência prática em salvar vidas o tornou resistente e pragmático.",
-    grantedItems: ["Kit de Medicamentos", "Bálsamo Restaurador"],
+    grantedItems: ["Bálsamo Restaurador", "Maleta de Medicamentos"],
 
     grants: [
       {
@@ -356,11 +366,10 @@ export const ORIGINS: OriginDef[] = [
         pick: 2,
         options: [
           { type: "skill", skill: "Cura" },
-          { type: "skill", skill: "Sobrevivência" },
           { type: "skill", skill: "Vontade" },
           { type: "ability", abilityId: "medicina" },
           { type: "ability", abilityId: "medico-de-campo" },
-          { type: "ability", abilityId: "vontade-de-ferro" },
+          { type: "ability", abilityId: "veneficio" },
         ],
       },
     ],
@@ -370,7 +379,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Eremita",
     description:
       "Você viveu isolado da civilização, talvez em uma floresta remota, uma montanha inóspita ou uma ilha deserta. Pode ter se isolado por escolha, buscando iluminação espiritual ou fugindo do passado, ou talvez tenha sido abandonado ou naufragado. Essa vida reclusa ensinou-lhe a sobreviver por conta própria e a compreender os segredos da natureza e da própria mente.",
-    grantedItems: ["Barraca", "Kit de Fogo"],
+    grantedItems: ["Barraca", "Maleta de Medicamentos"],
 
     grants: [
       {
@@ -383,7 +392,6 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Sobrevivência" },
           { type: "ability", abilityId: "busca-interior" },
           { type: "ability", abilityId: "lobo-solitario" },
-          { type: "ability", abilityId: "vontade-de-ferro" },
         ],
       },
     ],
@@ -393,7 +401,8 @@ export const ORIGINS: OriginDef[] = [
     name: "Escravo",
     description:
       "Você passou grande parte da vida como propriedade de outra pessoa, forçado a realizar trabalhos árduos sob constante ameaça. Essa vida de sofrimento forjou músculos resistentes e uma incrível tenacidade, mas também incutiu em você um ódio profundo por grilhões e tirania. Agora livre, seja por fuga ou benevolência, você valoriza a liberdade acima de qualquer outra coisa.",
-    grantedItems: [],
+    // Ferramenta pesada: mesmas estatísticas de uma maça.
+    grantedItems: ["Algemas", "Maça"],
 
     grants: [
       {
@@ -408,16 +417,6 @@ export const ORIGINS: OriginDef[] = [
           { type: "ability", abilityId: "vitalidade" },
         ],
       },
-      // A qualidade "aprimorada" fica de fora: `quality` existe no modelo de
-      // Item, mas nenhuma arma aprimorada existe no catálogo e o bônus de
-      // obra-prima não foi conferido no livro. Ver docs/content-gaps.md.
-      {
-        type: "itemChoice",
-        choiceId: "escravo:arma",
-        filter: { itemCategory: ["weapon"], weaponCategory: "simples" },
-        quantity: 1,
-        label: "Uma arma simples aprimorada",
-      },
     ],
   },
   {
@@ -425,7 +424,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Estudioso",
     description:
       "Sua vida foi dedicada aos livros e pergaminhos. Passou grande parte do tempo em bibliotecas, guildas acadêmicas ou nas mãos de um tutor exigente, aprendendo sobre as ciências, a história e os mistérios cósmicos. Seu corpo pode não ser tão treinado quanto o de um guerreiro, mas sua mente é afiada e capaz de desvendar mistérios que a força bruta não consegue.",
-    grantedItems: ["Um livro aprimorado (+2 em testes de uma perícia de Inteligência à sua escolha)"],
+    grantedItems: ["Coleção de Livros"],
 
     grants: [
       {
@@ -438,7 +437,6 @@ export const ORIGINS: OriginDef[] = [
           { type: "skill", skill: "Misticismo" },
           { type: "ability", abilityId: "aparencia-inofensiva" },
           { type: "ability", abilityId: "palpite-fundamentado" },
-          { type: "ability", abilityId: "vontade-de-ferro" },
         ],
       },
     ],
@@ -448,12 +446,12 @@ export const ORIGINS: OriginDef[] = [
     name: "Fazendeiro",
     description:
       "Você acordava antes de o sol nascer para cuidar das plantações, criar animais e garantir que a propriedade rendesse o sustento da família. A labuta diária deixou suas mãos calejadas, seu corpo forte e incutiu um conhecimento muito prático de como lidar com os frutos da terra. Pode ter deixado o campo por causa de uma colheita arruinada, invasão de monstros ou simplesmente para buscar aventuras.",
+    // Ferramenta agrícola (mesmas estatísticas de uma lança), 10 rações de
+    // viagem e um animal não combativo (galinha, porco ou ovelha).
     grantedItems: [
-      // "Ferramenta de trabalho aprimorada": mesma situação de Escravo (falta
-      // item "aprimorado" real no catálogo), mais a ambiguidade de qual Ofício
-      // associar (perícia hoje é genérica, sem sub-especialização — ver
-      // docs/deuses-origens-gaps-engine.md #9). Ver docs/content-gaps.md.
-      "Uma ferramenta de trabalho aprimorada (+2 em Ofício associado)",
+      "Lança",
+      ...Array.from({ length: 10 }, () => "Ração de Viagem"),
+      "Um animal não combativo (galinha, porco, ovelha...)",
     ],
 
     grants: [
@@ -463,19 +461,12 @@ export const ORIGINS: OriginDef[] = [
         pick: 2,
         options: [
           { type: "skill", skill: "Adestramento" },
-          { type: "skill", skill: "Atletismo" },
+          { type: "skill", skill: "Cavalgar" },
           { type: "skill", skill: "Ofício" },
+          { type: "skill", skill: "Sobrevivência" },
           { type: "ability", abilityId: "agua-no-feijao" },
-          { type: "ability", abilityId: "vitalidade" },
+          { type: "ability", abilityId: "ginete" },
         ],
-      },
-      {
-        type: "choice",
-        choiceId: "fazendeiro:animal",
-        pick: 1,
-        label: "Um animal de carga",
-        options: [],
-        query: { entity: "item", category: ["mount"], tags: ["montaria_basica"] },
       },
     ],
   },
@@ -484,7 +475,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Forasteiro",
     description:
       "Você não é natural destas terras. Veio de muito longe: de outro reino, outro continente ou, quem sabe, de outra dimensão ou mundo! Seus costumes e cultura são bastante exóticos para a maioria das pessoas, gerando curiosidade ou desconfiança. Da mesma forma, as coisas simples deste lugar podem parecer completamente estranhas para você.",
-    grantedItems: ["Traje Típico"],
+    grantedItems: ["Um diário de viagens", "Um traje de viagem estrangeiro", "Um instrumento musical exótico"],
 
     grants: [
       {
@@ -492,19 +483,12 @@ export const ORIGINS: OriginDef[] = [
         choiceId: "forasteiro:beneficios",
         pick: 2,
         options: [
-          { type: "skill", skill: "Conhecimento" },
-          { type: "skill", skill: "Diplomacia" },
+          { type: "skill", skill: "Cavalgar" },
+          { type: "skill", skill: "Pilotagem" },
           { type: "skill", skill: "Sobrevivência" },
           { type: "ability", abilityId: "cultura-exotica" },
           { type: "ability", abilityId: "lobo-solitario" },
         ],
-      },
-      {
-        type: "itemChoice",
-        choiceId: "forasteiro:arma",
-        filter: { itemCategory: ["weapon"], weaponCategory: "exotica" },
-        quantity: 1,
-        label: "Uma arma exótica",
       },
     ],
   },
@@ -513,24 +497,15 @@ export const ORIGINS: OriginDef[] = [
     name: "Gladiador",
     description:
       "A arena foi seu lar. Para sobreviver, você precisou lutar para o entretenimento das massas, derramando sangue na areia em combates brutais. Diferente dos soldados, você aprendeu a lutar não por honra ou tática, mas para fazer um bom espetáculo. Quer você fosse um escravo lutando por liberdade, ou um profissional em busca de fama e ouro, suas feridas contam a história de inúmeros combates.",
-    grantedItems: [],
+    grantedItems: ["Um item sem valor recebido de um admirador"],
 
     grants: [
-      // Peitoral de Bronze / Armadura de Gladiador são leves, mas o
-      // personagem pode não ter proficiência em armadura leve (ex.:
-      // Arcanista) — a origem concede a proficiência de qualquer forma,
-      // já que "lutar na arena vestido assim" é o ponto do origem, não
-      // algo que devesse penalizar quem não é guerreiro. Grant amplo (toda
-      // armadura leve, não só as duas concedidas) — não existe um Grant
-      // "proficiência só com ESTE item" no motor.
-      { type: "proficiency", proficiencyId: "light-armor" },
       {
         type: "choice",
         choiceId: "gladiador:beneficios",
         pick: 2,
         options: [
           { type: "skill", skill: "Atuação" },
-          { type: "skill", skill: "Intimidação" },
           { type: "skill", skill: "Luta" },
           { type: "ability", abilityId: "atraente" },
           { type: "ability", abilityId: "pao-e-circo" },
@@ -554,16 +529,6 @@ export const ORIGINS: OriginDef[] = [
         quantity: 1,
         label: "Uma arma marcial ou exótica",
       },
-      {
-        type: "choice",
-        choiceId: "gladiador:armadura",
-        pick: 1,
-        label: "Peitoral de bronze ou armadura de gladiador",
-        options: [
-          { type: "item", itemId: "Peitoral de Bronze" },
-          { type: "item", itemId: "Armadura de Gladiador" },
-        ],
-      },
     ],
   },
   {
@@ -571,7 +536,7 @@ export const ORIGINS: OriginDef[] = [
     name: "Guarda",
     description:
       "Você patrulhou ruas, defendeu as muralhas de uma fortaleza ou serviu como vigia. Sua vida era cheia de regras, rotinas e vigilância constante. Você aprendeu a identificar ameaças na multidão, prender baderneiros e impor a lei. Alguns abandonam o ofício após perceber a corrupção de seus superiores; outros partem para caçar criminosos foragidos e fazer justiça com as próprias mãos.",
-    grantedItems: [],
+    grantedItems: ["Um apito", "Uma insígnia da milícia"],
 
     grants: [
       {
@@ -579,8 +544,8 @@ export const ORIGINS: OriginDef[] = [
         choiceId: "guarda:beneficios",
         pick: 2,
         options: [
-          { type: "skill", skill: "Intimidação" },
           { type: "skill", skill: "Investigação" },
+          { type: "skill", skill: "Luta" },
           { type: "skill", skill: "Percepção" },
           { type: "ability", abilityId: "detetive" },
           { type: "ability", abilityId: "investigador" },
@@ -603,17 +568,6 @@ export const ORIGINS: OriginDef[] = [
         label: "Uma arma marcial",
         options: [],
         query: { entity: "item", category: ["weapon"], weaponCategory: "marcial" },
-      },
-      {
-        type: "choice",
-        choiceId: "guarda:armadura",
-        pick: 1,
-        label: "Couro batido, gibão de peles ou brunea",
-        options: [
-          { type: "item", itemId: "Couro Batido" },
-          { type: "item", itemId: "Gibão de Peles" },
-          { type: "item", itemId: "Brunea" },
-        ],
       },
     ],
   },

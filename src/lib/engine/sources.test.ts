@@ -106,16 +106,10 @@ describe("companions via item query", () => {
     expect(choice!.query).toEqual({ entity: "item", category: ["companion", "mount"], tags: ["animal_basico"] });
     expect(choice!.options).toEqual([]);
   });
-  it("Fazendeiro escolhe animal de carga via query (mount, montaria_basica)", () => {
-    const grants = originGrants(ORIGIN_BY_ID["fazendeiro"]);
-    const choice = grants.find(
-      (g) => g.type === "choice" && g.choiceId === "fazendeiro:animal"
-    ) as Extract<import("../../types/grants").Grant, { type: "choice" }> | undefined;
-    expect(choice).toBeDefined();
-    expect(choice!.query).toEqual({ entity: "item", category: ["mount"], tags: ["montaria_basica"] });
-    // a string abstrata "Animal de carga..." não deve mais virar item grant
-    const itemIds = grants.filter((g) => g.type === "item").map((g) => (g as { itemId: string }).itemId);
-    expect(itemIds.some((id) => id.startsWith("Animal de carga"))).toBe(false);
+  it("Fazendeiro recebe animal não combativo, não um parceiro de carga", () => {
+    const o = ORIGIN_BY_ID["fazendeiro"];
+    expect(originGrants(o).some((g) => g.type === "choice" && g.choiceId === "fazendeiro:animal")).toBe(false);
+    expect(o.grantedItems.some((n) => /animal não combativo/i.test(n))).toBe(true);
   });
 });
 

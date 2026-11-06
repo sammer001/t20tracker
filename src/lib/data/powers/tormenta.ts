@@ -236,7 +236,7 @@ export const TORMENTA_POWERS: Power[] = [
     prerequisites: [],
     grants: [
       { type: "resistance", damageType: "acido", value: { porOutroPoderDaCategoria: { category: "tormenta", per: 2, value: 2, base: 2 } } },
-      { type: "resistance", damageType: "trovao", value: { porOutroPoderDaCategoria: { category: "tormenta", per: 2, value: 2, base: 2 } } },
+      { type: "resistance", damageType: "eletricidade", value: { porOutroPoderDaCategoria: { category: "tormenta", per: 2, value: 2, base: 2 } } },
       { type: "resistance", damageType: "fogo", value: { porOutroPoderDaCategoria: { category: "tormenta", per: 2, value: 2, base: 2 } } },
       { type: "resistance", damageType: "frio", value: { porOutroPoderDaCategoria: { category: "tormenta", per: 2, value: 2, base: 2 } } },
       { type: "resistance", damageType: "luz", value: { porOutroPoderDaCategoria: { category: "tormenta", per: 2, value: 2, base: 2 } } },

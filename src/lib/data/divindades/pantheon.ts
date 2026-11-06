@@ -29,7 +29,7 @@ export const AHARADAK: Divindade = {
   id: "aharadak",
   nome: "Aharadak",
   dominio: "Tormenta",
-  devotos: { races: [], classes: [] }, // "Quaisquer. A Tormenta aceita tudo e todos."
+  devotos: { races: ALL_KNOWN_RACES, classes: ALL_KNOWN_CLASSES }, // "Quaisquer. A Tormenta aceita tudo e todos."
   canalizarEnergia: "negativa",
   armaPreferida: "Corrente de espinhos",
   poderesConcedidos: [
@@ -360,7 +360,7 @@ export const TANNATOH: Divindade = {
   id: "tanna-toh",
   nome: "Tanna-Toh",
   dominio: "Conhecimento",
-  devotos: { races: ["kliren"], classes: ["arcanista", "bardo", "inventor", "nobre", "paladino"] },
+  devotos: { races: ["golem", "kliren"], classes: ["arcanista", "bardo", "inventor", "nobre", "paladino"] },
   canalizarEnergia: "escolha",
   armaPreferida: "Bordão",
   poderesConcedidos: [

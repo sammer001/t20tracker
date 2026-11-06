@@ -21,9 +21,6 @@
 
 | Arquivo | Entrada | Campo | Tipo | Severidade | Nota |
 |---|---|---|---|---|---|
-| `divindades/khalmyr.ts` | Khalmyr | `obrigacoes`, `crencas` | licenciado | média | texto do livro não cadastrado; `completeness:"placeholder"` |
-| `divindades/tenebra.ts` | Tenebra | `obrigacoes`, `crencas` | licenciado | média | idem; obrigação inclui restrição diurna não descrita |
-| `divindades/wynna.ts` | Wynna | `obrigacoes`, `crencas` | licenciado | média | idem |
 | `constants/sizes.ts` | `SIZE_MODIFIER` | — | — | — | **resolvido**: o livro não dá bônus de Defesa/ataque/carga por tamanho (era herança do D&D 3.5); tamanho agora só afeta Furtividade e manobras, com os seis tamanhos |
 | `engine/character.ts` | cálculo de carga | `overloadPenalty` | — | — | **resolvido**: –5 (era 2), conferido com "Riqueza e Moedas"; Força negativa também corrigida (–1 por ponto) |
 | `engine/character.ts` | deslocamento | `HEAVY_LOAD_SPEED_PENALTY` | — | — | **resolvido**: –3m, conferido (sobrecarga e armadura pesada) |
@@ -33,8 +30,6 @@
 | `constants/companions.ts` | Cavalo de Guerra | `grants` (skillBonus Intimidação) | mecânico | média | bônus é decisão de design própria, não vem do livro (mantido de propósito) |
 | `constants/companions.ts` | Bote | `price` | descritivo | baixa | o Bote não existe no livro (há Canoa, T$ 50); Carroça **resolvida** (T$ 30) |
 | `constants/companions.ts` | Bote | `cargoCapacity` | mecânico | média | idem; Carroça **resolvida** (80 espaços, conferido com o livro) |
-| `constants/origins.ts` | Escravo | `grantedItems` ("arma simples aprimorada") | mecânico | média | **resolvido parcialmente na Tarefa 3** (Item ganhou `quality`), mas nenhuma arma "aprimorada" existe no catálogo — modelar o bônus de obra-prima exigiria inventar valor não conferido aqui |
-| `constants/origins.ts` | Fazendeiro | `grantedItems` ("ferramenta de trabalho aprimorada") | mecânico | média | mesmo motivo do Escravo, mais a ambiguidade de qual Ofício associar (perícia sem sub-especialização, ver `docs/deuses-origens-gaps-engine.md` #9) |
 | `constants/items.ts` | Traje de Sacerdote, Traje Típico, Uniforme Militar, Insígnia Militar, Avental, Panela, Joia de Família, Baralho, Três Bolas Coloridas, Kit de Fogo, Bússola, Anel de Sinete, Manto Cerimonial, Rolo de Macarrão, Martelo de Carne, Peitoral de Bronze, Armadura de Gladiador, Adereço de Gangue | `weight`, `price` | descritivo | baixa | itens citados pelas origens que o livro lista sem tabela própria; valores seguem o análogo mais próximo do catálogo e só entram na carga; `completeness:"partial"` (ver `docs/inventario-origens-pendingchoices.md`) |
 | `constants/items.ts` | armas, armaduras e escudos da expansão "Novos Equipamentos" (Bastão Lúdico → Sifão Cáustico, Armadura Sensual → Sagna) | `weight` | descritivo | baixa | a tabela nova do livro traz **espaços**, não quilos: preço, dano, crítico, bônus/penalidade e espaços são do livro; só o kg é estimado pelo análogo mais próximo do catálogo (não alimenta cálculo nenhum — a carga usa `spaces`); `completeness:"partial"` em cada |
 | `constants/items.ts` | armas/armaduras da expansão com regra própria (Cinquedea, Serrilheira, Broquel, Escudo de Vime, Armadura de Chumbo, Colete Fora da Lei…) | efeitos especiais | mecânico | média | o efeito está descrito na `description` mas **não vira grant**: dado extra por flanqueio, RD, resistência a magia, bônus por tipo de arma e camuflagem não são aplicados pelo motor (ver `docs/itens-gaps-engine.md`) |

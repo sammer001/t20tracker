@@ -756,7 +756,7 @@ describe("resistencia-elemental (Qareen)", () => {
     expect(pc!.options).toHaveLength(6);
     expect(pc!.options.every((o) => o.type === "resistance" && o.value === 10)).toBe(true);
     const types = pc!.options.map((o) => (o as { damageType: string }).damageType);
-    expect(types).toEqual(["fogo", "frio", "acido", "trovao", "luz", "trevas"]);
+    expect(types).toEqual(["fogo", "frio", "acido", "eletricidade", "luz", "trevas"]);
   });
 });
 

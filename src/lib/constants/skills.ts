@@ -150,7 +150,7 @@ export const INITIATIVE_SKILL = "Iniciativa";
 // errar em escalar, saltar e erguer peso (o resto), deixar de penalizar erra
 // menos. Quando existir modificador por uso, Atletismo entra aqui com essa
 // condição.
-const PERICIAS_COM_PENALIDADE_DE_ARMADURA: readonly string[] = [
+export const PERICIAS_COM_PENALIDADE_DE_ARMADURA: readonly string[] = [
   "Acrobacia",
   "Furtividade",
   "Ladinagem",

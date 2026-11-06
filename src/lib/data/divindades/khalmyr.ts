@@ -10,8 +10,8 @@ export const KHALMYR: Divindade = {
   nome: "Khalmyr",
   dominio: "Justiça",
   devotos: {
-    races: [],
-    classes: ["paladino", "clerigo", "guerreiro", "cavaleiro"],
+    races: ["suraggel aggelus", "anao"],
+    classes: ["paladino", "clerigo", "guerreiro", "cavaleiro", "nobre"],
   },
   canalizarEnergia: "positiva",
   armaPreferida: "Espada longa",
@@ -25,8 +25,9 @@ export const KHALMYR: Divindade = {
     "khalmyr-pilar-de-heredrimm",
     "khalmyr-quebrar-encanto",
   ],
-  obrigacoes: "Texto ainda não cadastrado — consulte o Livro Básico.",
-  crencas: "Texto ainda não cadastrado — consulte o Livro Básico.",
+  obrigacoes:
+    "Não podem recusar pedidos de ajuda feitos por pessoas inocentes. Devem cumprir as ordens de superiores na hierarquia da igreja (qualquer devoto de Khalmyr de nível maior) e só podem usar itens mágicos criados por devotos do mesmo deus.",
+  crencas:
+    "Praticar a caridade e o altruísmo. Defender a lei, a ordem e os necessitados. Combater a mentira, o crime e o mal. Oferecer clemência, perdão e redenção. Lutar o bom combate.",
   domainTheme: "justica",
-  completeness: "placeholder",
 };

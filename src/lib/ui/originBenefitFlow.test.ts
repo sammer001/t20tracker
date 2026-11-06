@@ -25,7 +25,7 @@ describe("fluxo de benefício de origem (repro)", () => {
       CATALOGS,
       []
     );
-    expect(vms.length).toBe(5);
+    expect(vms.length).toBe(6);
     expect(vms.every((v) => v.state === "available")).toBe(true);
     expect(vms.find((v) => v.id === "vontade-de-ferro")?.title).toBe("Vontade de Ferro");
     expect(vms.find((v) => v.id === "Cura")?.typeTag?.label).toBe("Perícia · Sab");

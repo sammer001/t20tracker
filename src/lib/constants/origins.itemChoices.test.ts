@@ -32,16 +32,14 @@ function itemChoicesOf(originId: string): PendingChoice[] {
 
 // Origens cuja escolha de item era prosa em `grantedItems` antes desta conversão.
 const CONVERTIDAS: Record<string, string> = {
-  escravo: "escravo:arma",
   selvagem: "selvagem:arma",
   soldado: "soldado:arma",
   "membro-guilda": "membro-guilda:ferramenta",
   "heroi-campones": "heroi-campones:item-inicial",
-  guarda: "guarda:armadura",
   taverneiro: "taverneiro:utensilio",
   pivete: "pivete:animal",
   herdeiro: "herdeiro:simbolo",
-  gladiador: "gladiador:armadura",
+  criminoso: "criminoso:item-inicial",
   capanga: "capanga:marca",
 };
 
@@ -132,19 +130,6 @@ describe("itens exclusivos", () => {
     const pc = itemChoicesOf("taverneiro").find((c) => c.choiceId === "taverneiro:utensilio")!;
     const nomes = pc.options.flatMap((g) => (g.type === "item" ? [g.itemId] : []));
     expect(nomes).toEqual(["Rolo de Macarrão", "Martelo de Carne"]);
-  });
-});
-
-describe("Gladiador — proficiência com a própria armadura concedida", () => {
-  it("dá proficiência em armadura leve (Peitoral de Bronze/Armadura de Gladiador são leves)", () => {
-    const r = resolveGrants(originGrants(ORIGINS.find((o) => o.id === "gladiador")!), {
-      level: 1,
-      resolvedChoices: {},
-      itemCatalog: CREATION_ITEMS,
-      powerCatalog: ALL_POWERS,
-      skills: SKILL_BY_NAME,
-    });
-    expect(r.proficiencies.has("light-armor")).toBe(true);
   });
 });
 

@@ -11,11 +11,11 @@ export const TENEBRA: Divindade = {
   nome: "Tenebra",
   dominio: "Trevas",
   devotos: {
-    races: ["osteon", "suraggel sulfure"],
-    classes: ["clerigo"],
+    races: ["anao", "medusa", "qareen", "osteon", "suraggel sulfure", "trog"],
+    classes: ["clerigo", "arcanista", "bardo", "ladino"],
   },
   canalizarEnergia: "negativa",
-  armaPreferida: "Foice",
+  armaPreferida: "Adaga",
   poderesConcedidos: [
     "tenebra-caricia-sombria",
     "tenebra-manto-da-penumbra",
@@ -26,9 +26,9 @@ export const TENEBRA: Divindade = {
     "tenebra-passo-sombrio",
     "tenebra-toque-de-nao-vida",
   ],
-  // Inclui a restrição diurna (não conjurar sob luz do sol) — texto do livro.
-  obrigacoes: "Texto ainda não cadastrado (inclui restrição diurna) — consulte o Livro Básico.",
-  crencas: "Texto ainda não cadastrado — consulte o Livro Básico.",
+  obrigacoes:
+    "Tenebra proíbe que seus devotos sejam tocados por Azgher, o odiado rival: o devoto deve se cobrir inteiramente durante o dia, sem expor ao sol nenhum pedaço de pele.",
+  crencas:
+    "Reverenciar a noite, a escuridão, a lua e as estrelas. Proteger segredos e mistérios, tudo que é oculto e invisível. Reverenciar a não vida e os mortos-vivos, propagar a prática da necromancia. Rejeitar o sol e a luz.",
   domainTheme: "trevas",
-  completeness: "placeholder",
 };

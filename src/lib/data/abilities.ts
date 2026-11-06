@@ -15,6 +15,7 @@
 import type { Grant, Scaled } from "../../types/grants";
 import { WEAPON_FAMILIES, weaponFamilyLabel } from "../constants/weaponFamilies";
 import type { Aprimoramento } from "../constants/spells";
+import { PERICIAS_COM_PENALIDADE_DE_ARMADURA } from "../constants/skills";
 
 export interface AbilityDef {
   id: string;
@@ -273,7 +274,7 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
           { type:"resistance", damageType:"fogo", value:10 },
           { type:"resistance", damageType:"frio", value:10 },
           { type:"resistance", damageType:"acido", value:10 },
-          { type:"resistance", damageType:"trovao", value:10 },
+          { type:"resistance", damageType:"eletricidade", value:10 },
           { type:"resistance", damageType:"luz", value:10 },
           { type:"resistance", damageType:"trevas", value:10 },
         ] },
@@ -284,12 +285,13 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
       id:"tatuagem-mistica",
       name:"Tatuagem Mística",
       type:"passive",
-      // Escolhe 1 magia arcana de 1º círculo (todas as escolas). castingAttr:"cha"
+      // Escolhe 1 magia de 1º círculo (qualquer tradição e escola — o livro não
+      // restringe). castingAttr:"cha"
       // gruda Carisma NA magia escolhida (multiclasse-safe). O "-1 PM ao reaprender"
       // depende de level-up — fora do escopo atual.
       grants:[
         { type:"choice", choiceId:"qareen-tatuagem-mistica", pick:1, options:[],
-          query:{ entity:"spell", circle:1, tradition:"arcana", castingAttr:"cha" } },
+          query:{ entity:"spell", circle:1, castingAttr:"cha" } },
       ],
       description:"Você pode lançar uma magia de 1º circulo a sua escolha (atributo-chave Carisma). Caso aprenda novamente essa magia, seu custo diminui em -1 PM."
     },
@@ -299,12 +301,15 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
       id:"chassi",
       name:"Chassi",
       type:"passive",
-      // Deslocamento 6m: mesmo padrão do Anão (movement walk 6). NÃO leva
-      // ignoreLoadPenalty — o Golem sofre penalidade de armadura (ao contrário do
-      // Anão). A penalidade de armadura -2 em si não tem grant: fica como TODO.
+      // Deslocamento 6m, que NÃO é reduzido por armadura nem por excesso de
+      // carga (mesmo padrão do Anão). A penalidade de armadura –2 é permanente.
       grants:[
         { type:"defense", value:2 },
-        { type:"movement", mode:"walk", value:6 },
+        { type:"movement", mode:"walk", value:6, ignoreLoadPenalty:true },
+        // Penalidade de armadura –2: mesmas perícias da armadura, e soma com ela.
+        ...PERICIAS_COM_PENALIDADE_DE_ARMADURA.map(
+          (skill): Grant => ({ type:"skillBonus", skill, value:-2 })
+        ),
       ],
       description:"Seu corpo artificial é resistente,mas rígido. Você recebe +2 na Defesa, mas possui penalidade de armadura -2 e seu deslocamento é 6m. Você leva um dia para vestir ou remover uma armadura (pois precisa acoplar as peças dela a seu chassi)."
     }, 
@@ -334,7 +339,7 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
       grants:[
         { type:"choice", choiceId:"golem-fonte-elemental", pick:1, options:[
           { type:"grantBundle", label:"Água (Frio)",    grants:[{ type:"resistance", damageType:"frio",   value:999 }] },
-          { type:"grantBundle", label:"Ar (Trovão)",    grants:[{ type:"resistance", damageType:"trovao", value:999 }] },
+          { type:"grantBundle", label:"Ar (Eletricidade)", grants:[{ type:"resistance", damageType:"eletricidade", value:999 }] },
           { type:"grantBundle", label:"Fogo (Fogo)",    grants:[{ type:"resistance", damageType:"fogo",   value:999 }] },
           { type:"grantBundle", label:"Terra (Ácido)",  grants:[{ type:"resistance", damageType:"acido",  value:999 }] },
         ] },
@@ -348,7 +353,10 @@ const BASE_ABILITY_DEFS: Record<string, AbilityDef> = {
       id:"arremessador",
       name:"Arremessador",
       type:"passive",
-      grants:[],
+      grants:[
+        { type:"damageStep", value:1, weaponGroup:"arremesso" },
+        { type:"damageStep", value:1, weaponNames:["Funda"] },
+      ],
       description:"Seu dano com fundas e armas de arremesso aumenta em um passo."
     },
     "pequeno-rechonchudo":{
